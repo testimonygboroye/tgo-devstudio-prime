@@ -60,3 +60,9 @@ The daily scope policy was applied:
 - No production deployment occurred.
 - No production data, backup, election or payment records were modified.
 - Daily runs remain non-deploying. The weekly release cycle may only deploy merged, committed, fully checked and safe changes. Camverse remains excluded until its separate deployment authorization condition is explicitly met.
+
+
+## Reporting delivery
+
+- Per-project continuation reports and this portfolio report were committed to review branches/PRs for direct inspection.
+- A model-visible parent notification was attempted after the reports were written. The notification action returned HTTP 404 (`Action not found`) before invocation, so a separate notification was not delivered. This failure is recorded here; the GitHub reports and PRs remain available through the links above.

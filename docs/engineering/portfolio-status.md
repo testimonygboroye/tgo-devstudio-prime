@@ -1,45 +1,62 @@
-# Cross-project engineering status — 27 November 2026
+# Cross-project engineering status — 28 November 2026
+
+**Last updated:** 2026-11-28 15:07 Africa/Lagos  
+**Portfolio owner:** TGO DevStudio  
+**Engineering mode:** daily implementation, quality checks and reviewable PRs only; no daily deployments.
 
 ## Portfolio scope
 
-The connected GitHub account exposes seven repositories. Six are active product repositories in this engineering cycle. `testimonygboroye/supabase` was excluded as infrastructure rather than a product repository.
+The connected GitHub account exposes seven repositories in the current inventory. Six are active product repositories for this engineering cycle:
+
+1. [TGO DevStudio Prime](https://github.com/testimonygboroye/tgo-devstudio-prime)
+2. [TGO Flow](https://github.com/testimonygboroye/tgo-flow)
+3. [Airmark](https://github.com/testimonygboroye/airmark-app)
+4. [TruVote](https://github.com/testimonygboroye/truvote-election-platform)
+5. [TGO Inkorbit](https://github.com/testimonygboroye/tgo-inkorbit)
+6. [Camverse](https://github.com/TGO-DevStudio/camverse)
+
+`testimonygboroye/supabase` was excluded from product work because it appears to be infrastructure rather than an active product repository.
 
 The daily scope policy was applied:
-- Camverse and TGO Inkorbit may receive roadmap-driven work only with their actual blueprint. Camverse Blueprint v1.2 was found and followed. The Inkorbit blueprint was not found, so Inkorbit received maintenance-only investigation.
-- TGO DevStudio Prime, TGO Flow, Airmark and TruVote remain maintenance/quality-only.
-- No daily deployment, merge, production-data change or paid-service purchase was performed.
+- Camverse and TGO Inkorbit are the only projects eligible for roadmap-driven product development, and only from their verified project blueprints.
+- Camverse's blueprint was available; this run focused on existing admin-scope security verification and did not add a product page/module.
+- Five Inkorbit project-knowledge files were visible in Library metadata, but their full contents were not retrievable in this run. Inkorbit therefore received maintenance-only backup reliability work; no roadmap expansion was attempted.
+- TGO DevStudio Prime, TGO Flow, Airmark and TruVote remained maintenance/quality-only.
+- No merge, production data operation, paid-service purchase or deployment was performed.
 
-## Current run summary
+## Current repository status
 
-| Project | Main baseline | Work this run | Review status |
-|---|---|---|---|
-| [TGO DevStudio Prime](https://github.com/testimonygboroye/tgo-devstudio-prime) | `7e4d14da824028d1558d831d61aab0df0dc667f6` | Documentation/status only; no application code changed. | [Status PR #87](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/87); existing [PR #86](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/86) has passing CI/Semgrep. |
-| [TGO Flow](https://github.com/testimonygboroye/tgo-flow) | `3c5bda54aed2526a71bd7179ab4588ebf8147ff9` | Documentation/status only; no application code changed. | [Status PR #2](https://github.com/testimonygboroye/tgo-flow/pull/2); existing [task-move fix PR #1](https://github.com/testimonygboroye/tgo-flow/pull/1) has passing Backend Tests. |
-| [Airmark](https://github.com/testimonygboroye/airmark-app) | `417e81d2fb4967f80503e17f8211b113dca624d0` | Documentation/status only; no application code changed. | [Status PR #2](https://github.com/testimonygboroye/airmark-app/pull/2); existing [Jest safety fix PR #1](https://github.com/testimonygboroye/airmark-app/pull/1) has passing Build Check. |
-| [TruVote](https://github.com/testimonygboroye/truvote-election-platform) | `b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2` | Added read-only GitHub Actions build/lint quality gates; no election/product logic changed. | [Draft PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1); CI result pending. |
-| [TGO Inkorbit](https://github.com/testimonygboroye/tgo-inkorbit) | `410e9384d77e90591b0787d9574d70bc99beb24d` | Investigated repeated backup workflow failures; no application/backup code changed because blueprint is unavailable. | [Draft status PR #10](https://github.com/testimonygboroye/tgo-inkorbit/pull/10); existing [foundation PR #2](https://github.com/testimonygboroye/tgo-inkorbit/pull/2) remains unmerged. |
-| [Camverse](https://github.com/TGO-DevStudio/camverse) | `4cab3a701363524134292bf119c5658884ee53ba` | Fixed a role-scope/data-scope mismatch in admin user reads and mutations; added unit tests. | [Draft security PR #2](https://github.com/TGO-DevStudio/camverse/pull/2); CI queued at the time of the run report. |
+| Project | Main baseline | Work this run | CI / review state | Deployment |
+|---|---|---|---|---|
+| TGO DevStudio Prime | `09b8ecddfeaea1fb1394b35b9d5d2b0aa5d49fe7` | Read-only maintenance review; no application code changed. 17 open PRs, no open issues in the current search. | [PR #110](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/110) latest recorded CI checks passed. This report is on [PR #87](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/87). | No deployment performed; production state not independently verified. |
+| TGO Flow | `3c5bda54aed2526a71bd7179ab4588ebf8147ff9` | Removed unsafe frontend `any` casts, typed socket/cache payloads, and isolated workspace tests from Brevo. | [PR #3](https://github.com/testimonygboroye/tgo-flow/pull/3), head `6d07f1b8317592b431aeab5d91e842c278930ae7`; [CI #61 passed](https://github.com/testimonygboroye/tgo-flow/actions/runs/46153535361). | Unmerged; not deployed. |
+| Airmark | `417e81d2fb4967f80503e17f8211b113dca624d0` | Corrected README hosting text from Render to Vercel, matching the actual Vercel config. | [PR #1](https://github.com/testimonygboroye/airmark-app/pull/1), head `76c41abb022f2902c188fa0f2097edfce08abaf0`; [Build Check #114 passed](https://github.com/testimonygboroye/airmark-app/actions/runs/46154199068). | Unmerged; not deployed. Vercel-only target preserved. |
+| TruVote | `b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2` | Read-only review of second-factor lockout and CI quality gates; no election/auth code changed. | [Draft PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1); [CI #10 failed](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/46021411831). GitHub returned no job steps/logs; a failed-job rerun was requested but no successful attempt was visible. | Unmerged; not deployed. |
+| TGO Inkorbit | `410e9384d77e90591b0787d9574d70bc99beb24d` | Hardened backup source coverage so partial GridFS `.files`/`.chunks` pairs cannot be rotated as complete snapshots; added regression tests. | [Draft PR #12](https://github.com/testimonygboroye/tgo-inkorbit/pull/12), head `9f2ce2bd8a288785ce459a83f8073a395e736b8f`; [Quality Gate #5371 failed](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/46153724235) with no job steps/logs. A failed-job rerun was requested; no successful attempt was visible. | Unmerged; no backup/production operation or deployment performed. |
+| Camverse | `4cab3a701363524134292bf119c5658884ee53ba` | Added a reusable Express app factory and real-MongoDB API tests for school/faculty/department/platform admin scopes and rejected out-of-scope mutation. | [Draft PR #2](https://github.com/TGO-DevStudio/camverse/pull/2), head `5b078eb35ff8b4ef2b09d42c2024e719db1ccaf2`; [CI #311 in progress](https://github.com/TGO-DevStudio/camverse/actions/runs/46154253361) at last check. Server build/lint and client build/lint passed; server tests were running. | Unmerged; not deployed. Separate Camverse deployment authorization remains unsatisfied. |
 
-## Direct project reports
+## Per-project continuation reports
 
-- TGO DevStudio Prime: [run report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-20261127/docs/engineering/run-2026-11-27.md) · [continuation log](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-20261127/docs/engineering/continuation-log.md)
-- TGO Flow: [run report](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-20261127/docs/engineering/run-2026-11-27.md) · [continuation log](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-20261127/docs/engineering/continuation-log.md)
-- Airmark: [run report](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-20261127/docs/engineering/run-2026-11-27.md) · [continuation log](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-20261127/docs/engineering/continuation-log.md)
-- TruVote: [run report](https://github.com/testimonygboroye/truvote-election-platform/blob/ci/truvote-quality-gates-20261127/docs/engineering/run-2026-11-27.md) · [continuation log](https://github.com/testimonygboroye/truvote-election-platform/blob/ci/truvote-quality-gates-20261127/docs/engineering/continuation-log.md)
-- TGO Inkorbit: [run report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-20261127/docs/engineering/run-2026-11-27.md) · [continuation log](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-20261127/docs/engineering/continuation-log.md)
-- Camverse: [run report](https://github.com/TGO-DevStudio/camverse/blob/fix/admin-user-scope-isolation-20261127/docs/engineering/run-2026-11-27.md) · [continuation log](https://github.com/TGO-DevStudio/camverse/blob/fix/admin-user-scope-isolation-20261127/docs/engineering/continuation-log.md)
+- **TGO DevStudio Prime:** [28 Nov report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-20261127/docs/engineering/continuation-2026-11-28.md) · report commit [d152ea1](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/d152ea17c0b9f69f70d32eeedd5c7fcfa26eaf22)
+- **TGO Flow:** [28 Nov report](https://github.com/testimonygboroye/tgo-flow/blob/ci/flow-frontend-quality-gates-20261127/docs/engineering/continuation-2026-11-28.md) · report commit [5984a24](https://github.com/testimonygboroye/tgo-flow/commit/5984a24f45b248eefb70288cb62002f001824382)
+- **Airmark:** [28 Nov report](https://github.com/testimonygboroye/airmark-app/blob/fix/backend-jest-tsconfig-rootdir-20261126/docs/engineering/continuation-2026-11-28.md) · report commit [c6b6dca](https://github.com/testimonygboroye/airmark-app/commit/c6b6dcabde467c5797f38bd100ccfe9e472be8be)
+- **TruVote:** [28 Nov report](https://github.com/testimonygboroye/truvote-election-platform/blob/ci/truvote-quality-gates-20261127/docs/engineering/continuation-2026-11-28.md) · report commit [e5c5864](https://github.com/testimonygboroye/truvote-election-platform/commit/e5c5864ac0ab75844784191a904f8642ea386b94)
+- **TGO Inkorbit:** [28 Nov report](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/backup-missing-source-guard-20261127/docs/engineering/continuation-2026-11-28.md) · report commit [524ba16](https://github.com/testimonygboroye/tgo-inkorbit/commit/524ba16ac8432e1c9f302ff9903eb1845b9a4b3a)
+- **Camverse:** [28 Nov report](https://github.com/TGO-DevStudio/camverse/blob/fix/admin-user-scope-isolation-20261127/docs/engineering/continuation-2026-11-28.md) · report commit [0bb8ece](https://github.com/TGO-DevStudio/camverse/commit/0bb8ece4d2a6e922f2cac42a17a001e26afda4a9)
 
-## Cross-project blockers
+## Verification and blockers
 
-1. **Camverse:** PR #2 CI and database-backed scope-isolation tests are still pending. No deployment is authorised by this run; the blueprint requires a separate explicit product-owner deployment instruction.
-2. **TGO Inkorbit:** the authoritative project blueprint was not found. The main backup workflow invokes root `npm ci`, while main has no root package manifest/lockfile. Five recent scheduled mirror runs failed. The exact failing step was not confirmed because job logs were unavailable. The user needs to make the Inkorbit blueprint available and privately verify the required Actions secrets; never paste secrets into chat.
-3. **TruVote:** the new CI workflow needs a passing run. Backend has no test script, so election-integrity test coverage remains a gap.
-4. **Existing PRs:** TGO Flow #1 and Airmark #1 have passing CI but remain unmerged; TGO DevStudio Prime #86 has passing CI/Semgrep but remains unmerged. These are review decisions, not automatic merges.
+1. **Camverse:** wait for CI #311 to finish the server integration tests. If it fails, inspect the new test output before changing the test or scope logic. Do not deploy Camverse without its separate explicit blueprint authorization.
+2. **TGO Inkorbit:** verify `npm run test:backup` and the complete quality gate once GitHub Actions provides usable job diagnostics. Retrieve the full Inkorbit blueprint before resuming product-roadmap work.
+3. **TruVote:** the CI workflow needs a diagnosable passing run. Run the backend build/tests and frontend lint/build before treating PR #1 as release-ready.
+4. **TGO Flow:** review PR #3's test isolation overlap with PR #2 before deciding merge order.
+5. **Airmark:** review PR #1; retain Vercel as the intended deployment target.
+6. **TGO DevStudio Prime:** continue maintenance-only checks and review existing PRs individually; do not expand product scope.
 
 ## Release and deployment state
 
-- All changes in this run are on review branches/PRs.
-- No uncommitted changes were created by this connected workflow.
+- All code/documentation changes in this run are on review branches.
 - No PR was merged.
 - No production deployment occurred.
-- Weekly release remains a separate cycle; it must only consider merged, checked, safe changes. Camverse remains excluded until its separate blueprint deployment authorisation is explicitly satisfied.
+- No production data, backup, election or payment records were modified.
+- Daily runs remain non-deploying. The weekly release cycle may only deploy merged, committed, fully checked and safe changes. Camverse remains excluded until its separate deployment authorization condition is explicitly met.

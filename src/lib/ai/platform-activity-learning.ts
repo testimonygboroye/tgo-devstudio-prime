@@ -134,7 +134,14 @@ export async function captureApprovedPlatformActivityLearning(now = new Date()) 
     const existing = await AIMemory.find({ source: "approved-human-activity-pattern", scope: "agent", title: { $in: titles } }).select("title agentId").lean();
     const existingKeys = new Set(existing.map((record) => String(record.title) + ":" + String(record.agentId)));
     const fresh = records.filter((record) => !existingKeys.has(String(record.title) + ":" + String(record.agentId)));
-    if (fresh.length) await AIMemory.insertMany(fresh, { ordered: false });
+    if (fresh.length) {
+      try { await AIMemory.insertMany(fresh, { ordered: false }); }
+      catch (error) {
+        const details = error as { code?: number; writeErrors?: Array<{ code?: number }> };
+        const onlyDuplicateKeys = details.code === 11000 || Boolean(details.writeErrors?.length && details.writeErrors.every((item) => item.code === 11000));
+        if (!onlyDuplicateKeys) throw error;
+      }
+    }
   }
 
   const last = events[events.length - 1];

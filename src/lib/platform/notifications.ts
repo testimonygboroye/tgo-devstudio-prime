@@ -103,6 +103,7 @@ async function notifyUsersDirect(ids: Array<string | Types.ObjectId>, input: Omi
           category: input.category,
           tag: "platform-notification-" + String(notification?._id),
           conversationId: typeof input.metadata?.conversationId === "string" ? input.metadata.conversationId : undefined,
+          aiScope: input.metadata?.aiScope === "public" || input.metadata?.aiScope === "client" || input.metadata?.aiScope === "admin" ? input.metadata.aiScope : undefined,
         }, recipientId).then((result) => {
           if (result.failed) console.error("[Push] Platform notification delivery had failures:", { recipientId, failed: result.failed });
         }).catch((error) => console.error("[Push] Platform notification delivery failed:", error));

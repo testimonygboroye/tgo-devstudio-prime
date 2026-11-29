@@ -65,7 +65,7 @@ export default function SiteHeader({ settings }: { settings?: PublicSiteChromeSe
     : DRAWER_NAV_GROUPS.filter((group) => group.title !== "Company")
   ).map((group) => ({
     ...group,
-    links: group.links.filter((link) => !isPublicSidebarExcluded(link.href)),
+    links: group.links.filter((link) => !isPublicSidebarExcluded(link.href) && !(settings?.teamPageEnabled === false && link.href.split(/[?#]/,1)[0] === "/team")),
   })).filter((group) => group.links.length > 0);
   const NAV_GROUPS = [
     { title: "Company", links: [{ label: t("nav.home"), href: "/", icon: Layers }] },

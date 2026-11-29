@@ -6,6 +6,8 @@ export interface IAIAutomationSchedule extends Document {
   title: string;
   prompt: string;
   intervalMinutes: number;
+  recurrenceUnit: "minutes" | "hours" | "days" | "weeks" | "months";
+  recurrenceInterval: number;
   scheduleTime?: string;
   timezone?: string;
   enabled: boolean;
@@ -21,7 +23,9 @@ const AIAutomationScheduleSchema = new Schema<IAIAutomationSchedule>({
   createdBy: { type: String, required: true, maxlength: 100 },
   title: { type: String, required: true, trim: true, maxlength: 180 },
   prompt: { type: String, required: true, trim: true, maxlength: 12000 },
-  intervalMinutes: { type: Number, required: true, min: 15, max: 10080, default: 1440 },
+  intervalMinutes: { type: Number, required: true, min: 15, max: 527040, default: 1440 },
+  recurrenceUnit: { type: String, enum: ["minutes", "hours", "days", "weeks", "months"], default: "days" },
+  recurrenceInterval: { type: Number, min: 1, max: 366, default: 1 },
   scheduleTime: { type: String, match: /^(?:[01]\d|2[0-3]):[0-5]\d$/ },
   timezone: { type: String, default: "Africa/Lagos", maxlength: 80 },
   enabled: { type: Boolean, default: true, index: true },

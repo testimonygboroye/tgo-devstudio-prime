@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/db";
 import { authorizePlatformCron } from "@/lib/platform/cronAuth";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { AIAgent, AITask } from "@/models/AIWorkforce";
+import { writePlatformAuditEvent } from "@/lib/platform/audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,7 +37,11 @@ export async function GET(request: NextRequest) {
         { $set: { status: "queued", approvedBy: "TGO bounded read-only autonomy policy" } },
         { returnDocument: "after" },
       );
-      if (approved) { task = approved; break; }
+      if (approved) {
+        await writePlatformAuditEvent({ actorType: "system", actorId: "tgo-bounded-autonomy-policy", actorLabel: "TGO Bounded Autonomy Policy", action: "ai.task.auto_approved", module: "ai-workforce", targetType: "AITask", targetId: String(approved._id), outcome: "success", metadata: { agentId: String(agent._id), operation: candidate.operation, policy: "bounded-read-only", reason: "Agent has explicit bounded autonomy and the operation is read-only and permission-granted." } }).catch(() => undefined);
+        task = approved;
+        break;
+      }
     }
   }
 

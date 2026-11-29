@@ -12,6 +12,7 @@ import {
 } from "@/lib/i18n/translationHelper";
 import { TRANSLATABLE_FIELDS } from "@/lib/i18n/translatableFields";
 import { getSiteUrl } from "@/lib/siteUrl";
+import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 
 export const revalidate = 300;
 
@@ -90,6 +91,8 @@ export async function generateMetadata({
 export default async function TeamMemberDetailPage({
   params,
 }: PageProps) {
+  const settings = await getPublicSiteSettings();
+  if (settings?.teamPageEnabled === false) notFound();
   const locale = await getServerLocale();
   const t = createTranslator(locale);
   const { slug } = await params;

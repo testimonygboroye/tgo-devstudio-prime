@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ staff: staff.map(user => ({ id: String(user._id), name: user.name, email: user.email })), enquiries: enquiries.map(item => {
     const client = item.clientId && typeof item.clientId === "object" && "email" in item.clientId ? item.clientId as unknown as { _id: unknown; name: string; email: string } : null;
     const assignee = item.assignedTo && typeof item.assignedTo === "object" && "email" in item.assignedTo ? item.assignedTo as unknown as { _id: unknown; name: string; email: string } : null;
-    return { id: String(item._id), clientId: client ? String(client._id) : String(item.clientId), clientName: client?.name || "Client", clientEmail: client?.email || "", subject: item.subject, message: item.message, category: item.category, status: item.status, priority: item.priority, response: item.response || "", assignedTo: assignee ? String(assignee._id) : "", assigneeName: assignee?.name || "", createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString() };
+    return { id: String(item._id), clientId: client ? String(client._id) : String(item.clientId), clientName: client?.name || "Client", clientEmail: client?.email || "", subject: item.subject, message: item.message, category: item.category, status: item.status, priority: item.priority, response: item.response || "", aiDraft: item.aiDraft || null, assignedTo: assignee ? String(assignee._id) : "", assigneeName: assignee?.name || "", createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString() };
   }) }, { headers: { "Cache-Control": "private, no-store" } });
 }
 

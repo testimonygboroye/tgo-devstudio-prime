@@ -194,17 +194,9 @@ export async function POST(request: NextRequest) {
 
         // Always create the in-app notification. The service worker suppresses only the push banner
         // when this exact conversation is visibly open, so replies received after navigating away still alert.
-        await notifyUser(actorId, {
-          category: "ai-message",
-          title: agent.name + " replied",
-          body: "Your AI employee replied in " + (conversation.title || "your conversation") + ".",
-          href: getAdminBasePath() + "/messages?conversationId=" + String(conversation._id),
-          actionLabel: "Open conversation",
-          priority: "normal",
-          sourceType: "AITask",
-          sourceId: String(task._id),
-          metadata: { conversationId: String(conversation._id) },
-        }).catch((error: unknown) => console.error("[Notifications] AI reply notification failed:", error));
+        // The reply is returned directly to the member who just messaged this open AI conversation.
+        // Avoid creating a duplicate notification for a response already visible in the active chat.
+        // Background/automated task completions still use the task notification workflow.
         await writePlatformAuditEvent({ actorType: "ai", actorId: String(agent._id), actorLabel: agent.name, action: "ai.conversation.replied", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "success", metadata: { conversationId, inputTokens: completion.inputTokens, outputTokens: completion.outputTokens } });
         return NextResponse.json({ status: "ok", message: { id: String(reply._id), body: reply.body, createdAt: reply.createdAt, senderLabel: agent.name, senderType: "ai" }, taskId: String(task._id), taskStatus: "completed" }, { status: 201 });
       } catch (error) {

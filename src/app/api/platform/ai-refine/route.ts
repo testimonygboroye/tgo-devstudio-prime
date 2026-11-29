@@ -3,6 +3,7 @@ import { getServerSession } from "@/lib/auth/serverSession";
 import { connectToDatabase } from "@/lib/db";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { AIMemory } from "@/models/AIKnowledge";
+import { AIAgent } from "@/models/AIWorkforce";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
 
 export const runtime = "nodejs";
@@ -22,13 +23,29 @@ export async function POST(request: NextRequest) {
 
   await connectToDatabase();
   const learningTag = /support/i.test(context) ? "customer-support" : /enquiry|sales|proposal|client/i.test(context) ? "customer-success" : "";
-  const memoryTags = learningTag ? ["company-approved", learningTag] : ["company-approved"];
-  const memories = await AIMemory.find({
-    active: true,
-    scope: "shared",
-    tags: { $all: memoryTags },
-    $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
-  }).sort({ updatedAt: -1 }).limit(10).select("title content tags").lean();
+  let memories;
+  if (learningTag) {
+    const roleFilter = learningTag === "customer-support"
+      ? { enabled: true, operationalStatus: "ready", $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }] }
+      : { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] };
+    const agent = await AIAgent.findOne(roleFilter).select("_id memoryKey memoryConfig").lean();
+    const memoryKey = agent?.memoryConfig?.identityKey || agent?.memoryKey || String(agent?._id || "");
+    memories = agent ? await AIMemory.find({
+      active: true,
+      scope: "agent",
+      agentId: agent._id,
+      agentMemoryKey: memoryKey,
+      tags: { $all: ["quality-reviewed", learningTag] },
+      $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
+    }).sort({ updatedAt: -1 }).limit(10).select("title content tags").lean() : [];
+  } else {
+    memories = await AIMemory.find({
+      active: true,
+      scope: "shared",
+      tags: { $all: ["company-approved"] },
+      $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
+    }).sort({ updatedAt: -1 }).limit(10).select("title content tags").lean();
+  }
   const memoryContext = memories.map((item) => item.title + ": " + item.content.slice(0, 1000)).join("\n").slice(0, 8000);
   const system = [
     "You are TGO DevStudio Prime's writing quality and refinement assistant.",

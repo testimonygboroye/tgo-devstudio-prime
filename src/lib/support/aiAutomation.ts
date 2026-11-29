@@ -161,7 +161,7 @@ export async function learnFromSupportReply(input: { ticketId: string; actorId: 
     const roleTag = /client-enquiry|sales|project|business development/i.test(input.category) ? "customer-success" : "customer-support";
     const memoryTitle = roleTag === "customer-success" ? "Customer success quality principle" : "Customer support quality principle";
     const roleAgentFilter = roleTag === "customer-success"
-      ? { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] }
+      ? { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|client success|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|client success|customer success|business development/i }] }
       : { enabled: true, operationalStatus: "ready", $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }] };
     const roleAgent = await AIAgent.findOne(roleAgentFilter as any).select("_id memoryKey memoryConfig").lean();
     if (!roleAgent || roleAgent.memoryConfig?.enabled !== true) return { learned: false, reason: "The matching AI employee does not have approved memory enabled." };
@@ -219,7 +219,7 @@ export async function generateEnquiryDraft(enquiryId: string) {
     return { skipped: true, reason: "Provider quota cooldown is active." };
   }
   const client = enquiry.clientId as unknown as { name?: string } | null;
-  const customerSuccessAgent = await AIAgent.findOne({ enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] }).select("_id memoryKey memoryConfig").lean();
+  const customerSuccessAgent = await AIAgent.findOne({ enabled: true, operationalStatus: "ready", $or: [{ role: /sales|client success|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|client success|customer success|business development/i }] }).select("_id memoryKey memoryConfig").lean();
   const successMemoryKey = customerSuccessAgent?.memoryConfig?.identityKey || customerSuccessAgent?.memoryKey || String(customerSuccessAgent?._id || "");
   const memory = customerSuccessAgent?.memoryConfig?.enabled ? await AIMemory.find({ active: true, scope: "agent", agentId: customerSuccessAgent._id, agentMemoryKey: successMemoryKey, tags: { $all: ["quality-reviewed", "customer-success"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean() : [];
   const system = [

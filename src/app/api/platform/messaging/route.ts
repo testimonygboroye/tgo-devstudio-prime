@@ -268,7 +268,7 @@ export async function POST(request: NextRequest) {
         conversationId,
         senderType: "system",
         senderLabel: "TGO task system",
-        body: "Task assigned to " + agent.name + ". Status: " + taskStatusLabel + ". Task reference: " + String(task._id) + ". Track progress in AI Command Centre → Tasks.",
+        body: "Task assigned to " + agent.name + ".\n\nTask: " + task.title + "\n\nInstructions: " + task.input + "\n\nStatus: " + taskStatusLabel + ". Task reference: " + String(task._id) + ". Track progress in AI Command Centre → Tasks. " + (task.status === "awaiting_approval" ? "The task will not execute until an authorised founder approves it." : "The task is queued for execution by the AI workforce."),
         status: "sent",
         readBy: [actorId],
       });

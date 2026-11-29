@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { Types } from "mongoose";
 import { randomUUID } from "node:crypto";
 import { getServerSession } from "@/lib/auth/serverSession";
@@ -11,6 +11,7 @@ import { resumeSupportResolutionClock } from "@/lib/support/sla";
 import {sendSupportNotification} from "@/lib/support/notifications";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
+import { generateSupportDraft } from "@/lib/support/aiAutomation";
 
 export const dynamic = "force-dynamic";
 const CATEGORIES = ["General enquiry", "Project delivery", "Billing and payments", "Account access", "Technical issue", "Other"];
@@ -69,6 +70,7 @@ export async function POST(request:NextRequest){
     if(founderEmail)void sendSupportNotification({toEmail:founderEmail,toName:"TGO Support Team",subject:"New support request "+ticket.reference,message:ticket.subject+" — "+ticket.description}).catch(e=>console.error("Support notification failed",e));
   }
   if(settings?.notifications?.whatsappEnabled&&process.env.SUPPORT_WHATSAPP_TO)void sendSupportNotification({subject:"New support request "+ticket.reference,message:ticket.subject,whatsappTo:process.env.SUPPORT_WHATSAPP_TO}).catch(e=>console.error("Support WhatsApp notification failed",e));
+  after(async () => { await generateSupportDraft(String(ticket._id), ticket.messages.length); });
   return NextResponse.json({ok:true,ticket:{id:String(ticket._id),reference:ticket.reference,status:ticket.status,subject:ticket.subject},message:"Your support request has been submitted."},{status:201});
 }
 
@@ -110,6 +112,7 @@ export async function PATCH(request:NextRequest){
     const notifyText="Client "+session.user.name+" replied to support request "+ticket.reference+": "+message;
     if(settings?.notifications?.emailEnabled!==false&&process.env.FOUNDER_NOTIFICATION_EMAIL)void sendSupportNotification({toEmail:process.env.FOUNDER_NOTIFICATION_EMAIL,toName:"TGO Support Team",subject:"Client reply: "+ticket.reference,message:notifyText}).catch(e=>console.error("Support team email failed",e));
     if(settings?.notifications?.whatsappEnabled&&process.env.SUPPORT_WHATSAPP_TO)void sendSupportNotification({subject:"Client reply: "+ticket.reference,message:ticket.subject,whatsappTo:process.env.SUPPORT_WHATSAPP_TO}).catch(e=>console.error("Support team WhatsApp failed",e));
+    after(async () => { await generateSupportDraft(String(ticket._id), ticket.messages.length); });
     return NextResponse.json({ok:true,ticket});
   }
   if(body.action==="satisfaction"){

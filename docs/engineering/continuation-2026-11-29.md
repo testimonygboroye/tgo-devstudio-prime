@@ -56,3 +56,20 @@ This task's scope for TGO DevStudio Prime remains maintenance/quality-only. No a
 PR #130's latest observed CI [46276881616](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/46276881616) and Semgrep [46276881561](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/46276881561) both passed on commit 8483a16a47685c18c19ce8517dbb0291bc640aca.
 
 No local tests/build were run. No credentials, user data, payment configuration, production database, or deployment settings were changed. No merge or deployment was performed.
+
+
+## Additional implementation — 29 November 2026, 16:13 Africa/Lagos
+
+While reviewing existing communications work on [PR #123](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/123), found that the system-message task-reference regular expression was double-escaped. It searched for a literal backslash-s sequence instead of whitespace, so valid "Task reference: <24-character-id>" messages did not reveal the intended task-queue link.
+
+Fixed the existing workflow without adding a page or changing permissions:
+- Added src/lib/messaging/taskReference.ts with a bounded 24-character hexadecimal reference matcher using actual whitespace handling.
+- Updated src/app/admin/(shell)/messages/CommunicationsHub.tsx to call hasTaskReference.
+- Added src/lib/messaging/__tests__/taskReference.test.ts covering normal spaces, newline/tab whitespace, literal backslash-s text, and incomplete/overlong identifiers.
+
+Commits:
+- [82f027f](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/82f027fa6f3cab36e71ff0a04782c648b7011f79) — helper.
+- [342558c](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/342558c0df6aae8196207e170f130dce5db8a963) — regression tests.
+- [653c636](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/653c636c9461399ec5b4bfb6edf3c259603500fa) — CommunicationsHub integration.
+
+CI was triggered by the PR branch updates, but no completed result is yet available. No local Jest/lint/build command was run. PR #123 remains open and unmerged; no deployment occurred.

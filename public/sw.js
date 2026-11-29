@@ -112,10 +112,22 @@ self.addEventListener("push", (event) => {
   const body = typeof payload.body === "string" ? payload.body : "You have a new admin notification.";
   const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/admin";
   const tag = typeof payload.tag === "string" ? payload.tag : "tgo-admin-notification";
-  event.waitUntil(self.registration.showNotification(title, {
-    body, icon: "/icons/icon-192x192.png", badge: "/logo.png",
-    tag, data: { url }, renotify: false,
-  }));
+  const conversationId = typeof payload.conversationId === "string" ? payload.conversationId : "";
+  event.waitUntil((async () => {
+    if (conversationId) {
+      const openClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const isViewingConversation = openClients.some((client) =>
+        client.visibilityState === "visible" &&
+        client.url.includes("/messages") &&
+        client.url.includes("conversationId=" + encodeURIComponent(conversationId))
+      );
+      if (isViewingConversation) return;
+    }
+    await self.registration.showNotification(title, {
+      body, icon: "/icons/icon-192x192.png", badge: "/icons/notification-badge.svg",
+      tag, data: { url, conversationId }, renotify: false,
+    });
+  })());
 });
 
 self.addEventListener("notificationclick", (event) => {

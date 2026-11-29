@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const cronAuthorized = !currentSession && body.action === "task.execute" && await authorizePlatformCron(request);
   if (!currentSession && !cronAuthorized) return NextResponse.json({ status: "error", message: "Authentication required." }, { status: 401 });
-  const systemSession = { user: { _id: "tgo-platform-automation", name: "TGO Platform Automation" }, role: { isFounderRole: true } } as NonNullable<typeof currentSession>;
+  const systemSession = { user: { _id: "tgo-platform-automation", name: "TGO Platform Automation" }, role: { isFounderRole: true } } as unknown as NonNullable<typeof currentSession>;
   const session = currentSession || systemSession;
   await connectToDatabase();
   const actorId = cronAuthorized ? "tgo-platform-automation" : String(session.user._id);

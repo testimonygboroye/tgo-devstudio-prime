@@ -15,7 +15,7 @@ const MAX_SCHEDULES_PER_TICK = 5;
 
 function defaultPlan(agent: { role?: string; department?: string; jobTitle?: string }) {
   const identity = [agent.role, agent.jobTitle, agent.department].filter(Boolean).join(" ").toLowerCase();
-  if (/customer support|support specialist|customer success/.test(identity)) return null;
+  if (/support|customer service|customer success/.test(identity)) return null;
   if (/sales|business development|account executive/.test(identity)) return null;
   if (/security|cybersecurity/.test(identity)) return { title: "Hourly security posture review", intervalMinutes: 60, prompt: "Review the supplied site and operations snapshot for availability and security-related anomalies. Separate confirmed evidence from hypotheses. Recommend safe remediation; never change security settings." };
   if (/quality assurance|\bqa\b|testing|site quality/.test(identity)) return { title: "Website quality and route health review", intervalMinutes: 360, prompt: "Review website HTTP checks and operational activity for availability and quality risks. Report only evidence in the snapshot and list reproducible checks for a human." };

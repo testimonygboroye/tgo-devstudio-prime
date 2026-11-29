@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
   if (title.length < 3 || title.length > 180) return NextResponse.json({ error: "Task title must be between 3 and 180 characters." }, { status: 400 });
   if (prompt.length < 20 || prompt.length > 12000) return NextResponse.json({ error: "Task instructions must be between 20 and 12,000 characters." }, { status: 400 });
   if (!allowedUnits.includes(recurrenceUnit) || !Number.isInteger(recurrenceInterval) || recurrenceInterval < minByUnit[recurrenceUnit] || recurrenceInterval > maxByUnit[recurrenceUnit]) return NextResponse.json({ error: "Choose a valid repeat interval." }, { status: 400 });
-  if (scheduleTime && !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(scheduleTime)) return NextResponse.json({ error: "Choose a valid schedule time (HH:MM)." }, { status: 400 });
+  if (scheduleTime && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)) return NextResponse.json({ error: "Choose a valid schedule time (HH:MM)." }, { status: 400 });
   let nextRunAt: Date, intervalMinutes: number;
   try { intervalMinutes = getRecurrenceMinutes({ recurrenceUnit, recurrenceInterval }); nextRunAt = calculateNextAutomationRun({ recurrenceUnit, recurrenceInterval, scheduleTime, timezone }, new Date()); }
   catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid schedule settings." }, { status: 400 }); }
@@ -147,7 +147,7 @@ export async function POST(request: NextRequest) {
   if (!agent.enabled || agent.operationalStatus !== "ready") return NextResponse.json({ error: "This employee must be enabled and marked operationally ready before recurring automation can be configured." }, { status: 409 });
   const schedule = await AIAutomationSchedule.findOneAndUpdate(
     { agentId: agent._id },
-    { $set: { createdBy: String(auth.session.user._id), title, prompt, intervalMinutes, recurrenceUnit, recurrenceInterval, scheduleTime, timezone, enabled: true, reportingEnabled: true, nextRunAt, lastError: "" }, $setOnInsert: { agentId: agent._id } },
+    { $set: { createdBy: String(auth.session.user._id), title, prompt, intervalMinutes, recurrenceUnit, recurrenceInterval, scheduleTime, timezone, enabled: true, nextRunAt, lastError: "" }, $setOnInsert: { agentId: agent._id } },
     { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
   );
   agent.executionConfig.scheduleEnabled = true;

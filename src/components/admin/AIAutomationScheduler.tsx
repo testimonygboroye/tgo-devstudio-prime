@@ -20,7 +20,7 @@ export default function AIAutomationScheduler() {
   const [notice,setNotice] = useState("");
   const [verification,setVerification] = useState<Record<string,string>>({});
   const [verifyingAll,setVerifyingAll] = useState(false);
-  const [form,setForm] = useState({agentId:"",title:"Daily operational review",prompt:"Review the information explicitly provided in this task. Produce a concise report with findings, risks, recommended next steps and decisions that require founder approval. Do not claim to have accessed external systems or live data.",recurrenceUnit:"days" as const,recurrenceInterval:1,scheduleTime:"08:00",timezone:"Africa/Lagos"});
+  const [form,setForm] = useState<{agentId:string;title:string;prompt:string;recurrenceUnit:"minutes"|"hours"|"days"|"weeks"|"months";recurrenceInterval:number;scheduleTime:string;timezone:string}>({agentId:"",title:"Daily operational review",prompt:"Review the information explicitly provided in this task. Produce a concise report with findings, risks, recommended next steps and decisions that require founder approval. Do not claim to have accessed external systems or live data.",recurrenceUnit:"days",recurrenceInterval:1,scheduleTime:"08:00",timezone:"Africa/Lagos"});
 
   const load = useCallback(async(silent=false) => {
     try {

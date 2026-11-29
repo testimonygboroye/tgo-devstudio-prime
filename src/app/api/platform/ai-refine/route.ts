@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   let memories;
   if (learningTag) {
     const roleFilter = learningTag === "customer-support"
-      ? { enabled: true, operationalStatus: "ready", $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }] }
+      ? { enabled: true, operationalStatus: "ready" as const, $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }] }
       : { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] };
     const agent = await AIAgent.findOne(roleFilter).select("_id memoryKey memoryConfig").lean();
     const memoryKey = agent?.memoryConfig?.identityKey || agent?.memoryKey || String(agent?._id || "");

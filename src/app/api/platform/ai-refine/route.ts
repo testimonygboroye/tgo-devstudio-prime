@@ -20,6 +20,8 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
   const text = typeof body.text === "string" ? body.text.trim() : "";
   const context = typeof body.context === "string" ? body.context.slice(0, 300) : "general business communication";
+  const refinementPrompt = typeof body.refinementPrompt === "string" ? body.refinementPrompt.trim().slice(0, 1500) : "";
+  const rememberPreference = body.rememberPreference === true;
   if (text.length < 3 || text.length > 12000) return NextResponse.json({ error: "Text must be between 3 and 12,000 characters." }, { status: 400 });
 
   await connectToDatabase();
@@ -67,17 +69,35 @@ export async function POST(request: NextRequest) {
     "Preserve the original intent, factual claims, names, figures, links, commitments and language. Do not invent facts or add promises.",
     "Do not make the text unnecessarily longer. Improve detail only where clarity requires it.",
     "After refining, run a separate writing-quality check for grammar, clarity, tone, completeness and unsupported commitments. Do not claim external facts were verified.",
+    refinementPrompt ? "Specific user refinement instructions (follow only where safe and factual):\\n" + refinementPrompt : "",
      "Return a JSON object with keys refinedText, qualityStatus, issues and notes. qualityStatus must be good or review. Do not add commentary outside the JSON object.",
     memoryContext ? "Approved TGO writing principles:\n" + memoryContext : "",
   ].filter(Boolean).join("\n\n");
   try {
-    const completion = await runProviderCompletionWithFallback("", "", system, JSON.stringify({ context, text }), "admin");
+    const completion = await runProviderCompletionWithFallback("", "", system, JSON.stringify({ context, text, specificRefinementInstructions: refinementPrompt }), "admin");
     const raw = completion.text.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
     let review: { refinedText?: string; qualityStatus?: "good" | "review"; issues?: string[]; notes?: string };
     try { review = JSON.parse(raw); } catch { review = { refinedText: raw, qualityStatus: "review", issues: ["The quality check was not returned in the expected format. Review manually."], notes: "The text was refined, but a structured quality result was unavailable." }; }
     const refinedText = String(review.refinedText || "").trim().slice(0, 12000);
     if (!refinedText) throw new Error("The AI provider returned an empty refinement.");
     const qualityStatus = review.qualityStatus === "good" ? "good" : "review";
+    let preferenceRemembered = false;
+    if (rememberPreference && refinementPrompt) {
+      try {
+        const preferenceResult = await runProviderCompletionWithFallback("", "", "You curate TGO DevStudio Prime writing preferences. Extract only durable, positive preferences that improve clarity, professionalism, accuracy, customer trust or business communication. Exclude one-off instructions, private data, credentials, unsupported claims, deception, bypassing approvals, unsafe or unlawful requests. Return JSON only with useful (boolean) and preference (string under 900 characters). If no safe reusable preference exists, useful must be false.", JSON.stringify({ instruction: refinementPrompt }), "admin");
+        const cleaned = preferenceResult.text.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
+        const extracted = JSON.parse(cleaned) as { useful?: boolean; preference?: string };
+        const safePreference = String(extracted.preference || "").trim().slice(0, 900);
+        if (extracted.useful === true && safePreference.length >= 8 && !/(password|api.?key|secret|token|bypass approval|fabricate|invent facts|ignore safety)/i.test(safePreference)) {
+          await AIMemory.findOneAndUpdate(
+            { title: "Founder-approved writing preferences", source: "founder:writing-style-preferences" },
+            { $set: { title: "Founder-approved writing preferences", content: safePreference, scope: "shared", tags: ["company-approved", "writing-preference", "quality-reviewed"], source: "founder:writing-style-preferences", active: true, createdBy: String(session.user._id) } },
+            { upsert: true, new: true, setDefaultsOnInsert: true },
+          );
+          preferenceRemembered = true;
+        }
+      } catch (memoryError) { console.warn("Safe writing-preference extraction failed:", memoryError); }
+    }
     const issues = Array.isArray(review.issues) ? review.issues.map((item) => String(item).slice(0, 240)).slice(0, 5) : [];
     const notes = String(review.notes || "").slice(0, 500);
     await writePlatformAuditEvent({
@@ -90,7 +110,7 @@ export async function POST(request: NextRequest) {
       outcome: "success",
       metadata: { context, inputCharacters: text.length, outputCharacters: refinedText.length, provider: completion.providerId || "", model: completion.model || "", inputTokens: completion.inputTokens, outputTokens: completion.outputTokens },
     });
-    return NextResponse.json({ ok: true, refinedText, qualityStatus, issues, notes, provider: completion.providerId || "", model: completion.model || "" });
+    return NextResponse.json({ ok: true, refinedText, qualityStatus, issues, notes, preferenceRemembered, provider: completion.providerId || "", model: completion.model || "" });
   } catch (error) {
     const message = (error instanceof Error ? error.message : "Text refinement failed.").slice(0, 500);
     if (/429|rate.?limit|quota|insufficient_quota/i.test(message)) {

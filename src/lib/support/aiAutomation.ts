@@ -36,7 +36,7 @@ export async function generateSupportDraft(ticketId: string, sourceMessageCount:
     const memories = await AIMemory.find({
       active: true,
       scope: "shared",
-      tags: { $in: ["company-approved", "customer-support"] },
+      tags: { $all: ["company-approved", "customer-support"] },
       $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
     }).sort({ updatedAt: -1 }).limit(8).select("title content").lean();
     const memoryContext = memories.map((item, index) => "APPROVED EXAMPLE " + (index + 1) + ": " + item.title + "\n" + safeText(item.content, 1200)).join("\n\n");
@@ -178,7 +178,7 @@ export async function generateEnquiryDraft(enquiryId: string) {
     return { skipped: true, reason: "Admin AI assistant is not enabled." };
   }
   const client = enquiry.clientId as unknown as { name?: string } | null;
-  const memory = await AIMemory.find({ active: true, scope: "shared", tags: { $in: ["company-approved", "sales", "customer-success"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean();
+  const memory = await AIMemory.find({ active: true, scope: "shared", tags: { $all: ["company-approved", "customer-success"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean();
   const system = [
     "You are TGO DevStudio Prime's customer success and sales assistant.",
     "Draft a professional, warm, clear and helpful response to this client enquiry for a human to review. Never send it.",

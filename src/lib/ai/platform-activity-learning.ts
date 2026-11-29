@@ -43,7 +43,7 @@ function buildAgentMemoryKey(agent: { role?: unknown; department?: unknown; assi
 export function classifyPlatformActivity(moduleName: string, action: string): ActivityLearningRoleTag | null {
   const key = (moduleName + " " + action).toLowerCase();
   if (/support|ticket/.test(key)) return "customer-support-style";
-  if (/client.?enquir|enquir|lead/.test(key)) return "client-enquiry-style";
+  if (/client.?enquir|enquir|lead|contact/.test(key)) return "client-enquiry-style";
   if (/sales|business.?development/.test(key)) return "sales-style";
   if (/project|delivery|task/.test(key)) return "project-management-style";
   if (/marketing|content|campaign/.test(key)) return "marketing-style";

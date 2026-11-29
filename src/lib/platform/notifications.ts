@@ -96,7 +96,7 @@ async function notifyUsersDirect(ids: Array<string | Types.ObjectId>, input: Omi
         throw error;
       }
       if (created) {
-        void sendAdminPush({
+        await sendAdminPush({
           title: input.title,
           body: input.body,
           url: safeHref || "/",

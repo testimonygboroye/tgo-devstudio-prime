@@ -130,13 +130,15 @@ export async function learnFromSupportReply(input: { ticketId: string; actorId: 
     const verdict = JSON.parse(raw) as { suitable?: boolean; learning?: string; reason?: string };
     const learning = safeText(verdict.learning, 1200).trim();
     if (verdict.suitable !== true || learning.length < 35 || /(password|email address|phone number|api key|secret|ticket reference)/i.test(learning)) return { learned: false, reason: safeText(verdict.reason, 200) };
-    const duplicate = await AIMemory.exists({ scope: "shared", active: true, title: "Customer support quality principle", content: learning, tags: { $all: ["company-approved", "customer-support"] } });
+    const roleTag = /client-enquiry|sales|project|business development/i.test(input.category) ? "customer-success" : "customer-support";
+    const memoryTitle = roleTag === "customer-success" ? "Customer success quality principle" : "Customer support quality principle";
+    const duplicate = await AIMemory.exists({ scope: "shared", active: true, title: memoryTitle, content: learning, tags: { $all: ["company-approved", roleTag] } });
     if (duplicate) return { learned: false, reason: "This learning is already stored." };
     await AIMemory.create({
-      title: "Customer support quality principle",
+      title: memoryTitle,
       content: learning,
       scope: "shared",
-      tags: ["company-approved", "customer-support"],
+      tags: ["company-approved", roleTag],
       source: "observed_approved_staff_work",
       active: true,
       createdBy: input.actorId,
@@ -150,7 +152,7 @@ export async function learnFromSupportReply(input: { ticketId: string; actorId: 
       targetType: "support-response-pattern",
       targetId: input.ticketId,
       outcome: "success",
-      metadata: { category: input.category, memoryTitle: "Customer support quality principle" },
+      metadata: { category: input.category, memoryTitle, roleTag },
     });
     return { learned: true };
   } catch (error) {
@@ -176,7 +178,7 @@ export async function generateEnquiryDraft(enquiryId: string) {
     return { skipped: true, reason: "Admin AI assistant is not enabled." };
   }
   const client = enquiry.clientId as unknown as { name?: string } | null;
-  const memory = await AIMemory.find({ active: true, scope: "shared", tags: { $in: ["company-approved", "sales", "customer-support"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean();
+  const memory = await AIMemory.find({ active: true, scope: "shared", tags: { $in: ["company-approved", "sales", "customer-success"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean();
   const system = [
     "You are TGO DevStudio Prime's customer success and sales assistant.",
     "Draft a professional, warm, clear and helpful response to this client enquiry for a human to review. Never send it.",

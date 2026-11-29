@@ -1,5 +1,6 @@
 jest.mock("@/models/PlatformAuditEvent", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/AIKnowledge", () => ({ AIMemory: { findOneAndUpdate: jest.fn() } }));
+jest.mock("@/models/AIWorkforce", () => ({ AIAgent: { find: jest.fn() } }));
 
 import {
   buildPlatformActivityLearningText,

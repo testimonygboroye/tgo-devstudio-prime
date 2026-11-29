@@ -152,7 +152,7 @@ export async function GET(request: NextRequest) {
     agent.providerId = config.providerId;
     agent.modelName = config.modelName;
     const boundedReadOnlyRole = permissions.length > 0 && permissions.every((permission: string) => READ_ONLY_AUTONOMY_OPERATIONS.has(permission));
-    agent.autonomyLevel = textOnly ? "draft_only" : boundedReadOnlyRole ? "bounded" : "approved_tasks";
+    agent.autonomyLevel = agent.autonomyLevel || (textOnly ? "draft_only" : boundedReadOnlyRole ? "bounded" : "approved_tasks");
     // Keep sensitive actions approval-gated even when an older employee record had weaker flags.
     agent.requiresApproval = true;
     agent.requiresHumanReview = true;

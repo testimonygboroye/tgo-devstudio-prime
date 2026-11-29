@@ -18,7 +18,7 @@ export default async function PublicLayout({ children }: { children: React.React
     {children}
     <ShareCurrentPage />
     <SiteFooter settings={siteSettings} />
-    <SocialFloatingButton />
+    <SocialFloatingButton settings={siteSettings} />
     <AIChatWidget scope="public" showLauncher={false} />
     <BackToTopButton position="left" />
     <CookieConsentBanner />

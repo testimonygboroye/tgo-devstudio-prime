@@ -23,7 +23,7 @@ const AIAutomationScheduleSchema = new Schema<IAIAutomationSchedule>({
   createdBy: { type: String, required: true, maxlength: 100 },
   title: { type: String, required: true, trim: true, maxlength: 180 },
   prompt: { type: String, required: true, trim: true, maxlength: 12000 },
-  intervalMinutes: { type: Number, required: true, min: 15, max: 525600000, default: 1440 },
+  intervalMinutes: { type: Number, required: true, min: 0.01, max: 525600000, default: 1440 },
   recurrenceUnit: { type: String, enum: ["seconds", "minutes", "hours", "days", "weeks", "months", "years"] },
   recurrenceInterval: { type: Number, min: 1, max: 3650 },
   scheduleTime: { type: String, match: /^(?:[01]\d|2[0-3]):[0-5]\d$/ },

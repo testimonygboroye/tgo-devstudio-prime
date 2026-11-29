@@ -162,6 +162,7 @@ export async function POST(request: NextRequest) {
       dedupeKey: undefined,
       sourceType: "UnifiedConversation",
       sourceId: String(conversation._id),
+      metadata: { conversationId: String(conversation._id) },
     }).catch((error) => console.error("[Notifications] Workspace message notification failed:", error));
     conversation.lastMessageAt = new Date();
     await conversation.save();

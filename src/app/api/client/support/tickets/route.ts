@@ -60,6 +60,12 @@ export async function POST(request:NextRequest){
     ticket.aiDraftOutputTokens = autoDraft.outputTokens;
   }
   await ticket.save();
+  await writePlatformAuditEvent({
+  actorType: "ai", actorId: "ai-customer-support-specialist", actorLabel: "AI Customer Support Specialist",
+  action: "support.ai_draft_prepared", module: "support", targetType: "support_ticket", targetId: String(ticket._id),
+  outcome: autoDraft.status === "ready" ? "success" : autoDraft.status === "disabled" ? "denied" : "failure",
+  metadata: { trigger: "customer_message", reference: ticket.reference, status: autoDraft.status, provider: autoDraft.provider || null, model: autoDraft.model || null, inputTokens: autoDraft.inputTokens || 0, outputTokens: autoDraft.outputTokens || 0, error: autoDraft.error || null },
+    }).catch(error => console.error("[AI Audit] Support draft audit failed:", error));
 
   await notifyFounders({
     category: "customer-support",
@@ -113,6 +119,12 @@ export async function PATCH(request:NextRequest){
     ticket.aiDraftProvider = autoDraft.status === "ready" ? autoDraft.provider : undefined;
     ticket.aiDraftModel = autoDraft.status === "ready" ? autoDraft.model : undefined;
     await ticket.save();
+    await writePlatformAuditEvent({
+    actorType: "ai", actorId: "ai-customer-support-specialist", actorLabel: "AI Customer Support Specialist",
+    action: "support.ai_draft_refreshed", module: "support", targetType: "support_ticket", targetId: String(ticket._id),
+    outcome: autoDraft.status === "ready" ? "success" : autoDraft.status === "disabled" ? "denied" : "failure",
+    metadata: { trigger: "customer_reply", reference: ticket.reference, status: autoDraft.status, provider: autoDraft.provider || null, model: autoDraft.model || null, inputTokens: autoDraft.inputTokens || 0, outputTokens: autoDraft.outputTokens || 0, error: autoDraft.error || null },
+    }).catch(error => console.error("[AI Audit] Support draft audit failed:", error));
 
     await notifyFounders({
       category: "customer-support",

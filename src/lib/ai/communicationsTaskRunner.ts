@@ -29,7 +29,7 @@ async function findTaskConversation(task: any) {
   }).lean();
 }
 
-async function createTaskSystemMessage(conversationId: string, taskId: string, body: string, threadRootId?: Types.ObjectId) {
+async function createTaskSystemMessage(conversationId: string, body: string, threadRootId?: Types.ObjectId) {
   const message = await UnifiedMessage.create({
     conversationId: new Types.ObjectId(conversationId),
     senderType: "system",
@@ -133,7 +133,6 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
       if (task.autoRetryPending && !task.recoveryNoticeSentAt && conversationId) {
         await createTaskSystemMessage(
           conversationId,
-          taskId,
           "The AI service is back online. " + agent.name + " is resuming your assigned task now. Task reference: " + taskId,
           threadRootId,
         );
@@ -222,14 +221,12 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
       if (conversationId && shouldRetry && !task.recoveryNoticeSentAt) {
         await createTaskSystemMessage(
           conversationId,
-          taskId,
           "The AI service is temporarily unavailable. Your task is safely saved and will retry automatically when AI service is available again. You do not need to assign it again. Task reference: " + taskId,
           threadRootId,
         );
       } else if (conversationId && !shouldRetry) {
         await createTaskSystemMessage(
           conversationId,
-          taskId,
           "This task could not be completed automatically. It has been marked for review. Open AI Command Centre → Tasks for the error details and next action. Task reference: " + taskId,
           threadRootId,
         );

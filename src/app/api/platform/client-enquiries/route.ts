@@ -10,6 +10,7 @@ import { writePlatformAuditEvent } from "@/lib/platform/audit";
 import { learnFromSupportReply } from "@/lib/support/aiAutomation";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 50;
 export async function GET(request: NextRequest) {
   const session = await getServerSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });

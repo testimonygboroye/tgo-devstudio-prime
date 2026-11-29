@@ -8,8 +8,10 @@ import ClientProfile from "@/models/ClientProfile";
 import Role from "@/models/Role";
 import User from "@/models/User";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { generateClientEnquiryDraft } from "@/lib/ai/customer-message-drafts";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 50;
 
 export async function GET() {
   const session = await getServerSession();
@@ -18,7 +20,7 @@ export async function GET() {
   const enquiries = await ClientEnquiry.find({ clientId: session.user._id }).sort({ createdAt: -1 }).limit(50).lean();
   return NextResponse.json({ enquiries: enquiries.map((item) => ({
     id: String(item._id), subject: item.subject, message: item.message, category: item.category,
-    status: item.status, priority: item.priority, response: item.response || "", respondedAt: item.respondedAt?.toISOString() || null, createdAt: item.createdAt.toISOString(),
+    status: item.status, priority: item.priority, response: item.response || "", aiDraft: item.aiDraft || "", aiDraftStatus: item.aiDraftStatus || "disabled", aiDraftGeneratedAt: item.aiDraftGeneratedAt?.toISOString() || null, respondedAt: item.respondedAt?.toISOString() || null, createdAt: item.createdAt.toISOString(),
   })) }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
@@ -38,6 +40,18 @@ export async function POST(request: NextRequest) {
   if (recentCount >= 3) return NextResponse.json({ error: "You have submitted several requests recently. Please wait a minute before sending another." }, { status: 429 });
   const profile = await ClientProfile.findOne({ userId: session.user._id }).select("organizationId");
   const enquiry = await ClientEnquiry.create({ clientId: session.user._id, organizationId: profile?.organizationId, subject, message, category: categoryValue as (typeof allowedCategories)[number] });
+  const autoDraft = await generateClientEnquiryDraft({ subject, category: categoryValue, message, customerName: session.user.name || "Client" });
+  enquiry.aiDraftStatus = autoDraft.status;
+  if (autoDraft.status === "ready") {
+    enquiry.aiDraft = autoDraft.draft;
+    enquiry.aiDraftGeneratedAt = new Date();
+    enquiry.aiDraftProvider = autoDraft.provider;
+    enquiry.aiDraftModel = autoDraft.model;
+    await enquiry.save();
+  } else {
+    enquiry.aiDraftStatus = autoDraft.status;
+    await enquiry.save();
+  }
   const founderRoles = await Role.find({ isFounderRole: true }).select("_id");
   const founders = founderRoles.length ? await User.find({ role: { $in: founderRoles.map(role => role._id) }, isBanned: false }).select("_id") : [];
   await Promise.all([
@@ -46,5 +60,5 @@ export async function POST(request: NextRequest) {
     PlatformNotification.insertMany(founders.map(founder => ({ recipientId: founder._id, category: "client-enquiry", title: "New client enquiry", body: `${session.user.name} submitted: ${subject}`, href: "/admin/client-enquiries", metadata: { enquiryId: String(enquiry._id), clientId: String(session.user._id) } }))),
     writePlatformAuditEvent({ actorType: "human", actorId: String(session.user._id), actorLabel: session.user.name, action: "client.enquiry_created", module: "clients", targetType: "client-enquiry", targetId: String(enquiry._id), outcome: "success", metadata: { category: categoryValue, organizationId: profile?.organizationId ? String(profile.organizationId) : null } }),
   ]);
-  return NextResponse.json({ ok: true, enquiry: { id: String(enquiry._id), status: enquiry.status } }, { status: 201 });
+  return NextResponse.json({ ok: true, enquiry: { id: String(enquiry._id), status: enquiry.status, aiDraftStatus: enquiry.aiDraftStatus || "disabled" } }, { status: 201 });
 }

@@ -9,6 +9,7 @@ export interface IAIAutomationSchedule extends Document {
   scheduleTime?: string;
   timezone?: string;
   enabled: boolean;
+  reportingEnabled: boolean;
   nextRunAt: Date;
   lastRunAt?: Date;
   lastTaskId?: Types.ObjectId;
@@ -24,6 +25,7 @@ const AIAutomationScheduleSchema = new Schema<IAIAutomationSchedule>({
   scheduleTime: { type: String, match: /^(?:[01]\d|2[0-3]):[0-5]\d$/ },
   timezone: { type: String, default: "Africa/Lagos", maxlength: 80 },
   enabled: { type: Boolean, default: true, index: true },
+  reportingEnabled: { type: Boolean, default: true, index: true },
   nextRunAt: { type: Date, required: true, index: true },
   lastRunAt: Date,
   lastTaskId: { type: Schema.Types.ObjectId, ref: "AITask" },

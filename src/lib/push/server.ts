@@ -40,6 +40,23 @@ export async function sendAdminPush(
   const filter: Record<string, unknown> = { active: true };
   if (userId) filter.userId = userId;
 
+  // Keep Render and Vercel subscriptions isolated. Both deployments share the
+  // same database, so sending to every subscription creates duplicate alerts.
+  const deploymentHost = process.env.RENDER_EXTERNAL_URL
+    || process.env.VERCEL_PROJECT_PRODUCTION_URL
+    || process.env.VERCEL_URL
+    || process.env.SITE_URL;
+  if (deploymentHost) {
+    try {
+      const normalizedOrigin = new URL(
+        deploymentHost.startsWith("http") ? deploymentHost : "https://" + deploymentHost
+      ).origin;
+      filter.origin = normalizedOrigin;
+    } catch {
+      console.warn("[Push] Could not determine the current deployment origin; origin filtering was skipped.");
+    }
+  }
+
   const subscriptions = await PushSubscription.find(filter).lean();
 
   let sent = 0, removed = 0, failed = 0, cursor = 0;

@@ -17,6 +17,8 @@ export interface IClientEnquiry extends Document {
   aiDraftGeneratedAt?: Date;
   aiDraftProvider?: string;
   aiDraftModel?: string;
+  aiDraftInputTokens?: number;
+  aiDraftOutputTokens?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,6 +40,8 @@ const ClientEnquirySchema = new Schema<IClientEnquiry>({
   aiDraftGeneratedAt: { type: Date },
   aiDraftProvider: { type: String, maxlength: 120 },
   aiDraftModel: { type: String, maxlength: 160 },
+  aiDraftInputTokens: { type: Number, min: 0 },
+  aiDraftOutputTokens: { type: Number, min: 0 },
 }, { timestamps: true });
 
 ClientEnquirySchema.index({ clientId: 1, createdAt: -1 });

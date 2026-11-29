@@ -153,6 +153,9 @@ export interface AITask extends Document {
   approvedBy?: string;
   startedAt?: Date;
   completedAt?: Date;
+  nextAttemptAt?: Date;
+  autoRetryPending?: boolean;
+  recoveryNoticeSentAt?: Date;
   executionAttempts: number;
   inputTokens: number;
   outputTokens: number;
@@ -177,6 +180,9 @@ const AITaskSchema = new Schema<AITask>({
   approvedBy: String,
   startedAt: Date,
   completedAt: Date,
+  nextAttemptAt: { type: Date, index: true },
+  autoRetryPending: { type: Boolean, default: false },
+  recoveryNoticeSentAt: Date,
   executionAttempts: { type: Number, default: 0, min: 0, max: 20 },
   inputTokens: { type: Number, default: 0, min: 0 },
   outputTokens: { type: Number, default: 0, min: 0 },
@@ -186,6 +192,7 @@ const AITaskSchema = new Schema<AITask>({
   handoverNote: { type: String, maxlength: 2000 },
 }, { timestamps: true });
 AITaskSchema.index({ status: 1, createdAt: 1 });
+AITaskSchema.index({ status: 1, nextAttemptAt: 1, createdAt: 1 });
 AITaskSchema.index({ agentId: 1, createdAt: -1 });
 
 const AIProvider: Model<IAIProvider> = models.AIProvider || model<IAIProvider>("AIProvider", AIProviderSchema);

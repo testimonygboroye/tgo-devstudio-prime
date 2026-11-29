@@ -40,24 +40,23 @@ export async function sendAdminPush(
   const filter: Record<string, unknown> = { active: true };
   if (userId) filter.userId = userId;
 
-  // Keep Render and Vercel subscriptions isolated. Both deployments share the
-  // same database, so sending to every subscription creates duplicate alerts.
-  const deploymentHost = process.env.RENDER_EXTERNAL_URL
-    || process.env.VERCEL_PROJECT_PRODUCTION_URL
-    || process.env.VERCEL_URL
-    || process.env.SITE_URL;
-  if (deploymentHost) {
-    try {
-      const normalizedOrigin = new URL(
-        deploymentHost.startsWith("http") ? deploymentHost : "https://" + deploymentHost
-      ).origin;
-      filter.origin = normalizedOrigin;
-    } catch {
-      console.warn("[Push] Could not determine the current deployment origin; origin filtering was skipped.");
-    }
-  }
+  const allSubscriptions = await PushSubscription.find(filter).sort({ updatedAt: -1 }).lean();
 
-  const subscriptions = await PushSubscription.find(filter).lean();
+  // Render and Vercel share the same database and each browser origin has its
+  // own push endpoint. Deliver to the most recently active origin per account
+  // to avoid duplicate notifications while still routing cross-host events to
+  // the host the recipient most recently used.
+  const preferredOriginByUser = new Map<string, { origin: string; updatedAt: number }>();
+  for (const subscription of allSubscriptions) {
+    const recipientId = String(subscription.userId || "");
+    const origin = String(subscription.origin || "");
+    const updatedAt = new Date(subscription.updatedAt || subscription.createdAt || 0).getTime();
+    const previous = preferredOriginByUser.get(recipientId);
+    if (!previous || updatedAt > previous.updatedAt) preferredOriginByUser.set(recipientId, { origin, updatedAt });
+  }
+  const subscriptions = allSubscriptions.filter((subscription) =>
+    String(subscription.origin || "") === preferredOriginByUser.get(String(subscription.userId || ""))?.origin
+  );
 
   let sent = 0, removed = 0, failed = 0, cursor = 0;
   const worker = async () => {

@@ -203,6 +203,7 @@ export async function POST(request: NextRequest) {
             }).join("\\n")
           : "";
         const prompt = history.reverse().map((item) => (item.senderLabel || "Participant") + ": " + item.body).join("\\n\\n") + taskMemory;
+        const completion = await runProviderCompletionWithFallback("", "", agent.systemInstructions + "\\n\\nYou are responding as " + agent.name + " in the TGO DevStudio internal communications platform. Reply conversationally. You have no external tools in this conversation; do not claim to have performed actions you did not execute.", prompt, "admin");
         task.status = "completed"; task.result = completion.text.slice(0, 50000); task.inputTokens = completion.inputTokens; task.outputTokens = completion.outputTokens; task.providerRequestId = completion.providerRequestId; task.completedAt = new Date(); await task.save();
         const reply = await UnifiedMessage.create({ conversationId, senderType: "ai", senderLabel: agent.name, body: completion.text.slice(0, 12000), status: "sent" });
         conversation.lastMessageAt = new Date(); await conversation.save();

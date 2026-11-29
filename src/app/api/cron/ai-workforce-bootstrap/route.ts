@@ -27,22 +27,27 @@ function slug(value: string) {
   return value.normalize("NFKC").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90);
 }
 
-function intervalForRole(role: string) {
-  const monitorRoles = new Set([
-    "SEO Specialist", "Quality Assurance Lead", "Security & Compliance Officer",
-    "DevOps Architect", "Cloud Engineer", "Website Operations Lead", "Web Operations Specialist", "Platform Operations Lead",
-    "Platform QA Specialist", "Public Experience QA Specialist", "Client Portal QA Specialist", "QA Engineer", "Privacy & Risk Analyst",
-  ]);
-  const dailyRoles = new Set([
-    "Chief Executive Officer", "Chief of Staff", "Founder AI Executive Partner",
-    "Chief Technology Officer", "Business Operations Manager", "Project Operations Manager", "Project Manager", "Delivery Coordinator",
-    "Client Success Director", "Client Onboarding Specialist", "Account Manager", "Customer Support Lead",
-    "Sales Director", "Business Development Manager", "Finance Manager", "Marketing Director",
-    "People Operations Manager", "Legal & Governance Manager", "Research Lead",
-  ]);
-  if (monitorRoles.has(role)) return 720;
-  if (dailyRoles.has(role)) return 1440;
-  return 10080;
+function schedulePlanForRole(role: string): { intervalMinutes: number; scheduleTime?: string } | null {
+  // Customer-facing response work is event-triggered; do not poll or spend tokens when no client event exists.
+  if (/support|customer service|customer success|sales|business development|account manager/i.test(role)) return null;
+  if (/security|compliance|privacy|risk/i.test(role)) return { intervalMinutes: 60 };
+  if (/quality assurance|\bqa\b|testing|site quality/i.test(role)) return { intervalMinutes: 360 };
+  if (/seo|search engine/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "08:00" };
+  if (/marketing|content/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "10:00" };
+  if (/finance|accounting|bookkeep/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "17:00" };
+  if (/human resources|\bhr\b|people operations|workforce/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "09:30" };
+  if (/project manager|project operations|project delivery|delivery coordinator/i.test(role)) return { intervalMinutes: 240 };
+  if (/business intelligence|intelligence analyst|research/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "18:00" };
+  if (/devops|cloud engineer|website operations|platform operations/i.test(role)) return { intervalMinutes: 360 };
+  return { intervalMinutes: 1440, scheduleTime: "07:00" };
+}
+
+function nextLagosDailyRun(scheduleTime: string, from: Date) {
+  const [hour, minute] = scheduleTime.split(":").map(Number);
+  const lagosNow = new Date(from.getTime() + 60 * 60 * 1000);
+  const target = new Date(Date.UTC(lagosNow.getUTCFullYear(), lagosNow.getUTCMonth(), lagosNow.getUTCDate(), hour, minute));
+  if (target.getTime() <= lagosNow.getTime()) target.setUTCDate(target.getUTCDate() + 1);
+  return new Date(target.getTime() - 60 * 60 * 1000);
 }
 
 function promptForRole(role: string, department: string, responsibilities: string[]) {
@@ -216,7 +221,8 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
-    const intervalMinutes = intervalForRole(role);
+    const schedulePlan = schedulePlanForRole(role);
+    if (!schedulePlan) continue;
     const prompt = promptForRole(role, department, responsibilities);
     if (existingSchedule) {
       // Preserve founder-edited schedules and pause choices.
@@ -227,9 +233,13 @@ export async function GET(request: NextRequest) {
       createdBy: String(agent.createdBy || "tgo-platform-automation"),
       title: role + " — scheduled operational review",
       prompt,
-      intervalMinutes,
+      intervalMinutes: schedulePlan.intervalMinutes,
+      scheduleTime: schedulePlan.scheduleTime,
+      timezone: "Africa/Lagos",
       enabled: true,
-      nextRunAt: new Date(now.getTime() + 15 * 60000 + index * 5 * 60000),
+      nextRunAt: schedulePlan.scheduleTime
+        ? nextLagosDailyRun(schedulePlan.scheduleTime, now)
+        : new Date(now.getTime() + schedulePlan.intervalMinutes * 60000 + index * 5 * 60000),
     });
     schedulesCreated += 1;
     configured += 1;

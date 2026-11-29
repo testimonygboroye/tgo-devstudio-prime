@@ -1,6 +1,6 @@
-# TGO portable automation scheduler
+# TGO optional portable automation scheduler
 
-This Worker is independent of Render, Vercel, Netlify, and the application host. It calls the app's protected automation routes every 5 minutes. It does not create a paid cron service or require a Render Cron Job.
+This Worker is independent of Render, Vercel, Netlify, and the application host. It calls the app's protected automation routes every 5 minutes. The repository also includes a GitHub Actions scheduler. **Enable only one scheduler at a time**: GitHub Actions is the current primary scheduler; use this Worker as an alternative only after disabling the GitHub Actions `schedule` trigger. This avoids duplicate task execution.
 
 ## Deploy on Cloudflare Workers Free
 
@@ -12,7 +12,7 @@ This Worker is independent of Render, Vercel, Netlify, and the application host.
    - Add plain-text variable `APP_BASE_URL` with the exact public origin serving this app, e.g. `https://your-domain.example`. Do not add a trailing slash.
    - Add secret `PLATFORM_AUTOMATION_CRON_SECRET` with the exact same secret configured in the app hosting environment.
    - Add secret `MANUAL_TRIGGER_SECRET` with a separate random value for manual runs.
-6. Open **Settings → Triggers → Cron Triggers**, add `*/5 * * * *` (UTC), and save. The supplied `wrangler.toml` already declares this trigger if deploying with Wrangler.
+6. Open **Settings → Triggers → Cron Triggers**, add `*/5 * * * *` (UTC), and save. The supplied `wrangler.toml` already declares this trigger if deploying with Wrangler. Before enabling it, disable the GitHub Actions `schedule` trigger so both schedulers do not run the same jobs.
 7. Visit the Worker's `/health` URL. It should return `{"ok":true,...}`.
 8. Test a manual run from a terminal:
    `curl -X POST https://YOUR-WORKER.workers.dev/run -H "Authorization: Bearer YOUR_MANUAL_TRIGGER_SECRET"`

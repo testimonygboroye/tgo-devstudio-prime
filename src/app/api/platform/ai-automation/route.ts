@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
   if (action === "bulk-automation" || action === "bulk-reporting") {
     if (typeof body.enabled !== "boolean") return NextResponse.json({ error: "An enabled boolean is required." }, { status: 400 });
     const field = action === "bulk-automation" ? "automationEnabled" : "reportingEnabled";
-    const control = await AIAutomationControl.findOneAndUpdate({ key: "global" }, { $set: { [field]: body.enabled }, $setOnInsert: { key: "global" } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    await AIAutomationControl.findOneAndUpdate({ key: "global" }, { $set: { [field]: body.enabled }, $setOnInsert: { key: "global" } }, { upsert: true, new: true, setDefaultsOnInsert: true });
     if (action === "bulk-automation") {
       await AIAutomationSchedule.updateMany({}, { $set: { enabled: body.enabled } });
       await AIAgent.updateMany({}, { $set: { "executionConfig.scheduleEnabled": body.enabled } });

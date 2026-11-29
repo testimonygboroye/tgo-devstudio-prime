@@ -74,7 +74,7 @@ export async function POST(request:NextRequest){
     sourceId: String(ticket._id),
   }).catch(error => console.error("[Notifications] New support ticket notification failed:", error));
   await Promise.all([
-    writePlatformAuditEvent({actorType:"human",actorId:String(session.user._id),actorLabel:session.user.name,action:"support.ticket_created",module:"support",targetType:"support_ticket",targetId:String(ticket._id),outcome:"success",metadata:{reference:ticket.reference,category,priority}}),
+    writePlatformAuditEvent({actorType:"human",actorId:String(session.user._id),actorLabel:session.user.name,action:"support.ticket_created",module:"support",targetType:"support_ticket",targetId:String(ticket._id),outcome:"success",metadata:{reference:ticket.reference,category,priority,aiDraftStatus:ticket.aiDraftStatus||"disabled",aiDraftProvider:ticket.aiDraftProvider||null,aiDraftModel:ticket.aiDraftModel||null,aiDraftInputTokens:ticket.aiDraftInputTokens||0,aiDraftOutputTokens:ticket.aiDraftOutputTokens||0}}),
     ClientActivity.create({clientId:session.user._id,actorId:session.user._id,actorType:"client",action:"client.support_ticket_created",summary:"Created support ticket "+ticket.reference,metadata:{ticketId:String(ticket._id)}}),
   ]);
   if(settings?.notifications?.emailEnabled!==false){

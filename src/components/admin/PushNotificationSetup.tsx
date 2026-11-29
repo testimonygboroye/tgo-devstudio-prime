@@ -98,7 +98,7 @@ export default function PushNotificationSetup() {
     };
     navigator.serviceWorker?.addEventListener("message", onMessage);
     return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
-  }, []);
+  }, [playTgoSound]);
 
   useEffect(() => {
     let cancelled = false;

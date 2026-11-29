@@ -33,7 +33,7 @@ export function evaluateAgentReadiness(agent: AgentReadinessInput): AgentReadine
   if (!agent.deliverables?.length) issues.push("No measurable deliverables defined.");
   if (!agent.systemInstructions?.trim()) issues.push("Missing role-specific system instructions.");
   if (!agent.reportsToRole?.trim() && !agent.reportsToAgentId) issues.push("Missing reporting relationship.");
-  if (!agent.memoryConfig?.enabled || !agent.memoryConfig.identityKey?.trim()) issues.push("Persistent role memory is not configured.");
+  if (agent.memoryConfig?.enabled !== false && !agent.memoryConfig?.identityKey?.trim()) issues.push("Persistent role memory is not configured.");
   if (!agent.executionConfig?.maxConcurrentTasks || !agent.executionConfig.timeoutSeconds || !agent.executionConfig.maxDailyTokens) issues.push("Execution limits are incomplete.");
   if (!agent.approvalRequirements?.length) issues.push("Approval requirements are not defined.");
   if (!agent.performanceTargets?.length) issues.push("Performance monitoring targets are not defined.");

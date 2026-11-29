@@ -4,6 +4,7 @@ import type { Types } from "mongoose";
 import { sanitizePlatformMetadata } from "@/platform/audit/sanitize";
 import User from "@/models/User";
 import Role from "@/models/Role";
+import { sendAdminPush } from "@/lib/push/server";
 
 export interface CreatePlatformNotificationInput {
   recipientId: string | Types.ObjectId;
@@ -53,6 +54,8 @@ const NOTIFICATION_PERMISSION_BY_CATEGORY: Record<string, string> = {
   "payment-failed": "finance",
   "payment-confirmed": "finance",
   "payment-received": "finance",
+  analytics: "analytics",
+  "ai-provider-failure": "aiWorkforce",
   "refund-failed": "finance",
   "refund-processed": "finance",
 };
@@ -76,12 +79,35 @@ async function notifyUsersDirect(ids: Array<string | Types.ObjectId>, input: Omi
   return Promise.all(unique.map((recipientId) => {
     const safeHref = input.href && input.href.startsWith("/") && !input.href.startsWith("//") ? input.href : undefined;
     const safe = { ...input, recipientId, href: safeHref, metadata: sanitizePlatformMetadata(input.metadata || {}) as Record<string, unknown> };
-    if (input.dedupeKey) return PlatformNotification.findOneAndUpdate(
-      { recipientId, dedupeKey: input.dedupeKey },
-      { $setOnInsert: safe },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    return PlatformNotification.create(safe);
+    return (async () => {
+      let created = false;
+      let notification;
+      if (input.dedupeKey) {
+        notification = await PlatformNotification.findOne({ recipientId, dedupeKey: input.dedupeKey });
+        if (notification) return notification;
+      }
+      try {
+        notification = await PlatformNotification.create(safe);
+        created = true;
+      } catch (error) {
+        if (input.dedupeKey && (error as { code?: number })?.code === 11000) {
+          return PlatformNotification.findOne({ recipientId, dedupeKey: input.dedupeKey });
+        }
+        throw error;
+      }
+      if (created) {
+        void sendAdminPush({
+          title: input.title,
+          body: input.body,
+          url: safeHref || "/",
+          category: input.category as "system",
+          tag: "platform-notification-" + String(notification?._id),
+        }, recipientId).then((result) => {
+          if (result.failed) console.error("[Push] Platform notification delivery had failures:", { recipientId, failed: result.failed });
+        }).catch((error) => console.error("[Push] Platform notification delivery failed:", error));
+      }
+      return notification;
+    })();
   }));
 }
 

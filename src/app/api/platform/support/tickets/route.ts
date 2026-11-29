@@ -11,6 +11,7 @@ import {sendSupportNotification} from "@/lib/support/notifications";
 import { sendSupportWhatsAppToClient } from "@/lib/messaging/whatsappSync";
 import { notifyUser, notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
+import { captureApprovedWritingExample } from "@/lib/ai/learning-examples";
 
 export const dynamic = "force-dynamic";
 function fail(error:string,status=400){return NextResponse.json({ok:false,error},{status});}
@@ -75,6 +76,7 @@ export async function PATCH(request:NextRequest){
   }else return fail("Unsupported support action.");
   await ticket.save();
   if(action==="reply"){
+    await captureApprovedWritingExample({ roleTag: "customer-support-style", text: String(ticket.messages[ticket.messages.length - 1]?.body || ""), actorId: String(actor.user._id), sourceType: "SupportTicket", sourceId: String(ticket._id) + ":" + String(ticket.messages.length) }).catch(error => console.error("[AI Learning] Support example capture failed:", error));
     await notifyUser(ticket.clientId, {
       category:"customer-support-reply",
       title:"TGO Support replied",

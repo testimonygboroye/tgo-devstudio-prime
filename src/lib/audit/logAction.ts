@@ -27,6 +27,9 @@ const ACTION_LABELS: { match: RegExp; label: string }[] = [
 ];
 
 function describeAction(method: string, path: string): string {
+  if (path === "/api/client/commercial" && method === "POST") return "Submitted a client project request";
+  if (path === "/api/client/support/tickets" && method === "PATCH") return "Sent a client support message";
+  if (path === "/api/client/support/tickets" && method === "POST") return "Created a client support ticket";
   const matched = ACTION_LABELS.find((entry) => entry.match.test(path));
   if (matched) return matched.label;
 

@@ -11,7 +11,7 @@ const RETRY_DELAY_MS = 5 * 60 * 1000;
 const MAX_TASK_OUTPUT = 45000;
 
 function isRetryableAIError(message: string) {
-  return /temporar|unavailable|timeout|timed out|abort|rate.?limit|\\b429\\b|\\b500\\b|\\b502\\b|\\b503\\b|\\b504\\b|all available models|all ranked models|provider.*failed|fetch failed|network|ECONN|ENOTFOUND/i.test(message);
+  return /temporar|unavailable|timeout|timed out|abort|rate.?limit|\b429\b|\b500\b|\b502\b|\b503\b|\b504\b|all available models|all ranked models|provider.*failed|fetch failed|network|ECONN|ENOTFOUND/i.test(message);
 }
 
 function taskConversationHref(conversationId: string) {
@@ -178,12 +178,12 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
       const memoryContext = [
         ...memory.map((item) => "[" + item.scope + " memory] " + item.title + ": " + item.content),
         ...priorTasks.map((item) => "[Previous completed task] " + item.title + ": " + String(item.result || "").slice(0, 1600)),
-      ].join("\\n\\n").slice(0, 12000);
+      ].join("\n\n").slice(0, 12000);
 
       const systemPrompt = String(agent.systemInstructions || "")
-        + "\\n\\nYou are completing a text-only task assigned through TGO DevStudio communications. Produce the requested deliverable clearly and completely. You have no external tools in this task runner: never claim to have sent messages, changed records, deployed code, accessed external systems, or completed real-world actions. If the request requires an external action or permission, state exactly what is needed instead of pretending it was done."
-        + (memoryContext ? "\\n\\nRelevant approved memory and prior task context:\\n" + memoryContext : "");
-      const prompt = "TASK TITLE: " + task.title + "\\n\\nTASK INSTRUCTIONS:\\n" + task.input;
+        + "\n\nYou are completing a text-only task assigned through TGO DevStudio communications. Produce the requested deliverable clearly and completely. You have no external tools in this task runner: never claim to have sent messages, changed records, deployed code, accessed external systems, or completed real-world actions. If the request requires an external action or permission, state exactly what is needed instead of pretending it was done."
+        + (memoryContext ? "\n\nRelevant approved memory and prior task context:\n" + memoryContext : "");
+      const prompt = "TASK TITLE: " + task.title + "\n\nTASK INSTRUCTIONS:\n" + task.input;
       const completion = await runProviderCompletionWithFallback("", "", systemPrompt, prompt, "admin");
       const resultText = String(completion.text || "").trim();
       if (!resultText) throw new Error("The AI provider returned an empty task result.");
@@ -204,7 +204,7 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
           senderType: "ai",
           senderId: agent._id,
           senderLabel: agent.name,
-          body: "Task completed: " + task.title + "\\nTask reference: " + taskId + "\\n\\n" + resultText.slice(0, 40000),
+          body: "Task completed: " + task.title + "\nTask reference: " + taskId + "\n\n" + resultText.slice(0, 40000),
           messageType: "text",
           status: "sent",
           readBy: [],

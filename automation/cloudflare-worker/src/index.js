@@ -41,10 +41,10 @@ async function runJobs(env) {
         status: response.status,
         contentType,
         ok: response.ok && !applicationFailure,
-        detail: raw.slice(0, 1200)
+        detail: applicationFailure ? "endpoint_failed_or_non_json" : "ok"
       };
     } catch (error) {
-      return { path, ok: false, status: 0, detail: error instanceof Error ? error.message : "Request failed" };
+      return { path, ok: false, status: 0, detail: "request_failed" };
     }
   }));
   return { ok: results.every((item) => item.ok), checkedAt: new Date().toISOString(), results };
@@ -55,7 +55,7 @@ export default {
     ctx.waitUntil(runJobs(env).then((result) => {
       console.log(JSON.stringify(result));
       if (!result.ok) throw new Error("One or more TGO automation jobs failed.");
-    }).catch((error) => console.error("[TGO automation] Scheduled run failed:", error)));
+    }).catch((error) => console.error("[TGO automation] Scheduled run failed")));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -70,7 +70,7 @@ export default {
         const result = await runJobs(env);
         return Response.json(result, { status: result.ok ? 200 : 502 });
       } catch (error) {
-        return Response.json({ error: error instanceof Error ? error.message : "Automation failed" }, { status: 503 });
+        return Response.json({ error: "Automation failed" }, { status: 503 });
       }
     }
     return new Response("Not found", { status: 404 });

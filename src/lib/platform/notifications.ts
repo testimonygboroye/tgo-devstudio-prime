@@ -38,6 +38,7 @@ const NOTIFICATION_PERMISSION_BY_CATEGORY: Record<string, string> = {
   contact: "contactSubmissions",
   "ai-task-completed": "aiWorkforce",
   "ai-task-failed": "aiWorkforce",
+  "ai-task-retry": "aiWorkforce",
   "ai-approval": "aiWorkforce",
   "project-deliverable": "projects",
   "project-milestone": "projects",

@@ -10,6 +10,7 @@ export interface IPushSubscription {
   };
   deviceLabel?: string;
   userAgent?: string;
+  origin?: string;
   active: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -37,6 +38,7 @@ const PushSubscriptionSchema = new Schema<IPushSubscription>(
     },
     deviceLabel: { type: String, maxlength: 120 },
     userAgent: { type: String, maxlength: 500 },
+    origin: { type: String, maxlength: 300, index: true },
     active: { type: Boolean, default: true, index: true },
   },
   { timestamps: true }

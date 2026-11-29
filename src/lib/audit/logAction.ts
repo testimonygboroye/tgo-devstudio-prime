@@ -62,6 +62,7 @@ export async function logAuditAction(params: LogAuditParams): Promise<void> {
         href: `${getAdminBasePath()}/audit-log`,
         actionLabel: "View audit log",
         priority: "normal",
+        dedupeKey: "audit-log:" + String(audit._id),
         sourceType: "AuditLog",
         sourceId: String(audit._id),
       }).catch((error) => console.error("[Notifications] Audit notification failed:", error));

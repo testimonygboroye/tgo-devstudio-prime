@@ -94,7 +94,7 @@ export async function PATCH(request:NextRequest){
       category: "customer-support",
       title: "Customer replied to support",
       body: session.user.name + " replied to " + ticket.reference + ".",
-      href: getAdminBasePath() + "/support",
+      href: getAdminBasePath() + "/support?ticketId=" + String(ticket._id),
       actionLabel: "Read customer reply",
       priority: "high",
       requiresAction: true,

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { randomUUID } from "crypto";
 import { connectToDatabase } from "@/lib/db";
 import { notifyFounders } from "@/lib/platform/notifications";
+import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { generateContactSubmissionDraft } from "@/lib/ai/customer-message-drafts";
 import { sendAdminPush } from "@/lib/push/server";
 import { getAdminBasePath } from "@/lib/adminPath";
 import ContactSubmission, {

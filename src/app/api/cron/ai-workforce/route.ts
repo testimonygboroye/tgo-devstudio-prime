@@ -74,7 +74,7 @@ async function collectVerifiedEvidence(agent: { permissions?: string[] }) {
     sections.push("FINANCE OPERATIONS SUMMARY (counts only; no amounts or payment details):\\n" + JSON.stringify({ invoicesByStatus: invoices, approvalsByStatus: approvals, expensesByStatus: expenses }));
   }
   if (permissions.has("integrations.status.read")) {
-    const integrations = await IntegrationConnection.find({}).select("provider status updatedAt").limit(40).lean();
+    const integrations = await IntegrationConnection.find({}).select("providerId status updatedAt").limit(40).lean();
     sections.push("INTEGRATION HEALTH (provider and status only; no credentials):\\n" + JSON.stringify(integrations.map((item) => ({ provider: item.provider, status: item.status, updatedAt: item.updatedAt }))));
   }
   return sections.length ? sections.join("\\n\\n") : "No live system evidence is available for this employee's current permission scope. Do not infer or invent activity.";

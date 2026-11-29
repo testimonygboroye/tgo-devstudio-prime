@@ -134,3 +134,57 @@ Commits:
 - [653c636](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/653c636c9461399ec5b4bfb6edf3c259603500fa)
 
 This is a conservative correction to an existing messaging workflow, not a new page or module. GitHub Actions was triggered by the commits; the result is pending at the time of this update. No local Jest run, merge or deployment is claimed.
+
+
+## Final verification update — 29 November 2026
+
+### Additional TGO DevStudio Prime maintenance fix
+
+The existing communications maintenance PR [#123](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/123) received a second correction after its earlier CI log was inspected.
+
+The previous CI run [46235267326](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/46235267326) passed unit tests and lint but failed TypeScript/build with:
+- Three references to operationPayload missing from the local TaskItem type in AIWorkforceManager.tsx.
+- A Mongoose AIMemory.find filter type error because the conditional memory scope array widened the scope literal to string.
+
+Fixed the existing workflow:
+- Added the narrow operationPayload.source shape to TaskItem.
+- Preserved literal shared/agent scope values in the AIMemory query.
+- The task-reference matcher fix from the earlier follow-up remains in place, with tests for spaces, newline/tab whitespace, literal backslash-s and malformed IDs.
+
+Commits:
+- [82f027f](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/82f027fa6f3cab36e71ff0a04782c648b7011f79)
+- [342558c](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/342558c0df6aae8196207e170f130dce5db8a963)
+- [653c636](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/653c636c9461399ec5b4bfb6edf3c259603500fa)
+- [7800f44](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/7800f448845728a83e05fcf2077c08ed58a1d16b)
+- [bd5d1ab](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/bd5d1ab5bb7be2bcff653ff35a1ed7a9d185e03f)
+
+Latest PR #123 head is bd5d1ab5. No GitHub Actions run/check is attached to that exact head yet, so the fixes are not claimed as passing. The older CI errors are the concrete errors addressed.
+
+### Current quality-gate results after report commits
+
+| Project | Latest check | Result |
+|---|---|---|
+| TGO DevStudio Prime PR #130 | [CI 46278241607](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/46278241607), [Semgrep 46278241716](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/46278241716) | Both passed on report head 96bd59b |
+| TGO Flow PR #3 | [Quality Gates 46278022719](https://github.com/testimonygboroye/tgo-flow/actions/runs/46278022719) | Passed on report head 0dd2473 |
+| Airmark PR #1 | [Build Check 46278026654](https://github.com/testimonygboroye/airmark-app/actions/runs/46278026654) | Passed on report head e3c82ff |
+| TruVote PR #1 | [Quality Gates 46278033006](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/46278033006) | Failed before runner assignment; both jobs had runner_id 0 and zero steps |
+| TGO Inkorbit PR #12 | [Quality Gate 46278035186](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/46278035186) | Failed before runner assignment; job had runner_id 0 and zero steps |
+| Camverse PR #4 | [CI 46278038497](https://github.com/TGO-DevStudio/camverse/actions/runs/46278038497) | Passed on report head 08fed4c |
+
+The TruVote and Inkorbit failures did not execute their test/build steps. A rerun request was accepted, but no successful retry or runner allocation is visible. The exact application failure cause is therefore unconfirmed.
+
+### Netlify preview side effect and prevention
+
+Updating the existing TGO DevStudio Prime PR branches triggered the repository's already-connected Netlify Deploy Preview integration. These were preview deploys, not production releases, and no manual deployment action was called:
+- PR #123 preview for commit 653c636: [deploy preview](https://deploy-preview-123--tgodevstudioprime.netlify.app) — failed during the build stage with exit code 2. This was before the later TypeScript fixes on bd5d1ab5.
+- PR #130 preview for commit 96bd59b: [deploy preview](https://deploy-preview-130--tgodevstudioprime.netlify.app) — ready.
+
+To honor the daily no-deployment rule on subsequent PR updates, both PR titles now include [skip netlify]. Netlify's official documentation confirms this PR-title marker skips Deploy Preview generation: [Netlify deploy management](https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/) and [Deploy Previews](https://docs.netlify.com/deploy/deploy-types/deploy-previews/). Existing preview #130 remains available; it was not a production release.
+
+### Release state
+
+- No PR was merged.
+- No production deployment was initiated.
+- The only deployments observed were the automatic Netlify PR previews described above.
+- No production data, migration, backup, restore, secrets or credentials were changed.
+- Camverse remains undeployed pending its separate explicit blueprint authorization.

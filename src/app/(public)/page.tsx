@@ -27,6 +27,7 @@ import HeroMoment from "@/components/public/HeroMoment";
 import HomepageMediaExperience from "@/components/public/HomepageMediaExperience";
 import SmartImage from "@/components/public/SmartImage";
 import PublicMediaPlacement from "@/components/public/PublicMediaPlacement";
+import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -80,6 +81,7 @@ function SectionHeading({ eyebrow, title, description, href, action }: {
 export default async function HomePage() {
   await connectToDatabase();
   const locale = await getServerLocale();
+  const publicChromeSettings = await getPublicSiteSettings();
 
   const [rawSettings, featuredProjects, services, processSteps, teamMembers, latestPosts, openRolesCount, featuredReviews, launchSettings, rawStack] = await Promise.all([
     HomeSettings.findOne().lean(),
@@ -227,7 +229,7 @@ export default async function HomePage() {
 
       {reviews.length>0&&<section className="home-section home-testimonials-section"><div className="home-container"><SectionHeading eyebrow={hero.testimonialsLabel || "Client perspectives"} title={hero.testimonialsHeading || "Good work is remembered."} href="/testimonials" action="Read all testimonials"/><div className="home-testimonial-grid">{reviews.map(review=><article className="home-testimonial" key={review._id.toString()}><Quote size={24}/><div className="home-stars">{"★".repeat(review.rating)}<span>{"★".repeat(Math.max(0,5-review.rating))}</span></div><p>{review.body}</p><div className="home-review-author"><b>{review.submitterName}</b><span>Verified client feedback</span></div></article>)}</div></div></section>}
 
-      {team.length>0&&<section className="home-section home-team-section"><div className="home-container"><SectionHeading eyebrow={hero.teamLabel || "People behind the work"} title={hero.teamHeading || "Thoughtful people. Meaningful technology."} href="/team" action="Meet the team"/><div className="home-team-grid">{team.map(member=><article className="home-team-card" key={member._id.toString()}><div className="home-team-photo"><SmartImage src={member.photo?.url} alt={member.photo?.altText || member.name} label={member.name}/></div><h3>{member.name}</h3><p>{member.jobTitle}</p></article>)}</div></div></section>}
+      {publicChromeSettings?.teamPageEnabled !== false && team.length>0&&<section className="home-section home-team-section"><div className="home-container"><SectionHeading eyebrow={hero.teamLabel || "People behind the work"} title={hero.teamHeading || "Thoughtful people. Meaningful technology."} href="/team" action="Meet the team"/><div className="home-team-grid">{team.map(member=><article className="home-team-card" key={member._id.toString()}><div className="home-team-photo"><SmartImage src={member.photo?.url} alt={member.photo?.altText || member.name} label={member.name}/></div><h3>{member.name}</h3><p>{member.jobTitle}</p></article>)}</div></div></section>}
 
       {posts.length>0&&<section className="home-section home-insights-section"><div className="home-container"><SectionHeading eyebrow={hero.blogLabel || "Ideas & perspectives"} title={hero.blogHeading || "Useful thinking for what comes next."} description="Notes, guides and perspectives from the world of product, software and technology." href="/blog" action="Visit the insights hub"/><div className="home-insights-grid">{posts.map((post,index)=><Link href={"/blog/"+post.slug} className="home-insight-card" key={post._id.toString()}><div className="home-insight-image"><SmartImage src={post.coverImage?.url} alt={post.coverImage?.altText || post.title} label="TGO Insights"/><span>INSIGHT 0{index+1}</span></div><div className="home-insight-copy"><small>{post.tags?.[0] || "Studio journal"}</small><h3>{post.title}</h3><p>{post.excerpt}</p><b>Read article <ArrowUpRight size={16}/></b></div></Link>)}</div></div></section>}
 

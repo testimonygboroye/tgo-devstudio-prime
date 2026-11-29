@@ -145,7 +145,6 @@ export async function POST(request: NextRequest) {
   const agent = await AIAgent.findById(agentId);
   if (!agent) return NextResponse.json({ error: "AI employee not found." }, { status: 404 });
   if (!agent.enabled || agent.operationalStatus !== "ready") return NextResponse.json({ error: "This employee must be enabled and marked operationally ready before recurring automation can be configured." }, { status: 409 });
-  const now = new Date();
   const schedule = await AIAutomationSchedule.findOneAndUpdate(
     { agentId: agent._id },
     { $set: { createdBy: String(auth.session.user._id), title, prompt, intervalMinutes, recurrenceUnit, recurrenceInterval, scheduleTime, timezone, enabled: true, reportingEnabled: true, nextRunAt, lastError: "" }, $setOnInsert: { agentId: agent._id } },

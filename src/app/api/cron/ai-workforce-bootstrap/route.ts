@@ -61,8 +61,8 @@ export async function GET(request: NextRequest) {
   if (!(await authorizePlatformCron(request))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   await connectToDatabase();
   const now = new Date();
-  const agents = await AIAgent.find({ enabled: true, assignedUserId: { $exists: false } }).sort({ department: 1, role: 1 });
-  if (!agents.length) return NextResponse.json({ ok: true, status: "no_enabled_ai_employees", configured: 0, schedulesCreated: 0 });
+  const agents = await AIAgent.find({ assignedUserId: { $exists: false } }).sort({ department: 1, role: 1 });
+  if (!agents.length) return NextResponse.json({ ok: true, status: "no_provisioned_ai_employees", configured: 0, schedulesCreated: 0, message: "Provision the company AI role blueprints first; no employee records were found." });
 
   const marker = await AIMemory.findOne({ title: MARKER_TITLE, source: MARKER_SOURCE }).lean();
   const markerFresh = Boolean(marker?.expiresAt && marker.expiresAt > now);
@@ -109,6 +109,7 @@ export async function GET(request: NextRequest) {
   if (!config) return NextResponse.json({ ok: false, status: "provider_unavailable", reason: "Admin AI provider configuration is disabled." }, { status: 503 });
 
   let configured = 0;
+  let activated = 0;
   let schedulesCreated = 0;
   let needsReview = 0;
   for (let index = 0; index < agents.length; index += 1) {
@@ -161,6 +162,10 @@ export async function GET(request: NextRequest) {
     agent.memoryKey = identityKey;
     agent.memoryConfig = memoryConfig;
     const scheduleShouldRun = readiness.ready && (!existingSchedule || existingSchedule.enabled);
+    const wasEnabled = Boolean(agent.enabled);
+    agent.enabled = readiness.ready;
+    agent.disabledAt = readiness.ready ? undefined : (agent.disabledAt || now);
+    if (readiness.ready && !wasEnabled) activated += 1;
     executionConfig.scheduleEnabled = scheduleShouldRun;
     agent.executionConfig = executionConfig;
     agent.approvalRequirements = agent.approvalRequirements?.length ? agent.approvalRequirements : APPROVAL_REQUIREMENTS;
@@ -175,6 +180,7 @@ export async function GET(request: NextRequest) {
     const recentlyChecked = Boolean(agent.lastReadinessCheckAt && now.getTime() - new Date(agent.lastReadinessCheckAt).getTime() < 30 * 60000);
     const alreadyConfigured = Boolean(
       existingSchedule &&
+      agent.enabled &&
       readiness.ready &&
       agent.operationalStatus === "ready" &&
       agent.jobTitle &&
@@ -231,7 +237,7 @@ export async function GET(request: NextRequest) {
     await notifyFounders({
       category: "ai-workforce",
       title: "AI workforce automation setup completed",
-      body: configured + " AI employees configured with schedules; " + needsReview + " require readiness review. Customer support and enquiry drafts remain event-triggered.",
+      body: activated + " AI employees activated after live provider and role-readiness checks; " + configured + " schedules created; " + needsReview + " require readiness review. Customer support and enquiry drafts remain event-triggered.",
       href: getAdminBasePath() + "/ai-workforce",
       actionLabel: "Review AI workforce",
       priority: needsReview ? "high" : "normal",
@@ -240,5 +246,5 @@ export async function GET(request: NextRequest) {
     }).catch(() => undefined);
   }
   const totalSchedules = await AIAutomationSchedule.countDocuments({ enabled: true });
-  return NextResponse.json({ ok: true, status: needsReview ? "partially_ready" : "ready", agentsSeen: agents.length, schedulesCreated, configured, needsReview, enabledSchedules: totalSchedules, provider: config.modelName });
+  return NextResponse.json({ ok: true, status: needsReview ? "partially_ready" : "ready", agentsSeen: agents.length, activated, schedulesCreated, configured, needsReview, enabledSchedules: totalSchedules, provider: config.modelName });
 }

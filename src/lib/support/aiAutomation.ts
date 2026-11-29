@@ -110,11 +110,11 @@ export async function generateSupportDraft(ticketId: string, sourceMessageCount:
 export async function learnFromSupportReply(input: { ticketId: string; actorId: string; reply: string; category: string }) {
   const reply = safeText(input.reply, 5000).trim();
   const sanitisedReply = reply
-    .replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi, "[email]")
-    .replace(/https?:\\/\\/\\S+/gi, "[link]")
-    .replace(/(?:\\+?\\d[\\d\\s().-]{7,}\\d)/g, "[phone or reference]")
-    .replace(/\\b(?:TGO-SUP|TGO-ENQ|INV|PAY)-[A-Z0-9-]+\\b/gi, "[reference]")
-    .replace(/\\b(hi|hello|dear|good morning|good afternoon|good evening)\\s+[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)?/gi, "$1 [customer]");
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email]")
+    .replace(/https?:\/\/\S+/gi, "[link]")
+    .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, "[phone or reference]")
+    .replace(/\b(?:TGO-SUP|TGO-ENQ|INV|PAY)-[A-Z0-9-]+\b/gi, "[reference]")
+    .replace(/\b(hi|hello|dear|good morning|good afternoon|good evening)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/gi, "$1 [customer]");
   if (reply.length < 45 || /(password|one[- ]time code|api[_ -]?key|secret key|card number|cvv|private key)/i.test(reply)) return { learned: false, reason: "Not eligible for learning." };
   if (/(idiot|stupid|shut up|damn you|fuck|bastard)/i.test(reply)) return { learned: false, reason: "Unprofessional language detected." };
 

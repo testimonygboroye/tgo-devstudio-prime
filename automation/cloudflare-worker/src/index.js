@@ -25,10 +25,11 @@ async function runJobs(env) {
         redirect: "manual",
         signal: AbortSignal.timeout(55000)
       });
+      const contentType = response.headers.get("content-type") || "";
       const raw = await response.text();
       let payload = null;
       try { payload = JSON.parse(raw); } catch { /* Preserve a short diagnostic for non-JSON responses. */ }
-      const applicationFailure = Boolean(payload && (
+      const applicationFailure = !payload || contentType.includes("text/html") || /^\\s*<!doctype html/i.test(raw) || Boolean(payload && (
         payload.error ||
         payload.status === "error" ||
         payload.success === false ||
@@ -38,6 +39,7 @@ async function runJobs(env) {
       return {
         path,
         status: response.status,
+        contentType,
         ok: response.ok && !applicationFailure,
         detail: raw.slice(0, 1200)
       };

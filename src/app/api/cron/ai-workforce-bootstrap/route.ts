@@ -29,38 +29,6 @@ function slug(value: string) {
 }
 
 
-function intervalForRole(role: string) {
-  const monitorRoles = new Set([
-    "SEO Specialist", "Quality Assurance Lead", "Security & Compliance Officer",
-    "DevOps Architect", "Cloud Engineer", "Website Operations Lead", "Web Operations Specialist",
-    "Platform Operations Lead", "Platform QA Specialist", "Public Experience QA Specialist",
-    "Client Portal QA Specialist", "QA Engineer", "Privacy & Risk Analyst",
-  ]);
-  const dailyRoles = new Set([
-    "Chief Executive Officer", "Chief of Staff", "Founder AI Executive Partner",
-    "Chief Technology Officer", "Business Operations Manager", "Project Operations Manager",
-    "Project Manager", "Delivery Coordinator", "Client Success Director", "Client Onboarding Specialist",
-    "Account Manager", "Customer Support Lead", "Sales Director", "Business Development Manager",
-    "Finance Manager", "Marketing Director", "People Operations Manager", "Legal & Governance Manager",
-    "Research Lead",
-  ]);
-  if (monitorRoles.has(role)) return 720;
-  if (dailyRoles.has(role)) return 1440;
-  return 10080;
-}
-
-function promptForRole(role: string, department: string, responsibilities: string[]) {
-  return [
-    "Perform your recurring " + role + " operational review for the " + department + " department.",
-    "Review only the verified platform evidence supplied with this run and your approved role memory.",
-    "Prioritise concrete work that improves TGO operations. Separate verified findings, assumptions, recommendations and blockers.",
-    "For each finding, state impact, evidence, recommended next action, and whether the action is within your explicit permissions.",
-    "Prepare drafts and proposed changes only. Do not send external messages, publish content, spend money, approve finance, change permissions, make legal or HR decisions, modify production data or deploy code.",
-    "If evidence is unavailable, say so clearly and do not invent activity or results.",
-    "Role responsibilities: " + responsibilities.slice(0, 12).join("; "),
-  ].join("\n\n");
-}
-
 export async function GET(request: NextRequest) {
   if (!(await authorizePlatformCron(request))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   await connectToDatabase();
@@ -228,25 +196,7 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
-    if (!existingSchedule) {
-      const intervalMinutes = intervalForRole(role);
-      const schedulePrompt = promptForRole(role, department, responsibilities);
-      await AIAutomationSchedule.findOneAndUpdate(
-        { agentId: agent._id },
-        { $setOnInsert: {
-          agentId: agent._id,
-          createdBy: String(agent.createdBy || "tgo-platform-automation"),
-          title: role + " — scheduled operational review",
-          prompt: schedulePrompt,
-          intervalMinutes,
-          enabled: true,
-          nextRunAt: new Date(now.getTime() + 15 * 60000 + index * 5 * 60000),
-        } },
-        { upsert: true, new: true, setDefaultsOnInsert: true },
-      );
-      schedulesCreated += 1;
-      configured += 1;
-    }
+    if (!existingSchedule) configured += 1;
   }
 
   if (activated > 0 || configured > 0 || needsReview > 0) {

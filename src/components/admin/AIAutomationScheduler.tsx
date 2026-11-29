@@ -5,15 +5,15 @@ import type { FormEvent } from "react";
 import { Clock3, Pause, Play, RefreshCw, Save, ShieldCheck } from "lucide-react";
 
 type Agent = { id:string; name:string; role:string; department:string; enabled:boolean; operationalStatus:string; providerId:string; modelName:string; readinessIssues:string[] };
-type Schedule = { id:string; agentId:string; title:string; prompt:string; intervalMinutes:number; scheduleTime?:string; timezone?:string; enabled:boolean; nextRunAt:string; lastRunAt:string|null; lastTaskId:string|null; lastError:string };
-type Data = { agents:Agent[]; schedules:Schedule[] };
+type Schedule = { id:string; agentId:string; title:string; prompt:string; intervalMinutes:number; scheduleTime?:string; timezone?:string; enabled:boolean; reportingEnabled:boolean; nextRunAt:string; lastRunAt:string|null; lastTaskId:string|null; lastError:string };
+type Data = { agents:Agent[]; schedules:Schedule[]; controls:{automationEnabled:boolean;reportingEnabled:boolean} };
 
 const input = "w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-cyan-400/50";
 const intervalLabel = (minutes:number, scheduleTime?:string, timezone="Africa/Lagos") => scheduleTime ? `Daily at ${scheduleTime} (${timezone})` : minutes < 60 ? `Every ${minutes} minutes` : minutes % 1440 === 0 ? `Every ${minutes/1440} day(s)` : `Every ${minutes/60} hour(s)`;
 const dateLabel = (value?:string|null) => value ? new Date(value).toLocaleString() : "Not run yet";
 
 export default function AIAutomationScheduler() {
-  const [data,setData] = useState<Data>({agents:[],schedules:[]});
+  const [data,setData] = useState<Data>({agents:[],schedules:[],controls:{automationEnabled:true,reportingEnabled:true}});
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
@@ -27,7 +27,7 @@ export default function AIAutomationScheduler() {
       const response = await fetch("/api/platform/ai-automation",{cache:"no-store"});
       const json = await response.json();
       if(!response.ok) throw new Error(json.error || "Could not load AI automation schedules.");
-      setData({agents:json.agents||[],schedules:json.schedules||[]});
+      setData({agents:json.agents||[],schedules:json.schedules||[],controls:json.controls||{automationEnabled:true,reportingEnabled:true}});
       setError("");
     } catch(e) { setError(e instanceof Error?e.message:"Could not load AI automation schedules."); }
     finally { if(!silent) setLoading(false); }
@@ -60,6 +60,28 @@ export default function AIAutomationScheduler() {
       const json=await response.json();if(!response.ok)throw new Error(json.error||"Could not update schedule.");
       setNotice(schedule.enabled?"Automation paused.":"Automation resumed.");await load(true);
     } catch(e){setError(e instanceof Error?e.message:"Could not update schedule.");}
+    finally{setBusy(false);}
+  }
+
+  async function setBulk(action:"bulk-automation"|"bulk-reporting",enabled:boolean) {
+    setBusy(true);setNotice("");setError("");
+    try {
+      const response=await fetch("/api/platform/ai-automation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,enabled})});
+      const json=await response.json();if(!response.ok)throw new Error(json.error||"Could not update bulk setting.");
+      setNotice(action==="bulk-automation"?(enabled?"All eligible employee schedules have been enabled.":"All recurring employee automation has been paused. Manual assignments remain available."):(enabled?"Scheduled reports and report notifications have been enabled globally.":"Scheduled work will continue, but report notifications are globally disabled."));
+      await load(true);
+    } catch(e){setError(e instanceof Error?e.message:"Could not update bulk setting.");}
+    finally{setBusy(false);}
+  }
+
+  async function setReporting(schedule:Schedule) {
+    setBusy(true);setNotice("");setError("");
+    try {
+      const response=await fetch("/api/platform/ai-automation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"set-reporting",scheduleId:schedule.id,enabled:!schedule.reportingEnabled})});
+      const json=await response.json();if(!response.ok)throw new Error(json.error||"Could not update report preference.");
+      setNotice(schedule.reportingEnabled?"Reporting disabled for this employee; scheduled work continues.":"Reporting enabled for this employee.");
+      await load(true);
+    } catch(e){setError(e instanceof Error?e.message:"Could not update report preference.");}
     finally{setBusy(false);}
   }
 
@@ -101,6 +123,10 @@ export default function AIAutomationScheduler() {
       <div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.18em] text-cyan-300"><Clock3 size={15}/> Recurring AI employee automation</p><h2 className="mt-1 text-lg font-semibold text-white">Scheduled work and automatic reports</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">Set a recurring text-only assignment for an enabled, readiness-verified employee with an exact tested provider/model. The scheduler checks every five minutes. Scheduled runs cannot publish, send messages, spend money, change records or deploy; those actions remain approval-gated.</p></div>
       <button type="button" onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300"><RefreshCw size={14}/> Refresh</button>
     </div>
+    <div className="grid gap-3 rounded-xl border border-cyan-400/20 bg-black/20 p-4 md:grid-cols-2">
+      <div><p className="text-sm font-semibold text-white">All employee automation</p><p className="mt-1 text-xs text-slate-400">Pause or resume recurring automation for every AI employee at once. Manual tasks and direct assignments remain available while paused.</p><div className="mt-3 flex gap-2"><button type="button" disabled={busy||data.controls.automationEnabled} onClick={()=>void setBulk("bulk-automation",true)} className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 disabled:opacity-40">Enable all automation</button><button type="button" disabled={busy||!data.controls.automationEnabled} onClick={()=>void setBulk("bulk-automation",false)} className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 disabled:opacity-40">Pause all automation</button></div><p className="mt-2 text-[11px] text-slate-500">Global status: {data.controls.automationEnabled?"Enabled":"Paused"}</p></div>
+      <div><p className="text-sm font-semibold text-white">All employee reports</p><p className="mt-1 text-xs text-slate-400">This controls report notifications independently. Employees continue their scheduled work when reporting is off.</p><div className="mt-3 flex gap-2"><button type="button" disabled={busy||data.controls.reportingEnabled} onClick={()=>void setBulk("bulk-reporting",true)} className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 disabled:opacity-40">Enable all reports</button><button type="button" disabled={busy||!data.controls.reportingEnabled} onClick={()=>void setBulk("bulk-reporting",false)} className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 disabled:opacity-40">Disable all reports</button></div><p className="mt-2 text-[11px] text-slate-500">Global status: {data.controls.reportingEnabled?"Enabled":"Disabled"}</p></div>
+    </div>
     {error&&<div role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-200">{error}</div>}
     {notice&&<div role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200">{notice}</div>}
     <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
@@ -123,6 +149,8 @@ export default function AIAutomationScheduler() {
             <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-slate-500"><p>Next run: <span className="block text-slate-300">{dateLabel(schedule.nextRunAt)}</span></p><p>Last run: <span className="block text-slate-300">{dateLabel(schedule.lastRunAt)}</span></p></div>
             {schedule.lastError&&<p className="mt-2 rounded-lg bg-rose-400/10 p-2 text-xs text-rose-200">Last issue: {schedule.lastError}</p>}
             <button type="button" disabled={busy} onClick={()=>void toggle(schedule)} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">{schedule.enabled?<><Pause size={14}/> Pause automation</>:<><Play size={14}/> Resume automation</>}</button>
+            <button type="button" disabled={busy} onClick={()=>void setReporting(schedule)} className="ml-2 mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">{schedule.reportingEnabled?<><Pause size={14}/> Disable reports</>:<><Play size={14}/> Enable reports</>}</button>
+            <p className="mt-2 text-[11px] text-slate-500">Report notifications: {schedule.reportingEnabled?"On":"Off"} · Scheduled automation: {schedule.enabled?"On":"Off"}</p>
           </article>;
         })}
       </div>

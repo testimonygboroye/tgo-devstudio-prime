@@ -4,6 +4,7 @@ import { getServerSession } from "@/lib/auth/serverSession";
 import { connectToDatabase } from "@/lib/db";
 import { AIAgent } from "@/models/AIWorkforce";
 import AIAutomationSchedule from "@/models/AIAutomationSchedule";
+import AIAutomationControl from "@/models/AIAutomationControl";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { evaluateAgentReadiness } from "@/lib/ai/agent-readiness";
 
@@ -20,11 +21,13 @@ export async function GET() {
   const auth = await founder();
   if (auth.response) return auth.response;
   await connectToDatabase();
-  const [agents, schedules] = await Promise.all([
+  const [agents, schedules, control] = await Promise.all([
     AIAgent.find({}).select("name role department enabled operationalStatus providerId modelName executionConfig.scheduleEnabled lastReadinessIssues").sort({ department: 1, name: 1 }).lean(),
     AIAutomationSchedule.find({}).sort({ createdAt: -1 }).lean(),
+    AIAutomationControl.findOne({ key: "global" }).lean(),
   ]);
   return NextResponse.json({
+    controls: { automationEnabled: control?.automationEnabled !== false, reportingEnabled: control?.reportingEnabled !== false },
     agents: agents.map((agent) => ({
       id: String(agent._id), name: agent.name, role: agent.role, department: agent.department,
       enabled: agent.enabled, operationalStatus: agent.operationalStatus,
@@ -34,7 +37,7 @@ export async function GET() {
     })),
     schedules: schedules.map((schedule) => ({
       id: String(schedule._id), agentId: String(schedule.agentId), title: schedule.title, prompt: schedule.prompt,
-      intervalMinutes: schedule.intervalMinutes, scheduleTime: schedule.scheduleTime || "", timezone: schedule.timezone || "Africa/Lagos", enabled: schedule.enabled,
+      intervalMinutes: schedule.intervalMinutes, reportingEnabled: schedule.reportingEnabled !== false, scheduleTime: schedule.scheduleTime || "", timezone: schedule.timezone || "Africa/Lagos", enabled: schedule.enabled,
       nextRunAt: schedule.nextRunAt?.toISOString(), lastRunAt: schedule.lastRunAt?.toISOString() || null,
       lastTaskId: schedule.lastTaskId ? String(schedule.lastTaskId) : null, lastError: schedule.lastError || "",
     })),
@@ -48,6 +51,22 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
   await connectToDatabase();
   const action = String(body.action || "save");
+  if (action === "bulk-automation" || action === "bulk-reporting") {
+    if (typeof body.enabled !== "boolean") return NextResponse.json({ error: "An enabled boolean is required." }, { status: 400 });
+    const field = action === "bulk-automation" ? "automationEnabled" : "reportingEnabled";
+    await AIAutomationControl.findOneAndUpdate({ key: "global" }, { $set: { [field]: body.enabled }, $setOnInsert: { key: "global" } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    if (action === "bulk-automation") {
+      await AIAutomationSchedule.updateMany({}, { $set: { enabled: body.enabled } });
+      await AIAgent.updateMany({}, { $set: { "executionConfig.scheduleEnabled": body.enabled } });
+    }
+    return NextResponse.json({ success: true, [field]: body.enabled, schedulesUpdated: action === "bulk-automation" ? await AIAutomationSchedule.countDocuments({}) : undefined });
+  }
+  if (action === "set-reporting") {
+    if (typeof body.scheduleId !== "string" || !Types.ObjectId.isValid(body.scheduleId) || typeof body.enabled !== "boolean") return NextResponse.json({ error: "A valid schedule ID and enabled boolean are required." }, { status: 400 });
+    const schedule = await AIAutomationSchedule.findByIdAndUpdate(body.scheduleId, { $set: { reportingEnabled: body.enabled } }, { new: true });
+    if (!schedule) return NextResponse.json({ error: "Schedule not found." }, { status: 404 });
+    return NextResponse.json({ success: true, scheduleId: String(schedule._id), reportingEnabled: schedule.reportingEnabled });
+  }
   if (action === "verify-agent") {
     const agentId = String(body.agentId || "");
     if (!Types.ObjectId.isValid(agentId)) return NextResponse.json({ error: "A valid AI employee is required." }, { status: 400 });
@@ -118,7 +137,7 @@ export async function POST(request: NextRequest) {
   const now = new Date();
   const schedule = await AIAutomationSchedule.findOneAndUpdate(
     { agentId: agent._id },
-    { $set: { createdBy: String(auth.session.user._id), title, prompt, intervalMinutes, enabled: true, nextRunAt: new Date(now.getTime() + intervalMinutes * 60000), lastError: "" }, $setOnInsert: { agentId: agent._id } },
+    { $set: { createdBy: String(auth.session.user._id), title, prompt, intervalMinutes, enabled: true, reportingEnabled: true, nextRunAt: new Date(now.getTime() + intervalMinutes * 60000), lastError: "" }, $setOnInsert: { agentId: agent._id } },
     { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
   );
   agent.executionConfig.scheduleEnabled = true;

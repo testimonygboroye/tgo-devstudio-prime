@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/lib/db";
 import { AIAgent, AITask } from "@/models/AIWorkforce";
 import { AIMemory } from "@/models/AIKnowledge";
 import AIAutomationSchedule from "@/models/AIAutomationSchedule";
+import AIAutomationControl from "@/models/AIAutomationControl";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
@@ -86,6 +87,8 @@ export async function GET(request: NextRequest) {
   if (!(await authorizePlatformCron(request))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   await connectToDatabase();
   const now = new Date();
+  const automationControl = await AIAutomationControl.findOne({ key: "global" }).select("automationEnabled reportingEnabled").lean();
+  if (automationControl?.automationEnabled === false) return NextResponse.json({ status: "paused", processed: 0, reason: "Founder paused all scheduled AI employee automation." });
   const providerCooldown = await AIMemory.findOne({ title: PROVIDER_COOLDOWN_TITLE, source: PROVIDER_COOLDOWN_SOURCE, active: true, expiresAt: { $gt: now } }).select("content expiresAt").lean();
   if (providerCooldown) return NextResponse.json({ status: "ok", processed: 0, paused: true, reason: "Provider quota cooldown is active.", retryAt: providerCooldown.expiresAt });
   const due = await AIAutomationSchedule.find({ enabled: true, nextRunAt: { $lte: now } }).sort({ nextRunAt: 1 }).limit(MAX_SCHEDULES_PER_TICK).select("_id").lean();
@@ -196,7 +199,9 @@ export async function GET(request: NextRequest) {
       schedule.lastTaskId = task._id;
       schedule.lastError = "";
       await schedule.save();
-      await notifyFounders({ category: "ai-task-completed", title: "Scheduled AI employee report is ready", body: agent.name + " completed: " + schedule.title, href: getAdminBasePath() + "/ai-workforce", actionLabel: "Review report", priority: "normal", sourceType: "AITask", sourceId: String(task._id) }).catch(() => undefined);
+      if (automationControl?.reportingEnabled !== false && schedule.reportingEnabled !== false) {
+        await notifyFounders({ category: "ai-task-completed", title: "Scheduled AI employee report is ready", body: agent.name + " completed: " + schedule.title, href: getAdminBasePath() + "/ai-workforce", actionLabel: "Review report", priority: "normal", sourceType: "AITask", sourceId: String(task._id) }).catch(() => undefined);
+      }
       results.push({ scheduleId: String(schedule._id), status: "completed", taskId: String(task._id) });
     } catch (error) {
       const message = (error instanceof Error ? error.message : "Scheduled AI task failed.").slice(0, 1800);

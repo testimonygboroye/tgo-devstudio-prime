@@ -4,6 +4,8 @@ export function sanitizeLearningExample(value: string): string {
     .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+\S+)\b/gi, "[secret redacted]")
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email redacted]")
     .replace(/https?:\/\/\S+/gi, "[link redacted]")
+    .replace(/\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g, "[name redacted]")
+    .replace(/\b(hi|hello|dear|good morning|good afternoon|good evening)[,:\s]+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/gi, "$1 [name redacted]")
     .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[phone redacted]")
     .replace(/\b(?:\d[ -]*?){13,19}\b/g, "[number redacted]")
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ")

@@ -113,7 +113,23 @@ self.addEventListener("push", (event) => {
   const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/admin";
   const tag = typeof payload.tag === "string" ? payload.tag : "tgo-admin-notification";
   const conversationId = typeof payload.conversationId === "string" ? payload.conversationId : "";
+  const aiScope = typeof payload.aiScope === "string" ? payload.aiScope : "";
   event.waitUntil((async () => {
+    if (aiScope) {
+      const visibleClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const checks = visibleClients.filter((client) => client.visibilityState === "visible").map((client) => new Promise((resolve) => {
+        const channel = new MessageChannel();
+        const timeout = setTimeout(() => resolve(false), 350);
+        channel.port1.onmessage = (messageEvent) => {
+          clearTimeout(timeout);
+          resolve(Boolean(messageEvent.data && messageEvent.data.open === true && messageEvent.data.scope === aiScope));
+          channel.port1.close();
+        };
+        try { client.postMessage({ type: "TGO_QUERY_AI_CHAT_OPEN" }, [channel.port2]); }
+        catch { clearTimeout(timeout); resolve(false); }
+      }));
+      if ((await Promise.all(checks)).some(Boolean)) return;
+    }
     if (conversationId) {
       const openClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       const isViewingConversation = openClients.some((client) =>

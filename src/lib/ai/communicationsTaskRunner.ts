@@ -77,6 +77,12 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
   const now = new Date();
   const processed: Array<{ taskId: string; status: string }> = [];
 
+  // Recover a worker run that was terminated by the host before it could save a result.
+  await AITask.updateMany(
+    { status: "running", "operationPayload.source": "communications", startedAt: { $lt: new Date(now.getTime() - 10 * 60 * 1000) } },
+    { $set: { status: "queued", autoRetryPending: true, nextAttemptAt: now, error: "The previous task worker stopped before saving a result. The task was safely re-queued." } },
+  );
+
   for (let index = 0; index < Math.max(1, Math.min(2, limit)); index += 1) {
     const candidate = await AITask.findOne({
       status: "queued",
@@ -122,14 +128,17 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
     if (!task) continue;
 
     const taskId = String(task._id);
-    const conversation = await findTaskConversation(task);
-    const conversationId = conversation ? String(conversation._id) : "";
-    const assignmentMessage = conversationId
-      ? await UnifiedMessage.findOne({ conversationId, senderType: "system", body: { $regex: taskId } }).sort({ createdAt: 1 }).lean()
-      : null;
-    const threadRootId = assignmentMessage?.threadRootId || assignmentMessage?._id;
+    let conversationId = "";
+    let threadRootId: Types.ObjectId | undefined;
 
     try {
+      const conversation = await findTaskConversation(task);
+      conversationId = conversation ? String(conversation._id) : "";
+      const assignmentMessage = conversationId
+        ? await UnifiedMessage.findOne({ conversationId, senderType: "system", body: { $regex: taskId } }).sort({ createdAt: 1 }).lean()
+        : null;
+      threadRootId = assignmentMessage?.threadRootId || assignmentMessage?._id;
+
       if (task.autoRetryPending && !task.recoveryNoticeSentAt && conversationId) {
         await createTaskSystemMessage(
           conversationId,

@@ -31,7 +31,7 @@ export async function generateSupportDraft(ticketId: string, sourceMessageCount:
   try {
     const supportAgent = await AIAgent.findOne({
       enabled: true,
-      operationalStatus: "ready",
+      operationalStatus: "ready" as const,
       $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }],
     }).select("_id memoryKey memoryConfig systemInstructions responsibilities deliverables").lean();
     const supportMemoryKey = supportAgent?.memoryConfig?.identityKey || supportAgent?.memoryKey || String(supportAgent?._id || "");

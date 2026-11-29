@@ -41,6 +41,8 @@ export default function GlobalAITextRefiner() {
   const mounted = useSyncExternalStore(subscribeToMount, getClientSnapshot, getServerSnapshot);
   const [qualityFeedback, setQualityFeedback] = useState<{ qualityStatus: "good" | "review"; issues: string[]; notes: string } | null>(null);
   const [reviewedText, setReviewedText] = useState("");
+  const [refinementPrompt, setRefinementPrompt] = useState("");
+  const [rememberPreference, setRememberPreference] = useState(true);
 
   useEffect(() => {
     const onFocus = (event: FocusEvent) => {
@@ -75,7 +77,7 @@ export default function GlobalAITextRefiner() {
       const response = await fetch("/api/platform/ai-refine", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: original, context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "" })
+        body: JSON.stringify({ text: original, refinementPrompt, rememberPreference, context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "" })
       });
       const result = await response.json();
       if (!response.ok || !result.refinedText) throw new Error(result.error || "Refinement failed.");
@@ -83,7 +85,7 @@ export default function GlobalAITextRefiner() {
       writeText(target, result.refinedText);
       setQualityFeedback({ qualityStatus: result.qualityStatus === "good" ? "good" : "review", issues: Array.isArray(result.issues) ? result.issues.map((item: unknown) => String(item).slice(0, 240)).slice(0, 5) : [], notes: String(result.notes || "").slice(0, 400) });
       setReviewedText(result.refinedText);
-      setNotice("Text refined. Review it before sending or saving.");
+      setNotice(result.preferenceRemembered ? "Text refined. Your safe writing preference was remembered. Review before sending or saving." : "Text refined. Review it before sending or saving.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Refinement failed.");
     } finally {
@@ -94,6 +96,7 @@ export default function GlobalAITextRefiner() {
   if (!mounted || !target) return null;
   return createPortal(
     <div data-tgo-ai-refiner className="fixed bottom-5 right-5 z-[120] flex max-w-[min(92vw,360px)] flex-col items-end gap-2">
+      <div className="w-full rounded-xl border border-white/15 bg-slate-950 p-3 shadow-xl"><label className="block text-xs font-semibold text-slate-200" htmlFor="tgo-refinement-prompt">How should AI refine this?</label><textarea id="tgo-refinement-prompt" value={refinementPrompt} onChange={event => setRefinementPrompt(event.target.value)} placeholder="E.g. Make it warmer and more concise, keep the tone confident, and preserve all technical details…" rows={3} maxLength={1500} className="mt-2 w-full resize-y rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"/><label className="mt-2 flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={rememberPreference} onChange={event => setRememberPreference(event.target.checked)} className="accent-cyan-400"/> Remember useful writing preferences from this instruction</label></div>
       {notice && <div role="status" className="max-w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-xs text-slate-100 shadow-xl">{notice}</div>}
       {qualityFeedback && target && readText(target) === reviewedText && <div role="status" className={"max-w-full rounded-xl border px-3 py-2 text-xs shadow-xl " + (qualityFeedback.qualityStatus === "good" ? "border-emerald-400/30 bg-emerald-950/90 text-emerald-100" : "border-amber-400/30 bg-amber-950/90 text-amber-100")}>
         <strong>{qualityFeedback.qualityStatus === "good" ? "AI writing check: no major issues detected." : "AI writing check: please review."}</strong>

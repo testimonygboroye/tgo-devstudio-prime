@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import ServiceWorkerRegistration from "@/components/shared/ServiceWorkerRegistration";
 import NetworkStatus from "@/components/shared/NetworkStatus";
+import PublicNavigationScrollReset from "@/components/shared/PublicNavigationScrollReset";
 import PlatformToastHost from "@/components/shared/PlatformToastHost";
 import { getServerLocale } from "@/lib/i18n/serverLocale";
 import { RTL_LOCALES } from "@/lib/i18n/config";
@@ -217,6 +218,7 @@ export default async function RootLayout({
             <SeoSchemas />
             <ServiceWorkerRegistration />
             <NetworkStatus />
+            <PublicNavigationScrollReset />
             <PlatformToastHost />
             {children}
           </LanguageProvider>

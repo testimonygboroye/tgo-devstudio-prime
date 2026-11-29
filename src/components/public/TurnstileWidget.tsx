@@ -32,7 +32,15 @@ export default function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetP
   const widgetIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!TURNSTILE_ENABLED) {
+    let cancelled = false;
+    async function initialise() {
+    let enabled = TURNSTILE_ENABLED;
+    try {
+      const response = await fetch("/api/public-site-settings", { cache: "no-store" });
+      if (response.ok) { const data = await response.json(); if (data.settings?.turnstileEnabled === false) enabled = false; }
+    } catch { /* Keep verification enabled if settings cannot be checked. */ }
+    if (cancelled) return;
+    if (!enabled) {
       onVerify("turnstile-disabled");
       return;
     }
@@ -59,7 +67,10 @@ export default function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetP
       document.body.appendChild(script);
     }
 
+    }
+    void initialise();
     return () => {
+      cancelled = true;
       if (window.turnstile && widgetIdRef.current) {
         window.turnstile.remove(widgetIdRef.current);
         widgetIdRef.current = null;

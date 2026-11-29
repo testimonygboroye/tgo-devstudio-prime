@@ -9,11 +9,15 @@ import { TRANSLATABLE_FIELDS } from "@/lib/i18n/translatableFields";
 import PublicEmptyState from "@/components/public/PublicEmptyState";
 import SmartImage from "@/components/public/SmartImage";
 import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
+import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
+import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata():Promise<Metadata>{const page=await getPublicPageContent("team");return {title:page.metaTitle,description:page.metaDescription,alternates:{canonical:"/team"}};}
 
 export default async function TeamPage(){
+  const settings = await getPublicSiteSettings();
+  if (settings?.teamPageEnabled === false) notFound();
   const locale=await getServerLocale();
   const page=await getPublicPageContent("team");
   await connectToDatabase();

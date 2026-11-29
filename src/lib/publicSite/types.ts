@@ -23,6 +23,8 @@ export interface PublicSiteChromeSettings {
   contactEmail: string;
   contactPhone: string;
   newsletterEnabled: boolean;
+  teamPageEnabled: boolean;
+  turnstileEnabled: boolean;
   footerSections: PublicSiteFooterSection[];
   socialLinks: PublicSiteSocialLink[];
   copyrightText: string;

@@ -20,6 +20,8 @@ export const PUBLIC_SITE_SETTINGS_DEFAULTS = {
   contactEmail: "testimonygboroye.dev@gmail.com",
   contactPhone: "+2348132429504",
   newsletterEnabled: true,
+  teamPageEnabled: true,
+  turnstileEnabled: true,
   copyrightText: "© {year} TGO DevStudio. All rights reserved.",
   notFoundEyebrow: "A little off course",
   notFoundHeadline: "This page",

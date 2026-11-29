@@ -49,7 +49,7 @@ export default function SiteFooter({ settings }: { settings?: PublicSiteChromeSe
     ] },
   ];
 
-  const footerSections = settings ? settings.footerSections : fallbackSections;
+  const footerSections = (settings ? settings.footerSections : fallbackSections).map(section => ({ ...section, links: section.links.filter(link => !(settings?.teamPageEnabled === false && link.href.split(/[?#]/,1)[0] === "/team")) })).filter(section => section.links.length > 0);
   const socialLinks = settings
     ? settings.socialLinks
     : [

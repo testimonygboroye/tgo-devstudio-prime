@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { MessageCircle, X, Mail, Bot } from "lucide-react";
 import { GitHubIcon, WhatsAppIcon, FacebookIcon, InstagramIcon } from "@/components/public/SocialIcons";
+import type { PublicSiteChromeSettings } from "@/lib/publicSite/types";
 
 interface SocialLink {
   label: string;
@@ -34,12 +35,15 @@ function clampPosition(pos: Position): Position {
   return { x: Math.min(Math.max(pos.x, EDGE_MARGIN), Math.max(maxX, EDGE_MARGIN)), y: Math.min(Math.max(pos.y, EDGE_MARGIN), Math.max(maxY, EDGE_MARGIN)) };
 }
 
-export default function SocialFloatingButton() {
+export default function SocialFloatingButton({ settings }: { settings?: PublicSiteChromeSettings | null }) {
   const [isOpen, setIsOpen] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const dragStateRef = useRef({ startX: 0, startY: 0, startPosX: 0, startPosY: 0, moved: false });
+  const iconByPlatform: Record<string, SocialLink["icon"]> = { whatsapp: WhatsAppIcon, github: GitHubIcon, facebook: FacebookIcon, instagram: InstagramIcon };
+  const configuredLinks: SocialLink[] = settings?.socialLinks?.length ? settings.socialLinks.map(item => ({ label: item.label, description: "Connect with TGO DevStudio", href: item.href, icon: iconByPlatform[item.platform.toLowerCase()] || ((props) => <MessageCircle {...props} />), iconBg: item.platform.toLowerCase() === "whatsapp" ? "bg-[#25D366]" : "bg-neutral-800" })) : SOCIAL_LINKS.filter(item => item.action !== "assistant");
+  const links = [...configuredLinks, SOCIAL_LINKS.find(item => item.action === "assistant")!];
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -103,7 +107,7 @@ export default function SocialFloatingButton() {
       {isOpen && <div className={`absolute w-72 max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl border border-base-800 bg-base-900 shadow-2xl ${popupAboveButton ? "bottom-[64px]" : "top-[64px]"} ${popupOnLeft ? "left-0" : "right-0"}`}>
         <div className="border-b border-base-800 px-4 py-3"><p className="font-mono text-xs uppercase tracking-widest text-neutral-400">Connect with TGO</p></div>
         <div className="flex max-h-[min(70dvh,480px)] flex-col divide-y divide-base-800 overflow-y-auto">
-          {SOCIAL_LINKS.map((social) => {
+          {links.map((social) => {
             const Icon = social.icon;
             const content = <><span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white ${social.iconBg}`}><Icon className="h-4 w-4" /></span><span><span className="block text-sm font-semibold text-neutral-100">{social.label}</span><span className="block text-xs text-neutral-400">{social.description}</span></span></>;
             if (social.action === "assistant") return <button key={social.label} type="button" onClick={() => { setIsOpen(false); window.dispatchEvent(new CustomEvent("tgo:open-ai-chat")); }} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-base-800">{content}</button>;

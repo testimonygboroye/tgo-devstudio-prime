@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
         "TGO workforce provider readiness check. Reply exactly: TGO_WORKFORCE_PROVIDER_READY",
         "admin",
       );
-      if (!test.text.trim()) throw new Error("The provider returned an empty readiness response.");
+      if (test.text.trim() !== "TGO_WORKFORCE_PROVIDER_READY") throw new Error("The provider did not return the expected readiness response.");
       await AIMemory.findOneAndUpdate(
         { title: MARKER_TITLE, source: MARKER_SOURCE },
         { $set: { title: MARKER_TITLE, content: "VERIFIED: " + (test.model || config.modelName) + " via " + (test.providerId || String(config.providerId)), scope: "shared", tags: ["automation-health"], active: true, source: MARKER_SOURCE, expiresAt: new Date(now.getTime() + 24 * 60 * 60000), createdBy: "tgo-platform-automation" } },

@@ -54,7 +54,7 @@ export async function runProviderCompletion(providerId: string, model: string, s
       }
     }
   } catch { /* Use known model fallbacks when catalogue discovery is unavailable. */ }
-  const candidates = (singleModelAttempt ? [model] : [model, ...preferred, ...discovered]).filter((id, index, all) => id && all.indexOf(id) === index).slice(0, singleModelAttempt ? 1 : 6);
+  const candidates = (singleModelAttempt ? [model] : [model, ...preferred, ...discovered]).filter((id, index, all) => id && all.indexOf(id) === index);
   const failures: string[] = [];
   for (const candidate of candidates) {
     try {
@@ -270,32 +270,29 @@ export async function runProviderCompletionWithFallback(
     failures.push(message);
     await AIExecutionLog.create({ traceId, feature: "ai_model_discovery", providerId: String(catalogue.provider._id), providerName: catalogue.provider.name, providerType: catalogue.provider.provider, model: "model-discovery", status: "failure", errorCode: "model_discovery_unavailable", errorMessage: message }).catch(() => undefined);
   }
+  // Rank the complete cross-provider catalogue by model capability, not by
+  // which provider happened to pass a previous test. A prior test is only a
+  // discovery hint; every invocation must re-establish current availability.
   const candidates = catalogues.flatMap(({ provider, models }) => models
     .filter((modelName) => supportsTextGenerationModel(provider.provider, modelName))
-    // Prefer each provider’s exact live-tested model as the first known-good candidate;
-    // if it is now unavailable, the router continues through the quality-ranked sibling models.
-    .map((modelName) => ({ provider, modelName, score: modelQualityScore(modelName) + (modelName === provider.lastTestedModel ? 100 : 0) })))
-    .sort((a, b) => b.score - a.score || a.modelName.localeCompare(b.modelName));
+    .map((modelName) => ({ provider, modelName, score: modelQualityScore(modelName) })))
+    .sort((a, b) => b.score - a.score || a.modelName.localeCompare(b.modelName) || String(a.provider.name).localeCompare(String(b.provider.name)));
   const seen = new Set<string>();
-  const providerAttempts = new Map<string, number>();
   const unavailableProviders = new Set<string>();
   let attempt = 0;
-  const routingDeadline = Date.now() + 42000;
-  const maximumAttempts = 8;
-  const perProviderAttemptLimit = Math.max(2, Math.ceil(maximumAttempts / Math.max(1, providers.length)));
+  const routingDeadline = Date.now() + 45000;
+  const maximumAttempts = candidates.length;
   for (const candidate of candidates) {
-    if (attempt >= maximumAttempts || routingDeadline - Date.now() < 1800) break;
+    if (attempt >= maximumAttempts || routingDeadline - Date.now() < 1200) break;
     const providerKey = String(candidate.provider._id);
     if (unavailableProviders.has(providerKey)) continue;
-    if ((providerAttempts.get(providerKey) || 0) >= perProviderAttemptLimit) continue;
     const identity = providerKey + ":" + candidate.modelName;
     if (seen.has(identity)) continue;
     seen.add(identity);
-    providerAttempts.set(providerKey, (providerAttempts.get(providerKey) || 0) + 1);
     attempt += 1;
     const startedAt = Date.now();
     try {
-      const result = await runProviderCompletion(String(candidate.provider._id), candidate.modelName, system, prompt, true, Math.min(9000, routingDeadline - Date.now()));
+      const result = await runProviderCompletion(String(candidate.provider._id), candidate.modelName, system, prompt, true, Math.min(5000, routingDeadline - Date.now()));
       if (!result.text.trim()) throw new Error("Model returned an empty response.");
       await AIExecutionLog.create({ traceId, feature: "ai_completion", ...(String(candidate.provider._id) === "__gemini_environment__" ? {} : { providerId: String(candidate.provider._id) }), providerName: candidate.provider.name, providerType: candidate.provider.provider, model: candidate.modelName, status: attempt > 1 ? "fallback" : "success", durationMs: Date.now() - startedAt, inputTokens: result.inputTokens, outputTokens: result.outputTokens, fallbackFrom: attempt > 1 ? failures[failures.length - 1]?.slice(0, 300) : undefined }).catch(() => undefined);
       return { ...result, providerId: String(candidate.provider._id), model: result.model || candidate.modelName, fallbackUsed: attempt > 1 };

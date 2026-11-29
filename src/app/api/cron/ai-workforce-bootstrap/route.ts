@@ -161,10 +161,10 @@ export async function GET(request: NextRequest) {
     const identityKey = String(agent.memoryConfig?.identityKey || agent.memoryKey || ["tgo-role", slug(department), slug(role), "company"].join(":")).slice(0, 300);
     const memoryConfig = {
       ...(agent.memoryConfig || {}),
-      enabled: true,
+      enabled: agent.memoryConfig?.enabled !== false,
       identityKey,
       sharedMemoryScopes: agent.memoryConfig?.sharedMemoryScopes?.length ? agent.memoryConfig.sharedMemoryScopes : ["company-approved", "department-approved"],
-      privateMemoryEnabled: true,
+      privateMemoryEnabled: agent.memoryConfig?.privateMemoryEnabled !== false,
       retentionDays: agent.memoryConfig?.retentionDays || 365,
     };
     const executionConfig = {

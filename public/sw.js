@@ -1,4 +1,4 @@
-const SW_VERSION = "tgo-offline-v10";
+const SW_VERSION = "tgo-offline-v11";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
@@ -113,7 +113,7 @@ self.addEventListener("push", (event) => {
   const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/admin";
   const tag = typeof payload.tag === "string" ? payload.tag : "tgo-admin-notification";
   event.waitUntil(self.registration.showNotification(title, {
-    body, icon: "/icons/icon-192x192.png", badge: "/icons/icon-192x192.png",
+    body, icon: "/icons/icon-192x192.png", badge: "/logo.png",
     tag, data: { url }, renotify: false,
   }));
 });

@@ -26,6 +26,8 @@ export interface IPublicSiteSettings extends Document {
   contactEmail: string;
   contactPhone: string;
   newsletterEnabled: boolean;
+  teamPageEnabled: boolean;
+  turnstileEnabled: boolean;
   footerSections: IPublicFooterSection[];
   socialLinks: IPublicSocialLink[];
   copyrightText: string;
@@ -102,6 +104,8 @@ const PublicSiteSettingsSchema = new Schema<IPublicSiteSettings>({
   contactEmail: { type: String, default: "testimonygboroye.dev@gmail.com", trim: true, maxlength: 254 },
   contactPhone: { type: String, default: "", trim: true, maxlength: 60 },
   newsletterEnabled: { type: Boolean, default: true },
+  teamPageEnabled: { type: Boolean, default: true },
+  turnstileEnabled: { type: Boolean, default: true },
   footerSections: { type: [FooterSectionSchema], default: [] },
   socialLinks: { type: [SocialLinkSchema], default: [] },
   copyrightText: { type: String, default: "© {year} TGO DevStudio. All rights reserved.", maxlength: 200 },

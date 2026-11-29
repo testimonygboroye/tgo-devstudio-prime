@@ -25,16 +25,19 @@ async function runJobs(env) {
       });
       const raw = await response.text();
       let payload = null;
-      try { payload = JSON.parse(raw); } catch { /* Preserve a short diagnostic for non-JSON responses. */ }
-      const applicationFailure = Boolean(payload && (
+      try { payload = JSON.parse(raw); } catch { /* API endpoints must return JSON; never log response bodies. */ }
+      const contentType = response.headers.get("content-type") || "";
+      const validApiResponse = contentType.includes("application/json") && payload !== null && typeof payload === "object";
+      const applicationFailure = Boolean(validApiResponse && (
         payload.error ||
         payload.status === "error" ||
         payload.success === false ||
+        payload.ok === false ||
         Number(payload.failed || 0) > 0 ||
-        (Array.isArray(payload.results) && payload.results.some((item) => item.status === "failed" || item.status === "error"))
+        (Array.isArray(payload.results) && payload.results.some((item) => item.status === "failed" || item.status === "error" || item.ok === false))
       ));
-      const safeDetail = !response.ok ? "HTTP " + response.status : applicationFailure ? "Endpoint reported an application-level failure." : "";
-      return { path, status: response.status, ok: response.ok && !applicationFailure, detail: safeDetail };
+      const safeDetail = !response.ok ? "HTTP " + response.status : !validApiResponse ? "Expected a JSON API response." : applicationFailure ? "Endpoint reported an application-level failure." : "";
+      return { path, status: response.status, ok: response.ok && validApiResponse && !applicationFailure, detail: safeDetail };
     } catch (error) {
       return { path, ok: false, status: 0, detail: error instanceof Error ? error.message : "Request failed" };
     }

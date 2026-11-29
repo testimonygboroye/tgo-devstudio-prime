@@ -62,7 +62,7 @@ export default function CommunicationsHub() {
   const loadMessages=useCallback(async(id:string,refreshList=false)=>{
     if(messagesInFlight.current)return;
     messagesInFlight.current=true;
-    try{const params=new URLSearchParams({conversationId:id});if(searchTerm.trim())params.set("q",searchTerm.trim());const response=await fetch("/api/platform/messaging?"+params.toString(),{cache:"no-store"});const data=await response.json();if(!response.ok||data.status!=="ok")throw new Error(data.message||"Could not refresh conversation messages.");setActive(data.conversation);setMessages(data.messages||[]);setIsFounder(Boolean(data.isFounder));setCurrentUserId(String(data.currentUserId||""));if(refreshList)void loadList();}
+    try{const params=new URLSearchParams({conversationId:id});if(searchTerm.trim())params.set("q",searchTerm.trim());const response=await fetch("/api/platform/messaging?"+params.toString(),{cache:"no-store"});const data=await response.json();if(!response.ok||data.status!=="ok")throw new Error(data.message||"Could not refresh conversation messages.");setActive(data.conversation);const activeUrl=new URL(window.location.href);activeUrl.searchParams.set("conversationId",id);window.history.replaceState({}, "", activeUrl.toString());setMessages(data.messages||[]);setIsFounder(Boolean(data.isFounder));setCurrentUserId(String(data.currentUserId||""));if(refreshList)void loadList();}
     catch(error){notifyPollingError(error instanceof Error?error.message:"Could not refresh messages.");}
     finally{messagesInFlight.current=false;}
   },[searchTerm,loadList,notifyPollingError]);

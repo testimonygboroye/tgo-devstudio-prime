@@ -34,7 +34,7 @@ export async function GET() {
     })),
     schedules: schedules.map((schedule) => ({
       id: String(schedule._id), agentId: String(schedule.agentId), title: schedule.title, prompt: schedule.prompt,
-      intervalMinutes: schedule.intervalMinutes, enabled: schedule.enabled,
+      intervalMinutes: schedule.intervalMinutes, scheduleTime: schedule.scheduleTime || "", timezone: schedule.timezone || "Africa/Lagos", enabled: schedule.enabled,
       nextRunAt: schedule.nextRunAt?.toISOString(), lastRunAt: schedule.lastRunAt?.toISOString() || null,
       lastTaskId: schedule.lastTaskId ? String(schedule.lastTaskId) : null, lastError: schedule.lastError || "",
     })),

@@ -6,6 +6,8 @@ import { randomUUID } from "node:crypto";
 import { connectToDatabase } from "@/lib/db";
 import AIExecutionLog from "@/models/AIExecutionLog";
 import { isProviderWideFailure } from "@/lib/ai/provider-failure";
+import { notifyFounders } from "@/lib/platform/notifications";
+import { getAdminBasePath } from "@/lib/adminPath";
 
 
 export interface AICompletion {
@@ -306,6 +308,30 @@ export async function runProviderCompletionWithFallback(
       await AIExecutionLog.create({ traceId, feature: "ai_completion", ...(String(candidate.provider._id) === "__gemini_environment__" ? {} : { providerId: String(candidate.provider._id) }), providerName: candidate.provider.name, providerType: candidate.provider.provider, model: candidate.modelName, status: "failure", durationMs: Date.now() - startedAt, httpStatus, errorCode, errorMessage: message.slice(0, 1900) }).catch(() => undefined);
     }
   }
-  const reason = failures.length ? failures.slice(0, 8).join(" | ").slice(0, 1500) : "The global model routing time budget was exhausted before another candidate could be attempted.";
-  throw new Error("Every attempted globally ranked AI model failed or the routing time budget expired. " + reason);
+  const reason = failures.length ? failures.join(" | ").slice(0, 12000) : "The global model routing time budget expired before a model completed.";
+  await AIExecutionLog.create({
+    traceId,
+    feature: "ai_global_fallback_exhausted",
+    model: "all-ranked-models",
+    status: "failure",
+    errorCode: "all_models_unavailable",
+    errorMessage: reason,
+  }).catch(() => undefined);
+  const bucket = Math.floor(Date.now() / (15 * 60 * 1000));
+  await notifyFounders({
+    category: "ai-provider-failure",
+    title: "AI service availability issue detected",
+    body: "The AI gateway could not complete a request after attempting the currently ranked model pool. Open the AI audit log for provider-by-provider diagnostics.",
+    href: getAdminBasePath() + "/ai-workforce",
+    actionLabel: "Review AI audit log",
+    priority: "urgent",
+    requiresAction: true,
+    dedupeKey: "ai-provider-failure:" + bucket,
+    sourceType: "AIExecutionLog",
+    sourceId: traceId,
+    metadata: { traceId, attemptedModels: attempt, failureCount: failures.length },
+  }).catch((error) => console.error("[TGO AI] Could not notify founders about exhausted model fallback:", error));
+  // All product surfaces receive one safe, consistent failure message. Detailed
+  // provider/model errors are retained in the founder-only AI execution audit log.
+  throw new Error("The AI service is temporarily unavailable. Please try again shortly or contact the appropriate TGO support team.");
 }

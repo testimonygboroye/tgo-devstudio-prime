@@ -158,6 +158,7 @@ export async function POST(request: NextRequest) {
       dedupeKey: undefined,
       sourceType: "UnifiedConversation",
       sourceId: String(conversation._id),
+      metadata: { conversationId: String(conversation._id) },
     }).catch((error) => console.error("[Notifications] Workspace message notification failed:", error));
     conversation.lastMessageAt = new Date();
     await conversation.save();
@@ -196,6 +197,7 @@ export async function POST(request: NextRequest) {
           priority: "normal",
           sourceType: "AITask",
           sourceId: String(task._id),
+          metadata: { conversationId: String(conversation._id) },
         }).catch((error) => console.error("[Notifications] AI response notification failed:", error));
         await writePlatformAuditEvent({ actorType: "ai", actorId: String(agent._id), actorLabel: agent.name, action: "ai.conversation.replied", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "success", metadata: { conversationId, inputTokens: completion.inputTokens, outputTokens: completion.outputTokens } });
         return NextResponse.json({ status: "ok", message: { id: String(reply._id), body: reply.body, createdAt: reply.createdAt, senderLabel: agent.name, senderType: "ai" }, taskId: String(task._id), taskStatus: "completed" }, { status: 201 });
@@ -247,6 +249,7 @@ export async function POST(request: NextRequest) {
     const conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
     if (conversationId && (!Types.ObjectId.isValid(conversationId) || !await UnifiedConversation.exists({ _id: conversationId, memberIds: actorId }))) return forbiddenResponse("You can only assign AI work from a conversation you belong to.");
     const task = await AITask.create({ agentId, title: String(body.title || input.slice(0, 120)).slice(0, 180), input, status: agent.requiresApproval ? "awaiting_approval" : "queued", requestedBy: String(actorId), operationPayload: { source: "communications", conversationId: conversationId || undefined } });
+    if (conversationId) await UnifiedMessage.create({ conversationId, senderType: "system", senderLabel: "TGO task system", body: "Task assigned to " + agent.name + ": " + task.title + ". Task ID: " + String(task._id) + ". Status: " + task.status.replaceAll("_", " ") + ". You can track its execution and result in AI Workforce → Tasks." });
 
     if (task.status === "awaiting_approval") {
       await notifyFounders({

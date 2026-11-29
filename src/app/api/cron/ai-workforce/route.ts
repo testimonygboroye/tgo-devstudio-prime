@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
       scheduleTime: "scheduleTime" in plan ? plan.scheduleTime : undefined,
       timezone: "Africa/Lagos",
       enabled: true,
-      nextRunAt: nextRunForSchedule({ scheduleTime: "scheduleTime" in plan ? plan.scheduleTime : undefined, timezone: "Africa/Lagos", intervalMinutes: plan.intervalMinutes }, now),
+      nextRunAt: now, // First baseline review runs on the next five-minute automation tick; later runs follow the configured cadence.
     });
     agent.executionConfig.scheduleEnabled = true;
     await agent.save();

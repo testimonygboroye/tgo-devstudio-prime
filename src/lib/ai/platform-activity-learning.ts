@@ -14,7 +14,7 @@ export type ActivityLearningRoleTag =
   | "people-operations-style"
   | "business-intelligence-style";
 
-const EXCLUDED_ACTIONS = /delete|remove|revoke|suspend|disable|permission|credential|password|refund|payout|transfer|bank|salary|termination|disciplin|legal|contract|publish|external|payment|settlement|tax/i;
+const EXCLUDED_ACTIONS = /delete|remove|revoke|suspend|disable|permission|credential|password|refund|payout|transfer|bank|salary|termination|disciplin|legal|contract|publish|external|payment|settlement|tax|approve|security/i;
 
 export function classifyPlatformActivity(moduleName: string, action: string): ActivityLearningRoleTag | null {
   const key = (moduleName + " " + action).toLowerCase();
@@ -30,7 +30,7 @@ export function classifyPlatformActivity(moduleName: string, action: string): Ac
   return null;
 }
 
-export function buildPlatformActivityLearningText(input: { module: string; action: string; targetType?: string }) {
+export function isEligiblePlatformActivity(moduleName: string, action: string) {\n  return Boolean(classifyPlatformActivity(moduleName, action)) && !EXCLUDED_ACTIONS.test(moduleName + " " + action);\n}\n\nexport function buildPlatformActivityLearningText(input: { module: string; action: string; targetType?: string }) {
   const target = input.targetType ? "record type " + input.targetType : "a platform record";
   return sanitizeLearningExample(
     "Approved TGO workflow pattern: an authorised human team member successfully completed the " +
@@ -57,7 +57,7 @@ export async function captureApprovedPlatformActivityLearning(now = new Date()) 
   for (const event of events) {
     const moduleName = String(event.module || "").slice(0, 100);
     const action = String(event.action || "").slice(0, 160);
-    if (!moduleName || !action || EXCLUDED_ACTIONS.test(moduleName + " " + action)) {
+    if (!moduleName || !action || !isEligiblePlatformActivity(moduleName, action)) {
       skipped += 1;
       continue;
     }

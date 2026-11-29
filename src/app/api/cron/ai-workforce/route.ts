@@ -51,20 +51,24 @@ export async function GET(request: NextRequest) {
   for (const agent of eligibleAgents) {
     const plan = defaultPlan(agent);
     if (!plan || await AIAutomationSchedule.exists({ agentId: agent._id })) continue;
-    await AIAutomationSchedule.create({
-      agentId: agent._id,
-      createdBy: agent.createdBy,
-      title: plan.title,
-      prompt: plan.prompt,
-      intervalMinutes: plan.intervalMinutes,
-      scheduleTime: "scheduleTime" in plan ? plan.scheduleTime : undefined,
-      timezone: "Africa/Lagos",
-      enabled: true,
-      nextRunAt: now, // First baseline review runs on the next five-minute automation tick; later runs follow the configured cadence.
-    });
-    agent.executionConfig.scheduleEnabled = true;
-    await agent.save();
-    provisionedSchedules++;
+    try {
+      await AIAutomationSchedule.create({
+        agentId: agent._id,
+        createdBy: agent.createdBy,
+        title: plan.title,
+        prompt: plan.prompt,
+        intervalMinutes: plan.intervalMinutes,
+        scheduleTime: "scheduleTime" in plan ? plan.scheduleTime : undefined,
+        timezone: "Africa/Lagos",
+        enabled: true,
+        nextRunAt: now, // First baseline review runs on the next five-minute automation tick; later runs follow the configured cadence.
+      });
+      agent.executionConfig.scheduleEnabled = true;
+      await agent.save();
+      provisionedSchedules++;
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error; // Another cron instance created the unique schedule first.
+    }
   }
   const snapshot = await buildPlatformAutomationSnapshot();
   const due = await AIAutomationSchedule.find({ enabled: true, nextRunAt: { $lte: now } }).sort({ nextRunAt: 1 }).limit(MAX_SCHEDULES_PER_TICK).select("_id").lean();

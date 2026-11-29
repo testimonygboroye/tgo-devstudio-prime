@@ -7,7 +7,8 @@ const JOBS = [
   "/api/cron/engagement-expiry",
   "/api/cron/analytics-snapshot",
   "/api/cron/ai-workforce",
-  "/api/cron/ai-chat-recovery"
+  "/api/cron/ai-chat-recovery",
+  "/api/cron/communications-ai-tasks"
 ];
 
 async function runJobs(env) {

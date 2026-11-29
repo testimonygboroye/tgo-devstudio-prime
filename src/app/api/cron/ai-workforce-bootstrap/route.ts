@@ -30,12 +30,14 @@ function slug(value: string) {
 function intervalForRole(role: string) {
   const monitorRoles = new Set([
     "SEO Specialist", "Quality Assurance Lead", "Security & Compliance Officer",
-    "DevOps Architect", "Website Operations Lead", "Platform Operations Lead",
+    "DevOps Architect", "Cloud Engineer", "Website Operations Lead", "Web Operations Specialist", "Platform Operations Lead",
+    "Platform QA Specialist", "Public Experience QA Specialist", "Client Portal QA Specialist", "QA Engineer", "Privacy & Risk Analyst",
   ]);
   const dailyRoles = new Set([
     "Chief Executive Officer", "Chief of Staff", "Founder AI Executive Partner",
-    "Chief Technology Officer", "Project Operations Manager", "Client Success Director",
-    "Customer Support Lead", "Sales Director", "Finance Manager", "Marketing Director",
+    "Chief Technology Officer", "Business Operations Manager", "Project Operations Manager", "Project Manager", "Delivery Coordinator",
+    "Client Success Director", "Client Onboarding Specialist", "Account Manager", "Customer Support Lead",
+    "Sales Director", "Business Development Manager", "Finance Manager", "Marketing Director",
     "People Operations Manager", "Legal & Governance Manager", "Research Lead",
   ]);
   if (monitorRoles.has(role)) return 720;

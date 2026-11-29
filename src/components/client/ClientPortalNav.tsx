@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
-import { LayoutDashboard, UserRound, MessageSquareText, Bell, Activity, BriefcaseBusiness, Package, LifeBuoy, Menu, X, Gift, ChevronLeft, ChevronRight, Sparkles, WalletCards } from "lucide-react";
+import { LayoutDashboard, UserRound, MessageSquareText, Activity, BriefcaseBusiness, Package, LifeBuoy, Menu, X, Gift, ChevronLeft, ChevronRight, Sparkles, WalletCards } from "lucide-react";
 import ClientSignOutButton from "@/components/client/ClientSignOutButton";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
 

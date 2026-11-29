@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
     source: "system:approved-human-activity-learning",
   }).select("updatedAt").lean();
   const lastActivityLearning = activityMarker?.updatedAt ? new Date(activityMarker.updatedAt).getTime() : 0;
-  if (!lastActivityLearning || now.getTime() - lastActivityLearning >= 6 * 60 * 60 * 1000) {
+  if (!lastActivityLearning || now.getTime() - lastActivityLearning >= 15 * 60 * 1000) {
     try {
       const learning = await captureApprovedPlatformActivityLearning(now);
       await AIMemory.findOneAndUpdate(

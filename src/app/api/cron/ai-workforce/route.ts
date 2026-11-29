@@ -48,6 +48,8 @@ export async function GET(request: NextRequest) {
   if (!(await authorizePlatformCron(request))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   await connectToDatabase();
   const now = new Date();
+  const providerCooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: now } }).select("expiresAt").lean();
+  if (providerCooldown) return NextResponse.json({ status: "ok", processed: 0, paused: true, reason: "Provider quota cooldown is active.", retryAt: providerCooldown.expiresAt });
   const eligibleAgents = await AIAgent.find({ enabled: true, operationalStatus: "ready" }).select("_id role department jobTitle createdBy executionConfig").limit(100);
   let provisionedSchedules = 0;
   for (const agent of eligibleAgents) {
@@ -184,9 +186,20 @@ export async function GET(request: NextRequest) {
     } catch (error) {
       const message = (error instanceof Error ? error.message : "Scheduled AI task failed.").slice(0, 1800);
       task.status = "failed"; task.error = message; task.completedAt = new Date(); await task.save();
-      schedule.lastTaskId = task._id; schedule.lastError = message; await schedule.save();
-      await notifyFounders({ category: "ai-task-failed", title: "Scheduled AI employee task failed", body: agent.name + " could not complete: " + schedule.title + ". " + message.slice(0, 240), href: getAdminBasePath() + "/ai-workforce", actionLabel: "Review failed run", priority: "high", requiresAction: true, sourceType: "AITask", sourceId: String(task._id), dedupeKey: "ai-schedule-failed:" + String(task._id) }).catch(() => undefined);
+      schedule.lastTaskId = task._id; schedule.lastError = message;
+      const providerQuotaFailure = /429|rate.?limit|quota|insufficient_quota/i.test(message);
+      if (providerQuotaFailure) {
+        schedule.nextRunAt = new Date(now.getTime() + 6 * 60 * 60000);
+        await AIMemory.findOneAndUpdate(
+          { title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota" },
+          { $set: { title: "TGO AI provider quota cooldown", content: message.slice(0, 1000), scope: "shared", tags: ["automation-health"], source: "system:ai-provider-quota", active: true, expiresAt: new Date(now.getTime() + 6 * 60 * 60000), createdBy: "tgo-platform-automation" } },
+          { upsert: true, new: true, setDefaultsOnInsert: true },
+        ).catch(() => undefined);
+      }
+      await schedule.save();
+      await notifyFounders({ category: "ai-task-failed", title: "Scheduled AI employee task failed", body: agent.name + " could not complete: " + schedule.title + ". " + message.slice(0, 240), href: getAdminBasePath() + "/ai-workforce", actionLabel: "Review failed run", priority: "high", requiresAction: true, sourceType: "AITask", sourceId: String(task._id), dedupeKey: providerQuotaFailure ? "ai-schedule-provider-quota:" + now.toISOString().slice(0, 10) : "ai-schedule-failed:" + String(task._id) }).catch(() => undefined);
       results.push({ scheduleId: String(schedule._id), status: "failed", taskId: String(task._id), reason: message });
+      if (providerQuotaFailure) break;
     }
   }
   return NextResponse.json({ status: "ok", provisionedSchedules, snapshotAt: snapshot.generatedAt, processed: results.length, results });

@@ -36,10 +36,10 @@ export function calculateNextAutomationRun(input: Recurrence, from = new Date())
     const minutes = unit === "minutes" ? interval : interval * 60;
     return new Date(from.getTime() + minutes * 60000);
   }
+  const current = partsAt(from, timezone);
   const match = /^(?:([01]\d|2[0-3])):([0-5]\d)$/.exec(input.scheduleTime || `${String(current.hour).padStart(2,"0")}:${String(current.minute).padStart(2,"0")}`);
   if (!match) throw new Error("Choose a valid schedule time in 24-hour HH:MM format.");
   const [hour, minute] = [Number(match[1]), Number(match[2])];
-  const current = partsAt(from, timezone);
   const base = new Date(Date.UTC(current.year, current.month - 1, current.day));
   if (unit === "days") base.setUTCDate(base.getUTCDate() + interval);
   if (unit === "weeks") base.setUTCDate(base.getUTCDate() + interval * 7);

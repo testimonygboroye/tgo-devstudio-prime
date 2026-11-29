@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       : { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] };
     const agent = await AIAgent.findOne(roleFilter).select("_id memoryKey memoryConfig").lean();
     const memoryKey = agent?.memoryConfig?.identityKey || agent?.memoryKey || String(agent?._id || "");
-    memories = agent ? await AIMemory.find({
+    memories = agent?.memoryConfig?.enabled ? await AIMemory.find({
       active: true,
       scope: "agent",
       agentId: agent._id,

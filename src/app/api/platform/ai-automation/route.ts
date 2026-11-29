@@ -131,9 +131,9 @@ export async function POST(request: NextRequest) {
   const recurrenceInterval = Number(body.recurrenceInterval ?? body.intervalMinutes ?? 1440);
   const scheduleTime = typeof body.scheduleTime === "string" && body.scheduleTime ? body.scheduleTime : undefined;
   const timezone = String(body.timezone || "Africa/Lagos").trim();
-  const allowedUnits: RecurrenceUnit[] = ["minutes", "hours", "days", "weeks", "months"];
-  const maxByUnit: Record<RecurrenceUnit, number> = { minutes: 10080, hours: 168, days: 366, weeks: 52, months: 12 };
-  const minByUnit: Record<RecurrenceUnit, number> = { minutes: 15, hours: 1, days: 1, weeks: 1, months: 1 };
+  const allowedUnits: RecurrenceUnit[] = ["seconds", "minutes", "hours", "days", "weeks", "months", "years"];
+  const maxByUnit: Record<RecurrenceUnit, number> = { seconds: 86400, minutes: 525600, hours: 8760, days: 3650, weeks: 520, months: 120, years: 100 };
+  const minByUnit: Record<RecurrenceUnit, number> = { seconds: 1, minutes: 1, hours: 1, days: 1, weeks: 1, months: 1, years: 1 };
   if (!Types.ObjectId.isValid(agentId)) return NextResponse.json({ error: "Select a valid AI employee." }, { status: 400 });
   if (title.length < 3 || title.length > 180) return NextResponse.json({ error: "Task title must be between 3 and 180 characters." }, { status: 400 });
   if (prompt.length < 20 || prompt.length > 12000) return NextResponse.json({ error: "Task instructions must be between 20 and 12,000 characters." }, { status: 400 });

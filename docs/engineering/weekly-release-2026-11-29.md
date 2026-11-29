@@ -128,3 +128,9 @@ This is a documentation-only release record. It does not authorize a merge, chan
 - The required model-visible parent notification was attempted after this report was committed.
 - The notification action returned HTTP 404 (Action not found) before invocation, so no parent notification was delivered.
 - This delivery failure is recorded here; the report and portfolio remain available through [PR #130](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/130).
+
+
+### Documentation review PR status
+
+- The report and portfolio update are in [PR #130](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/130), branch docs/weekly-release-2026-11-29, head 61cb77fa484db9f8973e43e555f333afbe60c52d.
+- PR #130 remains open and unmerged. Its quality and Semgrep checks were still in progress at the final check.

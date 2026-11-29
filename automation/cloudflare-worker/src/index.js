@@ -9,6 +9,7 @@ const JOBS = [
   "/api/cron/ai-workforce-bootstrap",
   "/api/cron/ai-task-execution",
   "/api/cron/ai-workforce",
+  "/api/cron/platform-activity-learning",
   "/api/cron/ai-chat-recovery"
 ];
 

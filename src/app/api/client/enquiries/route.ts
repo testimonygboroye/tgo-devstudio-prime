@@ -20,7 +20,7 @@ export async function GET() {
   const enquiries = await ClientEnquiry.find({ clientId: session.user._id }).sort({ createdAt: -1 }).limit(50).lean();
   return NextResponse.json({ enquiries: enquiries.map((item) => ({
     id: String(item._id), subject: item.subject, message: item.message, category: item.category,
-    status: item.status, priority: item.priority, response: item.response || "", aiDraft: item.aiDraft || "", aiDraftStatus: item.aiDraftStatus || "disabled", aiDraftGeneratedAt: item.aiDraftGeneratedAt?.toISOString() || null, respondedAt: item.respondedAt?.toISOString() || null, createdAt: item.createdAt.toISOString(),
+    status: item.status, priority: item.priority, response: item.response || "", respondedAt: item.respondedAt?.toISOString() || null, createdAt: item.createdAt.toISOString(),
   })) }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
@@ -60,5 +60,5 @@ export async function POST(request: NextRequest) {
     PlatformNotification.insertMany(founders.map(founder => ({ recipientId: founder._id, category: "client-enquiry", title: "New client enquiry", body: `${session.user.name} submitted: ${subject}`, href: "/admin/client-enquiries", metadata: { enquiryId: String(enquiry._id), clientId: String(session.user._id) } }))),
     writePlatformAuditEvent({ actorType: "human", actorId: String(session.user._id), actorLabel: session.user.name, action: "client.enquiry_created", module: "clients", targetType: "client-enquiry", targetId: String(enquiry._id), outcome: "success", metadata: { category: categoryValue, organizationId: profile?.organizationId ? String(profile.organizationId) : null } }),
   ]);
-  return NextResponse.json({ ok: true, enquiry: { id: String(enquiry._id), status: enquiry.status, aiDraftStatus: enquiry.aiDraftStatus || "disabled" } }, { status: 201 });
+  return NextResponse.json({ ok: true, enquiry: { id: String(enquiry._id), status: enquiry.status } }, { status: 201 });
 }

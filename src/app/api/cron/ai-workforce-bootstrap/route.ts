@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
         { upsert: true, new: true, setDefaultsOnInsert: true },
       );
       await notifyFounders({ category: "ai-provider", title: "AI workforce setup is blocked by provider readiness", body: reason, href: getAdminBasePath() + "/ai-workforce", actionLabel: "Review AI provider", priority: "urgent", requiresAction: true, dedupeKey: "ai-workforce-bootstrap-provider-failed:" + now.toISOString().slice(0, 10) }).catch(() => undefined);
-      return NextResponse.json({ ok: true, status: "provider_unavailable", reason });
+      return NextResponse.json({ ok: false, status: "provider_unavailable", reason }, { status: 503 });
     }
   }
 
@@ -158,20 +158,42 @@ export async function GET(request: NextRequest) {
     agent.toolAllowlist = toolAllowlist;
     agent.memoryKey = identityKey;
     agent.memoryConfig = memoryConfig;
-    executionConfig.scheduleEnabled = readiness.ready && (!existingSchedule || existingSchedule.enabled);
+    const scheduleShouldRun = readiness.ready && (!existingSchedule || existingSchedule.enabled);
+    executionConfig.scheduleEnabled = scheduleShouldRun;
     agent.executionConfig = executionConfig;
     agent.approvalRequirements = agent.approvalRequirements?.length ? agent.approvalRequirements : APPROVAL_REQUIREMENTS;
     agent.performanceTargets = agent.performanceTargets?.length ? agent.performanceTargets : PERFORMANCE_TARGETS;
     agent.providerId = config.providerId;
     agent.modelName = config.modelName;
-    agent.autonomyLevel = textOnly ? "draft_only" : "approved_tasks";
-    agent.requiresApproval = true;
-    agent.requiresHumanReview = true;
+    agent.autonomyLevel = agent.autonomyLevel || (textOnly ? "draft_only" : "approved_tasks");
+    agent.requiresApproval = agent.requiresApproval ?? true;
+    agent.requiresHumanReview = agent.requiresHumanReview ?? true;
     agent.operationalStatus = readiness.status;
     agent.lastReadinessIssues = readiness.issues;
     agent.lastReadinessCheckAt = now;
+    const recentlyChecked = Boolean(agent.lastReadinessCheckAt && now.getTime() - new Date(agent.lastReadinessCheckAt).getTime() < 30 * 60000);
+    const alreadyConfigured = Boolean(
+      existingSchedule &&
+      readiness.ready &&
+      agent.operationalStatus === "ready" &&
+      agent.jobTitle &&
+      agent.responsibilities?.length &&
+      agent.deliverables?.length &&
+      agent.memoryConfig?.enabled &&
+      agent.memoryConfig?.identityKey &&
+      agent.executionConfig?.maxDailyTokens &&
+      String(agent.providerId) === String(config.providerId) &&
+      agent.modelName === config.modelName &&
+      Boolean(agent.executionConfig?.scheduleEnabled) === Boolean(existingSchedule.enabled)
+    );
+    if (alreadyConfigured) continue;
+    if (!readiness.ready && recentlyChecked && agent.operationalStatus === readiness.status) { needsReview += 1; continue; }
     await agent.save();
-    if (!readiness.ready) { needsReview += 1; continue; }
+    if (!readiness.ready) {
+      needsReview += 1;
+      if (existingSchedule?.enabled) { existingSchedule.enabled = false; await existingSchedule.save(); }
+      continue;
+    }
 
     const intervalMinutes = intervalForRole(role);
     const prompt = promptForRole(role, department, responsibilities);

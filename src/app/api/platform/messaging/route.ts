@@ -13,7 +13,7 @@ import { buildAccessibleAIAgentFilter } from "@/lib/messaging/aiAgentAccess";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
 import { mirrorMessageToPersonalWhatsApp } from "@/lib/messaging/whatsappSync";
-import { notifyUsers, notifyFounders } from "@/lib/platform/notifications";
+import { notifyUser, notifyUsers, notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 
 export const runtime = "nodejs";
@@ -204,7 +204,7 @@ export async function POST(request: NextRequest) {
           sourceType: "AITask",
           sourceId: String(task._id),
           metadata: { conversationId: String(conversation._id) },
-        }).catch((error) => console.error("[Notifications] AI reply notification failed:", error));
+        }).catch((error: unknown) => console.error("[Notifications] AI reply notification failed:", error));
         await writePlatformAuditEvent({ actorType: "ai", actorId: String(agent._id), actorLabel: agent.name, action: "ai.conversation.replied", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "success", metadata: { conversationId, inputTokens: completion.inputTokens, outputTokens: completion.outputTokens } });
         return NextResponse.json({ status: "ok", message: { id: String(reply._id), body: reply.body, createdAt: reply.createdAt, senderLabel: agent.name, senderType: "ai" }, taskId: String(task._id), taskStatus: "completed" }, { status: 201 });
       } catch (error) {

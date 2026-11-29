@@ -202,6 +202,7 @@ export async function processPendingAIChatRetries(limit = 3) {
      priority: "normal",
      sourceType: "AIChatSession",
      sourceId: String(claimed._id),
+     metadata: { aiScope: claimed.scope },
     }).catch((error) => console.error("[AI Recovery] Notification failed:", error));
    }
    results.push({ sessionId: String(claimed._id), messageId: userMessage.messageId, status: "completed" });

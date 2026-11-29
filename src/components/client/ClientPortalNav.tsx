@@ -21,7 +21,6 @@ const groups = [
   ]},
   { title: "Communication", icon: MessageSquareText, links: [
     { href: "/client/enquiries", label: "Enquiries", icon: MessageSquareText },
-    { href: "/client/notifications", label: "Notifications", icon: Bell },
     { href: "/client/support", label: "Support centre", icon: LifeBuoy },
   ]},
   { title: "Your account", icon: UserRound, links: [
@@ -61,7 +60,7 @@ export default function ClientPortalNav({ name, email }: { name: string; email: 
         </span>
         <span className={collapsed ? "hidden" : "min-w-0"}><span className="block text-sm font-bold text-white">TGO DevStudio</span><span className="block text-[10px] uppercase tracking-[.16em] text-cyan-300">Client workspace</span></span>
       </Link>
-      <button type="button" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? "Expand client sidebar" : "Collapse client sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="shrink-0 rounded-lg border border-white/10 p-2 text-slate-300 hover:bg-white/10">{collapsed ? <ChevronRight size={16}/> : <ChevronLeft size={16}/>}</button>
+      <NotificationBell href="/client/notifications" className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[.04] text-slate-200 hover:bg-white/10"/><button type="button" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? "Expand client sidebar" : "Collapse client sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="shrink-0 rounded-lg border border-white/10 p-2 text-slate-300 hover:bg-white/10">{collapsed ? <ChevronRight size={16}/> : <ChevronLeft size={16}/>}</button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">{navigation()}</div>
       <div className="mt-5 border-t border-white/10 pt-4">

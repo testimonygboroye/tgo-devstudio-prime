@@ -53,6 +53,7 @@ jobs:
             "/api/cron/analytics-snapshot"
             "/api/cron/ai-workforce"
             "/api/cron/ai-chat-recovery"
+            "/api/cron/communications-ai-tasks"
           )
           for endpoint in "${endpoints[@]}"; do
             echo "::group::${endpoint}"

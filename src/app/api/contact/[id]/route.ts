@@ -82,6 +82,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   if (!submission) {
     return NextResponse.json({ status: "error", message: "Message not found." }, { status: 404 });
   }
+  await writePlatformAuditEvent({
+    actorType: "human", actorId: String(session.user._id), actorLabel: session.user.name,
+    action: "contact.submission.deleted", module: "contact", targetType: "contact_submission", targetId: String(submission._id),
+    outcome: "success", metadata: { subject: submission.subject },
+  }).catch(() => undefined);
 
   return NextResponse.json({ status: "ok", message: "Message deleted." });
 }

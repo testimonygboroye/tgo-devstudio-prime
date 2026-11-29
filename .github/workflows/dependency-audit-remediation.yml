@@ -33,6 +33,9 @@ jobs:
           node-version: "24"
           cache: npm
 
+      - name: Synchronize lockfile for patched direct dependencies
+        run: npm install --package-lock-only --no-audit --no-fund --prefer-offline
+
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund --prefer-offline
 
@@ -40,6 +43,9 @@ jobs:
         run: |
           npm audit --json > audit-before.json || true
           node -e 'const a=require("./audit-before.json"); console.log("AUDIT_BEFORE", JSON.stringify(a.metadata?.vulnerabilities || {})); const rows=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via||[]).map(x=>typeof x==="string"?x:x.title)})); const rank={critical:0,high:1,moderate:2,low:3,info:4}; rows.sort((a,b)=>(rank[a.severity]??9)-(rank[b.severity]??9)); console.log("TOP_ADVISORIES", JSON.stringify(rows.slice(0,60)));'
+
+      - name: Update all dependencies within declared semver ranges
+        run: npm update --package-lock-only --no-audit --no-fund || true
 
       - name: Apply compatible lockfile-only security updates
         run: npm audit fix --package-lock-only --no-audit --no-fund || true

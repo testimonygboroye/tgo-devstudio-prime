@@ -59,7 +59,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
     }
   }, [api]);
 
-  useEffect(() => { if (open) void load(); }, [open, load]);
+  useEffect(() => { if (!open) return; void load(); const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 5000); return () => window.clearInterval(timer); }, [open, load]);
   useEffect(() => { if (open) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages, open, busy]);
 
   async function send(event?: React.FormEvent) {

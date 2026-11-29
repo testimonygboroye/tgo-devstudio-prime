@@ -14,6 +14,7 @@ import { getAdminBasePath } from "@/lib/adminPath";
 import { learnFromSupportReply } from "@/lib/support/aiAutomation";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 50;
 function fail(error:string,status=400){return NextResponse.json({ok:false,error},{status});}
 export async function GET(request:NextRequest){
   const auth=await authorizePlatformPermission("support.view");

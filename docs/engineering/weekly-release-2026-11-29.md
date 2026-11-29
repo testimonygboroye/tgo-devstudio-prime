@@ -121,3 +121,10 @@ All six inspected main branches currently report branch protection disabled (pro
 ---
 
 This is a documentation-only release record. It does not authorize a merge, change deployment settings, or replace the separate approval required for Camverse.
+
+
+## Reporting delivery
+
+- The required model-visible parent notification was attempted after this report was committed.
+- The notification action returned HTTP 404 (Action not found) before invocation, so no parent notification was delivered.
+- This delivery failure is recorded here; the report and portfolio remain available through [PR #130](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/130).

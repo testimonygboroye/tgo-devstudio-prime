@@ -19,6 +19,7 @@ import IntegrationConnection from "@/models/IntegrationConnection";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const maxDuration = 50;
 const MAX_SCHEDULES_PER_TICK = 2;
 
 const PROVIDER_COOLDOWN_TITLE = "TGO AI provider quota cooldown";

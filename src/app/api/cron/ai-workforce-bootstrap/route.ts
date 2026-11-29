@@ -169,13 +169,14 @@ export async function GET(request: NextRequest) {
     if (readiness.ready && !wasEnabled) activated += 1;
     executionConfig.scheduleEnabled = scheduleShouldRun;
     agent.executionConfig = executionConfig;
-    agent.approvalRequirements = agent.approvalRequirements?.length ? agent.approvalRequirements : APPROVAL_REQUIREMENTS;
+    agent.approvalRequirements = [...new Set([...(agent.approvalRequirements || []), ...APPROVAL_REQUIREMENTS])];
     agent.performanceTargets = agent.performanceTargets?.length ? agent.performanceTargets : PERFORMANCE_TARGETS;
     agent.providerId = config.providerId;
     agent.modelName = config.modelName;
-    agent.autonomyLevel = agent.autonomyLevel || (textOnly ? "draft_only" : "approved_tasks");
-    agent.requiresApproval = agent.requiresApproval ?? true;
-    agent.requiresHumanReview = agent.requiresHumanReview ?? true;
+    agent.autonomyLevel = textOnly ? "draft_only" : "approved_tasks";
+    // Keep sensitive actions approval-gated even when an older employee record had weaker flags.
+    agent.requiresApproval = true;
+    agent.requiresHumanReview = true;
     agent.operationalStatus = readiness.status;
     agent.lastReadinessIssues = readiness.issues;
     const recentlyChecked = Boolean(agent.lastReadinessCheckAt && now.getTime() - new Date(agent.lastReadinessCheckAt).getTime() < 30 * 60000);

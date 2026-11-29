@@ -1,4 +1,5 @@
-// Seconds are accepted as a requested interval, but actual execution is bounded by the scheduler polling cadence.\nexport type RecurrenceUnit = "seconds" | "minutes" | "hours" | "days" | "weeks" | "months" | "years";
+// Seconds are accepted as a requested interval, but actual execution is bounded by the scheduler polling cadence.
+export type RecurrenceUnit = "seconds" | "minutes" | "hours" | "days" | "weeks" | "months" | "years";
 export type Recurrence = { intervalMinutes?: number; recurrenceUnit?: RecurrenceUnit; recurrenceInterval?: number; scheduleTime?: string; timezone?: string };
 
 function partsAt(date: Date, timezone: string) {

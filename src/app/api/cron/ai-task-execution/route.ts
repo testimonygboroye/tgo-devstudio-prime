@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/db";
 import { authorizePlatformCron } from "@/lib/platform/cronAuth";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { AIAgent, AITask } from "@/models/AIWorkforce";
+import { AIMemory } from "@/models/AIKnowledge";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
 
 export const runtime = "nodejs";
@@ -25,6 +26,9 @@ const SAFE_BOUNDED_OPERATIONS = new Set([
 export async function GET(request: NextRequest) {
   if (!(await authorizePlatformCron(request))) return NextResponse.json({ status: "error", message: "Unauthorized." }, { status: 401 });
   await connectToDatabase();
+  const now = new Date();
+  const cooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: now } }).select("expiresAt").lean();
+  if (cooldown) return NextResponse.json({ status: "ok", processed: 0, paused: true, reason: "AI provider quota cooldown is active.", retryAt: cooldown.expiresAt });
 
   let task = await AITask.findOne({ status: "queued", approvedBy: { $exists: true, $ne: "" } }).sort({ createdAt: 1 });
   if (!task) {

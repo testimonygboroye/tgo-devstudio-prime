@@ -1,8 +1,8 @@
-const SW_VERSION = "tgo-offline-v13";
+const SW_VERSION = "tgo-offline-v14";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
-const PRECACHE_URLS = ["/", OFFLINE_URL, "/manifest.json", "/favicon.png", "/logo.png", "/icons/icon-192x192.png", "/images/illustrations/offline-signal.svg", "/images/illustrations/error-recovery.svg", "/images/illustrations/not-found.svg", "/images/illustrations/brand-fallback.svg"];
+const PRECACHE_URLS = ["/", OFFLINE_URL, "/manifest.json", "/favicon.png", "/logo.png", "/icons/icon-192x192.png", "/icons/notification-badge.png", "/images/illustrations/offline-signal.svg", "/images/illustrations/error-recovery.svg", "/images/illustrations/not-found.svg", "/images/illustrations/brand-fallback.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -140,7 +140,7 @@ self.addEventListener("push", (event) => {
       if (isViewingConversation) return;
     }
     await self.registration.showNotification(title, {
-      body, icon: "/icons/icon-192x192.png", badge: "/icons/icon-192x192.png",
+      body, icon: "/icons/icon-192x192.png", badge: "/icons/notification-badge.png",
       tag, data: { url, conversationId }, renotify: false,
     });
   })());

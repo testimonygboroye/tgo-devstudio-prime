@@ -200,11 +200,11 @@ export async function GET(request: NextRequest) {
       if (existingSchedule?.enabled) {
         existingSchedule.enabled = false;
         await existingSchedule.save();
-        executionConfig.scheduleEnabled = false;
-        agent.executionConfig = executionConfig;
-        agent.lastReadinessCheckAt = now;
-        await agent.save();
       }
+      executionConfig.scheduleEnabled = false;
+      agent.executionConfig = executionConfig;
+      agent.lastReadinessCheckAt = now;
+      await agent.save();
       continue;
     }
     agent.lastReadinessCheckAt = now;

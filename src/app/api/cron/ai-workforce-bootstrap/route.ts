@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
     const department = String(agent.department || "General Operations");
     const blueprint = getAIRoleBlueprint(role, department);
     const permissions = Array.isArray(agent.permissions) ? agent.permissions : getAIRolePermissions(role);
-    const toolAllowlist = Array.isArray(agent.toolAllowlist) ? agent.toolAllowlist : permissions;
+    const toolAllowlist = Array.isArray(agent.toolAllowlist) && agent.toolAllowlist.length ? agent.toolAllowlist : permissions;
     const identityKey = String(agent.memoryConfig?.identityKey || agent.memoryKey || ["tgo-role", slug(department), slug(role), "company"].join(":")).slice(0, 300);
     const memoryConfig = {
       ...(agent.memoryConfig || {}),

@@ -43,3 +43,10 @@
 - Camverse previous engineering report: [PR #2](https://github.com/TGO-DevStudio/camverse/pull/2).
 
 No application code, production settings, credentials, migrations or user data were changed in this release review.
+
+
+## Notification delivery
+
+- A model-visible parent notification was attempted after publishing the report.
+- The notification action returned HTTP 404 (Action not found) before invocation; no separate parent notification was delivered.
+- Full report and review links remain in [PR #130](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/130).

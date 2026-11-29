@@ -10,6 +10,7 @@ import { evaluateAgentReadiness } from "@/lib/ai/agent-readiness";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
+import { captureApprovedPlatformActivityLearning } from "@/lib/ai/platform-activity-learning";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,6 +65,32 @@ export async function GET(request: NextRequest) {
   if (!(await authorizePlatformCron(request))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   await connectToDatabase();
   const now = new Date();
+  // Learn safe, successful human workflow patterns in a low-frequency batch; this uses no AI-provider tokens.
+  const activityMarker = await AIMemory.findOne({
+    title: "TGO approved platform activity learning cursor",
+    source: "system:approved-human-activity-learning",
+  }).select("updatedAt").lean();
+  const lastActivityLearning = activityMarker?.updatedAt ? new Date(activityMarker.updatedAt).getTime() : 0;
+  if (!lastActivityLearning || now.getTime() - lastActivityLearning >= 6 * 60 * 60 * 1000) {
+    try {
+      const learning = await captureApprovedPlatformActivityLearning(now);
+      await AIMemory.findOneAndUpdate(
+        { title: "TGO approved platform activity learning cursor", source: "system:approved-human-activity-learning" },
+        { $set: {
+          title: "TGO approved platform activity learning cursor",
+          content: JSON.stringify({ processedAt: now.toISOString(), ...learning }),
+          scope: "shared",
+          tags: ["automation-health"],
+          source: "system:approved-human-activity-learning",
+          active: true,
+          createdBy: "tgo-platform-learning",
+        } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+    } catch (error) {
+      console.error("[TGO AI Learning] Platform activity capture failed:", error);
+    }
+  }
   const agents = await AIAgent.find({ assignedUserId: { $exists: false } }).sort({ department: 1, role: 1 });
   if (!agents.length) return NextResponse.json({ ok: true, status: "no_provisioned_ai_employees", configured: 0, schedulesCreated: 0, message: "Provision the company AI role blueprints first; no employee records were found." });
 

@@ -164,7 +164,7 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
         ? await AIMemory.find({
             active: true,
             $and: [{ $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] }],
-            $or: [{ scope: "shared" }, { scope: "agent", agentId: agent._id }, ...(agent.memoryKey ? [{ scope: "agent", agentMemoryKey: agent.memoryKey }] : [])],
+            $or: [{ scope: "shared" as const }, { scope: "agent" as const, agentId: agent._id }, ...(agent.memoryKey ? [{ scope: "agent" as const, agentMemoryKey: agent.memoryKey }] : [])],
           }).sort({ updatedAt: -1 }).limit(12).select("title content scope").lean()
         : [];
       const priorTasks = await AITask.find({

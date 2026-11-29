@@ -22,6 +22,9 @@ export async function POST(request: NextRequest) {
     : /project|delivery|task/.test(contextKey) ? "project-management-style"
     : /marketing|campaign|content|social/.test(contextKey) ? "marketing-style"
     : /quality|qa|test case|bug/.test(contextKey) ? "quality-assurance-style"
+    : /finance|invoice|accounting|expense/.test(contextKey) ? "finance-operations-style"
+    : /hr|people|recruit|workforce/.test(contextKey) ? "people-operations-style"
+    : /analytics|intelligence|report/.test(contextKey) ? "business-intelligence-style"
     : null;
   const examples = roleTag ? await getApprovedWritingExamples(roleTag, 3).catch(() => []) : [];
   const system = [

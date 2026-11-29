@@ -265,7 +265,7 @@ export async function runProviderCompletionWithFallback(
     failures.push(`Google provider is not eligible for global routing (${savedState}); GEMINI_API_KEY/GOOGLE_API_KEY runtime value is ${environmentGeminiKey ? "present" : "missing or empty"}.`);
   }
   if (!providers.length) {
-    const diagnostic = failures.length ? failures.join(" | ").slice(0, 12000) : "No active, connection-verified provider is available in the global registry.";
+    const diagnostic = failures.length ? failures.join(" | ").slice(0, 1900) : "No active, connection-verified provider is available in the global registry.";
     await AIExecutionLog.create({ traceId, feature: "ai_global_fallback_exhausted", model: "provider-inventory", status: "failure", errorCode: "no_eligible_provider", errorMessage: diagnostic }).catch(() => undefined);
     await notifyFounders({
       category: "ai-provider-failure",
@@ -324,7 +324,7 @@ export async function runProviderCompletionWithFallback(
       await AIExecutionLog.create({ traceId, feature: "ai_completion", ...(String(candidate.provider._id) === "__gemini_environment__" ? {} : { providerId: String(candidate.provider._id) }), providerName: candidate.provider.name, providerType: candidate.provider.provider, model: candidate.modelName, status: "failure", durationMs: Date.now() - startedAt, httpStatus, errorCode, errorMessage: message.slice(0, 1900) }).catch(() => undefined);
     }
   }
-  const reason = failures.length ? failures.join(" | ").slice(0, 12000) : "The global model routing time budget expired before a model completed.";
+  const reason = failures.length ? failures.join(" | ").slice(0, 1900) : "The global model routing time budget expired before a model completed.";
   await AIExecutionLog.create({
     traceId,
     feature: "ai_global_fallback_exhausted",

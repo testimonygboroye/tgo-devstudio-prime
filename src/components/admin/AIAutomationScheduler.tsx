@@ -9,7 +9,7 @@ type Schedule = { id:string; agentId:string; title:string; prompt:string; interv
 type Data = { agents:Agent[]; schedules:Schedule[]; controls:{automationEnabled:boolean;reportingEnabled:boolean} };
 
 const input = "w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-cyan-400/50";
-const intervalLabel = (schedule:Schedule) => { const unit=schedule.recurrenceUnit||"minutes"; const n=schedule.recurrenceInterval||1; const labels={seconds:"second",minutes:"minute",hours:"hour",days:"day",weeks:"week",months:"month",years:"year"}; return `Every ${n} ${labels[unit]}${n===1?"":"s"}${schedule.scheduleTime&&["days","weeks","months"].includes(unit)?` at ${schedule.scheduleTime}`:""} (${schedule.timezone||"Africa/Lagos"})`; };
+const intervalLabel = (schedule:Schedule) => { const unit=schedule.recurrenceUnit||"minutes"; const n=schedule.recurrenceInterval||1; const labels={seconds:"second",minutes:"minute",hours:"hour",days:"day",weeks:"week",months:"month",years:"year"}; return `Every ${n} ${labels[unit]}${n===1?"":"s"}${schedule.scheduleTime&&["days","weeks","months","years"].includes(unit)?` at ${schedule.scheduleTime}`:""} (${schedule.timezone||"Africa/Lagos"})`; };
 const dateLabel = (value?:string|null) => value ? new Date(value).toLocaleString() : "Not run yet";
 
 export default function AIAutomationScheduler() {

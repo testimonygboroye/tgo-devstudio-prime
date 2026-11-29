@@ -23,7 +23,7 @@ function safeError(error: unknown) {
 }
 
 async function draft(input: {
-  role: "Customer Support Specialist" | "Client Success Director";
+  role: "Customer Support Specialist" | "Client Success Director" | "People Operations Manager";
   department: string;
   roleTag: LearningRoleTag;
   context: Record<string, unknown>;
@@ -118,11 +118,19 @@ export function generateContactSubmissionDraft(input: {
   subject: string;
   message: string;
 }) {
+  const isCareers = input.subject === "careers";
   return draft({
-    role: "Client Success Director",
-    department: "Client Relations",
-    roleTag: "client-enquiry-style",
+    role: isCareers ? "People Operations Manager" : "Client Success Director",
+    department: isCareers ? "People & Culture" : "Client Relations",
+    roleTag: isCareers ? "people-operations-style" : "client-enquiry-style",
     maxOutput: 5000,
-    context: { task: "Draft the first response to a new public contact-form enquiry. This is an internal draft for a human team member.", customerName: input.name, subject: input.subject, message: input.message },
+    context: {
+      task: isCareers
+        ? "Draft a careful first response to a job applicant's public contact-form message. Do not promise an interview, job, salary or hiring outcome."
+        : "Draft the first response to a new public contact-form enquiry. This is an internal draft for a human team member.",
+      customerName: input.name,
+      subject: input.subject,
+      message: input.message,
+    },
   });
 }

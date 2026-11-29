@@ -140,7 +140,7 @@ export async function learnFromSupportReply(input: { ticketId: string; actorId: 
     const roleAgentFilter = roleTag === "customer-success"
       ? { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] }
       : { enabled: true, operationalStatus: "ready", $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }] };
-    const roleAgent = await AIAgent.findOne(roleAgentFilter).select("_id memoryKey memoryConfig").lean();
+    const roleAgent = await AIAgent.findOne(roleAgentFilter as any).select("_id memoryKey memoryConfig").lean();
     if (!roleAgent || roleAgent.memoryConfig?.enabled !== true) return { learned: false, reason: "The matching AI employee does not have approved memory enabled." };
     const agentMemoryKey = roleAgent.memoryConfig.identityKey || roleAgent.memoryKey || String(roleAgent._id);
     const duplicate = await AIMemory.exists({ scope: "agent", agentId: roleAgent._id, agentMemoryKey, active: true, title: memoryTitle, content: learning, tags: { $all: ["quality-reviewed", roleTag] } });

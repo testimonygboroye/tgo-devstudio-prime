@@ -31,7 +31,7 @@ export async function generateSupportDraft(ticketId: string, sourceMessageCount:
     const supportAgent = await AIAgent.findOne({
       enabled: true,
       operationalStatus: "ready",
-      $or: [{ role: /support/i }, { department: /support/i }, { jobTitle: /support/i }],
+      $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }],
     }).select("systemInstructions responsibilities deliverables").lean();
     const memories = await AIMemory.find({
       active: true,

@@ -7,84 +7,74 @@ import AIAutomationSchedule from "@/models/AIAutomationSchedule";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
-import { getSiteUrl } from "@/lib/siteUrl";
-import ClientProfile from "@/models/ClientProfile";
-import ClientEnquiry from "@/models/ClientEnquiry";
-import SupportTicket from "@/models/SupportTicket";
-import DeliveryProject from "@/models/DeliveryProject";
-import FinanceInvoice from "@/models/FinanceInvoice";
-import FinanceApproval from "@/models/FinanceApproval";
-import FinanceExpense from "@/models/FinanceExpense";
-import IntegrationConnection from "@/models/IntegrationConnection";
+import { buildPlatformAutomationSnapshot } from "@/lib/ai/automation-snapshot";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const maxDuration = 50;
 const MAX_SCHEDULES_PER_TICK = 2;
 
-const PROVIDER_COOLDOWN_TITLE = "TGO AI provider quota cooldown";
-const PROVIDER_COOLDOWN_SOURCE = "system:ai-provider-quota";
-
-async function collectVerifiedEvidence(agent: { permissions?: string[] }) {
-  const permissions = new Set(agent.permissions || []);
-  const sections: string[] = [];
-  if (permissions.has("site.routes.health_check")) {
-    const base = getSiteUrl().replace(/\/$/, "");
-    const paths = ["/", "/services", "/projects", "/blog", "/contact", "/client/login", "/admin/login"];
-    const checks = await Promise.all(paths.map(async (path) => {
-      const started = Date.now();
-      try {
-        const response = await fetch(base + path, { headers: { "User-Agent": "TGO-AI-Workforce-Monitor/1.0" }, redirect: "manual", signal: AbortSignal.timeout(8000) });
-        const html = (response.headers.get("content-type") || "").includes("text/html") ? await response.text() : "";
-        const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) || "missing";
-        const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.slice(0, 180) || "missing";
-        const canonical = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']*)["']/i)?.[1] || "missing";
-        const h1Count = (html.match(/<h1(?:\s|>)/gi) || []).length;
-        const noindex = /<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(html);
-        return { path, status: response.status, latencyMs: Date.now() - started, title, description, canonical, h1Count, noindex, securityHeaders: {
-          hsts: Boolean(response.headers.get("strict-transport-security")),
-          csp: Boolean(response.headers.get("content-security-policy")),
-          nosniff: response.headers.get("x-content-type-options") || "missing",
-          frameOptions: response.headers.get("x-frame-options") || "missing",
-        } };
-      } catch (error) {
-        return { path, status: 0, latencyMs: Date.now() - started, error: error instanceof Error ? error.message : "Request failed" };
-      }
-    }));
-    sections.push("PUBLIC WEBSITE ROUTE AND SEO CHECKS (live HTTP evidence):\\n" + JSON.stringify(checks));
-  }
-  if (permissions.has("clients.read_summary")) {
-    const [clients, enquiries, support] = await Promise.all([
-      ClientProfile.countDocuments({}),
-      ClientEnquiry.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-      SupportTicket.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-    ]);
-    sections.push("CLIENT OPERATIONS SUMMARY (counts only; no personal data):\\n" + JSON.stringify({ totalClientProfiles: clients, enquiriesByStatus: enquiries, supportTicketsByStatus: support }));
-  }
-  if (permissions.has("projects.read_summary")) {
-    const projects = await DeliveryProject.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]);
-    sections.push("PROJECT DELIVERY SUMMARY (counts only):\\n" + JSON.stringify({ projectsByStatus: projects }));
-  }
-  if (permissions.has("finance.summary.read")) {
-    const [invoices, approvals, expenses] = await Promise.all([
-      FinanceInvoice.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-      FinanceApproval.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-      FinanceExpense.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-    ]);
-    sections.push("FINANCE OPERATIONS SUMMARY (counts only; no amounts or payment details):\\n" + JSON.stringify({ invoicesByStatus: invoices, approvalsByStatus: approvals, expensesByStatus: expenses }));
-  }
-  if (permissions.has("integrations.status.read")) {
-    const integrations = await IntegrationConnection.find({}).select("provider status updatedAt").limit(40).lean();
-    sections.push("INTEGRATION HEALTH (provider and status only; no credentials):\\n" + JSON.stringify(integrations.map((item) => ({ provider: item.provider, status: item.status, updatedAt: item.updatedAt }))));
-  }
-  return sections.length ? sections.join("\\n\\n") : "No live system evidence is available for this employee's current permission scope. Do not infer or invent activity.";
+function defaultPlan(agent: { role?: string; department?: string; jobTitle?: string }) {
+  const identity = [agent.role, agent.jobTitle, agent.department].filter(Boolean).join(" ").toLowerCase();
+  if (/support|customer service|customer success/.test(identity)) return null;
+  if (/sales|business development|account executive/.test(identity)) return null;
+  if (/security|cybersecurity/.test(identity)) return { title: "Hourly security posture review", intervalMinutes: 60, prompt: "Review the supplied site and operations snapshot for availability and security-related anomalies. Separate confirmed evidence from hypotheses. Recommend safe remediation; never change security settings." };
+  if (/quality assurance|\bqa\b|testing|site quality/.test(identity)) return { title: "Website quality and route health review", intervalMinutes: 360, prompt: "Review website HTTP checks and operational activity for availability and quality risks. Report only evidence in the snapshot and list reproducible checks for a human." };
+  if (/devops|cloud engineer|website operations|platform operations/.test(identity)) return { title: "Platform reliability and operations review", intervalMinutes: 360, prompt: "Review public site availability and the available platform operations snapshot. Identify reliability risks and safe, evidence-based remediation steps. Do not change production or security settings." };
+  if (/seo|search engine/.test(identity)) return { title: "Daily SEO health review", intervalMinutes: 1440, scheduleTime: "08:00", prompt: "Review public site availability, robots.txt, sitemap.xml and available activity metrics. Identify technical SEO risks. Do not claim Google Search Console data was reviewed unless present." };
+  if (/marketing|content/.test(identity)) return { title: "Daily marketing performance review", intervalMinutes: 1440, scheduleTime: "10:00", prompt: "Review available website activity and operational snapshot. Recommend a focused marketing/content plan and measurable next actions. Do not publish or contact anyone." };
+  if (/finance|accounting|bookkeep/.test(identity)) return { title: "Daily finance operations review", intervalMinutes: 1440, scheduleTime: "17:00", prompt: "Review aggregate invoice and expense record counts. Do not infer revenue, balances or profit from record counts. Identify missing reconciliations and approvals." };
+  if (/human resources|\bhr\b|workforce|people operations/.test(identity)) return { title: "Daily workforce operations review", intervalMinutes: 1440, scheduleTime: "09:30", prompt: "Review active staff count and recent workforce audit events. Identify onboarding, coverage and workload risks without exposing employee personal information." };
+  if (/project manager|project management|project operations|delivery/.test(identity)) return { title: "Project delivery health review", intervalMinutes: 240, prompt: "Review active delivery project counts, open support tickets and pending client enquiries. Identify delivery risks and next steps; do not modify records." };
+  if (/business intelligence|\bbi\b|analyst|intelligence/.test(identity)) return { title: "Daily business intelligence briefing", intervalMinutes: 1440, scheduleTime: "18:00", prompt: "Prepare a concise business intelligence briefing from the supplied snapshot. Highlight trends only when supported by comparable data; state limitations clearly." };
+  return { title: "Daily operations and platform health review", intervalMinutes: 1440, scheduleTime: "07:00", prompt: "Review the supplied live operational snapshot. Identify the three most important risks, opportunities and recommended next actions for the founder." };
 }
+
+function nextRunForSchedule(schedule: { scheduleTime?: string; timezone?: string; intervalMinutes?: number }, from: Date) {
+  if (!schedule.scheduleTime) return new Date(from.getTime() + Math.max(15, Math.min(10080, schedule.intervalMinutes || 1440)) * 60000);
+  const timezone = schedule.timezone || "Africa/Lagos";
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(from);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value || 0);
+  const [hour, minute] = schedule.scheduleTime.split(":").map(Number);
+  const localTarget = new Date(Date.UTC(get("year"), get("month") - 1, get("day"), hour, minute));
+  const utcOffsetMinutes = timezone === "Africa/Lagos" ? 60 : 0;
+  let target = new Date(localTarget.getTime() - utcOffsetMinutes * 60000);
+  if (target <= from) target = new Date(target.getTime() + 86400000);
+  return target;
+}
+
 
 export async function GET(request: NextRequest) {
   if (!(await authorizePlatformCron(request))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   await connectToDatabase();
   const now = new Date();
-  const providerCooldown = await AIMemory.findOne({ title: PROVIDER_COOLDOWN_TITLE, source: PROVIDER_COOLDOWN_SOURCE, active: true, expiresAt: { $gt: now } }).select("content expiresAt").lean();
+  const providerCooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: now } }).select("expiresAt").lean();
   if (providerCooldown) return NextResponse.json({ status: "ok", processed: 0, paused: true, reason: "Provider quota cooldown is active.", retryAt: providerCooldown.expiresAt });
+  const eligibleAgents = await AIAgent.find({ enabled: true, operationalStatus: "ready" }).select("_id role department jobTitle createdBy executionConfig").limit(100);
+  let provisionedSchedules = 0;
+  for (const agent of eligibleAgents) {
+    const plan = defaultPlan(agent);
+    if (!plan || await AIAutomationSchedule.exists({ agentId: agent._id })) continue;
+    try {
+      await AIAutomationSchedule.create({
+        agentId: agent._id,
+        createdBy: agent.createdBy,
+        title: plan.title,
+        prompt: plan.prompt,
+        intervalMinutes: plan.intervalMinutes,
+        scheduleTime: "scheduleTime" in plan ? plan.scheduleTime : undefined,
+        timezone: "Africa/Lagos",
+        enabled: true,
+        nextRunAt: now, // First baseline review runs on the next five-minute automation tick; later runs follow the configured cadence.
+      });
+      agent.executionConfig.scheduleEnabled = true;
+      await agent.save();
+      provisionedSchedules++;
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error; // Another cron instance created the unique schedule first.
+    }
+  }
+  const snapshot = await buildPlatformAutomationSnapshot();
   const due = await AIAutomationSchedule.find({ enabled: true, nextRunAt: { $lte: now } }).sort({ nextRunAt: 1 }).limit(MAX_SCHEDULES_PER_TICK).select("_id").lean();
   const results: Array<{ scheduleId: string; status: string; taskId?: string; reason?: string }> = [];
 
@@ -97,7 +87,7 @@ export async function GET(request: NextRequest) {
     );
     if (!schedule) continue;
     // Keep a minimum safe retry interval if an individual schedule is malformed.
-    schedule.nextRunAt = new Date(now.getTime() + Math.max(15, Math.min(10080, schedule.intervalMinutes || 1440)) * 60000);
+    schedule.nextRunAt = nextRunForSchedule(schedule, now);
     await schedule.save();
 
     const agent = await AIAgent.findById(schedule.agentId);
@@ -174,15 +164,13 @@ export async function GET(request: NextRequest) {
         "Do not send messages, publish content, spend money, modify records, change permissions, deploy code, or perform external actions.",
         "Produce a concise, evidence-aware report. Clearly label missing data and decisions requiring founder approval.",
       ].filter(Boolean).join("\n\n");
-      const evidenceContext = await collectVerifiedEvidence(agent);
       const completion = await runProviderCompletionWithFallback(
         "",
         "",
         safeSystem,
-        "SCHEDULED TASK: " + schedule.title + "\n\nINSTRUCTIONS:\n" + schedule.prompt + "\n\nVERIFIED PLATFORM EVIDENCE:\n" + evidenceContext + "\n\nRun timestamp (UTC): " + now.toISOString(),
+        "SCHEDULED TASK: " + schedule.title + "\n\nINSTRUCTIONS:\n" + schedule.prompt + "\n\nLIVE PLATFORM SNAPSHOT (JSON):\n" + JSON.stringify(snapshot).slice(0, 18000) + "\n\nRun timestamp (UTC): " + now.toISOString(),
         "admin"
       );
-      task.input = (schedule.prompt + "\n\nVERIFIED PLATFORM EVIDENCE:\n" + evidenceContext).slice(0, 12000);
       task.status = "completed";
       task.result = completion.text.slice(0, 50000);
       task.inputTokens = completion.inputTokens;
@@ -200,19 +188,19 @@ export async function GET(request: NextRequest) {
       task.status = "failed"; task.error = message; task.completedAt = new Date(); await task.save();
       schedule.lastTaskId = task._id; schedule.lastError = message;
       const providerQuotaFailure = /429|rate.?limit|quota|insufficient_quota/i.test(message);
-      if (providerQuotaFailure) schedule.nextRunAt = new Date(now.getTime() + 6 * 60 * 60000);
-      await schedule.save();
       if (providerQuotaFailure) {
+        schedule.nextRunAt = new Date(now.getTime() + 6 * 60 * 60000);
         await AIMemory.findOneAndUpdate(
-          { title: PROVIDER_COOLDOWN_TITLE, source: PROVIDER_COOLDOWN_SOURCE },
-          { $set: { title: PROVIDER_COOLDOWN_TITLE, content: message.slice(0, 1000), scope: "shared", tags: ["automation-health"], source: PROVIDER_COOLDOWN_SOURCE, active: true, expiresAt: new Date(now.getTime() + 6 * 60 * 60000), createdBy: "tgo-platform-automation" } },
+          { title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota" },
+          { $set: { title: "TGO AI provider quota cooldown", content: message.slice(0, 1000), scope: "shared", tags: ["automation-health"], source: "system:ai-provider-quota", active: true, expiresAt: new Date(now.getTime() + 6 * 60 * 60000), createdBy: "tgo-platform-automation" } },
           { upsert: true, new: true, setDefaultsOnInsert: true },
-        );
+        ).catch(() => undefined);
       }
-      await notifyFounders({ category: "ai-task-failed", title: providerQuotaFailure ? "AI provider quota reached — workforce tasks paused" : "Scheduled AI employee task failed", body: providerQuotaFailure ? "Scheduled reports are paused for six hours to avoid repeated provider charges and failure notifications. " + message.slice(0, 180) : agent.name + " could not complete: " + schedule.title + ". " + message.slice(0, 240), href: getAdminBasePath() + "/ai-workforce", actionLabel: "Review AI workforce", priority: "high", requiresAction: true, sourceType: "AITask", sourceId: String(task._id), dedupeKey: providerQuotaFailure ? "ai-schedule-provider-quota:" + now.toISOString().slice(0, 10) : "ai-schedule-failed:" + String(task._id) }).catch(() => undefined);
+      await schedule.save();
+      await notifyFounders({ category: "ai-task-failed", title: "Scheduled AI employee task failed", body: agent.name + " could not complete: " + schedule.title + ". " + message.slice(0, 240), href: getAdminBasePath() + "/ai-workforce", actionLabel: "Review failed run", priority: "high", requiresAction: true, sourceType: "AITask", sourceId: String(task._id), dedupeKey: providerQuotaFailure ? "ai-schedule-provider-quota:" + now.toISOString().slice(0, 10) : "ai-schedule-failed:" + String(task._id) }).catch(() => undefined);
       results.push({ scheduleId: String(schedule._id), status: "failed", taskId: String(task._id), reason: message });
       if (providerQuotaFailure) break;
     }
   }
-  return NextResponse.json({ status: "ok", processed: results.length, results });
+  return NextResponse.json({ status: "ok", provisionedSchedules, snapshotAt: snapshot.generatedAt, processed: results.length, results });
 }

@@ -5,7 +5,7 @@ import type { AIChatbotScope } from "@/models/AIChatbot";
 import { randomUUID } from "node:crypto";
 import { connectToDatabase } from "@/lib/db";
 import AIExecutionLog from "@/models/AIExecutionLog";
-import { isProviderWideFailure } from "@/lib/ai/provider-failure";
+import { isProviderWideFailure, isProviderEligibleForLiveRouting } from "@/lib/ai/provider-failure";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 
@@ -24,7 +24,7 @@ export async function runProviderCompletion(providerId: string, model: string, s
   const provider = providerId === "__gemini_environment__"
     ? { name: "Gemini environment provider", provider: "google", encryptedApiKey: "", enabled: true, lastTestStatus: "success", archivedAt: undefined, baseUrl: "" }
     : await AIProvider.findById(providerId).select("+encryptedApiKey");
-  if (!provider || !provider.enabled || provider.archivedAt || provider.disabledAt) throw new Error("AI provider is not enabled.");
+  if (!provider || !isProviderEligibleForLiveRouting(provider)) throw new Error("AI provider is not enabled.");
   const key = resolveProviderApiKey(provider.name, provider.provider, provider.encryptedApiKey);
   const base = provider.provider === "google" ? "https://generativelanguage.googleapis.com/v1beta" : provider.provider === "openai" ? "https://api.openai.com/v1" : provider.provider === "anthropic" ? "https://api.anthropic.com/v1" : String(provider.baseUrl || "").replace(/\/$/, "");
   const headers: Record<string, string> = provider.provider === "google"
@@ -196,7 +196,7 @@ export async function runProviderCompletionWithFallback(
   // silently exclude those valid, unarchived providers from the global pool.
   const failures: string[] = [];
   const eligibleProviders: any[] = storedProviders.filter((provider) =>
-    provider.enabled === true && !provider.archivedAt && !provider.disabledAt
+    isProviderEligibleForLiveRouting(provider)
   );
   // A provider can have an old successful test while its encrypted credential
   // can no longer be decrypted after an encryption-key rotation. Check that a

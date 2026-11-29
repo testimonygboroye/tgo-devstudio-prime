@@ -1,4 +1,5 @@
 import { AIChatbotConfig } from "@/models/AIChatbot";
+import { AIMemory } from "@/models/AIKnowledge";
 import SupportSettings from "@/models/SupportSettings";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { getApprovedWritingExamples, type LearningRoleTag } from "@/lib/ai/learning-examples";
@@ -35,6 +36,9 @@ async function draft(input: {
     getApprovedWritingExamples(input.roleTag, 4).catch(() => []),
   ]);
   if (!config || (input.supportOnly && supportSettings?.aiEnabled === false)) return { status: "disabled" };
+  const now = new Date();
+  const providerCooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: now } }).select("expiresAt").lean();
+  if (providerCooldown) return { status: "disabled", error: "AI provider quota cooldown is active until " + new Date(providerCooldown.expiresAt).toISOString() + "." };
   const blueprint = getAIRoleBlueprint(input.role, input.department);
   const system = [
     blueprint.systemInstructions,
@@ -64,7 +68,15 @@ async function draft(input: {
       outputTokens: completion.outputTokens,
     };
   } catch (error) {
-    return { status: "failed", error: safeError(error) };
+    const message = safeError(error);
+    if (/429|rate.?limit|quota|insufficient_quota/i.test(message)) {
+      await AIMemory.findOneAndUpdate(
+        { title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota" },
+        { $set: { title: "TGO AI provider quota cooldown", content: message.slice(0, 1000), scope: "shared", tags: ["automation-health"], source: "system:ai-provider-quota", active: true, expiresAt: new Date(Date.now() + 6 * 60 * 60000), createdBy: "tgo-platform-automation" } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      ).catch(() => undefined);
+    }
+    return { status: "failed", error: message };
   }
 }
 

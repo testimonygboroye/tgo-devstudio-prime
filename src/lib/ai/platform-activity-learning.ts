@@ -107,7 +107,7 @@ export async function captureApprovedPlatformActivityLearning(now = new Date()) 
     if (!isHighQualityLearningExample(content)) { skipped += 1; continue; }
     if (!roleAgents.has(roleTag)) {
       const role = roleForTag(roleTag);
-      const agents = await AIAgent.find({ role: role.role, department: role.department, assignedUserId: { $exists: false } }).select("_id role department memoryKey assignedUserId").lean();
+      const agents = await AIAgent.find({ role: role.role, department: role.department, assignedUserId: { $exists: false }, "memoryConfig.enabled": { $ne: false } }).select("_id role department memoryKey assignedUserId").lean();
       roleAgents.set(roleTag, agents);
     }
     const agents = roleAgents.get(roleTag) || [];

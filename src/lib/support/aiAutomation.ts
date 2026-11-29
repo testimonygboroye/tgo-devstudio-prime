@@ -35,7 +35,7 @@ export async function generateSupportDraft(ticketId: string, sourceMessageCount:
       $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }],
     }).select("_id memoryKey memoryConfig systemInstructions responsibilities deliverables").lean();
     const supportMemoryKey = supportAgent?.memoryConfig?.identityKey || supportAgent?.memoryKey || String(supportAgent?._id || "");
-    const memories = supportAgent ? await AIMemory.find({
+    const memories = supportAgent?.memoryConfig?.enabled ? await AIMemory.find({
       active: true,
       scope: "agent",
       agentId: supportAgent._id,
@@ -193,7 +193,7 @@ export async function generateEnquiryDraft(enquiryId: string) {
   const client = enquiry.clientId as unknown as { name?: string } | null;
   const customerSuccessAgent = await AIAgent.findOne({ enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] }).select("_id memoryKey memoryConfig").lean();
   const successMemoryKey = customerSuccessAgent?.memoryConfig?.identityKey || customerSuccessAgent?.memoryKey || String(customerSuccessAgent?._id || "");
-  const memory = customerSuccessAgent ? await AIMemory.find({ active: true, scope: "agent", agentId: customerSuccessAgent._id, agentMemoryKey: successMemoryKey, tags: { $all: ["quality-reviewed", "customer-success"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean() : [];
+  const memory = customerSuccessAgent?.memoryConfig?.enabled ? await AIMemory.find({ active: true, scope: "agent", agentId: customerSuccessAgent._id, agentMemoryKey: successMemoryKey, tags: { $all: ["quality-reviewed", "customer-success"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean() : [];
   const system = [
     "You are TGO DevStudio Prime's customer success and sales assistant.",
     "Draft a professional, warm, clear and helpful response to this client enquiry for a human to review. Never send it.",

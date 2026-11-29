@@ -8,6 +8,7 @@ import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
 import { LayoutDashboard, UserRound, MessageSquareText, Activity, BriefcaseBusiness, Package, LifeBuoy, Menu, X, Gift, ChevronLeft, ChevronRight, Sparkles, WalletCards } from "lucide-react";
 import ClientSignOutButton from "@/components/client/ClientSignOutButton";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
+import PushSubscriptionSync from "@/components/shared/PushSubscriptionSync";
 
 const groups = [
   { title: "Workspace", icon: LayoutDashboard, links: [
@@ -51,6 +52,7 @@ export default function ClientPortalNav({ name, email }: { name: string; email: 
     </section>)}
   </nav>;
   return <>
+    <PushSubscriptionSync />
     <style>{`@media (min-width: 1024px) { body:has(.tgo-client-sidebar) main { margin-left: 17rem !important; } body:has(.tgo-client-sidebar[data-collapsed="true"]) main { margin-left: 5rem !important; } }`}</style>
     <aside data-collapsed={collapsed} className={`tgo-client-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-white/10 bg-[#0b1024]/95 px-4 py-5 backdrop-blur-xl transition-[width] duration-200 lg:flex ${collapsed ? "w-20" : "w-64"}`}>
       <div className={`mb-8 flex items-center ${collapsed ? "justify-center" : "justify-between"} gap-2`}>

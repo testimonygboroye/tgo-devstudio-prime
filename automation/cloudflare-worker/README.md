@@ -24,7 +24,7 @@ The Worker calls these protected routes on each five-minute tick:
 - AI employee schedule execution
 - chatbot and AI employee chat recovery
 
-Each route is called with the protected bearer secret. The Worker checks both HTTP status and JSON application-level failure states, records a compact result in Worker logs and returns an aggregate result from its manual endpoint.
+Each route is called with the protected bearer secret. The Worker requires a JSON API response (so an HTML 404 page returned with HTTP 200 cannot be mistaken for success), checks HTTP and application-level failure states, and logs only status/path summaries. Raw endpoint response bodies are never written to Worker logs.
 
 ## Deploy and operate
 

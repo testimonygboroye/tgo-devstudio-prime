@@ -200,7 +200,7 @@ export async function GET(request: NextRequest) {
     agent.toolAllowlist = toolAllowlist;
     agent.memoryKey = identityKey;
     agent.memoryConfig = memoryConfig;
-    const scheduleShouldRun = readiness.ready && (!existingSchedule || existingSchedule.enabled);
+    const scheduleShouldRun = readiness.ready && Boolean(schedulePlan) && (!existingSchedule || existingSchedule.enabled);
     const wasEnabled = Boolean(agent.enabled);
     agent.enabled = readiness.ready;
     agent.disabledAt = readiness.ready ? undefined : (agent.disabledAt || now);

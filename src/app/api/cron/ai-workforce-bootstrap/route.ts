@@ -89,7 +89,6 @@ export async function GET(request: NextRequest) {
 
   let configured = 0;
   let activated = 0;
-  let schedulesCreated = 0;
   let needsReview = 0;
   for (let index = 0; index < agents.length; index += 1) {
     const agent = agents[index];

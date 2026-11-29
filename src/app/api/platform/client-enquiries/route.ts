@@ -71,7 +71,7 @@ export async function PATCH(request: NextRequest) {
   if (body.assignedTo !== undefined) changed.push("assignedTo");
   if (!changed.length) return NextResponse.json({ ok: true, message: "No changes were needed." });
   await enquiry.save();
-  if (changed.includes("response") && enquiry.response) after(async () => { await learnFromSupportReply({ ticketId: String(enquiry._id), actorId: String(session.user._id), reply: enquiry.response || "", category: enquiry.category }); });
+  if (changed.includes("response") && enquiry.response) after(async () => { await learnFromSupportReply({ ticketId: String(enquiry._id), actorId: String(session.user._id), reply: enquiry.response || "", category: "client-enquiry " + enquiry.category }); });
   const client = await User.findById(enquiry.clientId).select("name email");
   const summary = enquiry.response ? `Our team responded to your enquiry “${enquiry.subject}”.` : `Your enquiry “${enquiry.subject}” was updated to ${enquiry.status.replace("_", " ")}.`;
   await Promise.all([

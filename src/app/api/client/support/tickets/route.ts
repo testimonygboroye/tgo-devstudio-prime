@@ -140,7 +140,13 @@ export async function PATCH(request:NextRequest){
     if(settings?.notifications?.whatsappEnabled&&process.env.SUPPORT_WHATSAPP_TO)void sendSupportNotification({subject:"Client reply: "+ticket.reference,message:ticket.subject,whatsappTo:process.env.SUPPORT_WHATSAPP_TO}).catch(e=>console.error("Support team WhatsApp failed",e));
     after(async () => { await prepareSupportDraft(String(ticket._id), ticket.messages.length); });
     const clientSafeTicket = ticket.toObject();
-    delete clientSafeTicket.aiDraft;\n    delete clientSafeTicket.aiDraftStatus;\n    delete clientSafeTicket.aiDraftGeneratedAt;\n    delete clientSafeTicket.aiDraftProvider;\n    delete clientSafeTicket.aiDraftModel;\n    delete clientSafeTicket.aiDraftInputTokens;\n    delete clientSafeTicket.aiDraftOutputTokens;
+    delete clientSafeTicket.aiDraft;
+    delete clientSafeTicket.aiDraftStatus;
+    delete clientSafeTicket.aiDraftGeneratedAt;
+    delete clientSafeTicket.aiDraftProvider;
+    delete clientSafeTicket.aiDraftModel;
+    delete clientSafeTicket.aiDraftInputTokens;
+    delete clientSafeTicket.aiDraftOutputTokens;
     return NextResponse.json({ok:true,ticket:clientSafeTicket});
   }
   if(body.action==="satisfaction"){

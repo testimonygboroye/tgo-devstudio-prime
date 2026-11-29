@@ -264,7 +264,23 @@ export async function runProviderCompletionWithFallback(
       : "no saved Google provider record";
     failures.push(`Google provider is not eligible for global routing (${savedState}); GEMINI_API_KEY/GOOGLE_API_KEY runtime value is ${environmentGeminiKey ? "present" : "missing or empty"}.`);
   }
-  if (!providers.length) throw new Error(failures.length ? "No usable AI provider credential is available. " + failures.slice(0, 5).join(" | ") : "No active, connection-verified AI provider is available. AI employees remain enabled; add or enable a provider and retry this task.");
+  if (!providers.length) {
+    const diagnostic = failures.length ? failures.join(" | ").slice(0, 12000) : "No active, connection-verified provider is available in the global registry.";
+    await AIExecutionLog.create({ traceId, feature: "ai_global_fallback_exhausted", model: "provider-inventory", status: "failure", errorCode: "no_eligible_provider", errorMessage: diagnostic }).catch(() => undefined);
+    await notifyFounders({
+      category: "ai-provider-failure",
+      title: "No working AI provider is available",
+      body: "The global AI gateway has no eligible provider credentials. Review provider configuration and the AI audit log.",
+      href: getAdminBasePath() + "/ai-workforce",
+      actionLabel: "Review AI audit log",
+      priority: "urgent",
+      requiresAction: true,
+      dedupeKey: "ai-no-provider:" + Math.floor(Date.now() / (15 * 60 * 1000)),
+      sourceType: "AIExecutionLog",
+      sourceId: traceId,
+    }).catch((error) => console.error("[TGO AI] Could not notify founders about missing provider inventory:", error));
+    throw new Error("The AI service is temporarily unavailable. Please try again shortly or contact the appropriate TGO support team.");
+  }
   const catalogues = await Promise.all(providers.map(async (provider: any) => ({ provider, models: await discoverProviderModels(provider) })));
   for (const catalogue of catalogues) {
     if (catalogue.models.length) continue;

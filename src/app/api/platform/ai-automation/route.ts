@@ -56,8 +56,8 @@ export async function POST(request: NextRequest) {
     // The TGO-wide router selects a live model; no per-agent provider/model pin is required.
     try {
       const completion = await runProviderCompletionWithFallback(
-        String(agent.providerId),
-        agent.modelName,
+        "",
+        "",
         "You are performing a provider connectivity verification for a TGO AI employee. Reply with the exact text TGO_EMPLOYEE_PROVIDER_TEST_OK and nothing else.",
         "TGO employee live provider verification. Reply exactly: TGO_EMPLOYEE_PROVIDER_TEST_OK",
         "admin"

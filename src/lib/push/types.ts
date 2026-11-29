@@ -6,4 +6,5 @@ export interface AdminPushNotification {
   url: string;
   category: AdminPushCategory;
   tag?: string;
+  conversationId?: string;
 }

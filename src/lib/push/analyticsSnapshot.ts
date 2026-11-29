@@ -1,7 +1,7 @@
 import { connectToDatabase } from "@/lib/db";
 import { getAdminBasePath } from "@/lib/adminPath";
 import PushAnalyticsSnapshot from "@/models/PushAnalyticsSnapshot";
-import { sendAdminPush } from "@/lib/push/server";
+import { notifyFounders } from "@/lib/platform/notifications";
 
 interface AnalyticsSnapshotInput {
   uniqueVisitorCount: number;
@@ -85,12 +85,19 @@ export async function captureAnalyticsSnapshot(
   }
 
   await Promise.all(notices.map((notice) =>
-    sendAdminPush({
-      ...notice,
-      url: `${getAdminBasePath()}/analytics`,
+    notifyFounders({
+      category: "analytics",
+      title: notice.title,
+      body: notice.body,
+      href: `${getAdminBasePath()}/analytics`,
+      actionLabel: "View analytics",
+      priority: "normal",
+      dedupeKey: notice.tag,
+      sourceType: "analytics_snapshot",
+      sourceId: snapshotDate,
     }).catch((error) => {
-      console.error("[Push] Analytics notification failed:", error);
-      return { sent: 0, removed: 0, failed: 1 };
+      console.error("[Notifications] Analytics notification failed:", error);
+      return [];
     })
   ));
 }

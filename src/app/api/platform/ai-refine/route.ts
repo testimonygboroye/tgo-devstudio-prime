@@ -21,10 +21,12 @@ export async function POST(request: NextRequest) {
   if (text.length < 3 || text.length > 12000) return NextResponse.json({ error: "Text must be between 3 and 12,000 characters." }, { status: 400 });
 
   await connectToDatabase();
+  const learningTag = /support/i.test(context) ? "customer-support" : /enquiry|sales|proposal|client/i.test(context) ? "customer-success" : "";
+  const memoryTags = learningTag ? ["company-approved", learningTag] : ["company-approved"];
   const memories = await AIMemory.find({
     active: true,
     scope: "shared",
-    tags: { $in: ["company-approved"] },
+    tags: { $all: memoryTags },
     $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
   }).sort({ updatedAt: -1 }).limit(10).select("title content tags").lean();
   const memoryContext = memories.map((item) => item.title + ": " + item.content.slice(0, 1000)).join("\n").slice(0, 8000);

@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
 
   await connectToDatabase();
   const providerCooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: new Date() } }).select("expiresAt").lean();
-  if (providerCooldown) return NextResponse.json({ error: "AI provider quota cooldown is active. Try again after " + new Date(providerCooldown.expiresAt).toISOString() + "." }, { status: 503 });
+  if (providerCooldown) return NextResponse.json({ error: "AI provider quota cooldown is active. Try again after " + new Date(providerCooldown.expiresAt || Date.now()).toISOString() + "." }, { status: 503 });
   const learningTag = /support/i.test(context) ? "customer-support" : /enquiry|sales|proposal|client/i.test(context) ? "customer-success" : "";
   const contextKey = context.toLowerCase();
   const roleTag: LearningRoleTag | null = /support|ticket|customer reply/.test(contextKey) ? "customer-support-style"

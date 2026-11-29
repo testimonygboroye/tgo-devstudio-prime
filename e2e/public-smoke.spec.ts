@@ -88,14 +88,13 @@ test("homepage hero copy and product visual never overlap", async ({ page }) => 
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const copy = page.locator(".home-hero-copy:visible").first();
-    const visual = page.locator(".home-visual-wrap:visible").first();
+    const copy = page.locator(".home-hero-copy");
+    const visual = page.locator(".home-visual-wrap");
     await expect(copy).toBeVisible();
     await expect(visual).toBeVisible();
     const overlaps = await page.evaluate(() => {
-      const isVisible = (element: Element) => { const rect = element.getBoundingClientRect(); const style = getComputedStyle(element); return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0; };
-      const copyElement = Array.from(document.querySelectorAll(".home-hero-copy")).find(isVisible);
-      const visualElement = Array.from(document.querySelectorAll(".home-visual-wrap")).find(isVisible);
+      const copyElement = document.querySelector(".home-hero-copy");
+      const visualElement = document.querySelector(".home-visual-wrap");
       if (!copyElement || !visualElement) return true;
       const a = copyElement.getBoundingClientRect();
       const b = visualElement.getBoundingClientRect();

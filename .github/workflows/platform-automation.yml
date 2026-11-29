@@ -1,10 +1,8 @@
 name: TGO Platform Automation
 
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "*/5 * * * *"
+  # Cloudflare Worker is the single recurring scheduler. Keep this workflow
+  # available for a founder-triggered diagnostic run without duplicating cron jobs.
   workflow_dispatch:
 
 concurrency:

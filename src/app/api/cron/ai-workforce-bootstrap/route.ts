@@ -18,6 +18,7 @@ export const maxDuration = 50;
 const MARKER_TITLE = "TGO AI workforce provider verification";
 const MARKER_SOURCE = "system:ai-workforce-bootstrap";
 const APPROVAL_REQUIREMENTS = ["external_communications", "financial_actions", "production_changes", "permission_changes", "legal_or_hr_decisions"];
+const READ_ONLY_AUTONOMY_OPERATIONS = new Set(["workforce.directory.read", "workforce.recruitment.read", "governance.contracts.read", "clients.read_summary", "projects.read_summary", "finance.summary.read", "integrations.status.read", "github.repository.read", "github.file.read", "site.routes.health_check"]);
 const PERFORMANCE_TARGETS = [
   { metric: "task_completion_rate", target: 90, unit: "percent" },
   { metric: "human_rework_rate", target: 10, unit: "percent_max" },
@@ -176,7 +177,8 @@ export async function GET(request: NextRequest) {
     agent.performanceTargets = agent.performanceTargets?.length ? agent.performanceTargets : PERFORMANCE_TARGETS;
     agent.providerId = config.providerId;
     agent.modelName = config.modelName;
-    agent.autonomyLevel = agent.autonomyLevel || (textOnly ? "draft_only" : "approved_tasks");
+    const boundedReadOnlyRole = permissions.length > 0 && permissions.every((permission: string) => READ_ONLY_AUTONOMY_OPERATIONS.has(permission));
+    agent.autonomyLevel = agent.autonomyLevel || (textOnly ? "draft_only" : boundedReadOnlyRole ? "bounded" : "approved_tasks");
     // Keep sensitive actions approval-gated even when an older employee record had weaker flags.
     agent.requiresApproval = true;
     agent.requiresHumanReview = true;

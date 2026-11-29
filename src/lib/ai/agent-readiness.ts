@@ -15,6 +15,7 @@ export interface AgentReadinessInput {
   performanceTargets?: Array<{ metric?: string; target?: number; unit?: string }>;
   modelName?: string;
   providerVerified?: boolean;
+  textOnly?: boolean;
 }
 export interface AgentReadinessResult {
   ready: boolean;
@@ -38,7 +39,9 @@ export function evaluateAgentReadiness(agent: AgentReadinessInput): AgentReadine
   if (!agent.performanceTargets?.length) issues.push("Performance monitoring targets are not defined.");
   // TGO global routing selects the model; individual agents are not pinned to one.
   if (agent.providerVerified !== true) issues.push("No connection-tested AI provider is available for this employee.");
-  if (!agent.permissions?.length || !agent.toolAllowlist?.length) issues.push("No role-specific operational tools and permissions are configured.");
+  const hasRoleTools = Boolean(agent.permissions?.length && agent.toolAllowlist?.length);
+  const explicitlyTextOnly = agent.textOnly === true && !agent.permissions?.length && !agent.toolAllowlist?.length;
+  if (!hasRoleTools && !explicitlyTextOnly) issues.push("No role-specific operational tools and permissions are configured.");
   const notConfigured = !agent.jobTitle && !agent.department && !agent.description;
   return { ready: issues.length === 0, status: issues.length === 0 ? "ready" : notConfigured ? "not_configured" : "needs_review", issues };
 }

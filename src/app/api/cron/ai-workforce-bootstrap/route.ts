@@ -99,6 +99,13 @@ export async function GET(request: NextRequest) {
       );
     } catch (error) {
       const reason = (error instanceof Error ? error.message : "The configured provider could not be verified.").slice(0, 500);
+      if (/429|rate.?limit|quota|insufficient_quota/i.test(reason)) {
+        await AIMemory.findOneAndUpdate(
+          { title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota" },
+          { $set: { title: "TGO AI provider quota cooldown", content: reason, scope: "shared", tags: ["automation-health"], source: "system:ai-provider-quota", active: true, expiresAt: new Date(now.getTime() + 6 * 60 * 60000), createdBy: "tgo-platform-automation" } },
+          { upsert: true, new: true, setDefaultsOnInsert: true },
+        ).catch(() => undefined);
+      }
       await AIMemory.findOneAndUpdate(
         { title: MARKER_TITLE, source: MARKER_SOURCE },
         { $set: { title: MARKER_TITLE, content: "FAILED: " + reason, scope: "shared", tags: ["automation-health"], active: true, source: MARKER_SOURCE, expiresAt: new Date(now.getTime() + 30 * 60000), createdBy: "tgo-platform-automation" } },

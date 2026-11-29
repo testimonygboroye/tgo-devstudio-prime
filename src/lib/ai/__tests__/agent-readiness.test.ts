@@ -34,4 +34,32 @@ describe("AI employee operational readiness", () => {
     expect(result.status).toBe("ready");
     expect(result.issues).toHaveLength(0);
   });
+  it("allows a governed employee to operate when the founder has explicitly disabled memory", () => {
+    const result = evaluateAgentReadiness({
+      jobTitle: "Operations Analyst", department: "Operations", description: "Reviews operational workflows.",
+      responsibilities: ["Review workflows"], deliverables: ["Weekly report"], systemInstructions: "Follow TGO governance.",
+      permissions: ["projects.read_summary"], toolAllowlist: ["projects.read_summary"], reportsToRole: "COO",
+      memoryConfig: { enabled: false, identityKey: "", sharedMemoryScopes: [] },
+      executionConfig: { maxConcurrentTasks: 1, timeoutSeconds: 120, maxDailyTokens: 5000 },
+      approvalRequirements: ["external_communications"], performanceTargets: [{ metric: "completion", target: 90, unit: "percent" }],
+      providerVerified: true,
+    });
+    expect(result.ready).toBe(true);
+  });
+
+  it("allows a governed text-only role without granting artificial tool permissions", () => {
+    const result = evaluateAgentReadiness({
+      jobTitle: "Content Editor", department: "Content & Editorial", description: "Edits approved TGO content.",
+      responsibilities: ["Improve grammar and clarity"], deliverables: ["Reviewed content drafts"], systemInstructions: "Never publish without approval.",
+      permissions: [], toolAllowlist: [], reportsToRole: "Content Director",
+      memoryConfig: { enabled: true, identityKey: "tgo-role:content:editor", sharedMemoryScopes: ["company-approved"] },
+      executionConfig: { maxConcurrentTasks: 1, timeoutSeconds: 90, maxDailyTokens: 2500 },
+      approvalRequirements: ["external_communications", "production_changes"],
+      performanceTargets: [{ metric: "completion", target: 90, unit: "percent" }],
+      providerVerified: true, textOnly: true,
+    });
+    expect(result.ready).toBe(true);
+    expect(result.status).toBe("ready");
+  });
+
 });

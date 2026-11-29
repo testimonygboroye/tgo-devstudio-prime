@@ -7,6 +7,7 @@ import { notifyUser, notifyUsers, notifyFounders } from "@/lib/platform/notifica
 import { getAdminBasePath } from "@/lib/adminPath";
 import { connectToDatabase } from "@/lib/db";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { captureApprovedWritingExample } from "@/lib/ai/learning-examples";
 import CommercialService from "@/models/CommercialService";
 import { MARKET_BENCHMARK_RESEARCH } from "@/lib/commercial/market-benchmark-research";
 import SalesLead from "@/models/SalesLead";
@@ -169,6 +170,20 @@ export async function POST(request:NextRequest) {
       const proposal=await CommercialProposal.findById(body.id);if(!proposal)return fail("Proposal not found.",404);
       if(proposal.status!=="draft")return fail("Only draft proposals can be issued.");
       proposal.status="sent";await proposal.save();await audit(session,"sales.proposal_issued","commercial_proposal",String(proposal._id),{reference:proposal.reference});
+      const approvedProposalCopy = [
+        "Proposal title: " + proposal.title,
+        "Scope: " + proposal.scope,
+        "Exclusions: " + String(proposal.exclusions || ""),
+        "Deliverables: " + (Array.isArray(proposal.deliverables) ? proposal.deliverables.join("\\n") : ""),
+        "Work items: " + (Array.isArray(proposal.lines) ? proposal.lines.map((line: any) => String(line.description || "")).filter(Boolean).join("\\n") : ""),
+      ].filter(Boolean).join("\\n\\n");
+      await captureApprovedWritingExample({
+        roleTag: "sales-style",
+        text: approvedProposalCopy,
+        actorId: String(session.user._id),
+        sourceType: "CommercialProposal",
+        sourceId: String(proposal._id),
+      }).catch(error => console.error("[AI Learning] Approved sales proposal capture failed:", error));
       if(proposal.clientId)await notifyUser(proposal.clientId,{category:"proposal-issued",title:"A project proposal is ready",body:"Proposal "+proposal.reference+" is ready for your review.",href:"/client/services",actionLabel:"Review proposal",priority:"high",requiresAction:true,dedupeKey:"proposal-issued:"+String(proposal._id),sourceType:"CommercialProposal",sourceId:String(proposal._id)}).catch(error=>console.error("[Notifications] Proposal notification failed:",error));
       await notifyFounders({category:"proposal-issued",title:"A project proposal was issued",body:"Proposal "+proposal.reference+" is ready for client review.",href:getAdminBasePath()+"/commercial",actionLabel:"Review proposal activity",priority:"normal",sourceType:"CommercialProposal",sourceId:String(proposal._id),dedupeKey:"proposal-issued:"+String(proposal._id)}).catch(error=>console.error("[Notifications] Staff proposal notification failed:",error));
       return NextResponse.json({ok:true,item:proposal});

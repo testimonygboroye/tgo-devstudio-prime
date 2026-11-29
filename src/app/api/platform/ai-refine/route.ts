@@ -5,6 +5,7 @@ import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { AIMemory } from "@/models/AIKnowledge";
 import { AIAgent } from "@/models/AIWorkforce";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { getApprovedWritingExamples, type LearningRoleTag } from "@/lib/ai/learning-examples";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,12 +23,25 @@ export async function POST(request: NextRequest) {
   if (text.length < 3 || text.length > 12000) return NextResponse.json({ error: "Text must be between 3 and 12,000 characters." }, { status: 400 });
 
   await connectToDatabase();
+  const providerCooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: new Date() } }).select("expiresAt").lean();
+  if (providerCooldown) return NextResponse.json({ error: "AI provider quota cooldown is active. Try again after " + new Date(providerCooldown.expiresAt || Date.now()).toISOString() + "." }, { status: 503 });
   const learningTag = /support/i.test(context) ? "customer-support" : /enquiry|sales|proposal|client/i.test(context) ? "customer-success" : "";
+  const contextKey = context.toLowerCase();
+  const roleTag: LearningRoleTag | null = /support|ticket|customer reply/.test(contextKey) ? "customer-support-style"
+    : /enquir|proposal|sales|lead|client response/.test(contextKey) ? "client-enquiry-style"
+    : /project|delivery|task/.test(contextKey) ? "project-management-style"
+    : /marketing|campaign|content|social/.test(contextKey) ? "marketing-style"
+    : /quality|qa|test case|bug/.test(contextKey) ? "quality-assurance-style"
+    : /finance|invoice|accounting|expense/.test(contextKey) ? "finance-operations-style"
+    : /hr|people|recruit|workforce/.test(contextKey) ? "people-operations-style"
+    : /analytics|intelligence|report/.test(contextKey) ? "business-intelligence-style"
+    : null;
+  const approvedExamples = roleTag ? await getApprovedWritingExamples(roleTag, 3).catch(() => []) : [];
   let memories;
   if (learningTag) {
     const roleFilter = learningTag === "customer-support"
       ? { enabled: true, operationalStatus: "ready" as const, $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }] }
-      : { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] };
+      : { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|client success|customer success|business development|account executive/i }, { department: /sales|client success|client relations|customer success/i }, { jobTitle: /sales|client success|client relations|customer success|business development/i }] };
     const agent = await AIAgent.findOne(roleFilter as any).select("_id memoryKey memoryConfig").lean();
     const memoryKey = agent?.memoryConfig?.identityKey || agent?.memoryKey || String(agent?._id || "");
     memories = agent?.memoryConfig?.enabled ? await AIMemory.find({
@@ -42,11 +56,11 @@ export async function POST(request: NextRequest) {
     memories = await AIMemory.find({
       active: true,
       scope: "shared",
-      tags: { $all: ["company-approved"] },
+      tags: { $all: ["company-approved"], $nin: ["workflow-pattern"] },
       $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
     }).sort({ updatedAt: -1 }).limit(10).select("title content tags").lean();
   }
-  const memoryContext = memories.map((item) => item.title + ": " + item.content.slice(0, 1000)).join("\n").slice(0, 8000);
+  const memoryContext = [memories.map((item) => item.title + ": " + item.content.slice(0, 1000)).join("\n"), approvedExamples.length ? "Approved human-written examples (style references only):\n" + approvedExamples.join("\n\n---\n\n") : ""].filter(Boolean).join("\n\n").slice(0, 10000);
   const system = [
     "You are TGO DevStudio Prime's writing quality and refinement assistant.",
     "Improve the supplied text so it is grammatically correct, clear, professional, natural, well-structured and appropriate to its context.",
@@ -78,6 +92,14 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ ok: true, refinedText, qualityStatus, issues, notes, provider: completion.providerId || "", model: completion.model || "" });
   } catch (error) {
-    return NextResponse.json({ error: (error instanceof Error ? error.message : "Text refinement failed.").slice(0, 500) }, { status: 502 });
+    const message = (error instanceof Error ? error.message : "Text refinement failed.").slice(0, 500);
+    if (/429|rate.?limit|quota|insufficient_quota/i.test(message)) {
+      await AIMemory.findOneAndUpdate(
+        { title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota" },
+        { $set: { title: "TGO AI provider quota cooldown", content: message, scope: "shared", tags: ["automation-health"], source: "system:ai-provider-quota", active: true, expiresAt: new Date(Date.now() + 6 * 60 * 60000), createdBy: "tgo-platform-automation" } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      ).catch(() => undefined);
+    }
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 }

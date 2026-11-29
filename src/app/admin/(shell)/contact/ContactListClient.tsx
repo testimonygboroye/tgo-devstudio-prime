@@ -33,13 +33,13 @@ export default function ContactListClient() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadSubmissions = useCallback(async () => {
-    setIsLoading(true);
+  const loadSubmissions = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
     setError("");
     const params = new URLSearchParams();
     if (statusFilter) params.set("status", statusFilter);
 
-    const res = await fetch(`/api/contact?${params.toString()}`);
+    const res = await fetch(`/api/contact?${params.toString()}`, { cache: "no-store" });
     const data = await res.json();
 
     if (data.status !== "ok") {
@@ -53,7 +53,9 @@ export default function ContactListClient() {
   }, [statusFilter]);
 
   useEffect(() => {
-    loadSubmissions();
+    void loadSubmissions();
+    const timer = window.setInterval(() => void loadSubmissions(true), 12000);
+    return () => window.clearInterval(timer);
   }, [loadSubmissions]);
 
   useEffect(() => {

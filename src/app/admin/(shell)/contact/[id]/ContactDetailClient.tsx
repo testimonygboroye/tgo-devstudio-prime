@@ -11,6 +11,11 @@ interface ContactDetail {
   message: string;
   status: string;
   createdAt: string;
+  aiDraft?: string;
+  aiDraftStatus?: "pending" | "generating" | "ready" | "disabled" | "failed";
+  aiDraftError?: string;
+  aiDraftProvider?: string;
+  aiDraftModel?: string;
 }
 
 const STATUS_OPTIONS = ["new", "read", "replied", "archived"];
@@ -25,21 +30,29 @@ export default function ContactDetailClient({ id }: { id: string }) {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
+  const [replyDraft, setReplyDraft] = useState("");
+  const [replyDraftEdited, setReplyDraftEdited] = useState(false);
 
   useEffect(() => {
-    async function load() {
-      const res = await fetch(`/api/contact/${id}`);
+    let active = true;
+    async function load(silent = false) {
+      if (!silent) setIsLoading(true);
+      const res = await fetch(`/api/contact/${id}`, { cache: "no-store" });
       const data = await res.json();
+      if (!active) return;
       if (data.status !== "ok") {
         setError(data.message || "Failed to load message.");
         setIsLoading(false);
         return;
       }
       setSubmission(data.submission);
+      if (!replyDraftEdited) setReplyDraft(data.submission.aiDraft || "");
       setIsLoading(false);
     }
-    load();
-  }, [id]);
+    void load();
+    const timer = window.setInterval(() => void load(true), 12000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [id, replyDraftEdited]);
 
   async function handleStatusChange(newStatus: string) {
     setIsSaving(true);
@@ -95,6 +108,22 @@ export default function ContactDetailClient({ id }: { id: string }) {
       <div className="mt-8">
         <p className="text-xs uppercase tracking-widest text-neutral-500">Message</p>
         <p className="mt-2 whitespace-pre-wrap text-neutral-100">{submission.message}</p>
+      </div>
+
+      <div className="mt-8 rounded-xl border border-base-800 bg-base-900/60 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-widest text-neutral-500">AI response draft</p>
+            <p className="mt-1 text-sm text-neutral-400">
+              {submission.aiDraftStatus === "ready" ? "Draft ready for your review" : submission.aiDraftStatus === "generating" || submission.aiDraftStatus === "pending" ? "Preparing draft automatically…" : submission.aiDraftStatus === "disabled" ? "AI drafting is temporarily unavailable" : "Draft needs attention"}
+            </p>
+          </div>
+          {submission.aiDraft && <button type="button" onClick={() => { setReplyDraft(submission.aiDraft || ""); setReplyDraftEdited(false); }} className="rounded-md border border-brand-cyan-400/40 px-3 py-2 text-xs text-brand-cyan-200 hover:bg-brand-cyan-400/10">Use AI draft</button>}
+        </div>
+        {submission.aiDraftError && <p className="mt-2 text-xs text-amber-300">{submission.aiDraftError}</p>}
+        <textarea value={replyDraft} onChange={(event) => { setReplyDraft(event.target.value); setReplyDraftEdited(true); }} rows={8} placeholder="Write or refine your reply here…" className="mt-3 w-full rounded-lg border border-base-700 bg-base-950 px-3 py-3 text-sm text-neutral-100 outline-none focus:border-brand-cyan-400" />
+        <p className="mt-2 text-xs text-neutral-500">This is an internal draft only. It is never sent automatically. Focus the text box and use the AI Refine control to improve it.</p>
+        <a href={`mailto:${submission.email}?subject=${encodeURIComponent(`Re: ${submission.subject}`)}&body=${encodeURIComponent(replyDraft)}`} className="mt-3 inline-flex rounded-md bg-brand-cyan-500/15 px-4 py-2 text-sm text-brand-cyan-200 hover:bg-brand-cyan-500/25">Open email with this draft</a>
       </div>
 
       <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-base-800 pt-6">

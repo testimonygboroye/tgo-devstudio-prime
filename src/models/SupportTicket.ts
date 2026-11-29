@@ -10,7 +10,13 @@ export interface ISupportTicket extends Document {
   slaPausedAt?: Date; slaPausedDurationMs?: number;
   resolvedAt?: Date; closedAt?: Date; lastEscalatedAt?: Date; messages: ISupportMessage[];
   satisfaction?: { rating: number; feedback?: string; submittedAt: Date };
-  aiDraft?: { status: "generating" | "ready" | "failed" | "unavailable"; body: string; sourceMessageCount: number; generatedAt: Date; provider?: string; model?: string; diagnostic?: string };
+  aiDraft?: string;
+  aiDraftStatus?: "generating" | "ready" | "disabled" | "failed";
+  aiDraftGeneratedAt?: Date;
+  aiDraftProvider?: string;
+  aiDraftModel?: string;
+  aiDraftInputTokens?: number;
+  aiDraftOutputTokens?: number;
   createdAt: Date; updatedAt: Date;
 }
 const MessageSchema = new Schema<ISupportMessage>({
@@ -40,7 +46,13 @@ const TicketSchema = new Schema<ISupportTicket>({
   lastEscalatedAt:{type:Date,index:true},
   messages:{type:[MessageSchema],default:[]},
   satisfaction:{rating:{type:Number,min:1,max:5},feedback:{type:String,trim:true,maxlength:2000},submittedAt:{type:Date}},
-  aiDraft:{status:{type:String,enum:["generating","ready","failed","unavailable"]},body:{type:String,default:"",maxlength:8000},sourceMessageCount:{type:Number,min:0},generatedAt:Date,provider:{type:String,maxlength:120},model:{type:String,maxlength:120},diagnostic:{type:String,maxlength:500}},
+  aiDraft: { type: String, maxlength: 8000 },
+  aiDraftStatus: { type: String, enum: ["generating", "ready", "disabled", "failed"] },
+  aiDraftGeneratedAt: { type: Date },
+  aiDraftProvider: { type: String, maxlength: 120 },
+  aiDraftModel: { type: String, maxlength: 160 },
+  aiDraftInputTokens: { type: Number, min: 0 },
+  aiDraftOutputTokens: { type: Number, min: 0 },
 },{timestamps:true});
 TicketSchema.index({clientId:1,updatedAt:-1});
 TicketSchema.index({status:1,priority:-1,firstResponseDueAt:1});

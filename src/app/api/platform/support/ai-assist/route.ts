@@ -7,6 +7,7 @@ import SupportSettings from "@/models/SupportSettings";
 import { AIChatbotConfig } from "@/models/AIChatbot";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { getApprovedWritingExamples } from "@/lib/ai/learning-examples";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,11 +50,12 @@ export async function POST(request: NextRequest) {
     return fail("AI support assistance is not connected. Configure and enable the verified admin assistant under AI & Automation → AI Chatbot Configuration.", 503);
   }
 
+  const learnedExamples = await getApprovedWritingExamples("customer-support-style", 5).catch(() => []);
   const history = (ticket.messages || []).slice(-18).map((message) => ({
     sender: message.senderType,
     body: String(message.body).slice(0, 2500),
   }));
-  const system = "You are TGO DevStudio's internal customer-support drafting assistant. Draft a concise, empathetic, accurate reply for a human support agent to review. Never claim an action was completed unless the ticket history proves it. Never ask for passwords, one-time codes, secret keys, payment card details, or unnecessary personal data. Do not invent policies, delivery dates, refunds, or technical facts. If information is missing, ask one clear question. Do not send messages, change ticket status, issue refunds, or make commitments. Output only the suggested customer-facing reply.";
+  const system = "You are TGO DevStudio's internal customer-support drafting assistant. Draft a concise, empathetic, accurate reply for a human support agent to review. Never claim an action was completed unless the ticket history proves it. Never ask for passwords, one-time codes, secret keys, payment card details, or unnecessary personal data. Do not invent policies, delivery dates, refunds, or technical facts. If information is missing, ask one clear question. Do not send messages, change ticket status, issue refunds, or make commitments. Output only the suggested customer-facing reply.\n\nUse the approved human-written examples below only as style references. Improve clarity and correctness; do not copy mistakes or assume the examples contain current policy.\n\n" + learnedExamples.join("\n\n---\n\n");
   const prompt = JSON.stringify({
     customerName: (ticket.clientId as { name?: string })?.name || "Client",
     ticketReference: ticket.reference,

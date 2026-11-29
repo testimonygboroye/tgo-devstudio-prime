@@ -28,6 +28,14 @@ export interface IContactSubmission
   status: ContactStatus;
   createdAt: Date;
   updatedAt: Date;
+  aiDraft?: string;
+  aiDraftStatus?: "pending" | "generating" | "ready" | "disabled" | "failed";
+  aiDraftProvider?: string;
+  aiDraftModel?: string;
+  aiDraftInputTokens?: number;
+  aiDraftOutputTokens?: number;
+  aiDraftGeneratedAt?: Date;
+  aiDraftError?: string;
 }
 
 const ContactSubmissionSchema =
@@ -80,6 +88,14 @@ const ContactSubmissionSchema =
         ],
         default: "new",
       },
+      aiDraft: { type: String, maxlength: 8000 },
+      aiDraftStatus: { type: String, enum: ["pending", "generating", "ready", "disabled", "failed"], default: "pending" },
+      aiDraftProvider: { type: String },
+      aiDraftModel: { type: String },
+      aiDraftInputTokens: { type: Number, default: 0 },
+      aiDraftOutputTokens: { type: Number, default: 0 },
+      aiDraftGeneratedAt: { type: Date },
+      aiDraftError: { type: String, maxlength: 500 },
     },
     { timestamps: true }
   );

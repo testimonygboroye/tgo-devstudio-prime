@@ -2,6 +2,8 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { randomUUID } from "crypto";
 import { connectToDatabase } from "@/lib/db";
 import { notifyFounders } from "@/lib/platform/notifications";
+import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { generateContactSubmissionDraft } from "@/lib/ai/customer-message-drafts";
 import { sendAdminPush } from "@/lib/push/server";
 import { getAdminBasePath } from "@/lib/adminPath";
 import ContactSubmission, {
@@ -26,6 +28,8 @@ import {
 import {
   verifyTurnstileToken,
 } from "@/lib/turnstile";
+
+export const maxDuration = 50;
 
 const CONTENT_TYPE = "contactSubmissions";
 
@@ -167,6 +171,33 @@ export async function POST(
       message: message.trim(),
       visitorId,
     });
+
+  after(async () => {
+    try {
+      await ContactSubmission.updateOne({ _id: submission._id }, { $set: { aiDraftStatus: "generating", aiDraftError: "" } });
+      const draft = await generateContactSubmissionDraft({ name: submission.name, subject: submission.subject, message: submission.message });
+      await ContactSubmission.updateOne({ _id: submission._id }, { $set: {
+        aiDraft: draft.draft || "",
+        aiDraftStatus: draft.status,
+        aiDraftProvider: draft.provider || "",
+        aiDraftModel: draft.model || "",
+        aiDraftInputTokens: draft.inputTokens || 0,
+        aiDraftOutputTokens: draft.outputTokens || 0,
+        aiDraftGeneratedAt: new Date(),
+        aiDraftError: draft.error || "",
+      } });
+      await writePlatformAuditEvent({
+        actorType: "ai", actorId: "ai-client-success-director", actorLabel: "AI Client Success Director",
+        action: "contact.ai_draft_prepared", module: "contact", targetType: "contact_submission", targetId: String(submission._id),
+        outcome: draft.status === "ready" ? "success" : draft.status === "disabled" ? "denied" : "failure",
+        metadata: { trigger: "public_contact_submission", subject: submission.subject, status: draft.status, provider: draft.provider || null, model: draft.model || null, inputTokens: draft.inputTokens || 0, outputTokens: draft.outputTokens || 0, error: draft.error || null },
+      }).catch(() => undefined);
+    } catch (error) {
+      const message = (error instanceof Error ? error.message : "AI contact draft failed.").slice(0, 500);
+      await ContactSubmission.updateOne({ _id: submission._id }, { $set: { aiDraftStatus: "failed", aiDraftError: message, aiDraftGeneratedAt: new Date() } }).catch(() => undefined);
+      console.error("[AI Contact Draft] Background draft failed:", message);
+    }
+  });
 
   await notifyFounders({
     category: "customer-enquiry",

@@ -1,37 +1,26 @@
 # TGO portable automation scheduler
 
-This Worker is already deployed as tgo-platform-automation and runs every five minutes on Cloudflare Workers. It is independent of Render/Vercel application compute and does not require a paid Render Cron Job.
+This Worker is independent of Render, Vercel, Netlify, and the application host. It calls the app's 11 protected automation routes every 5 minutes, including provider-verified AI workforce setup, recurring employee reviews, bounded/human-approved task execution, and failed-chat recovery. It does not create a paid cron service or require a Render Cron Job.
 
-## Production bindings
+## Deploy on Cloudflare Workers Free
 
-The deployed Worker currently has:
-- APP_BASE_URL: the Vercel production alias serving TGO DevStudio Prime.
-- PLATFORM_AUTOMATION_CRON_SECRET: a Cloudflare secret matched to the application's protected cron secret.
-- MANUAL_TRIGGER_SECRET: a separate secret used only for manual runs.
+1. Open https://dash.cloudflare.com/ and sign in.
+2. Select **Workers & Pages** → **Create** → **Create Worker**.
+3. Name it `tgo-platform-automation`, create it, then open **Edit code**.
+4. Replace the starter code with `src/index.js` from this directory and save/deploy.
+5. Open the Worker **Settings → Variables and Secrets**:
+   - Add plain-text variable `APP_BASE_URL` with the exact public origin serving this app, e.g. `https://your-domain.example`. Do not add a trailing slash.
+   - Add secret `PLATFORM_AUTOMATION_CRON_SECRET` with the exact same secret configured in the app hosting environment.
+   - Add secret `MANUAL_TRIGGER_SECRET` with a separate random value for manual runs.
+6. Open **Settings → Triggers → Cron Triggers**, add `*/5 * * * *` (UTC), and save. The supplied `wrangler.toml` already declares this trigger if deploying with Wrangler.
+7. Visit the Worker's `/health` URL. It should return `{"ok":true,...}`.
+8. Test a manual run from a terminal:
+   `curl -X POST https://YOUR-WORKER.workers.dev/run -H "Authorization: Bearer YOUR_MANUAL_TRIGGER_SECRET"`
 
-Secret values are intentionally not stored in this repository.
+## Portability and security
 
-## Jobs
-
-The Worker calls these protected routes on each five-minute tick:
-- webhook delivery
-- sales follow-ups
-- executive reports
-- marketing campaigns
-- support escalation
-- engagement expiry
-- analytics snapshot
-- AI employee schedule execution
-- chatbot and AI employee chat recovery
-
-Each route is called with the protected bearer secret. The Worker requires a JSON API response (so an HTML 404 page returned with HTTP 200 cannot be mistaken for success), checks HTTP and application-level failure states, and logs only status/path summaries. Raw endpoint response bodies are never written to Worker logs.
-
-## Deploy and operate
-
-The repository uses the existing Wrangler configuration in this directory. To deploy a source update, use the repository's pinned Wrangler version and authenticated Cloudflare account from this directory. Do not copy secrets into source code or terminal history.
-
-- Worker health endpoint: /health
-- Protected manual trigger: POST /run with Authorization: Bearer MANUAL_TRIGGER_SECRET
-- Cron cadence: */5 * * * * (UTC)
-
-Change APP_BASE_URL only when the production application origin changes. Keep PLATFORM_AUTOMATION_CRON_SECRET synchronized between the app and Worker.
+- Change only `APP_BASE_URL` when moving the application between hosts. Keep the app's cron secret and Worker secret synchronized.
+- The Worker never stores database credentials and never connects to MongoDB.
+- The manual trigger requires a separate secret. Do not put either secret in browser code, Git, screenshots, or chat.
+- All app cron endpoints must validate the bearer secret. The Worker reports each endpoint's HTTP result; inspect Cloudflare Worker logs after the first scheduled run.
+- Free plan limits and availability can change; check Cloudflare's current Workers limits before increasing schedule frequency.

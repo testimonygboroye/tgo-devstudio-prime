@@ -6,6 +6,7 @@ import ClientEnquiry from "@/models/ClientEnquiry";
 import Service from "@/models/Service";
 import PageContent from "@/models/PageContent";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
+import { getApprovedWritingExamples } from "@/lib/ai/learning-examples";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,12 +29,15 @@ export async function POST(request: NextRequest) {
   if (!enquiry) return NextResponse.json({ error: "Enquiry not found." }, { status: 404 });
 
   const client = enquiry.clientId as unknown as { name?: string } | null;
+  const learnedExamples = await getApprovedWritingExamples("client-enquiry-style", 5).catch(() => []);
   const system = [
     "You draft a professional customer-enquiry reply for TGO DevStudio Prime.",
     "Write a warm, clear, specific response that addresses the customer's actual question.",
     "Use only the supplied enquiry and published TGO service/policy context. Never invent prices, delivery dates, guarantees, discounts, legal positions, technical commitments or account actions.",
     "If a detail is missing, ask a concise clarifying question or say a team member will confirm it.",
     "Do not claim that a payment, booking, project change, refund, or other operation has been completed.",
+    "Use the approved human-written examples below only as style references. Improve clarity and correctness; do not copy mistakes or assume examples contain current policy.",
+    learnedExamples.join("\n\n---\n\n"),
     "Return only the reply text. Do not include a subject line, analysis, provider details, or a note that AI wrote it.",
   ].join("\n");
   const prompt = [

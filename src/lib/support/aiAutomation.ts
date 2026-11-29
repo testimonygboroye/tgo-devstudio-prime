@@ -5,6 +5,7 @@ import { AIAgent } from "@/models/AIWorkforce";
 import { AIMemory } from "@/models/AIKnowledge";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { notifyFounders } from "@/lib/platform/notifications";
 
 function safeText(value: unknown, limit = 10000) {
   return String(value || "").replace(/\u0000/g, "").slice(0, limit);
@@ -95,6 +96,7 @@ export async function generateSupportDraft(ticketId: string, sourceMessageCount:
   } catch (error) {
     const diagnostic = (error instanceof Error ? error.message : "AI support drafting failed.").slice(0, 500);
     await SupportTicket.updateOne({ _id: ticketId, "aiDraft.sourceMessageCount": sourceMessageCount }, { $set: { "aiDraft.status": "failed", "aiDraft.diagnostic": diagnostic, "aiDraft.generatedAt": new Date() } });
+    await notifyFounders({ category: "ai-task-failed", title: "Customer support AI draft failed", body: "A support draft could not be prepared for ticket " + String(ticketId) + ". Open the support inbox to review the error and reply manually.", href: "/admin/support", priority: "high", requiresAction: true, dedupeKey: "ai-support-draft-failed:" + ticketId + ":" + sourceMessageCount, sourceType: "support_ticket", sourceId: ticketId }).catch(() => undefined);
     await writePlatformAuditEvent({
       actorType: "system",
       actorId: "tgo-ai-support-employee",
@@ -213,6 +215,7 @@ export async function generateEnquiryDraft(enquiryId: string) {
   } catch (error) {
     const diagnostic = (error instanceof Error ? error.message : "Enquiry drafting failed.").slice(0, 500);
     await ClientEnquiry.updateOne({ _id: enquiryId }, { $set: { "aiDraft.status": "failed", "aiDraft.diagnostic": diagnostic, "aiDraft.generatedAt": new Date() } });
+    await notifyFounders({ category: "ai-task-failed", title: "Customer enquiry AI draft failed", body: "A client enquiry draft could not be prepared. Open the client enquiries inbox to review and reply manually.", href: "/admin/client-enquiries", priority: "high", requiresAction: true, dedupeKey: "ai-enquiry-draft-failed:" + enquiryId, sourceType: "client-enquiry", sourceId: enquiryId }).catch(() => undefined);
     return { drafted: false, error: diagnostic };
   }
 }

@@ -1,29 +1,8 @@
 import { createHash } from "node:crypto";
+import { sanitizeLearningExample, isHighQualityLearningExample } from "@/lib/ai/learning-quality";
 import { AIMemory } from "@/models/AIKnowledge";
 
 export type LearningRoleTag = "customer-support-style" | "client-enquiry-style" | "sales-style" | "project-management-style" | "marketing-style" | "quality-assurance-style";
-
-export function sanitizeLearningExample(value: string): string {
-  return value
-    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email redacted]")
-    .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[phone redacted]")
-    .replace(/\b(?:\d[ -]*?){13,19}\b/g, "[number redacted]")
-    .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+\S+)\b/gi, "[secret redacted]")
-    .replace(/https?:\/\/\S+/gi, "[link redacted]")
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
-}
-
-export function isHighQualityLearningExample(value: string): boolean {
-  const words = value.split(/\s+/).filter(Boolean);
-  if (value.length < 70 || words.length < 12 || value.length > 5000) return false;
-  if (/(.)\1{7,}/.test(value) || (value.match(/[A-Z]/g)?.length || 0) > value.length * 0.7) return false;
-  const abusive = /\b(fuck|fucking|shit|bitch|bastard|idiot|stupid|moron|asshole)\b/i;
-  if (abusive.test(value)) return false;
-  if (/\b(password|one[- ]time code|otp|secret key|api key|card number|cvv)\b/i.test(value)) return false;
-  return true;
-}
 
 /**
  * Captures only completed human-authored work as a role-scoped style example.

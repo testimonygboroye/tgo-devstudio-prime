@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { Types } from "mongoose";
 import { authorizePlatformPermission } from "@/lib/platform/authorize";
 import { connectToDatabase } from "@/lib/db";
@@ -11,8 +11,10 @@ import {sendSupportNotification} from "@/lib/support/notifications";
 import { sendSupportWhatsAppToClient } from "@/lib/messaging/whatsappSync";
 import { notifyUser, notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
+import { learnFromSupportReply } from "@/lib/support/aiAutomation";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 50;
 function fail(error:string,status=400){return NextResponse.json({ok:false,error},{status});}
 export async function GET(request:NextRequest){
   const auth=await authorizePlatformPermission("support.view");
@@ -74,6 +76,7 @@ export async function PATCH(request:NextRequest){
     if(ticket.priority==="low"||ticket.priority==="normal")ticket.priority="high";
   }else return fail("Unsupported support action.");
   await ticket.save();
+  if(action==="reply") after(async () => { await learnFromSupportReply({ ticketId: String(ticket._id), actorId: String(actor.user._id), reply: String(body.message || ""), category: ticket.category }); });
   if(action==="reply"){
     await notifyUser(ticket.clientId, {
       category:"customer-support-reply",

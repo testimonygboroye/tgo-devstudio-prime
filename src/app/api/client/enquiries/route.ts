@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { connectToDatabase } from "@/lib/db";
 import ClientEnquiry from "@/models/ClientEnquiry";
@@ -8,8 +8,10 @@ import ClientProfile from "@/models/ClientProfile";
 import Role from "@/models/Role";
 import User from "@/models/User";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { generateEnquiryDraft } from "@/lib/support/aiAutomation";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 50;
 
 export async function GET() {
   const session = await getServerSession();
@@ -46,5 +48,6 @@ export async function POST(request: NextRequest) {
     PlatformNotification.insertMany(founders.map(founder => ({ recipientId: founder._id, category: "client-enquiry", title: "New client enquiry", body: `${session.user.name} submitted: ${subject}`, href: "/admin/client-enquiries", metadata: { enquiryId: String(enquiry._id), clientId: String(session.user._id) } }))),
     writePlatformAuditEvent({ actorType: "human", actorId: String(session.user._id), actorLabel: session.user.name, action: "client.enquiry_created", module: "clients", targetType: "client-enquiry", targetId: String(enquiry._id), outcome: "success", metadata: { category: categoryValue, organizationId: profile?.organizationId ? String(profile.organizationId) : null } }),
   ]);
+  after(async () => { await generateEnquiryDraft(String(enquiry._id)); });
   return NextResponse.json({ ok: true, enquiry: { id: String(enquiry._id), status: enquiry.status } }, { status: 201 });
 }

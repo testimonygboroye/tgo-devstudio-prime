@@ -5,11 +5,11 @@ import type { FormEvent } from "react";
 import { Clock3, Pause, Play, RefreshCw, Save, ShieldCheck } from "lucide-react";
 
 type Agent = { id:string; name:string; role:string; department:string; enabled:boolean; operationalStatus:string; providerId:string; modelName:string; readinessIssues:string[] };
-type Schedule = { id:string; agentId:string; title:string; prompt:string; intervalMinutes:number; enabled:boolean; nextRunAt:string; lastRunAt:string|null; lastTaskId:string|null; lastError:string };
+type Schedule = { id:string; agentId:string; title:string; prompt:string; intervalMinutes:number; scheduleTime?:string; timezone?:string; enabled:boolean; nextRunAt:string; lastRunAt:string|null; lastTaskId:string|null; lastError:string };
 type Data = { agents:Agent[]; schedules:Schedule[] };
 
 const input = "w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-cyan-400/50";
-const intervalLabel = (minutes:number) => minutes < 60 ? `Every ${minutes} minutes` : minutes % 1440 === 0 ? `Every ${minutes/1440} day(s)` : `Every ${minutes/60} hour(s)`;
+const intervalLabel = (minutes:number, scheduleTime?:string, timezone="Africa/Lagos") => scheduleTime ? `Daily at ${scheduleTime} (${timezone})` : minutes < 60 ? `Every ${minutes} minutes` : minutes % 1440 === 0 ? `Every ${minutes/1440} day(s)` : `Every ${minutes/60} hour(s)`;
 const dateLabel = (value?:string|null) => value ? new Date(value).toLocaleString() : "Not run yet";
 
 export default function AIAutomationScheduler() {
@@ -118,7 +118,7 @@ export default function AIAutomationScheduler() {
         {loading?<p className="text-sm text-slate-400">Loading schedules…</p>:data.schedules.length===0?<p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-400">No recurring schedules configured yet.</p>:data.schedules.map(schedule=>{
           const agent=data.agents.find(a=>a.id===schedule.agentId);
           return <article key={schedule.id} className="rounded-xl border border-white/10 bg-black/20 p-4">
-            <div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-white">{schedule.title}</p><p className="mt-1 text-xs text-slate-400">{agent?.name||"AI employee"} · {intervalLabel(schedule.intervalMinutes)}</p></div><span className={"rounded-full px-2 py-1 text-[10px] uppercase "+(schedule.enabled?"bg-emerald-400/10 text-emerald-300":"bg-slate-700 text-slate-300")}>{schedule.enabled?"Active":"Paused"}</span></div>
+            <div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-white">{schedule.title}</p><p className="mt-1 text-xs text-slate-400">{agent?.name||"AI employee"} · {intervalLabel(schedule.intervalMinutes,schedule.scheduleTime,schedule.timezone)}</p></div><span className={"rounded-full px-2 py-1 text-[10px] uppercase "+(schedule.enabled?"bg-emerald-400/10 text-emerald-300":"bg-slate-700 text-slate-300")}>{schedule.enabled?"Active":"Paused"}</span></div>
             <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-xs text-slate-400">{schedule.prompt}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-slate-500"><p>Next run: <span className="block text-slate-300">{dateLabel(schedule.nextRunAt)}</span></p><p>Last run: <span className="block text-slate-300">{dateLabel(schedule.lastRunAt)}</span></p></div>
             {schedule.lastError&&<p className="mt-2 rounded-lg bg-rose-400/10 p-2 text-xs text-rose-200">Last issue: {schedule.lastError}</p>}

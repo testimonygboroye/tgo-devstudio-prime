@@ -30,18 +30,18 @@ async function collectVerifiedEvidence(agent: { permissions?: string[] }) {
   const sections: string[] = [];
   if (permissions.has("site.routes.health_check")) {
     const base = getSiteUrl().replace(/\/$/, "");
-    const paths = ["/", "/services", "/projects", "/blog", "/contact", "/client/login", "/admin/login"];
+    const paths = ["/", "/services", "/projects", "/blog", "/contact", "/client/login", "/admin/login", "/robots.txt", "/sitemap.xml"];
     const checks = await Promise.all(paths.map(async (path) => {
       const started = Date.now();
       try {
         const response = await fetch(base + path, { headers: { "User-Agent": "TGO-AI-Workforce-Monitor/1.0" }, redirect: "manual", signal: AbortSignal.timeout(8000) });
-        const html = (response.headers.get("content-type") || "").includes("text/html") ? await response.text() : "";
+        const responseBody = await response.text();\n        const html = (response.headers.get("content-type") || "").includes("text/html") ? responseBody : "";\n        const resourcePreview = ["/robots.txt", "/sitemap.xml"].includes(path) ? responseBody.slice(0, 2500) : "";
         const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) || "missing";
         const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.slice(0, 180) || "missing";
         const canonical = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']*)["']/i)?.[1] || "missing";
         const h1Count = (html.match(/<h1(?:\s|>)/gi) || []).length;
         const noindex = /<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(html);
-        return { path, status: response.status, latencyMs: Date.now() - started, title, description, canonical, h1Count, noindex, securityHeaders: {
+        return { path, status: response.status, latencyMs: Date.now() - started, title, description, canonical, h1Count, noindex, resourcePreview, securityHeaders: {
           hsts: Boolean(response.headers.get("strict-transport-security")),
           csp: Boolean(response.headers.get("content-security-policy")),
           nosniff: response.headers.get("x-content-type-options") || "missing",

@@ -1,4 +1,5 @@
 name: Dependency audit remediation
+# Security update workflow: never forces major-version changes; test before merging.
 
 on:
   pull_request:

@@ -43,8 +43,10 @@ function buildAgentMemoryKey(agent: { role?: unknown; department?: unknown; assi
 export function classifyPlatformActivity(moduleName: string, action: string): ActivityLearningRoleTag | null {
   const key = (moduleName + " " + action).toLowerCase();
   if (/support|ticket/.test(key)) return "customer-support-style";
-  if (/client.?enquir|enquir|lead|contact/.test(key)) return "client-enquiry-style";
+  // The Sales module can legitimately use "lead" in its action names;
+  // classify by its explicit module first, before the generic lead matcher.
   if (/sales|business.?development/.test(key)) return "sales-style";
+  if (/client.?enquir|enquir|lead|contact/.test(key)) return "client-enquiry-style";
   if (/project|delivery|task/.test(key)) return "project-management-style";
   if (/marketing|content|campaign/.test(key)) return "marketing-style";
   if (/finance|invoice|expense|accounting/.test(key)) return "finance-operations-style";

@@ -21,7 +21,7 @@ export async function GET(){
   const session=await getServerSession();
   if(!session||session.user.accountType!=="client"||!session.user.isEmailVerified)return fail("Verified client sign-in required.",401);
   await connectToDatabase();
-  const [tickets,settings]=await Promise.all([SupportTicket.find({clientId:session.user._id}).sort({updatedAt:-1}).limit(100).lean(),SupportSettings.findOne({key:"global"}).lean()]);
+  const [tickets,settings]=await Promise.all([SupportTicket.find({clientId:session.user._id}).select("-aiDraft -aiDraftStatus -aiDraftGeneratedAt -aiDraftProvider -aiDraftModel").sort({updatedAt:-1}).limit(100).lean(),SupportSettings.findOne({key:"global"}).lean()]);
   return NextResponse.json({ok:true,tickets,categories:settings?.categories||CATEGORIES},{headers:{"Cache-Control":"private, no-store"}});
 }
 export async function POST(request:NextRequest){

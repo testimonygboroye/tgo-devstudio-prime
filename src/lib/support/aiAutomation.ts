@@ -32,13 +32,16 @@ export async function generateSupportDraft(ticketId: string, sourceMessageCount:
       enabled: true,
       operationalStatus: "ready",
       $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }],
-    }).select("systemInstructions responsibilities deliverables").lean();
-    const memories = await AIMemory.find({
+    }).select("_id memoryKey memoryConfig systemInstructions responsibilities deliverables").lean();
+    const supportMemoryKey = supportAgent?.memoryConfig?.identityKey || supportAgent?.memoryKey || String(supportAgent?._id || "");
+    const memories = supportAgent ? await AIMemory.find({
       active: true,
-      scope: "shared",
-      tags: { $all: ["company-approved", "customer-support"] },
+      scope: "agent",
+      agentId: supportAgent._id,
+      agentMemoryKey: supportMemoryKey,
+      tags: { $all: ["quality-reviewed", "customer-support"] },
       $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
-    }).sort({ updatedAt: -1 }).limit(8).select("title content").lean();
+    }).sort({ updatedAt: -1 }).limit(8).select("title content").lean() : [];
     const memoryContext = memories.map((item, index) => "APPROVED EXAMPLE " + (index + 1) + ": " + item.title + "\n" + safeText(item.content, 1200)).join("\n\n");
     const messages = (ticket.messages || []).slice(-14).map((message) => ({
       sender: message.senderType,
@@ -132,13 +135,21 @@ export async function learnFromSupportReply(input: { ticketId: string; actorId: 
     if (verdict.suitable !== true || learning.length < 35 || /(password|email address|phone number|api key|secret|ticket reference)/i.test(learning)) return { learned: false, reason: safeText(verdict.reason, 200) };
     const roleTag = /client-enquiry|sales|project|business development/i.test(input.category) ? "customer-success" : "customer-support";
     const memoryTitle = roleTag === "customer-success" ? "Customer success quality principle" : "Customer support quality principle";
-    const duplicate = await AIMemory.exists({ scope: "shared", active: true, title: memoryTitle, content: learning, tags: { $all: ["company-approved", roleTag] } });
+    const roleAgentFilter = roleTag === "customer-success"
+      ? { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] }
+      : { enabled: true, operationalStatus: "ready", $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }] };
+    const roleAgent = await AIAgent.findOne(roleAgentFilter).select("_id memoryKey memoryConfig").lean();
+    if (!roleAgent || roleAgent.memoryConfig?.enabled !== true) return { learned: false, reason: "The matching AI employee does not have approved memory enabled." };
+    const agentMemoryKey = roleAgent.memoryConfig.identityKey || roleAgent.memoryKey || String(roleAgent._id);
+    const duplicate = await AIMemory.exists({ scope: "agent", agentId: roleAgent._id, agentMemoryKey, active: true, title: memoryTitle, content: learning, tags: { $all: ["quality-reviewed", roleTag] } });
     if (duplicate) return { learned: false, reason: "This learning is already stored." };
     await AIMemory.create({
       title: memoryTitle,
       content: learning,
-      scope: "shared",
-      tags: ["company-approved", roleTag],
+      scope: "agent",
+      agentId: roleAgent._id,
+      agentMemoryKey,
+      tags: ["quality-reviewed", roleTag],
       source: "observed_approved_staff_work",
       active: true,
       createdBy: input.actorId,
@@ -178,7 +189,9 @@ export async function generateEnquiryDraft(enquiryId: string) {
     return { skipped: true, reason: "Admin AI assistant is not enabled." };
   }
   const client = enquiry.clientId as unknown as { name?: string } | null;
-  const memory = await AIMemory.find({ active: true, scope: "shared", tags: { $all: ["company-approved", "customer-success"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean();
+  const customerSuccessAgent = await AIAgent.findOne({ enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] }).select("_id memoryKey memoryConfig").lean();
+  const successMemoryKey = customerSuccessAgent?.memoryConfig?.identityKey || customerSuccessAgent?.memoryKey || String(customerSuccessAgent?._id || "");
+  const memory = customerSuccessAgent ? await AIMemory.find({ active: true, scope: "agent", agentId: customerSuccessAgent._id, agentMemoryKey: successMemoryKey, tags: { $all: ["quality-reviewed", "customer-success"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean() : [];
   const system = [
     "You are TGO DevStudio Prime's customer success and sales assistant.",
     "Draft a professional, warm, clear and helpful response to this client enquiry for a human to review. Never send it.",

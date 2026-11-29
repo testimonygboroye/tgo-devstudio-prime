@@ -33,7 +33,7 @@ function localDateTimeToUtc(year: number, month: number, day: number, hour: numb
 
 export function getNextAutomationRunAt(schedule: AutomationScheduleTimeInput, now = new Date()) {
   const timeZone = schedule.timezone || "Africa/Lagos";
-  const match = String(schedule.scheduleTime || "").match(/^(\\d{2}):(\\d{2})$/);
+  const match = String(schedule.scheduleTime || "").match(/^(\d{2}):(\d{2})$/);
   if (match) {
     const hour = Number(match[1]);
     const minute = Number(match[2]);

@@ -63,7 +63,7 @@ export async function captureApprovedWritingExample(input: {
 
 export async function getApprovedWritingExamples(roleTag: LearningRoleTag, limit = 5): Promise<string[]> {
   const { role } = roleForTag(roleTag);
-  const agents = await AIAgent.find({ role, department, assignedUserId: { $exists: false }, "memoryConfig.enabled": { $ne: false } }).select("_id").lean();
+  const agents = await AIAgent.find({ role, assignedUserId: { $exists: false }, "memoryConfig.enabled": { $ne: false } }).select("_id").lean();
   if (!agents.length) return [];
   const rows = await AIMemory.find({
     active: true,

@@ -32,11 +32,11 @@ export function calculateNextAutomationRun(input: Recurrence, from = new Date())
   try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw new Error("Choose a valid IANA time zone, for example Africa/Lagos."); }
   const unit = input.recurrenceUnit || "minutes";
   const interval = Math.max(1, Math.min(366, Math.floor(Number(input.recurrenceInterval || 1))));
-  if (unit === "minutes" || unit === "hours" || !input.scheduleTime) {
+  if (unit === "minutes" || unit === "hours") {
     const minutes = unit === "minutes" ? interval : interval * 60;
     return new Date(from.getTime() + minutes * 60000);
   }
-  const match = /^(?:([01]\\d|2[0-3])):([0-5]\\d)$/.exec(input.scheduleTime);
+  const match = /^(?:([01]\d|2[0-3])):([0-5]\d)$/.exec(input.scheduleTime || `${String(current.hour).padStart(2,"0")}:${String(current.minute).padStart(2,"0")}`);
   if (!match) throw new Error("Choose a valid schedule time in 24-hour HH:MM format.");
   const [hour, minute] = [Number(match[1]), Number(match[2])];
   const current = partsAt(from, timezone);

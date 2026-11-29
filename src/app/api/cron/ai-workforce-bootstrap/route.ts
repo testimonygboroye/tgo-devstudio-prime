@@ -114,6 +114,7 @@ export async function GET(request: NextRequest) {
   let needsReview = 0;
   for (let index = 0; index < agents.length; index += 1) {
     const agent = agents[index];
+    if (agent.operationalStatus === "suspended") { needsReview += 1; continue; }
     const role = String(agent.role || agent.name || "General Operations");
     const department = String(agent.department || "General Operations");
     const blueprint = getAIRoleBlueprint(role, department);

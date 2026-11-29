@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Clock3, Pause, Play, RefreshCw, Save, ShieldCheck } from "lucide-react";
+import { Clock3, Pause, Play, RefreshCw, Save, ShieldCheck, Pencil } from "lucide-react";
 
 type Agent = { id:string; name:string; role:string; department:string; enabled:boolean; operationalStatus:string; providerId:string; modelName:string; readinessIssues:string[] };
-type Schedule = { id:string; agentId:string; title:string; prompt:string; intervalMinutes:number; scheduleTime?:string; timezone?:string; enabled:boolean; reportingEnabled:boolean; nextRunAt:string; lastRunAt:string|null; lastTaskId:string|null; lastError:string };
+type Schedule = { id:string; agentId:string; title:string; prompt:string; intervalMinutes:number; recurrenceUnit:"minutes"|"hours"|"days"|"weeks"|"months"; recurrenceInterval:number; scheduleTime?:string; timezone?:string; enabled:boolean; reportingEnabled:boolean; nextRunAt:string; lastRunAt:string|null; lastTaskId:string|null; lastError:string };
 type Data = { agents:Agent[]; schedules:Schedule[]; controls:{automationEnabled:boolean;reportingEnabled:boolean} };
 
 const input = "w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-cyan-400/50";
-const intervalLabel = (minutes:number, scheduleTime?:string, timezone="Africa/Lagos") => scheduleTime ? `Daily at ${scheduleTime} (${timezone})` : minutes < 60 ? `Every ${minutes} minutes` : minutes % 1440 === 0 ? `Every ${minutes/1440} day(s)` : `Every ${minutes/60} hour(s)`;
+const intervalLabel = (schedule:Schedule) => { const unit=schedule.recurrenceUnit||"minutes"; const n=schedule.recurrenceInterval||1; const labels={minutes:"minute",hours:"hour",days:"day",weeks:"week",months:"month"}; return `Every ${n} ${labels[unit]}${n===1?"":"s"}${schedule.scheduleTime&&["days","weeks","months"].includes(unit)?` at ${schedule.scheduleTime}`:""} (${schedule.timezone||"Africa/Lagos"})`; };
 const dateLabel = (value?:string|null) => value ? new Date(value).toLocaleString() : "Not run yet";
 
 export default function AIAutomationScheduler() {
@@ -20,7 +20,7 @@ export default function AIAutomationScheduler() {
   const [notice,setNotice] = useState("");
   const [verification,setVerification] = useState<Record<string,string>>({});
   const [verifyingAll,setVerifyingAll] = useState(false);
-  const [form,setForm] = useState({agentId:"",title:"Daily operational review",prompt:"Review the information explicitly provided in this task. Produce a concise report with findings, risks, recommended next steps and decisions that require founder approval. Do not claim to have accessed external systems or live data.",intervalMinutes:1440});
+  const [form,setForm] = useState({agentId:"",title:"Daily operational review",prompt:"Review the information explicitly provided in this task. Produce a concise report with findings, risks, recommended next steps and decisions that require founder approval. Do not claim to have accessed external systems or live data.",recurrenceUnit:"days" as const,recurrenceInterval:1,scheduleTime:"08:00",timezone:"Africa/Lagos"});
 
   const load = useCallback(async(silent=false) => {
     try {
@@ -47,7 +47,7 @@ export default function AIAutomationScheduler() {
       const response=await fetch("/api/platform/ai-automation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
       const json=await response.json();
       if(!response.ok) throw new Error(json.error||"Could not save automation schedule.");
-      setNotice("Recurring schedule saved. The first run becomes due after the selected interval; the scheduler checks for due work every five minutes.");
+      setNotice("Recurring schedule saved. The selected local time and repeat interval will be applied; the scheduler checks for due work every five minutes.");
       await load(true);
     } catch(e) {setError(e instanceof Error?e.message:"Could not save automation schedule.");}
     finally {setBusy(false);}
@@ -135,7 +135,9 @@ export default function AIAutomationScheduler() {
         <label className="block text-xs text-slate-400">AI employee<select className={input+" mt-1"} required value={form.agentId} onChange={e=>setForm({...form,agentId:e.target.value})}><option value="">Select a ready employee</option>{eligible.map(a=><option key={a.id} value={a.id}>{a.name} · {a.department}</option>)}</select></label>
         <label className="block text-xs text-slate-400">Task title<input className={input+" mt-1"} required maxLength={180} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
         <label className="block text-xs text-slate-400">Instructions<textarea className={input+" mt-1 min-h-32"} required minLength={20} maxLength={12000} value={form.prompt} onChange={e=>setForm({...form,prompt:e.target.value})}/></label>
-        <label className="block text-xs text-slate-400">Repeat<select className={input+" mt-1"} value={form.intervalMinutes} onChange={e=>setForm({...form,intervalMinutes:Number(e.target.value)})}><option value={15}>Every 15 minutes</option><option value={30}>Every 30 minutes</option><option value={60}>Every hour</option><option value={360}>Every 6 hours</option><option value={720}>Every 12 hours</option><option value={1440}>Daily</option><option value={10080}>Weekly</option></select></label>
+        <div className="grid grid-cols-2 gap-3"><label className="block text-xs text-slate-400">Repeat every<input aria-label="Repeat interval amount" type="number" min={1} max={form.recurrenceUnit==="minutes"?10080:form.recurrenceUnit==="hours"?168:form.recurrenceUnit==="weeks"?52:form.recurrenceUnit==="months"?12:366} className={input+" mt-1"} required value={form.recurrenceInterval} onChange={e=>setForm({...form,recurrenceInterval:Number(e.target.value)})}/></label><label className="block text-xs text-slate-400">Interval unit<select className={input+" mt-1"} value={form.recurrenceUnit} onChange={e=>setForm({...form,recurrenceUnit:e.target.value as typeof form.recurrenceUnit})}><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option><option value="weeks">Weeks</option><option value="months">Months</option></select></label></div>
+        <div className="grid grid-cols-2 gap-3"><label className="block text-xs text-slate-400">Run time (local)<input type="time" className={input+" mt-1"} value={form.scheduleTime} disabled={["minutes","hours"].includes(form.recurrenceUnit)} onChange={e=>setForm({...form,scheduleTime:e.target.value})}/></label><label className="block text-xs text-slate-400">Time zone<input className={input+" mt-1"} value={form.timezone} placeholder="Africa/Lagos" onChange={e=>setForm({...form,timezone:e.target.value})}/></label></div>
+        <p className="text-[11px] text-slate-500">For days, weeks and months, choose the local time the employee should run. Monthly schedules repeat on the same calendar day (clamped to the last day of shorter months). Minutes and hours run as elapsed intervals.</p>
         <button disabled={busy||eligible.length===0} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50"><Save size={16}/> Save recurring assignment</button>
         {eligible.length===0&&<p className="text-xs text-amber-200">No AI employees currently meet the operational requirements. Verify the employee's provider/model and readiness first.</p>}
       </form>
@@ -144,10 +146,11 @@ export default function AIAutomationScheduler() {
         {loading?<p className="text-sm text-slate-400">Loading schedules…</p>:data.schedules.length===0?<p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-400">No recurring schedules configured yet.</p>:data.schedules.map(schedule=>{
           const agent=data.agents.find(a=>a.id===schedule.agentId);
           return <article key={schedule.id} className="rounded-xl border border-white/10 bg-black/20 p-4">
-            <div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-white">{schedule.title}</p><p className="mt-1 text-xs text-slate-400">{agent?.name||"AI employee"} · {intervalLabel(schedule.intervalMinutes,schedule.scheduleTime,schedule.timezone)}</p></div><span className={"rounded-full px-2 py-1 text-[10px] uppercase "+(schedule.enabled?"bg-emerald-400/10 text-emerald-300":"bg-slate-700 text-slate-300")}>{schedule.enabled?"Active":"Paused"}</span></div>
+            <div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-white">{schedule.title}</p><p className="mt-1 text-xs text-slate-400">{agent?.name||"AI employee"} · {intervalLabel(schedule)}</p></div><span className={"rounded-full px-2 py-1 text-[10px] uppercase "+(schedule.enabled?"bg-emerald-400/10 text-emerald-300":"bg-slate-700 text-slate-300")}>{schedule.enabled?"Active":"Paused"}</span></div>
             <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-xs text-slate-400">{schedule.prompt}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-slate-500"><p>Next run: <span className="block text-slate-300">{dateLabel(schedule.nextRunAt)}</span></p><p>Last run: <span className="block text-slate-300">{dateLabel(schedule.lastRunAt)}</span></p></div>
             {schedule.lastError&&<p className="mt-2 rounded-lg bg-rose-400/10 p-2 text-xs text-rose-200">Last issue: {schedule.lastError}</p>}
+            <button type="button" disabled={busy} onClick={()=>{setForm({agentId:schedule.agentId,title:schedule.title,prompt:schedule.prompt,recurrenceUnit:schedule.recurrenceUnit||"days",recurrenceInterval:schedule.recurrenceInterval||1,scheduleTime:schedule.scheduleTime||"08:00",timezone:schedule.timezone||"Africa/Lagos"});setNotice("Schedule loaded into the editor. Save to apply your changes.");window.scrollTo({top:0,behavior:"smooth"});}} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyan-400/20 px-3 py-2 text-xs text-cyan-200"><Pencil size={14}/> Edit schedule</button>
             <button type="button" disabled={busy} onClick={()=>void toggle(schedule)} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">{schedule.enabled?<><Pause size={14}/> Pause automation</>:<><Play size={14}/> Resume automation</>}</button>
             <button type="button" disabled={busy} onClick={()=>void setReporting(schedule)} className="ml-2 mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">{schedule.reportingEnabled?<><Pause size={14}/> Disable reports</>:<><Play size={14}/> Enable reports</>}</button>
             <p className="mt-2 text-[11px] text-slate-500">Report notifications: {schedule.reportingEnabled?"On":"Off"} · Scheduled automation: {schedule.enabled?"On":"Off"}</p>

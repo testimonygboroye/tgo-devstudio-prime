@@ -186,7 +186,18 @@ export async function GET(request: NextRequest) {
       Boolean(agent.executionConfig?.scheduleEnabled) === Boolean(existingSchedule.enabled)
     );
     if (alreadyConfigured) continue;
-    if (!readiness.ready && recentlyChecked && agent.operationalStatus === readiness.status) { needsReview += 1; continue; }
+    if (!readiness.ready && recentlyChecked && agent.operationalStatus === readiness.status) {
+      needsReview += 1;
+      if (existingSchedule?.enabled) {
+        existingSchedule.enabled = false;
+        await existingSchedule.save();
+        executionConfig.scheduleEnabled = false;
+        agent.executionConfig = executionConfig;
+        agent.lastReadinessCheckAt = now;
+        await agent.save();
+      }
+      continue;
+    }
     agent.lastReadinessCheckAt = now;
     await agent.save();
     if (!readiness.ready) {

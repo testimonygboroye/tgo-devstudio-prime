@@ -53,7 +53,7 @@ export async function logAuditAction(params: LogAuditParams): Promise<void> {
     // Avoid noisy login/logout notifications while retaining meaningful audit events.
     if (!/\/api\/(auth\/(login|logout)|client\/commercial|client\/support\/tickets)(\/|$)/.test(params.path)) {
       void sendAdminPush({
-        title: "Admin audit event",
+        title: action,
         body: `${user.name}: ${action}.`,
         url: `${getAdminBasePath()}/audit-log`,
         category: "audit",

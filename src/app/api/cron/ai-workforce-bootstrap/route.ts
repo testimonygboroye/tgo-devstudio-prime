@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
         { upsert: true, new: true, setDefaultsOnInsert: true },
       );
       await notifyFounders({ category: "ai-provider", title: "AI workforce setup is waiting for a provider", body: reason, href: getAdminBasePath() + "/ai-workforce", actionLabel: "Check AI provider", priority: "high", requiresAction: true, dedupeKey: "ai-workforce-bootstrap-provider-missing" }).catch(() => undefined);
-      return NextResponse.json({ ok: true, status: "provider_unavailable", reason });
+      return NextResponse.json({ ok: false, status: "provider_unavailable", reason }, { status: 503 });
     }
     try {
       const test = await runProviderCompletionWithFallback(
@@ -104,7 +104,7 @@ export async function GET(request: NextRequest) {
   }
 
   const config = await AIChatbotConfig.findOne({ scope: "admin", enabled: true }).lean();
-  if (!config) return NextResponse.json({ ok: true, status: "provider_unavailable", reason: "Admin AI provider configuration is disabled." });
+  if (!config) return NextResponse.json({ ok: false, status: "provider_unavailable", reason: "Admin AI provider configuration is disabled." }, { status: 503 });
 
   let configured = 0;
   let schedulesCreated = 0;

@@ -130,7 +130,7 @@ export async function GET(request: NextRequest) {
       maxConcurrentTasks: Math.max(1, Number(agent.executionConfig?.maxConcurrentTasks || 1)),
       maxRetries: Math.max(1, Number(agent.executionConfig?.maxRetries || 2)),
       timeoutSeconds: Math.max(30, Number(agent.executionConfig?.timeoutSeconds || 120)),
-      maxDailyTokens: Math.min(5000, Math.max(1000, Number(agent.executionConfig?.maxDailyTokens || 2500))),
+      maxDailyTokens: 5000,
       maxDailySpendNaira: 0,
       scheduleEnabled: true,
     };

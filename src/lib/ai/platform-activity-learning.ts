@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import PlatformAuditEvent from "@/models/PlatformAuditEvent";
+import { AIAgent } from "@/models/AIWorkforce";
 import { AIMemory } from "@/models/AIKnowledge";
 import { sanitizeLearningExample, isHighQualityLearningExample } from "@/lib/ai/learning-quality";
 
@@ -15,6 +16,29 @@ export type ActivityLearningRoleTag =
   | "business-intelligence-style";
 
 const EXCLUDED_ACTIONS = /delete|remove|revoke|suspend|disable|permission|credential|password|refund|payout|transfer|bank|salary|termination|disciplin|legal|contract|publish|external|payment|settlement|tax|approve|security/i;
+const CHECKPOINT_TITLE = "TGO platform activity learning checkpoint";
+const CHECKPOINT_SOURCE = "system:platform-activity-learning-checkpoint";
+
+function roleForTag(roleTag: ActivityLearningRoleTag) {
+  const roles: Record<ActivityLearningRoleTag, { role: string; department: string }> = {
+    "customer-support-style": { role: "Customer Support Specialist", department: "Customer Support" },
+    "client-enquiry-style": { role: "Client Success Director", department: "Client Relations" },
+    "sales-style": { role: "Sales Director", department: "Sales & Growth" },
+    "project-management-style": { role: "Project Operations Manager", department: "Project Delivery" },
+    "marketing-style": { role: "Marketing Director", department: "Marketing & Communications" },
+    "quality-assurance-style": { role: "Quality Assurance Lead", department: "Quality Assurance" },
+    "finance-operations-style": { role: "Finance Manager", department: "Finance & Administration" },
+    "people-operations-style": { role: "People Operations Manager", department: "People & Culture" },
+    "business-intelligence-style": { role: "Intelligence Analyst", department: "Research & Intelligence" },
+  };
+  return roles[roleTag];
+}
+
+function buildAgentMemoryKey(agent: { role?: unknown; department?: unknown; assignedUserId?: unknown; memoryKey?: unknown }) {
+  if (agent.memoryKey) return String(agent.memoryKey);
+  const normalise = (value: unknown) => String(value || "").normalize("NFKC").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90);
+  return ["tgo-role", normalise(agent.department || "operations"), normalise(agent.role || "general-assistant"), String(agent.assignedUserId || "company")].join(":").slice(0, 300);
+}
 
 export function classifyPlatformActivity(moduleName: string, action: string): ActivityLearningRoleTag | null {
   const key = (moduleName + " " + action).toLowerCase();
@@ -44,53 +68,84 @@ export function buildPlatformActivityLearningText(input: { module: string; actio
   );
 }
 
+function readCheckpoint(content: string | undefined, now: Date) {
+  try {
+    const parsed = JSON.parse(String(content || "{}")) as { createdAt?: string; id?: string };
+    const createdAt = parsed.createdAt ? new Date(parsed.createdAt) : new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    return { createdAt: Number.isNaN(createdAt.getTime()) ? new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) : createdAt, id: String(parsed.id || "") };
+  } catch {
+    return { createdAt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), id: "" };
+  }
+}
+
 /**
- * Learn only from successful, non-destructive human admin activity.
- * No actor identifiers, target IDs, message bodies, customer details or raw metadata are stored.
+ * Incrementally learns generic workflow patterns from successful human audit
+ * events. It stores role-scoped memories only; no actor IDs, target IDs,
+ * customer details, message bodies or raw metadata are retained.
  */
 export async function captureApprovedPlatformActivityLearning(now = new Date()) {
-  const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const checkpoint = await AIMemory.findOne({ title: CHECKPOINT_TITLE, source: CHECKPOINT_SOURCE }).select("content").lean();
+  const cursor = readCheckpoint(checkpoint?.content, now);
   const events = await PlatformAuditEvent.find({
     actorType: "human",
     outcome: "success",
-    createdAt: { $gte: since },
-  }).sort({ createdAt: -1 }).limit(150).select("module action targetType").lean();
+    $or: [
+      { createdAt: { $gt: cursor.createdAt } },
+      ...(cursor.id ? [{ createdAt: cursor.createdAt, _id: { $gt: cursor.id } }] : []),
+    ],
+  }).sort({ createdAt: 1, _id: 1 }).limit(250).select("_id module action targetType createdAt").lean();
 
-  let stored = 0;
+  const roleAgents = new Map<ActivityLearningRoleTag, Array<{ _id: unknown; role?: unknown; department?: unknown; memoryKey?: unknown; assignedUserId?: unknown }>>();
+  const records: Array<Record<string, unknown>> = [];
   let skipped = 0;
   for (const event of events) {
     const moduleName = String(event.module || "").slice(0, 100);
     const action = String(event.action || "").slice(0, 160);
-    if (!moduleName || !action || !isEligiblePlatformActivity(moduleName, action)) {
-      skipped += 1;
-      continue;
-    }
-    const roleTag = classifyPlatformActivity(moduleName, action);
-    if (!roleTag) {
-      skipped += 1;
-      continue;
-    }
+    const roleTag = moduleName && action && isEligiblePlatformActivity(moduleName, action) ? classifyPlatformActivity(moduleName, action) : null;
+    if (!roleTag) { skipped += 1; continue; }
     const content = buildPlatformActivityLearningText({ module: moduleName, action, targetType: String(event.targetType || "").slice(0, 100) });
-    if (!isHighQualityLearningExample(content)) {
-      skipped += 1;
-      continue;
+    if (!isHighQualityLearningExample(content)) { skipped += 1; continue; }
+    if (!roleAgents.has(roleTag)) {
+      const role = roleForTag(roleTag);
+      const agents = await AIAgent.find({ role: role.role, department: role.department, assignedUserId: { $exists: false } }).select("_id role department memoryKey assignedUserId").lean();
+      roleAgents.set(roleTag, agents);
     }
+    const agents = roleAgents.get(roleTag) || [];
+    if (!agents.length) { skipped += 1; continue; }
     const fingerprint = createHash("sha256").update(roleTag + "\n" + moduleName + "\n" + action + "\n" + String(event.targetType || "")).digest("hex");
     const title = "Approved workflow pattern " + fingerprint.slice(0, 24);
-    await AIMemory.findOneAndUpdate(
-      { title, source: "approved-human-activity-pattern" },
-      { $set: {
+    for (const agent of agents) {
+      records.push({
         title,
         content,
-        scope: "shared",
+        scope: "agent",
+        agentId: agent._id,
+        agentMemoryKey: buildAgentMemoryKey(agent),
         tags: ["company-approved", roleTag, "workflow-pattern"],
         source: "approved-human-activity-pattern",
         active: true,
         createdBy: "tgo-platform-learning",
-      } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
-    stored += 1;
+      });
+    }
   }
-  return { eventsReviewed: events.length, patternsStored: stored, skipped };
+
+  if (records.length) {
+    const titles = [...new Set(records.map((record) => String(record.title)))];
+    const existing = await AIMemory.find({ source: "approved-human-activity-pattern", scope: "agent", title: { $in: titles } }).select("title agentId").lean();
+    const existingKeys = new Set(existing.map((record) => String(record.title) + ":" + String(record.agentId)));
+    const fresh = records.filter((record) => !existingKeys.has(String(record.title) + ":" + String(record.agentId)));
+    if (fresh.length) await AIMemory.insertMany(fresh, { ordered: false });
+  }
+
+  const last = events[events.length - 1];
+  const nextCheckpoint = last
+    ? { createdAt: new Date(last.createdAt).toISOString(), id: String(last._id) }
+    : { createdAt: now.toISOString(), id: "" };
+  await AIMemory.findOneAndUpdate(
+    { title: CHECKPOINT_TITLE, source: CHECKPOINT_SOURCE },
+    { $set: { title: CHECKPOINT_TITLE, content: JSON.stringify(nextCheckpoint), scope: "shared", tags: ["automation-health"], source: CHECKPOINT_SOURCE, active: true, createdBy: "tgo-platform-learning" } },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+
+  return { eventsReviewed: events.length, patternsStored: records.length, skipped, checkpoint: nextCheckpoint.createdAt };
 }

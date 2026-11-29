@@ -1,6 +1,6 @@
 # TGO portable automation scheduler
 
-This Worker is independent of Render, Vercel, Netlify, and the application host. It calls the app's 10 protected automation routes every 5 minutes, including provider-verified AI workforce setup, recurring employee reviews, and failed-chat recovery. It does not create a paid cron service or require a Render Cron Job.
+This Worker is independent of Render, Vercel, Netlify, and the application host. It calls the app's 11 protected automation routes every 5 minutes, including provider-verified AI workforce setup, recurring employee reviews, bounded/human-approved task execution, and failed-chat recovery. It does not create a paid cron service or require a Render Cron Job.
 
 ## Deploy on Cloudflare Workers Free
 

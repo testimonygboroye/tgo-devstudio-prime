@@ -1,11 +1,4 @@
-export type AdminPushCategory =
-  | "messages"
-  | "applications"
-  | "contact"
-  | "reviews"
-  | "audit"
-  | "analytics"
-  | "system";
+export type AdminPushCategory = string;
 
 export interface AdminPushNotification {
   title: string;

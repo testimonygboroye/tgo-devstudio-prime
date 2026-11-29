@@ -4,8 +4,38 @@ import type { Types } from "mongoose";
 import { sanitizePlatformMetadata } from "@/platform/audit/sanitize";
 import User from "@/models/User";
 import Role from "@/models/Role";
+import { sendAdminPush } from "@/lib/push/server";
 export interface CreatePlatformNotificationInput { recipientId:string|Types.ObjectId; category:string; title:string; body:string; href?:string; actionLabel?:string; priority?:"low"|"normal"|"high"|"urgent"; requiresAction?:boolean; dedupeKey?:string; sourceType?:string; sourceId?:string; metadata?:Record<string,unknown>; }
-export async function createPlatformNotification(input:CreatePlatformNotificationInput){await connectToDatabase();const safeHref=input.href&&input.href.startsWith("/")&&!input.href.startsWith("//")?input.href:undefined;const safe={...input,href:safeHref,metadata:sanitizePlatformMetadata(input.metadata||{}) as Record<string,unknown>};if(input.dedupeKey)return PlatformNotification.findOneAndUpdate({recipientId:input.recipientId,dedupeKey:input.dedupeKey},{$setOnInsert:safe},{upsert:true,new:true,setDefaultsOnInsert:true});return PlatformNotification.create(safe);}
+export async function createPlatformNotification(input:CreatePlatformNotificationInput){
+ await connectToDatabase();
+ const safeHref=input.href&&input.href.startsWith("/")&&!input.href.startsWith("//")?input.href:undefined;
+ const safe={...input,href:safeHref,metadata:sanitizePlatformMetadata(input.metadata||{}) as Record<string,unknown>};
+ let notification;
+ if(input.dedupeKey){
+  const existing=await PlatformNotification.findOne({recipientId:input.recipientId,dedupeKey:input.dedupeKey});
+  if(existing)return existing;
+ }
+ try{
+  notification=await PlatformNotification.create(safe);
+ }catch(error){
+  const duplicate=error&&typeof error==="object"&&"code" in error&&Number(error.code)===11000;
+  if(input.dedupeKey&&duplicate){
+   const existing=await PlatformNotification.findOne({recipientId:input.recipientId,dedupeKey:input.dedupeKey});
+   if(existing)return existing;
+  }
+  throw error;
+ }
+ const conversationId=typeof safe.metadata?.conversationId==="string"?safe.metadata.conversationId:undefined;
+ void sendAdminPush({
+  title:input.title.slice(0,180),
+  body:input.body.slice(0,1200),
+  url:safeHref||"/",
+  category:input.category,
+  tag:input.dedupeKey||String(notification._id),
+  ...(conversationId?{conversationId}:{}),
+ },String(input.recipientId)).catch(error=>console.error("[Notifications] Push delivery failed:",error));
+ return notification;
+}
 export async function notifyUser(id:string|Types.ObjectId,input:Omit<CreatePlatformNotificationInput,"recipientId">){const recipientId=String(id);if(!/^[a-f0-9]{24}$/i.test(recipientId))return null;return createPlatformNotification({...input,recipientId});}
 export async function notifyUsers(ids:Array<string|Types.ObjectId>,input:Omit<CreatePlatformNotificationInput,"recipientId">){const unique=[...new Set(ids.map(String))].filter(id=>/^[a-f0-9]{24}$/i.test(id));return Promise.all(unique.map(recipientId=>createPlatformNotification({...input,recipientId})));}
 export async function notifyRole(roleSlug:string,input:Omit<CreatePlatformNotificationInput,"recipientId">){await connectToDatabase();const role=await Role.findOne({slug:roleSlug}).select("_id").lean();if(!role)return[];const users=await User.find({role:role._id,accountType:"staff",isBanned:false}).select("_id").lean();return notifyUsers(users.map(u=>u._id),input);}

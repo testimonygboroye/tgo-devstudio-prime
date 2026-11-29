@@ -104,7 +104,7 @@ export default function PushNotificationSetup() {
           setMessage(
             subscription
               ? "A browser subscription exists on this device."
-              : "Enable notifications to receive supported Founder alerts on this device."
+              : "Enable notifications to receive TGO account notifications on this device."
           );
         }
       } catch (error) {
@@ -384,7 +384,7 @@ export default function PushNotificationSetup() {
                   ? "This device is subscribed to push notifications."
                   : state === "disabled"
                     ? "Notifications are blocked in this browser."
-                    : "Receive supported Founder alerts on this device.")}
+                    : "Receive your TGO account notifications on this device.")}
           </p>
         </div>
 

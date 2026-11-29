@@ -5,6 +5,9 @@ import type { AIChatbotScope } from "@/models/AIChatbot";
 import { randomUUID } from "node:crypto";
 import { connectToDatabase } from "@/lib/db";
 import AIExecutionLog from "@/models/AIExecutionLog";
+import { isProviderWideFailure } from "@/lib/ai/provider-failure";
+import { notifyFounders } from "@/lib/platform/notifications";
+import { getAdminBasePath } from "@/lib/adminPath";
 
 
 export interface AICompletion {
@@ -53,7 +56,7 @@ export async function runProviderCompletion(providerId: string, model: string, s
       }
     }
   } catch { /* Use known model fallbacks when catalogue discovery is unavailable. */ }
-  const candidates = (singleModelAttempt ? [model] : [model, ...preferred, ...discovered]).filter((id, index, all) => id && all.indexOf(id) === index).slice(0, singleModelAttempt ? 1 : 6);
+  const candidates = (singleModelAttempt ? [model] : [model, ...preferred, ...discovered]).filter((id, index, all) => id && all.indexOf(id) === index);
   const failures: string[] = [];
   for (const candidate of candidates) {
     try {
@@ -66,6 +69,38 @@ export async function runProviderCompletion(providerId: string, model: string, s
         if (response.ok) {
           const text = Array.isArray(data.steps) ? data.steps.filter((step: any) => step.type === "model_output").flatMap((step: any) => step.content || []).filter((part: any) => part.type === "text").map((part: any) => part.text || "").join("") : String(data.output_text || "");
           if (text.trim()) return { text, inputTokens: Number(data.usage?.total_input_tokens || data.usage?.input_tokens || 0), outputTokens: Number(data.usage?.total_output_tokens || data.usage?.output_tokens || 0), providerRequestId: data.id, model: candidate, fallbackUsed: candidate !== model };
+        }
+        // Keep the recommended Interactions API as the primary path, but retain
+        // generateContent compatibility for older/preview catalogue entries or
+        // temporary Interactions API model incompatibilities. This prevents one
+        // unsupported model endpoint from taking an otherwise healthy Gemini
+        // provider offline for every TGO chatbot and AI employee.
+        if ([400, 404, 405, 501].includes(response.status)) {
+          const legacyResponse = await fetch(base + "/models/" + encodeURIComponent(candidate.replace("models/", "")) + ":generateContent", {
+            method: "POST",
+            headers,
+            signal: AbortSignal.timeout(timeoutMs),
+            cache: "no-store",
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: system }] },
+              contents: [{ role: "user", parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.2, maxOutputTokens: 4096 },
+            }),
+          });
+          const legacyData = await legacyResponse.json().catch(() => ({}));
+          if (legacyResponse.ok) {
+            const legacyText = (legacyData.candidates?.[0]?.content?.parts || []).map((part: any) => String(part.text || "")).join("");
+            if (legacyText.trim()) return {
+              text: legacyText,
+              inputTokens: Number(legacyData.usageMetadata?.promptTokenCount || 0),
+              outputTokens: Number(legacyData.usageMetadata?.candidatesTokenCount || 0),
+              providerRequestId: legacyData.responseId,
+              model: candidate,
+              fallbackUsed: candidate !== model,
+            };
+          }
+          failures.push(candidate + " (Interactions HTTP " + response.status + "; generateContent HTTP " + legacyResponse.status + "): " + String(legacyData?.error?.message || data?.error?.message || "Both Gemini generation endpoints failed.").slice(0, 260));
+          continue;
         }
       } else if (provider.provider === "anthropic") {
         response = await fetch(base + "/messages", { method: "POST", headers, signal: AbortSignal.timeout(timeoutMs), cache: "no-store", body: JSON.stringify({ model: candidate, system, max_tokens: 4096, temperature: 0.2, messages: [{ role: "user", content: prompt }] }) });
@@ -161,7 +196,7 @@ export async function runProviderCompletionWithFallback(
   // silently exclude those valid, unarchived providers from the global pool.
   const failures: string[] = [];
   const eligibleProviders: any[] = storedProviders.filter((provider) =>
-    provider.enabled === true && provider.lastTestStatus === "success" && !provider.archivedAt
+    provider.enabled === true && provider.lastTestStatus === "success" && !provider.archivedAt && !provider.disabledAt
   );
   // A provider can have an old successful test while its encrypted credential
   // can no longer be decrypted after an encryption-key rotation. Check that a
@@ -229,7 +264,23 @@ export async function runProviderCompletionWithFallback(
       : "no saved Google provider record";
     failures.push(`Google provider is not eligible for global routing (${savedState}); GEMINI_API_KEY/GOOGLE_API_KEY runtime value is ${environmentGeminiKey ? "present" : "missing or empty"}.`);
   }
-  if (!providers.length) throw new Error(failures.length ? "No usable AI provider credential is available. " + failures.slice(0, 5).join(" | ") : "No active, connection-verified AI provider is available. AI employees remain enabled; add or enable a provider and retry this task.");
+  if (!providers.length) {
+    const diagnostic = failures.length ? failures.join(" | ").slice(0, 1900) : "No active, connection-verified provider is available in the global registry.";
+    await AIExecutionLog.create({ traceId, feature: "ai_global_fallback_exhausted", model: "provider-inventory", status: "failure", errorCode: "no_eligible_provider", errorMessage: diagnostic }).catch(() => undefined);
+    await notifyFounders({
+      category: "ai-provider-failure",
+      title: "No working AI provider is available",
+      body: "The global AI gateway has no eligible provider credentials. Review provider configuration and the AI audit log.",
+      href: getAdminBasePath() + "/ai-workforce",
+      actionLabel: "Review AI audit log",
+      priority: "urgent",
+      requiresAction: true,
+      dedupeKey: "ai-no-provider:" + Math.floor(Date.now() / (15 * 60 * 1000)),
+      sourceType: "AIExecutionLog",
+      sourceId: traceId,
+    }).catch((error) => console.error("[TGO AI] Could not notify founders about missing provider inventory:", error));
+    throw new Error("The AI service is temporarily unavailable. Please try again shortly or contact the appropriate TGO support team.");
+  }
   const catalogues = await Promise.all(providers.map(async (provider: any) => ({ provider, models: await discoverProviderModels(provider) })));
   for (const catalogue of catalogues) {
     if (catalogue.models.length) continue;
@@ -237,30 +288,29 @@ export async function runProviderCompletionWithFallback(
     failures.push(message);
     await AIExecutionLog.create({ traceId, feature: "ai_model_discovery", providerId: String(catalogue.provider._id), providerName: catalogue.provider.name, providerType: catalogue.provider.provider, model: "model-discovery", status: "failure", errorCode: "model_discovery_unavailable", errorMessage: message }).catch(() => undefined);
   }
+  // Rank the complete cross-provider catalogue by model capability, not by
+  // which provider happened to pass a previous test. A prior test is only a
+  // discovery hint; every invocation must re-establish current availability.
   const candidates = catalogues.flatMap(({ provider, models }) => models
     .filter((modelName) => supportsTextGenerationModel(provider.provider, modelName))
     .map((modelName) => ({ provider, modelName, score: modelQualityScore(modelName) })))
-    .sort((a, b) => b.score - a.score || a.modelName.localeCompare(b.modelName));
+    .sort((a, b) => b.score - a.score || a.modelName.localeCompare(b.modelName) || String(a.provider.name).localeCompare(String(b.provider.name)));
   const seen = new Set<string>();
-  const providerAttempts = new Map<string, number>();
   const unavailableProviders = new Set<string>();
   let attempt = 0;
-  const routingDeadline = Date.now() + 42000;
-  const maximumAttempts = 8;
-  const perProviderAttemptLimit = Math.max(2, Math.ceil(maximumAttempts / Math.max(1, providers.length)));
+  const routingDeadline = Date.now() + 45000;
+  const maximumAttempts = candidates.length;
   for (const candidate of candidates) {
-    if (attempt >= maximumAttempts || routingDeadline - Date.now() < 1800) break;
+    if (attempt >= maximumAttempts || routingDeadline - Date.now() < 1200) break;
     const providerKey = String(candidate.provider._id);
     if (unavailableProviders.has(providerKey)) continue;
-    if ((providerAttempts.get(providerKey) || 0) >= perProviderAttemptLimit) continue;
     const identity = providerKey + ":" + candidate.modelName;
     if (seen.has(identity)) continue;
     seen.add(identity);
-    providerAttempts.set(providerKey, (providerAttempts.get(providerKey) || 0) + 1);
     attempt += 1;
     const startedAt = Date.now();
     try {
-      const result = await runProviderCompletion(String(candidate.provider._id), candidate.modelName, system, prompt, true, Math.min(9000, routingDeadline - Date.now()));
+      const result = await runProviderCompletion(String(candidate.provider._id), candidate.modelName, system, prompt, true, Math.min(5000, routingDeadline - Date.now()));
       if (!result.text.trim()) throw new Error("Model returned an empty response.");
       await AIExecutionLog.create({ traceId, feature: "ai_completion", ...(String(candidate.provider._id) === "__gemini_environment__" ? {} : { providerId: String(candidate.provider._id) }), providerName: candidate.provider.name, providerType: candidate.provider.provider, model: candidate.modelName, status: attempt > 1 ? "fallback" : "success", durationMs: Date.now() - startedAt, inputTokens: result.inputTokens, outputTokens: result.outputTokens, fallbackFrom: attempt > 1 ? failures[failures.length - 1]?.slice(0, 300) : undefined }).catch(() => undefined);
       return { ...result, providerId: String(candidate.provider._id), model: result.model || candidate.modelName, fallbackUsed: attempt > 1 };
@@ -269,11 +319,35 @@ export async function runProviderCompletionWithFallback(
       const match = message.match(/HTTP\s+(\d{3})/i);
       const httpStatus = match ? Number(match[1]) : undefined;
       const errorCode = httpStatus === 429 ? "rate_limit" : httpStatus === 401 || httpStatus === 403 ? "authentication_or_permission" : httpStatus && httpStatus >= 500 ? "provider_server_error" : /timeout|abort/i.test(message) ? "timeout" : "model_unavailable_or_request_failed";
-      if (httpStatus === 429 || httpStatus === 401 || httpStatus === 403 || (httpStatus !== undefined && httpStatus >= 500)) unavailableProviders.add(providerKey);
+      if (isProviderWideFailure(httpStatus)) unavailableProviders.add(providerKey);
       failures.push(candidate.provider.name + "/" + candidate.modelName + ": " + message);
       await AIExecutionLog.create({ traceId, feature: "ai_completion", ...(String(candidate.provider._id) === "__gemini_environment__" ? {} : { providerId: String(candidate.provider._id) }), providerName: candidate.provider.name, providerType: candidate.provider.provider, model: candidate.modelName, status: "failure", durationMs: Date.now() - startedAt, httpStatus, errorCode, errorMessage: message.slice(0, 1900) }).catch(() => undefined);
     }
   }
-  const reason = failures.length ? failures.slice(0, 8).join(" | ").slice(0, 1500) : "The global model routing time budget was exhausted before another candidate could be attempted.";
-  throw new Error("Every attempted globally ranked AI model failed or the routing time budget expired. " + reason);
+  const reason = failures.length ? failures.join(" | ").slice(0, 1900) : "The global model routing time budget expired before a model completed.";
+  await AIExecutionLog.create({
+    traceId,
+    feature: "ai_global_fallback_exhausted",
+    model: "all-ranked-models",
+    status: "failure",
+    errorCode: "all_models_unavailable",
+    errorMessage: reason,
+  }).catch(() => undefined);
+  const bucket = Math.floor(Date.now() / (15 * 60 * 1000));
+  await notifyFounders({
+    category: "ai-provider-failure",
+    title: "AI service availability issue detected",
+    body: "The AI gateway could not complete a request after attempting the currently ranked model pool. Open the AI audit log for provider-by-provider diagnostics.",
+    href: getAdminBasePath() + "/ai-workforce",
+    actionLabel: "Review AI audit log",
+    priority: "urgent",
+    requiresAction: true,
+    dedupeKey: "ai-provider-failure:" + bucket,
+    sourceType: "AIExecutionLog",
+    sourceId: traceId,
+    metadata: { traceId, attemptedModels: attempt, failureCount: failures.length },
+  }).catch((error) => console.error("[TGO AI] Could not notify founders about exhausted model fallback:", error));
+  // All product surfaces receive one safe, consistent failure message. Detailed
+  // provider/model errors are retained in the founder-only AI execution audit log.
+  throw new Error("The AI service is temporarily unavailable. Please try again shortly or contact the appropriate TGO support team.");
 }

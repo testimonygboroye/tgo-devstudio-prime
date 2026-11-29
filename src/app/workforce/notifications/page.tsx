@@ -1,2 +1,3 @@
 import NotificationCentre from "@/components/shared/NotificationCentre";
-export default function WorkforceNotificationsPage(){return <NotificationCentre homeHref="/workforce"/>;}
+import PushNotificationSetup from "@/components/admin/PushNotificationSetup";
+export default function WorkforceNotificationsPage(){return <><PushNotificationSetup/><NotificationCentre homeHref="/workforce"/></>;}

@@ -5,20 +5,12 @@ import PushSubscription from "@/models/PushSubscription";
 
 export const dynamic = "force-dynamic";
 
-function isFounder(session: Awaited<ReturnType<typeof getAuthenticatedSession>>) {
-  return Boolean(session?.role?.isFounderRole);
-}
-
 export async function POST(request: NextRequest) {
   try {
     const session = await getAuthenticatedSession(request);
     if (!session) {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }
-    if (!isFounder(session)) {
-      return NextResponse.json({ error: "Founder access required." }, { status: 403 });
-    }
-
     const body = await request.json();
     const subscription = body?.subscription;
 
@@ -37,7 +29,7 @@ export async function POST(request: NextRequest) {
     const userId = String(session.user._id);
     const endpoint = subscription.endpoint;
 
-    // An endpoint may be registered only to the currently authenticated founder.
+    // Each browser subscription is owned by the authenticated account.
     const existing = await PushSubscription.findOne({ endpoint }).lean();
     if (existing && String(existing.userId) !== userId) {
       return NextResponse.json(
@@ -81,10 +73,6 @@ export async function DELETE(request: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }
-    if (!isFounder(session)) {
-      return NextResponse.json({ error: "Founder access required." }, { status: 403 });
-    }
-
     const body = await request.json().catch(() => ({}));
     if (typeof body?.endpoint !== "string" || !body.endpoint.startsWith("https://")) {
       return NextResponse.json({ error: "A valid endpoint is required." }, { status: 400 });

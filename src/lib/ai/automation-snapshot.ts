@@ -30,7 +30,7 @@ export async function buildPlatformAutomationSnapshot() {
     SupportTicket.countDocuments({ status: { $in: ["open", "in_progress", "waiting_on_team"] } }),
     ClientEnquiry.countDocuments({ status: { $in: ["new", "in_review"] } }),
     ContactSubmission.countDocuments({ status: { $in: ["new", "read"] } }),
-    DeliveryProject.countDocuments({ status: { $nin: ["completed", "cancelled", "archived"] } }),
+    DeliveryProject.countDocuments({ status: { $nin: ["completed", "cancelled"] } }),
     SalesLead.countDocuments({ status: { $nin: ["won", "lost", "closed"] } }),
     FinanceInvoice.countDocuments({}),
     FinanceExpense.countDocuments({}),

@@ -59,6 +59,9 @@ export default function PushNotificationSetup() {
   const [message, setMessage] = useState("");
   const [confirmation, setConfirmation] =
     useState<ConfirmationAction>(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundTone, setSoundTone] = useState("chime");
+  const [soundStatus, setSoundStatus] = useState("");
 
   useEffect(() => {
     let cancelled = false;

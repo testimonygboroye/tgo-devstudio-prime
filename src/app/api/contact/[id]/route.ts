@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import ContactSubmission from "@/models/ContactSubmission";
+import { writePlatformAuditEvent } from "@/lib/platform/audit";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse, forbiddenResponse, requireContentPermission } from "@/lib/auth/authorize";
 
@@ -27,6 +28,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   if (!submission) {
     return NextResponse.json({ status: "error", message: "Message not found." }, { status: 404 });
   }
+  await writePlatformAuditEvent({
+    actorType: "human", actorId: String(session.user._id), actorLabel: session.user.name,
+    action: "contact.status.updated", module: "contact", targetType: "contact_submission", targetId: String(submission._id),
+    outcome: "success", metadata: { status: submission.status, subject: submission.subject },
+  }).catch(() => undefined);
 
   return NextResponse.json({ status: "ok", submission });
 }

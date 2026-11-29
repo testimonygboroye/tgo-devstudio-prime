@@ -40,7 +40,7 @@ export async function captureApprovedWritingExample(input: {
   const cleaned = sanitizeLearningExample(input.text.slice(0, 5000));
   if (!isHighQualityLearningExample(cleaned)) return { stored: false, reason: "quality_gate" };
   const { role, department } = roleForTag(input.roleTag);
-  const agents = await AIAgent.find({ role, department, assignedUserId: { $exists: false } }).select("_id role department memoryKey").lean();
+  const agents = await AIAgent.find({ role, department, assignedUserId: { $exists: false }, "memoryConfig.enabled": { $ne: false } }).select("_id role department memoryKey").lean();
   if (!agents.length) return { stored: false, reason: "no_matching_role_agent" };
   const fingerprint = createHash("sha256").update(input.roleTag + "\n" + cleaned).digest("hex");
   const title = "Approved " + input.roleTag.replace(/-style$/, "") + " example " + fingerprint.slice(0, 16);
@@ -63,7 +63,7 @@ export async function captureApprovedWritingExample(input: {
 
 export async function getApprovedWritingExamples(roleTag: LearningRoleTag, limit = 5): Promise<string[]> {
   const { role, department } = roleForTag(roleTag);
-  const agents = await AIAgent.find({ role, department, assignedUserId: { $exists: false } }).select("_id").lean();
+  const agents = await AIAgent.find({ role, department, assignedUserId: { $exists: false }, "memoryConfig.enabled": { $ne: false } }).select("_id").lean();
   if (!agents.length) return [];
   const rows = await AIMemory.find({
     active: true,

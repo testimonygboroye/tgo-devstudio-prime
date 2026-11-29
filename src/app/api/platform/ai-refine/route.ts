@@ -52,13 +52,20 @@ export async function POST(request: NextRequest) {
     "Improve the supplied text so it is grammatically correct, clear, professional, natural, well-structured and appropriate to its context.",
     "Preserve the original intent, factual claims, names, figures, links, commitments and language. Do not invent facts or add promises.",
     "Do not make the text unnecessarily longer. Improve detail only where clarity requires it.",
-    "Return only the refined text, without commentary, headings, quotation marks or markdown fences.",
+    "After refining, run a separate writing-quality check for grammar, clarity, tone, completeness and unsupported commitments. Do not claim external facts were verified.",
+    "Return strict JSON only with this shape: {\\"refinedText\\":string,\\"qualityStatus\\":\\"good\\"|\\"review\\",\\"issues\\":string[],\\"notes\\":string}. Set qualityStatus to review if facts are unclear, key details are missing, or the message could create an unsupported commitment. Keep issues short and specific. Do not add commentary outside JSON.",
     memoryContext ? "Approved TGO writing principles:\n" + memoryContext : "",
   ].filter(Boolean).join("\n\n");
   try {
     const completion = await runProviderCompletionWithFallback("", "", system, JSON.stringify({ context, text }), "admin");
-    const refinedText = completion.text.trim().slice(0, 12000);
+    const raw = completion.text.trim().replace(/^\\u0060\\u0060\\u0060(?:json)?/i, "").replace(/\\u0060\\u0060\\u0060$/i, "").trim();
+    let review: { refinedText?: string; qualityStatus?: "good" | "review"; issues?: string[]; notes?: string };
+    try { review = JSON.parse(raw); } catch { review = { refinedText: raw, qualityStatus: "review", issues: ["The quality check was not returned in the expected format. Review manually."], notes: "The text was refined, but a structured quality result was unavailable." }; }
+    const refinedText = String(review.refinedText || "").trim().slice(0, 12000);
     if (!refinedText) throw new Error("The AI provider returned an empty refinement.");
+    const qualityStatus = review.qualityStatus === "good" ? "good" : "review";
+    const issues = Array.isArray(review.issues) ? review.issues.map((item) => String(item).slice(0, 240)).slice(0, 5) : [];
+    const notes = String(review.notes || "").slice(0, 500);
     await writePlatformAuditEvent({
       actorType: "human",
       actorId: String(session.user._id),
@@ -69,7 +76,7 @@ export async function POST(request: NextRequest) {
       outcome: "success",
       metadata: { context, inputCharacters: text.length, outputCharacters: refinedText.length, provider: completion.providerId || "", model: completion.model || "", inputTokens: completion.inputTokens, outputTokens: completion.outputTokens },
     });
-    return NextResponse.json({ ok: true, refinedText, provider: completion.providerId || "", model: completion.model || "" });
+    return NextResponse.json({ ok: true, refinedText, qualityStatus, issues, notes, provider: completion.providerId || "", model: completion.model || "" });
   } catch (error) {
     return NextResponse.json({ error: (error instanceof Error ? error.message : "Text refinement failed.").slice(0, 500) }, { status: 502 });
   }

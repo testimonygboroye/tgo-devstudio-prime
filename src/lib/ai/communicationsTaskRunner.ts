@@ -144,7 +144,7 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
           conversationId,
           "The AI service is back online. " + agent.name + " is resuming your assigned task now. Task reference: " + taskId,
           threadRootId,
-        );
+        ).catch((messageError) => console.error("[AI Communications Tasks] Recovery notice could not be added:", messageError));
         task.recoveryNoticeSentAt = new Date();
         await task.save();
       }
@@ -209,8 +209,11 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
           status: "sent",
           readBy: [],
           ...(threadRootId ? { threadRootId } : {}),
+        }).catch((messageError) => {
+          console.error("[AI Communications Tasks] Result message could not be posted; result remains saved on the task:", messageError);
+          return null;
         });
-        await UnifiedConversation.updateOne({ _id: conversationId }, { $set: { lastMessageAt: message.createdAt || new Date() } });
+        if (message) await UnifiedConversation.updateOne({ _id: conversationId }, { $set: { lastMessageAt: message.createdAt || new Date() } });
       }
 
       await notifyTaskOwner(task, agent.name, agent.name + " completed your task", "Your assigned task is complete: " + task.title);
@@ -232,13 +235,13 @@ export async function processQueuedCommunicationsAITasks(limit = 1) {
           conversationId,
           "The AI service is temporarily unavailable. Your task is safely saved and will retry automatically when AI service is available again. You do not need to assign it again. Task reference: " + taskId,
           threadRootId,
-        );
+        ).catch((messageError) => console.error("[AI Communications Tasks] Retry notice could not be added:", messageError));
       } else if (conversationId && !shouldRetry) {
         await createTaskSystemMessage(
           conversationId,
           "This task could not be completed automatically. It has been marked for review. Open AI Command Centre → Tasks for the error details and next action. Task reference: " + taskId,
           threadRootId,
-        );
+        ).catch((messageError) => console.error("[AI Communications Tasks] Failure notice could not be added:", messageError));
       }
 
       if (shouldRetry) {

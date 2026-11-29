@@ -1,5 +1,5 @@
 import { connectToDatabase } from "@/lib/db";
-import { sendAdminPush } from "@/lib/push/server";
+import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 import AuditLog from "@/models/AuditLog";
 import User from "@/models/User";
@@ -42,7 +42,7 @@ export async function logAuditAction(params: LogAuditParams): Promise<void> {
     if (!user) return;
 
     const action = describeAction(params.method, params.path);
-    await AuditLog.create({
+    const audit = await AuditLog.create({
       actor: params.actorId,
       actorName: user.name,
       method: params.method,
@@ -52,13 +52,16 @@ export async function logAuditAction(params: LogAuditParams): Promise<void> {
 
     // Avoid noisy login/logout notifications while retaining meaningful audit events.
     if (!/\/api\/(auth\/(login|logout)|client\/commercial|client\/support\/tickets)(\/|$)/.test(params.path)) {
-      void sendAdminPush({
+      void notifyFounders({
+        category: "audit",
         title: action,
         body: `${user.name}: ${action}.`,
-        url: `${getAdminBasePath()}/audit-log`,
-        category: "audit",
-        tag: `audit-${Date.now()}`,
-      }).catch((error) => console.error("[Push] Audit notification failed:", error));
+        href: `${getAdminBasePath()}/audit-log`,
+        actionLabel: "View audit log",
+        priority: "normal",
+        sourceType: "AuditLog",
+        sourceId: String(audit._id),
+      }).catch((error) => console.error("[Notifications] Audit notification failed:", error));
     }
   } catch (error) {
     console.error("Failed to write audit log entry:", error);

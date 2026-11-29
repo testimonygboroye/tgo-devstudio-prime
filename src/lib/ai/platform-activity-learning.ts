@@ -30,7 +30,11 @@ export function classifyPlatformActivity(moduleName: string, action: string): Ac
   return null;
 }
 
-export function isEligiblePlatformActivity(moduleName: string, action: string) {\n  return Boolean(classifyPlatformActivity(moduleName, action)) && !EXCLUDED_ACTIONS.test(moduleName + " " + action);\n}\n\nexport function buildPlatformActivityLearningText(input: { module: string; action: string; targetType?: string }) {
+export function isEligiblePlatformActivity(moduleName: string, action: string) {
+  return Boolean(classifyPlatformActivity(moduleName, action)) && !EXCLUDED_ACTIONS.test(moduleName + " " + action);
+}
+
+export function buildPlatformActivityLearningText(input: { module: string; action: string; targetType?: string }) {
   const target = input.targetType ? "record type " + input.targetType : "a platform record";
   return sanitizeLearningExample(
     "Approved TGO workflow pattern: an authorised human team member successfully completed the " +

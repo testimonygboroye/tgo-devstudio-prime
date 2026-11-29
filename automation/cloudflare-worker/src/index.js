@@ -7,6 +7,7 @@ const JOBS = [
   "/api/cron/engagement-expiry",
   "/api/cron/analytics-snapshot",
   "/api/cron/ai-workforce-bootstrap",
+  "/api/cron/ai-workforce-bootstrap",
   "/api/cron/ai-workforce",
   "/api/cron/ai-chat-recovery"
 ];

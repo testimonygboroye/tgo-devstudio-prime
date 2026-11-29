@@ -24,7 +24,7 @@ export async function runProviderCompletion(providerId: string, model: string, s
   const provider = providerId === "__gemini_environment__"
     ? { name: "Gemini environment provider", provider: "google", encryptedApiKey: "", enabled: true, lastTestStatus: "success", archivedAt: undefined, baseUrl: "" }
     : await AIProvider.findById(providerId).select("+encryptedApiKey");
-  if (!provider || !provider.enabled || provider.lastTestStatus !== "success" || provider.archivedAt) throw new Error("AI provider is not enabled and connection-verified.");
+  if (!provider || !provider.enabled || provider.archivedAt || provider.disabledAt) throw new Error("AI provider is not enabled.");
   const key = resolveProviderApiKey(provider.name, provider.provider, provider.encryptedApiKey);
   const base = provider.provider === "google" ? "https://generativelanguage.googleapis.com/v1beta" : provider.provider === "openai" ? "https://api.openai.com/v1" : provider.provider === "anthropic" ? "https://api.anthropic.com/v1" : String(provider.baseUrl || "").replace(/\/$/, "");
   const headers: Record<string, string> = provider.provider === "google"
@@ -196,7 +196,7 @@ export async function runProviderCompletionWithFallback(
   // silently exclude those valid, unarchived providers from the global pool.
   const failures: string[] = [];
   const eligibleProviders: any[] = storedProviders.filter((provider) =>
-    provider.enabled === true && provider.lastTestStatus === "success" && !provider.archivedAt && !provider.disabledAt
+    provider.enabled === true && !provider.archivedAt && !provider.disabledAt
   );
   // A provider can have an old successful test while its encrypted credential
   // can no longer be decrypted after an encryption-key rotation. Check that a
@@ -246,16 +246,17 @@ export async function runProviderCompletionWithFallback(
     });
   }
   const storedGoogleProviders = storedProviders.filter((provider) => provider.provider === "google");
-  // Do not add a second synthetic provider when an active, live-tested Google
-  // provider is already in the registry. Otherwise the same environment key is
-  // attempted twice, and the synthetic row's untested preview model burns quota.
-  if (environmentGeminiKey && !providers.some((provider) => provider.provider === "google")) {
-    const previouslyTestedEnvironmentModel = storedGoogleProviders.find((provider) =>
-      provider.name === "Gemini environment provider" && provider.lastTestStatus === "success" && provider.lastTestedModel
-    )?.lastTestedModel || "";
+  // Always include the configured environment Gemini credential unless that
+  // exact key is already represented by a saved Google provider. A saved Google
+  // account that used to work must never block a newly recovered environment key.
+  const environmentCredentialAlreadyInPool = environmentGeminiKey && providers.some((provider) => {
+    try { return resolveProviderApiKey(provider.name, provider.provider, provider.encryptedApiKey) === environmentGeminiKey; }
+    catch { return false; }
+  });
+  if (environmentGeminiKey && !environmentCredentialAlreadyInPool) {
     providers.push({
       _id: "__gemini_environment__", name: "Gemini environment provider", provider: "google",
-      encryptedApiKey: "", enabled: true, lastTestStatus: "success", lastTestedModel: previouslyTestedEnvironmentModel,
+      encryptedApiKey: "", enabled: true, lastTestStatus: "success", lastTestedModel: "",
     });
   }
   if (!providers.some((provider) => provider.provider === "google")) {
@@ -265,12 +266,12 @@ export async function runProviderCompletionWithFallback(
     failures.push(`Google provider is not eligible for global routing (${savedState}); GEMINI_API_KEY/GOOGLE_API_KEY runtime value is ${environmentGeminiKey ? "present" : "missing or empty"}.`);
   }
   if (!providers.length) {
-    const diagnostic = failures.length ? failures.join(" | ").slice(0, 1900) : "No active, connection-verified provider is available in the global registry.";
+    const diagnostic = failures.length ? failures.join(" | ").slice(0, 1900) : "No enabled provider with a resolvable credential is available in the global registry.";
     await AIExecutionLog.create({ traceId, feature: "ai_global_fallback_exhausted", model: "provider-inventory", status: "failure", errorCode: "no_eligible_provider", errorMessage: diagnostic }).catch(() => undefined);
     await notifyFounders({
       category: "ai-provider-failure",
       title: "No working AI provider is available",
-      body: "The global AI gateway has no eligible provider credentials. Review provider configuration and the AI audit log.",
+      body: "The global AI gateway has no enabled provider credentials. Review provider configuration and the AI audit log.",
       href: getAdminBasePath() + "/ai-workforce",
       actionLabel: "Review AI audit log",
       priority: "urgent",

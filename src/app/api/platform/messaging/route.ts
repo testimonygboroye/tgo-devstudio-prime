@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
       if (!agent) return forbiddenResponse("This AI employee is outside your assigned role or private workspace.");
       // Plain text conversation is non-operational and may receive an automatic AI reply.
       // Business tools, project writes, finance actions and external messages remain in the separate approval queue.
-      const task = await AITask.create({ agentId: agent._id, title: "Conversation with " + actorName, input: content, requestedBy: String(actorId), status: "queued", operationPayload: { source: "ai_conversation", conversationId } });
+      const task = await AITask.create({ agentId: agent._id, title: "Conversation with " + actorName, input: content, requestedBy: String(actorId), status: "queued", operationPayload: { source: "ai_conversation", conversationId, sourceMessageId: String(message._id), autoRetryPending: false, autoRetryAttempts: 0 } });
       const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
       const usage = await AITask.aggregate([{ $match: { agentId: agent._id, status: { $in: ["completed", "running"] }, createdAt: { $gte: dayStart } } }, { $group: { _id: null, tokens: { $sum: { $add: ["$inputTokens", "$outputTokens"] } } } }]);
       if (Number(usage[0]?.tokens || 0) >= agent.maxDailyTokens) {
@@ -200,7 +200,7 @@ export async function POST(request: NextRequest) {
         await writePlatformAuditEvent({ actorType: "ai", actorId: String(agent._id), actorLabel: agent.name, action: "ai.conversation.replied", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "success", metadata: { conversationId, inputTokens: completion.inputTokens, outputTokens: completion.outputTokens } });
         return NextResponse.json({ status: "ok", message: { id: String(reply._id), body: reply.body, createdAt: reply.createdAt, senderLabel: agent.name, senderType: "ai" }, taskId: String(task._id), taskStatus: "completed" }, { status: 201 });
       } catch (error) {
-        task.status = "failed"; task.error = (error instanceof Error ? error.message : "AI response failed.").slice(0, 2000); task.completedAt = new Date(); await task.save();
+        task.status = "failed"; task.error = (error instanceof Error ? error.message : "AI response failed.").slice(0, 2000); task.completedAt = new Date(); task.operationPayload = { ...(task.operationPayload || {}), autoRetryPending: true, autoRetryAttempts: 0, autoRetryLastAttemptAt: new Date().toISOString() }; await task.save();
         await UnifiedMessage.create({ conversationId, senderType: "system", senderLabel: "TGO system", body: "The AI employee could not complete this response. The failed run is recorded in AI Workforce for review." });
         await writePlatformAuditEvent({ actorType: "ai", actorId: String(agent._id), actorLabel: agent.name, action: "ai.conversation.failed", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "failure", metadata: { conversationId, error: task.error } });
         return NextResponse.json({ status: "ok", taskId: String(task._id), taskStatus: "failed", message: "Your message is saved. The AI response failed and is recorded for review." }, { status: 201 });

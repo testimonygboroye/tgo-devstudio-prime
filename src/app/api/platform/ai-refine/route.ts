@@ -23,6 +23,8 @@ export async function POST(request: NextRequest) {
   if (text.length < 3 || text.length > 12000) return NextResponse.json({ error: "Text must be between 3 and 12,000 characters." }, { status: 400 });
 
   await connectToDatabase();
+  const providerCooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: new Date() } }).select("expiresAt").lean();
+  if (providerCooldown) return NextResponse.json({ error: "AI provider quota cooldown is active. Try again after " + new Date(providerCooldown.expiresAt).toISOString() + "." }, { status: 503 });
   const learningTag = /support/i.test(context) ? "customer-support" : /enquiry|sales|proposal|client/i.test(context) ? "customer-success" : "";
   const contextKey = context.toLowerCase();
   const roleTag: LearningRoleTag | null = /support|ticket|customer reply/.test(contextKey) ? "customer-support-style"
@@ -39,7 +41,7 @@ export async function POST(request: NextRequest) {
   if (learningTag) {
     const roleFilter = learningTag === "customer-support"
       ? { enabled: true, operationalStatus: "ready" as const, $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }] }
-      : { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] };
+      : { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|client success|customer success|business development|account executive/i }, { department: /sales|client success|client relations|customer success/i }, { jobTitle: /sales|client success|client relations|customer success|business development/i }] };
     const agent = await AIAgent.findOne(roleFilter as any).select("_id memoryKey memoryConfig").lean();
     const memoryKey = agent?.memoryConfig?.identityKey || agent?.memoryKey || String(agent?._id || "");
     memories = agent?.memoryConfig?.enabled ? await AIMemory.find({
@@ -90,6 +92,14 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ ok: true, refinedText, qualityStatus, issues, notes, provider: completion.providerId || "", model: completion.model || "" });
   } catch (error) {
-    return NextResponse.json({ error: (error instanceof Error ? error.message : "Text refinement failed.").slice(0, 500) }, { status: 502 });
+    const message = (error instanceof Error ? error.message : "Text refinement failed.").slice(0, 500);
+    if (/429|rate.?limit|quota|insufficient_quota/i.test(message)) {
+      await AIMemory.findOneAndUpdate(
+        { title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota" },
+        { $set: { title: "TGO AI provider quota cooldown", content: message, scope: "shared", tags: ["automation-health"], source: "system:ai-provider-quota", active: true, expiresAt: new Date(Date.now() + 6 * 60 * 60000), createdBy: "tgo-platform-automation" } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      ).catch(() => undefined);
+    }
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 }

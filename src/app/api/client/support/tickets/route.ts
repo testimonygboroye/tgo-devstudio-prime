@@ -127,7 +127,7 @@ export async function PATCH(request:NextRequest){
       sourceId: String(ticket._id),
     }).catch(error => console.error("[Notifications] Support reply notification failed:", error));
     await Promise.all([
-      writePlatformAuditEvent({actorType:"human",actorId:String(session.user._id),actorLabel:session.user.name,action:"support.client_replied",module:"support",targetType:"support_ticket",targetId:String(ticket._id),outcome:"success",metadata:{reference:ticket.reference}}),
+      writePlatformAuditEvent({actorType:"human",actorId:String(session.user._id),actorLabel:session.user.name,action:"support.client_replied",module:"support",targetType:"support_ticket",targetId:String(ticket._id),outcome:"success",metadata:{reference:ticket.reference,aiDraftStatus:ticket.aiDraftStatus||"disabled",aiDraftProvider:ticket.aiDraftProvider||null,aiDraftModel:ticket.aiDraftModel||null,aiDraftInputTokens:ticket.aiDraftInputTokens||0,aiDraftOutputTokens:ticket.aiDraftOutputTokens||0}}),
       ClientActivity.create({clientId:session.user._id,actorId:session.user._id,actorType:"client",action:"client.support_ticket_replied",summary:"Replied to support ticket "+ticket.reference,metadata:{ticketId:String(ticket._id)}}),
     ]);
     const settings=await SupportSettings.findOne({key:"global"}).lean();

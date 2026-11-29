@@ -7,6 +7,22 @@ import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
 import { notifyFounders } from "@/lib/platform/notifications";
 
+
+async function providerQuotaCooldownActive() {
+  const marker = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: new Date() } }).select("expiresAt").lean();
+  return Boolean(marker);
+}
+
+async function recordProviderQuotaFailure(error: unknown) {
+  const message = (error instanceof Error ? error.message : String(error || "Provider request failed.")).slice(0, 500);
+  if (!/429|rate.?limit|quota|insufficient_quota/i.test(message)) return;
+  await AIMemory.findOneAndUpdate(
+    { title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota" },
+    { $set: { title: "TGO AI provider quota cooldown", content: message, scope: "shared", tags: ["automation-health"], source: "system:ai-provider-quota", active: true, expiresAt: new Date(Date.now() + 6 * 60 * 60000), createdBy: "tgo-platform-automation" } },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  ).catch(() => undefined);
+}
+
 function safeText(value: unknown, limit = 10000) {
   return String(value || "").replace(/\u0000/g, "").slice(0, limit);
 }
@@ -25,6 +41,11 @@ export async function generateSupportDraft(ticketId: string, sourceMessageCount:
     return { skipped: true, reason: "Admin AI assistant is not enabled." };
   }
 
+  if (await providerQuotaCooldownActive()) {
+    ticket.aiDraft = { status: "unavailable", body: "", sourceMessageCount, generatedAt: new Date(), diagnostic: "AI provider quota cooldown is active. The draft will retry after capacity recovers." };
+    await ticket.save();
+    return { skipped: true, reason: "Provider quota cooldown is active." };
+  }
   ticket.aiDraft = { status: "generating", body: "", sourceMessageCount, generatedAt: new Date() };
   await ticket.save();
 
@@ -94,6 +115,7 @@ export async function generateSupportDraft(ticketId: string, sourceMessageCount:
     });
     return { drafted: true, ticketId };
   } catch (error) {
+    await recordProviderQuotaFailure(error);
     const diagnostic = (error instanceof Error ? error.message : "AI support drafting failed.").slice(0, 500);
     await SupportTicket.updateOne({ _id: ticketId, "aiDraft.sourceMessageCount": sourceMessageCount }, { $set: { "aiDraft.status": "failed", "aiDraft.diagnostic": diagnostic, "aiDraft.generatedAt": new Date() } });
     await notifyFounders({ category: "ai-task-failed", title: "Customer support AI draft failed", body: "A support draft could not be prepared for ticket " + String(ticketId) + ". Open the support inbox to review the error and reply manually.", href: "/admin/support", priority: "high", requiresAction: true, dedupeKey: "ai-support-draft-failed:" + ticketId + ":" + sourceMessageCount, sourceType: "support_ticket", sourceId: ticketId }).catch(() => undefined);
@@ -124,6 +146,7 @@ export async function learnFromSupportReply(input: { ticketId: string; actorId: 
   if (/(idiot|stupid|shut up|damn you|fuck|bastard)/i.test(reply)) return { learned: false, reason: "Unprofessional language detected." };
 
   await connectToDatabase();
+  if (await providerQuotaCooldownActive()) return { learned: false, reason: "Provider quota cooldown is active." };
   try {
     const completion = await runProviderCompletionWithFallback(
       "", "",
@@ -138,7 +161,7 @@ export async function learnFromSupportReply(input: { ticketId: string; actorId: 
     const roleTag = /client-enquiry|sales|project|business development/i.test(input.category) ? "customer-success" : "customer-support";
     const memoryTitle = roleTag === "customer-success" ? "Customer success quality principle" : "Customer support quality principle";
     const roleAgentFilter = roleTag === "customer-success"
-      ? { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] }
+      ? { enabled: true, operationalStatus: "ready", $or: [{ role: /sales|client success|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|client success|customer success|business development/i }] }
       : { enabled: true, operationalStatus: "ready", $or: [{ role: /support|customer service/i }, { department: /support|customer service/i }, { jobTitle: /support|customer service/i }] };
     const roleAgent = await AIAgent.findOne(roleAgentFilter as any).select("_id memoryKey memoryConfig").lean();
     if (!roleAgent || roleAgent.memoryConfig?.enabled !== true) return { learned: false, reason: "The matching AI employee does not have approved memory enabled." };
@@ -169,6 +192,7 @@ export async function learnFromSupportReply(input: { ticketId: string; actorId: 
     });
     return { learned: true };
   } catch (error) {
+    await recordProviderQuotaFailure(error);
     return { learned: false, reason: (error instanceof Error ? error.message : "Learning review failed.").slice(0, 200) };
   }
 }
@@ -190,8 +214,12 @@ export async function generateEnquiryDraft(enquiryId: string) {
     await ClientEnquiry.updateOne({ _id: enquiryId }, { $set: { "aiDraft.status": "unavailable", "aiDraft.diagnostic": "The admin AI assistant is not enabled.", "aiDraft.generatedAt": new Date() } });
     return { skipped: true, reason: "Admin AI assistant is not enabled." };
   }
+  if (await providerQuotaCooldownActive()) {
+    await ClientEnquiry.updateOne({ _id: enquiryId }, { $set: { "aiDraft.status": "unavailable", "aiDraft.diagnostic": "AI provider quota cooldown is active. The draft can be retried after capacity recovers.", "aiDraft.generatedAt": new Date() } });
+    return { skipped: true, reason: "Provider quota cooldown is active." };
+  }
   const client = enquiry.clientId as unknown as { name?: string } | null;
-  const customerSuccessAgent = await AIAgent.findOne({ enabled: true, operationalStatus: "ready", $or: [{ role: /sales|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|customer success|business development/i }] }).select("_id memoryKey memoryConfig").lean();
+  const customerSuccessAgent = await AIAgent.findOne({ enabled: true, operationalStatus: "ready", $or: [{ role: /sales|client success|customer success|business development|account executive/i }, { department: /sales|customer success/i }, { jobTitle: /sales|client success|customer success|business development/i }] }).select("_id memoryKey memoryConfig").lean();
   const successMemoryKey = customerSuccessAgent?.memoryConfig?.identityKey || customerSuccessAgent?.memoryKey || String(customerSuccessAgent?._id || "");
   const memory = customerSuccessAgent?.memoryConfig?.enabled ? await AIMemory.find({ active: true, scope: "agent", agentId: customerSuccessAgent._id, agentMemoryKey: successMemoryKey, tags: { $all: ["quality-reviewed", "customer-success"] } }).sort({ updatedAt: -1 }).limit(8).select("title content").lean() : [];
   const system = [
@@ -213,6 +241,7 @@ export async function generateEnquiryDraft(enquiryId: string) {
     await writePlatformAuditEvent({ actorType: "system", actorId: "tgo-ai-customer-success", actorLabel: "TGO Customer Success AI", action: "client.enquiry_ai_draft_prepared", module: "clients", targetType: "client-enquiry", targetId: enquiryId, outcome: "success", metadata: { category: enquiry.category, inputTokens: completion.inputTokens, outputTokens: completion.outputTokens } });
     return { drafted: true };
   } catch (error) {
+    await recordProviderQuotaFailure(error);
     const diagnostic = (error instanceof Error ? error.message : "Enquiry drafting failed.").slice(0, 500);
     await ClientEnquiry.updateOne({ _id: enquiryId }, { $set: { "aiDraft.status": "failed", "aiDraft.diagnostic": diagnostic, "aiDraft.generatedAt": new Date() } });
     await notifyFounders({ category: "ai-task-failed", title: "Customer enquiry AI draft failed", body: "A client enquiry draft could not be prepared. Open the client enquiries inbox to review and reply manually.", href: "/admin/client-enquiries", priority: "high", requiresAction: true, dedupeKey: "ai-enquiry-draft-failed:" + enquiryId, sourceType: "client-enquiry", sourceId: enquiryId }).catch(() => undefined);

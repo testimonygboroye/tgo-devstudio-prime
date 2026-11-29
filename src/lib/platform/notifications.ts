@@ -100,7 +100,7 @@ async function notifyUsersDirect(ids: Array<string | Types.ObjectId>, input: Omi
           title: input.title,
           body: input.body,
           url: safeHref || "/",
-          category: input.category as "system",
+          category: input.category,
           tag: "platform-notification-" + String(notification?._id),
         }, recipientId).then((result) => {
           if (result.failed) console.error("[Push] Platform notification delivery had failures:", { recipientId, failed: result.failed });

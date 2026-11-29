@@ -11,6 +11,7 @@ import { writePlatformAuditEvent } from "@/lib/platform/audit";
 import { generateEnquiryDraft } from "@/lib/support/aiAutomation";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 50;
 
 export async function GET() {
   const session = await getServerSession();

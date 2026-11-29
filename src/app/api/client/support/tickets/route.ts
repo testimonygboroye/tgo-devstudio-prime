@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { Types } from "mongoose";
 import { randomUUID } from "node:crypto";
 import { getServerSession } from "@/lib/auth/serverSession";
@@ -11,7 +11,7 @@ import { resumeSupportResolutionClock } from "@/lib/support/sla";
 import {sendSupportNotification} from "@/lib/support/notifications";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
-import { generateSupportTicketDraft } from "@/lib/ai/customer-message-drafts";
+import { generateSupportDraft } from "@/lib/support/aiAutomation";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 50;
@@ -21,7 +21,7 @@ export async function GET(){
   const session=await getServerSession();
   if(!session||session.user.accountType!=="client"||!session.user.isEmailVerified)return fail("Verified client sign-in required.",401);
   await connectToDatabase();
-  const [tickets,settings]=await Promise.all([SupportTicket.find({clientId:session.user._id}).select("-aiDraft -aiDraftStatus -aiDraftGeneratedAt -aiDraftProvider -aiDraftModel -aiDraftInputTokens -aiDraftOutputTokens").sort({updatedAt:-1}).limit(100).lean(),SupportSettings.findOne({key:"global"}).lean()]);
+  const [tickets,settings]=await Promise.all([SupportTicket.find({clientId:session.user._id}).select("-aiDraft").sort({updatedAt:-1}).limit(100).lean(),SupportSettings.findOne({key:"global"}).lean()]);
   return NextResponse.json({ok:true,tickets,categories:settings?.categories||CATEGORIES},{headers:{"Cache-Control":"private, no-store"}});
 }
 export async function POST(request:NextRequest){
@@ -49,23 +49,6 @@ export async function POST(request:NextRequest){
     resolutionDueAt:new Date(now.getTime()+resolutionHours*3600000),
     messages:[{senderId:session.user._id,senderType:"client",body:description,attachments:[],createdAt:now}],
   });
-  const autoDraft = await generateSupportTicketDraft({ reference: ticket.reference, subject, category, priority, description, messages: [{ senderType: "client", body: description }] });
-  ticket.aiDraftStatus = autoDraft.status;
-  if (autoDraft.status === "ready") {
-    ticket.aiDraft = autoDraft.draft;
-    ticket.aiDraftGeneratedAt = new Date();
-    ticket.aiDraftProvider = autoDraft.provider;
-    ticket.aiDraftModel = autoDraft.model;
-    ticket.aiDraftInputTokens = autoDraft.inputTokens;
-    ticket.aiDraftOutputTokens = autoDraft.outputTokens;
-  }
-  await ticket.save();
-  await writePlatformAuditEvent({
-  actorType: "ai", actorId: "ai-customer-support-specialist", actorLabel: "AI Customer Support Specialist",
-  action: "support.ai_draft_prepared", module: "support", targetType: "support_ticket", targetId: String(ticket._id),
-  outcome: autoDraft.status === "ready" ? "success" : autoDraft.status === "disabled" ? "denied" : "failure",
-  metadata: { trigger: "customer_message", reference: ticket.reference, status: autoDraft.status, provider: autoDraft.provider || null, model: autoDraft.model || null, inputTokens: autoDraft.inputTokens || 0, outputTokens: autoDraft.outputTokens || 0, error: autoDraft.error || null },
-    }).catch(error => console.error("[AI Audit] Support draft audit failed:", error));
 
   await notifyFounders({
     category: "customer-support",
@@ -80,7 +63,7 @@ export async function POST(request:NextRequest){
     sourceId: String(ticket._id),
   }).catch(error => console.error("[Notifications] New support ticket notification failed:", error));
   await Promise.all([
-    writePlatformAuditEvent({actorType:"human",actorId:String(session.user._id),actorLabel:session.user.name,action:"support.ticket_created",module:"support",targetType:"support_ticket",targetId:String(ticket._id),outcome:"success",metadata:{reference:ticket.reference,category,priority,aiDraftStatus:ticket.aiDraftStatus||"disabled",aiDraftProvider:ticket.aiDraftProvider||null,aiDraftModel:ticket.aiDraftModel||null,aiDraftInputTokens:ticket.aiDraftInputTokens||0,aiDraftOutputTokens:ticket.aiDraftOutputTokens||0}}),
+    writePlatformAuditEvent({actorType:"human",actorId:String(session.user._id),actorLabel:session.user.name,action:"support.ticket_created",module:"support",targetType:"support_ticket",targetId:String(ticket._id),outcome:"success",metadata:{reference:ticket.reference,category,priority}}),
     ClientActivity.create({clientId:session.user._id,actorId:session.user._id,actorType:"client",action:"client.support_ticket_created",summary:"Created support ticket "+ticket.reference,metadata:{ticketId:String(ticket._id)}}),
   ]);
   if(settings?.notifications?.emailEnabled!==false){
@@ -88,7 +71,8 @@ export async function POST(request:NextRequest){
     if(founderEmail)void sendSupportNotification({toEmail:founderEmail,toName:"TGO Support Team",subject:"New support request "+ticket.reference,message:ticket.subject+" — "+ticket.description}).catch(e=>console.error("Support notification failed",e));
   }
   if(settings?.notifications?.whatsappEnabled&&process.env.SUPPORT_WHATSAPP_TO)void sendSupportNotification({subject:"New support request "+ticket.reference,message:ticket.subject,whatsappTo:process.env.SUPPORT_WHATSAPP_TO}).catch(e=>console.error("Support WhatsApp notification failed",e));
-  return NextResponse.json({ok:true,ticket:{id:String(ticket._id),reference:ticket.reference,status:ticket.status,subject:ticket.subject,aiDraftStatus:ticket.aiDraftStatus||"disabled"},message:"Your support request has been submitted."},{status:201});
+  after(async () => { await generateSupportDraft(String(ticket._id), ticket.messages.length); });
+  return NextResponse.json({ok:true,ticket:{id:String(ticket._id),reference:ticket.reference,status:ticket.status,subject:ticket.subject},message:"Your support request has been submitted."},{status:201});
 }
 
 
@@ -108,23 +92,6 @@ export async function PATCH(request:NextRequest){
     ticket.messages.push({senderId:session.user._id,senderType:"client",body:message,attachments:[],createdAt:now});
     ticket.status="waiting_on_team";
     await ticket.save();
-    const autoDraft = await generateSupportTicketDraft({
-      reference: ticket.reference, subject: ticket.subject, category: ticket.category, priority: ticket.priority,
-      description: ticket.description,
-      messages: ticket.messages.slice(-12).map(item => ({ senderType: item.senderType, body: item.body })),
-    });
-    ticket.aiDraftStatus = autoDraft.status;
-    ticket.aiDraft = autoDraft.status === "ready" ? autoDraft.draft : undefined;
-    ticket.aiDraftGeneratedAt = autoDraft.status === "ready" ? new Date() : undefined;
-    ticket.aiDraftProvider = autoDraft.status === "ready" ? autoDraft.provider : undefined;
-    ticket.aiDraftModel = autoDraft.status === "ready" ? autoDraft.model : undefined;
-    await ticket.save();
-    await writePlatformAuditEvent({
-    actorType: "ai", actorId: "ai-customer-support-specialist", actorLabel: "AI Customer Support Specialist",
-    action: "support.ai_draft_refreshed", module: "support", targetType: "support_ticket", targetId: String(ticket._id),
-    outcome: autoDraft.status === "ready" ? "success" : autoDraft.status === "disabled" ? "denied" : "failure",
-    metadata: { trigger: "customer_reply", reference: ticket.reference, status: autoDraft.status, provider: autoDraft.provider || null, model: autoDraft.model || null, inputTokens: autoDraft.inputTokens || 0, outputTokens: autoDraft.outputTokens || 0, error: autoDraft.error || null },
-    }).catch(error => console.error("[AI Audit] Support draft audit failed:", error));
 
     await notifyFounders({
       category: "customer-support",
@@ -139,14 +106,17 @@ export async function PATCH(request:NextRequest){
       sourceId: String(ticket._id),
     }).catch(error => console.error("[Notifications] Support reply notification failed:", error));
     await Promise.all([
-      writePlatformAuditEvent({actorType:"human",actorId:String(session.user._id),actorLabel:session.user.name,action:"support.client_replied",module:"support",targetType:"support_ticket",targetId:String(ticket._id),outcome:"success",metadata:{reference:ticket.reference,aiDraftStatus:ticket.aiDraftStatus||"disabled",aiDraftProvider:ticket.aiDraftProvider||null,aiDraftModel:ticket.aiDraftModel||null,aiDraftInputTokens:ticket.aiDraftInputTokens||0,aiDraftOutputTokens:ticket.aiDraftOutputTokens||0}}),
+      writePlatformAuditEvent({actorType:"human",actorId:String(session.user._id),actorLabel:session.user.name,action:"support.client_replied",module:"support",targetType:"support_ticket",targetId:String(ticket._id),outcome:"success",metadata:{reference:ticket.reference}}),
       ClientActivity.create({clientId:session.user._id,actorId:session.user._id,actorType:"client",action:"client.support_ticket_replied",summary:"Replied to support ticket "+ticket.reference,metadata:{ticketId:String(ticket._id)}}),
     ]);
     const settings=await SupportSettings.findOne({key:"global"}).lean();
     const notifyText="Client "+session.user.name+" replied to support request "+ticket.reference+": "+message;
     if(settings?.notifications?.emailEnabled!==false&&process.env.FOUNDER_NOTIFICATION_EMAIL)void sendSupportNotification({toEmail:process.env.FOUNDER_NOTIFICATION_EMAIL,toName:"TGO Support Team",subject:"Client reply: "+ticket.reference,message:notifyText}).catch(e=>console.error("Support team email failed",e));
     if(settings?.notifications?.whatsappEnabled&&process.env.SUPPORT_WHATSAPP_TO)void sendSupportNotification({subject:"Client reply: "+ticket.reference,message:ticket.subject,whatsappTo:process.env.SUPPORT_WHATSAPP_TO}).catch(e=>console.error("Support team WhatsApp failed",e));
-    return NextResponse.json({ok:true,ticket});
+    after(async () => { await generateSupportDraft(String(ticket._id), ticket.messages.length); });
+    const clientSafeTicket = ticket.toObject();
+    delete clientSafeTicket.aiDraft;
+    return NextResponse.json({ok:true,ticket:clientSafeTicket});
   }
   if(body.action==="satisfaction"){
     const rating=Number(body.rating),feedback=typeof body.feedback==="string"?body.feedback.trim():"";

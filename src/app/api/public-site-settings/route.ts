@@ -74,9 +74,7 @@ export async function PUT(request: NextRequest) {
 
   const stringFields = ["brandName", "brandDescriptor", "siteTitle", "siteDescription", "faviconUrl", "openGraphImageUrl", "logoUrl", "logoAlt", "announcementText", "headerCtaLabel", "headerCtaHref", "clientPortalLabel", "clientPortalHref", "footerTagline", "footerAddress", "contactEmail", "contactPhone", "copyrightText", "notFoundEyebrow", "notFoundHeadline", "notFoundAccent", "notFoundDescription", "notFoundPrimaryLabel", "notFoundPrimaryHref", "notFoundSecondaryLabel", "notFoundSecondaryHref", "errorEyebrow", "errorHeadline", "errorAccent", "errorDescription", "errorRetryLabel", "errorHomeLabel", "errorHomeHref", "errorContactLabel", "errorContactHref", "offlineEyebrow", "offlineHeadline", "offlineDescription", "offlineRetryLabel", "offlineHomeLabel", "offlineHomeHref", "loadingBrandLabel", "loadingMessage"] as const;
   const update: Record<string, unknown> = {};
-  if ((body.teamPageEnabled !== undefined || body.turnstileEnabled !== undefined) && !session.role?.isFounderRole) {
-    return forbiddenResponse("Only the founder can change team visibility or Cloudflare verification controls.");
-  }
+
   for (const field of stringFields) {
     if (typeof body[field] !== "string") {
       return NextResponse.json({ status: "error", message: `The ${field} field must be text.` }, { status: 400 });
@@ -108,6 +106,10 @@ export async function PUT(request: NextRequest) {
   update.socialLinks = body.socialLinks;
 
   await connectToDatabase();
+  const currentSettings = await PublicSiteSettings.findOne().lean();
+  if (!session.role?.isFounderRole && ((body.teamPageEnabled !== undefined && body.teamPageEnabled !== (currentSettings?.teamPageEnabled ?? true)) || (body.turnstileEnabled !== undefined && body.turnstileEnabled !== (currentSettings?.turnstileEnabled ?? true)))) {
+    return forbiddenResponse("Only the founder can change team visibility or Cloudflare verification controls.");
+  }
   const settings = await PublicSiteSettings.findOneAndUpdate(
     {},
     { $set: { ...update, lastUpdatedBy: session.user._id } },

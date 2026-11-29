@@ -3,7 +3,7 @@ import { AIAgent } from "@/models/AIWorkforce";
 import { AIMemory } from "@/models/AIKnowledge";
 import { sanitizeLearningExample, isHighQualityLearningExample } from "@/lib/ai/learning-quality";
 
-export type LearningRoleTag = "customer-support-style" | "client-enquiry-style" | "sales-style" | "project-management-style" | "marketing-style" | "quality-assurance-style";
+export type LearningRoleTag = "customer-support-style" | "client-enquiry-style" | "sales-style" | "project-management-style" | "marketing-style" | "quality-assurance-style" | "finance-operations-style" | "people-operations-style" | "business-intelligence-style";
 
 function roleForTag(roleTag: LearningRoleTag) {
   const roles: Record<LearningRoleTag, { role: string; department: string }> = {

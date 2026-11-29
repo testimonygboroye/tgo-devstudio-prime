@@ -54,6 +54,12 @@ export async function POST(request: NextRequest) {
     enquiry.aiDraftStatus = autoDraft.status;
     await enquiry.save();
   }
+  await writePlatformAuditEvent({
+    actorType: "ai", actorId: "ai-client-success-director", actorLabel: "AI Client Success Director",
+    action: "client.enquiry_ai_draft_prepared", module: "client-relations", targetType: "client_enquiry", targetId: String(enquiry._id),
+    outcome: autoDraft.status === "ready" ? "success" : autoDraft.status === "disabled" ? "denied" : "failure",
+    metadata: { trigger: "customer_enquiry", category: categoryValue, status: autoDraft.status, provider: autoDraft.provider || null, model: autoDraft.model || null, inputTokens: autoDraft.inputTokens || 0, outputTokens: autoDraft.outputTokens || 0, error: autoDraft.error || null },
+  }).catch(error => console.error("[AI Audit] Client enquiry draft audit failed:", error));
   const founderRoles = await Role.find({ isFounderRole: true }).select("_id");
   const founders = founderRoles.length ? await User.find({ role: { $in: founderRoles.map(role => role._id) }, isBanned: false }).select("_id") : [];
   await Promise.all([

@@ -1,4 +1,4 @@
-const SW_VERSION = "tgo-offline-v14";
+const SW_VERSION = "tgo-offline-v15";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
@@ -139,9 +139,19 @@ self.addEventListener("push", (event) => {
       );
       if (isViewingConversation) return;
     }
+    const visibleClients = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).filter((client) => client.visibilityState === "visible");
+    const foregroundSoundClients = await Promise.all(visibleClients.map((client) => new Promise((resolve) => {
+      const channel = new MessageChannel();
+      const timeout = setTimeout(() => { channel.port1.close(); resolve(false); }, 350);
+      channel.port1.onmessage = (messageEvent) => { clearTimeout(timeout); resolve(Boolean(messageEvent.data?.enabled)); channel.port1.close(); };
+      try { client.postMessage({ type: "TGO_QUERY_NOTIFICATION_SOUND" }, [channel.port2]); }
+      catch { clearTimeout(timeout); resolve(false); }
+    })));
+    const useForegroundSound = foregroundSoundClients.some(Boolean);
+    if (useForegroundSound) visibleClients.forEach((client) => client.postMessage({ type: "TGO_PLAY_NOTIFICATION_SOUND" }));
     await self.registration.showNotification(title, {
       body, icon: "/icons/icon-192x192.png", badge: "/icons/notification-badge.svg",
-      tag, data: { url, conversationId }, renotify: false,
+      tag, data: { url, conversationId }, renotify: false, silent: useForegroundSound,
     });
   })());
 });

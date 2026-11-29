@@ -7,6 +7,7 @@ import AIAutomationSchedule from "@/models/AIAutomationSchedule";
 import AIAutomationControl from "@/models/AIAutomationControl";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { evaluateAgentReadiness } from "@/lib/ai/agent-readiness";
+import { calculateNextAutomationRun, getRecurrenceMinutes, type RecurrenceUnit } from "@/lib/platform/automationSchedule";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export async function GET() {
     })),
     schedules: schedules.map((schedule) => ({
       id: String(schedule._id), agentId: String(schedule.agentId), title: schedule.title, prompt: schedule.prompt,
-      intervalMinutes: schedule.intervalMinutes, reportingEnabled: schedule.reportingEnabled !== false, scheduleTime: schedule.scheduleTime || "", timezone: schedule.timezone || "Africa/Lagos", enabled: schedule.enabled,
+      intervalMinutes: schedule.intervalMinutes, recurrenceUnit: schedule.recurrenceUnit || (schedule.intervalMinutes % 43200 === 0 ? "months" : schedule.intervalMinutes % 10080 === 0 ? "weeks" : schedule.intervalMinutes % 1440 === 0 ? "days" : schedule.intervalMinutes % 60 === 0 ? "hours" : "minutes"), recurrenceInterval: schedule.recurrenceInterval || (schedule.intervalMinutes % 43200 === 0 ? schedule.intervalMinutes / 43200 : schedule.intervalMinutes % 10080 === 0 ? schedule.intervalMinutes / 10080 : schedule.intervalMinutes % 1440 === 0 ? schedule.intervalMinutes / 1440 : schedule.intervalMinutes % 60 === 0 ? schedule.intervalMinutes / 60 : schedule.intervalMinutes), reportingEnabled: schedule.reportingEnabled !== false, scheduleTime: schedule.scheduleTime || "", timezone: schedule.timezone || "Africa/Lagos", enabled: schedule.enabled,
       nextRunAt: schedule.nextRunAt?.toISOString(), lastRunAt: schedule.lastRunAt?.toISOString() || null,
       lastTaskId: schedule.lastTaskId ? String(schedule.lastTaskId) : null, lastError: schedule.lastError || "",
     })),
@@ -118,7 +119,7 @@ export async function POST(request: NextRequest) {
     if (!schedule) return NextResponse.json({ error: "Schedule not found." }, { status: 404 });
     const agent = await AIAgent.findById(schedule.agentId);
     if (!agent || !agent.enabled || agent.operationalStatus !== "ready") return NextResponse.json({ error: "This employee is not operationally ready. Resolve the readiness issues before enabling automation." }, { status: 409 });
-    schedule.enabled = true; schedule.nextRunAt = new Date(Date.now() + schedule.intervalMinutes * 60000); schedule.lastError = ""; await schedule.save();
+    schedule.enabled = true; schedule.nextRunAt = calculateNextAutomationRun(schedule, new Date()); schedule.lastError = ""; await schedule.save();
     agent.executionConfig.scheduleEnabled = true; await agent.save();
     return NextResponse.json({ success: true, scheduleId: String(schedule._id), enabled: true });
   }
@@ -126,18 +127,27 @@ export async function POST(request: NextRequest) {
   const agentId = String(body.agentId || "");
   const title = String(body.title || "").trim();
   const prompt = String(body.prompt || "").trim();
-  const intervalMinutes = Number(body.intervalMinutes);
+  const recurrenceUnit = String(body.recurrenceUnit || "minutes") as RecurrenceUnit;
+  const recurrenceInterval = Number(body.recurrenceInterval ?? body.intervalMinutes ?? 1440);
+  const scheduleTime = typeof body.scheduleTime === "string" && body.scheduleTime ? body.scheduleTime : undefined;
+  const timezone = String(body.timezone || "Africa/Lagos").trim();
+  const allowedUnits: RecurrenceUnit[] = ["minutes", "hours", "days", "weeks", "months"];
+  const maxByUnit: Record<RecurrenceUnit, number> = { minutes: 10080, hours: 168, days: 366, weeks: 52, months: 12 };
+  const minByUnit: Record<RecurrenceUnit, number> = { minutes: 15, hours: 1, days: 1, weeks: 1, months: 1 };
   if (!Types.ObjectId.isValid(agentId)) return NextResponse.json({ error: "Select a valid AI employee." }, { status: 400 });
   if (title.length < 3 || title.length > 180) return NextResponse.json({ error: "Task title must be between 3 and 180 characters." }, { status: 400 });
   if (prompt.length < 20 || prompt.length > 12000) return NextResponse.json({ error: "Task instructions must be between 20 and 12,000 characters." }, { status: 400 });
-  if (!Number.isInteger(intervalMinutes) || intervalMinutes < 15 || intervalMinutes > 10080) return NextResponse.json({ error: "Choose an interval between 15 minutes and 7 days." }, { status: 400 });
+  if (!allowedUnits.includes(recurrenceUnit) || !Number.isInteger(recurrenceInterval) || recurrenceInterval < minByUnit[recurrenceUnit] || recurrenceInterval > maxByUnit[recurrenceUnit]) return NextResponse.json({ error: "Choose a valid repeat interval." }, { status: 400 });
+  if (scheduleTime && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)) return NextResponse.json({ error: "Choose a valid schedule time (HH:MM)." }, { status: 400 });
+  let nextRunAt: Date, intervalMinutes: number;
+  try { intervalMinutes = getRecurrenceMinutes({ recurrenceUnit, recurrenceInterval }); nextRunAt = calculateNextAutomationRun({ recurrenceUnit, recurrenceInterval, scheduleTime, timezone }, new Date()); }
+  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid schedule settings." }, { status: 400 }); }
   const agent = await AIAgent.findById(agentId);
   if (!agent) return NextResponse.json({ error: "AI employee not found." }, { status: 404 });
   if (!agent.enabled || agent.operationalStatus !== "ready") return NextResponse.json({ error: "This employee must be enabled and marked operationally ready before recurring automation can be configured." }, { status: 409 });
-  const now = new Date();
   const schedule = await AIAutomationSchedule.findOneAndUpdate(
     { agentId: agent._id },
-    { $set: { createdBy: String(auth.session.user._id), title, prompt, intervalMinutes, enabled: true, reportingEnabled: true, nextRunAt: new Date(now.getTime() + intervalMinutes * 60000), lastError: "" }, $setOnInsert: { agentId: agent._id } },
+    { $set: { createdBy: String(auth.session.user._id), title, prompt, intervalMinutes, recurrenceUnit, recurrenceInterval, scheduleTime, timezone, enabled: true, nextRunAt, lastError: "" }, $setOnInsert: { agentId: agent._id } },
     { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
   );
   agent.executionConfig.scheduleEnabled = true;

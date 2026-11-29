@@ -5,6 +5,7 @@ import { AIAgent, AITask } from "@/models/AIWorkforce";
 import { AIMemory } from "@/models/AIKnowledge";
 import AIAutomationSchedule from "@/models/AIAutomationSchedule";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
+import { getNextAutomationRunAt } from "@/lib/ai/automation-schedule-time";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 import { getSiteUrl } from "@/lib/siteUrl";
@@ -100,7 +101,7 @@ export async function GET(request: NextRequest) {
     );
     if (!schedule) continue;
     // Keep a minimum safe retry interval if an individual schedule is malformed.
-    schedule.nextRunAt = new Date(now.getTime() + Math.max(15, Math.min(10080, schedule.intervalMinutes || 1440)) * 60000);
+    schedule.nextRunAt = getNextAutomationRunAt(schedule, now);
     await schedule.save();
 
     const agent = await AIAgent.findById(schedule.agentId);

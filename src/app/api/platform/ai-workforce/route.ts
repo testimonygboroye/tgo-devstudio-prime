@@ -968,7 +968,8 @@ export async function POST(request: NextRequest) {
         await task.save();
         const dailyUsage = await AITask.aggregate([{ $match: { agentId: agent._id, status: { $in: ["completed", "running", "failed"] }, $or: [{ startedAt: { $gte: dayStart } }, { completedAt: { $gte: dayStart } }] } }, { $group: { _id: null, tokens: { $sum: { $add: ["$inputTokens", "$outputTokens"] } } } }]);
         const usedTokens = Number(dailyUsage[0]?.tokens || 0);
-        if (usedTokens > agent.maxDailyTokens) throw new Error("Agent daily token budget exhausted (" + usedTokens + "/" + agent.maxDailyTokens + ").");
+        const dailyTokenLimit = Math.min(Number(agent.executionConfig?.maxDailyTokens || agent.maxDailyTokens || 100000), Number(agent.maxDailyTokens || 100000));
+        if (usedTokens > dailyTokenLimit) throw new Error("Agent daily token budget exhausted (" + usedTokens + "/" + dailyTokenLimit + ").");
         const agentMemoryKey = agent.memoryKey || buildAgentMemoryKey(agent);
         const lineageFilter: Record<string, unknown> = {
           role: agent.role,

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { Types } from "mongoose";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { connectToDatabase } from "@/lib/db";
@@ -7,6 +7,7 @@ import ClientActivity from "@/models/ClientActivity";
 import PlatformNotification from "@/models/PlatformNotification";
 import User from "@/models/User";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { learnFromSupportReply } from "@/lib/support/aiAutomation";
 
 export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ staff: staff.map(user => ({ id: String(user._id), name: user.name, email: user.email })), enquiries: enquiries.map(item => {
     const client = item.clientId && typeof item.clientId === "object" && "email" in item.clientId ? item.clientId as unknown as { _id: unknown; name: string; email: string } : null;
     const assignee = item.assignedTo && typeof item.assignedTo === "object" && "email" in item.assignedTo ? item.assignedTo as unknown as { _id: unknown; name: string; email: string } : null;
-    return { id: String(item._id), clientId: client ? String(client._id) : String(item.clientId), clientName: client?.name || "Client", clientEmail: client?.email || "", subject: item.subject, message: item.message, category: item.category, status: item.status, priority: item.priority, response: item.response || "", aiDraft: item.aiDraft || null, assignedTo: assignee ? String(assignee._id) : "", assigneeName: assignee?.name || "", createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString() };
+    return { id: String(item._id), clientId: client ? String(client._id) : String(item.clientId), clientName: client?.name || "Client", clientEmail: client?.email || "", subject: item.subject, message: item.message, category: item.category, status: item.status, priority: item.priority, response: item.response || "", assignedTo: assignee ? String(assignee._id) : "", assigneeName: assignee?.name || "", createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString() };
   }) }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
@@ -69,6 +70,7 @@ export async function PATCH(request: NextRequest) {
   if (body.assignedTo !== undefined) changed.push("assignedTo");
   if (!changed.length) return NextResponse.json({ ok: true, message: "No changes were needed." });
   await enquiry.save();
+  if (changed.includes("response") && enquiry.response) after(async () => { await learnFromSupportReply({ ticketId: String(enquiry._id), actorId: String(session.user._id), reply: enquiry.response || "", category: enquiry.category }); });
   const client = await User.findById(enquiry.clientId).select("name email");
   const summary = enquiry.response ? `Our team responded to your enquiry “${enquiry.subject}”.` : `Your enquiry “${enquiry.subject}” was updated to ${enquiry.status.replace("_", " ")}.`;
   await Promise.all([

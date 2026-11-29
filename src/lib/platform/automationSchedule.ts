@@ -30,8 +30,11 @@ export function getRecurrenceMinutes(input: Recurrence) {
 export function calculateNextAutomationRun(input: Recurrence, from = new Date()) {
   const timezone = input.timezone || "Africa/Lagos";
   try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw new Error("Choose a valid IANA time zone, for example Africa/Lagos."); }
-  const unit = input.recurrenceUnit || "minutes";
-  const interval = Math.max(1, Math.min(366, Math.floor(Number(input.recurrenceInterval || 1))));
+  const legacyMinutes = Math.max(15, Number(input.intervalMinutes || 1440));
+  const legacyUnit: RecurrenceUnit = legacyMinutes % 43200 === 0 ? "months" : legacyMinutes % 10080 === 0 ? "weeks" : legacyMinutes % 1440 === 0 ? "days" : legacyMinutes % 60 === 0 ? "hours" : "minutes";
+  const legacyInterval = legacyUnit === "months" ? legacyMinutes / 43200 : legacyUnit === "weeks" ? legacyMinutes / 10080 : legacyUnit === "days" ? legacyMinutes / 1440 : legacyUnit === "hours" ? legacyMinutes / 60 : legacyMinutes;
+  const unit = input.recurrenceUnit || legacyUnit;
+  const interval = Math.max(1, Math.min(366, Math.floor(Number(input.recurrenceInterval || legacyInterval))));
   if (unit === "minutes" || unit === "hours") {
     const minutes = unit === "minutes" ? interval : interval * 60;
     return new Date(from.getTime() + minutes * 60000);

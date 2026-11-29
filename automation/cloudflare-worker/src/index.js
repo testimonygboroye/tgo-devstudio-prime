@@ -33,7 +33,8 @@ async function runJobs(env) {
         Number(payload.failed || 0) > 0 ||
         (Array.isArray(payload.results) && payload.results.some((item) => item.status === "failed" || item.status === "error"))
       ));
-      return { path, status: response.status, ok: response.ok && !applicationFailure, detail: raw.slice(0, 1200) };
+      const safeDetail = !response.ok ? "HTTP " + response.status : applicationFailure ? "Endpoint reported an application-level failure." : "";
+      return { path, status: response.status, ok: response.ok && !applicationFailure, detail: safeDetail };
     } catch (error) {
       return { path, ok: false, status: 0, detail: error instanceof Error ? error.message : "Request failed" };
     }

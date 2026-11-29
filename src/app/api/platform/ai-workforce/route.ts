@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import AIExecutionLog from "@/models/AIExecutionLog";
 import { createHash } from "node:crypto";
 import { getServerSession } from "@/lib/auth/serverSession";
+import { authorizePlatformCron } from "@/lib/platform/cronAuth";
 import { connectToDatabase } from "@/lib/db";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
@@ -161,12 +162,15 @@ export async function GET() {
   return NextResponse.json({ status: "ok", providers, agents, tasks, workspaces, memories });
 }
 export async function POST(request: NextRequest) {
-  const session = await getServerSession();
-  if (!session) return NextResponse.json({ status: "error", message: "Authentication required." }, { status: 401 });
-  await connectToDatabase();
+  const currentSession = await getServerSession();
   const body = await request.json().catch(() => ({}));
-  const actorId = String(session.user._id);
-  const isFounder = Boolean(session.role?.isFounderRole);
+  const cronAuthorized = !currentSession && body.action === "task.execute" && await authorizePlatformCron(request);
+  if (!currentSession && !cronAuthorized) return NextResponse.json({ status: "error", message: "Authentication required." }, { status: 401 });
+  const systemSession = { user: { _id: "tgo-platform-automation", name: "TGO Platform Automation" }, role: { isFounderRole: true } } as NonNullable<typeof currentSession>;
+  const session = currentSession || systemSession;
+  await connectToDatabase();
+  const actorId = cronAuthorized ? "tgo-platform-automation" : String(session.user._id);
+  const isFounder = Boolean(cronAuthorized || session.role?.isFounderRole);
   let employeeScope: Record<string, unknown> | null = null;
   if (!isFounder) {
     const employee = await EmployeeProfile.findOne({

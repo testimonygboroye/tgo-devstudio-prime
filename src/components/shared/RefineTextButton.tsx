@@ -11,6 +11,8 @@ export default function RefineTextButton({ value, onChange, context = "general b
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [review, setReview] = useState<{qualityStatus:"good"|"review";issues:string[];notes:string} | null>(null);
+  const [reviewedText, setReviewedText] = useState("");
   async function refine() {
     if (!value.trim() || busy) return;
     setBusy(true);
@@ -25,6 +27,8 @@ export default function RefineTextButton({ value, onChange, context = "general b
       if (!response.ok) throw new Error(data.error || "Could not refine this text.");
       if (typeof data.refinedText !== "string" || !data.refinedText.trim()) throw new Error("The AI returned an empty refinement.");
       onChange(data.refinedText);
+      setReview({ qualityStatus: data.qualityStatus === "good" ? "good" : "review", issues: Array.isArray(data.issues) ? data.issues : [], notes: String(data.notes || "") });
+      setReviewedText(data.refinedText);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Text refinement failed.");
     } finally {
@@ -37,5 +41,6 @@ export default function RefineTextButton({ value, onChange, context = "general b
       <Sparkles size={14} />{busy ? "Refining…" : "Refine with AI"}
     </button>
     {error && <span role="alert" className="max-w-xs text-right text-[10px] text-rose-300">{error}</span>}
+    {review && reviewedText === value && <span className={"max-w-sm text-right text-[10px] " + (review.qualityStatus === "good" ? "text-emerald-300" : "text-amber-300")}>{review.qualityStatus === "good" ? "AI writing check: no major issues detected." : "AI writing check: review suggested."}{review.issues.length ? " " + review.issues.join(" · ") : ""}{review.notes ? " " + review.notes : ""} Human approval is still required.</span>}
   </span>;
 }

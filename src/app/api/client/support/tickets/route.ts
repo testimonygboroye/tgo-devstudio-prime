@@ -56,6 +56,8 @@ export async function POST(request:NextRequest){
     ticket.aiDraftGeneratedAt = new Date();
     ticket.aiDraftProvider = autoDraft.provider;
     ticket.aiDraftModel = autoDraft.model;
+    ticket.aiDraftInputTokens = autoDraft.inputTokens;
+    ticket.aiDraftOutputTokens = autoDraft.outputTokens;
   }
   await ticket.save();
 

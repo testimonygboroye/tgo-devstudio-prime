@@ -11,8 +11,10 @@ import { resumeSupportResolutionClock } from "@/lib/support/sla";
 import {sendSupportNotification} from "@/lib/support/notifications";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
+import { generateSupportTicketDraft } from "@/lib/ai/customer-message-drafts";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 50;
 const CATEGORIES = ["General enquiry", "Project delivery", "Billing and payments", "Account access", "Technical issue", "Other"];
 function fail(error:string,status=400){return NextResponse.json({ok:false,error},{status});}
 export async function GET(){
@@ -47,6 +49,15 @@ export async function POST(request:NextRequest){
     resolutionDueAt:new Date(now.getTime()+resolutionHours*3600000),
     messages:[{senderId:session.user._id,senderType:"client",body:description,attachments:[],createdAt:now}],
   });
+  const autoDraft = await generateSupportTicketDraft({ reference: ticket.reference, subject, category, priority, description, messages: [{ senderType: "client", body: description }] });
+  ticket.aiDraftStatus = autoDraft.status;
+  if (autoDraft.status === "ready") {
+    ticket.aiDraft = autoDraft.draft;
+    ticket.aiDraftGeneratedAt = new Date();
+    ticket.aiDraftProvider = autoDraft.provider;
+    ticket.aiDraftModel = autoDraft.model;
+  }
+  await ticket.save();
 
   await notifyFounders({
     category: "customer-support",
@@ -69,7 +80,7 @@ export async function POST(request:NextRequest){
     if(founderEmail)void sendSupportNotification({toEmail:founderEmail,toName:"TGO Support Team",subject:"New support request "+ticket.reference,message:ticket.subject+" — "+ticket.description}).catch(e=>console.error("Support notification failed",e));
   }
   if(settings?.notifications?.whatsappEnabled&&process.env.SUPPORT_WHATSAPP_TO)void sendSupportNotification({subject:"New support request "+ticket.reference,message:ticket.subject,whatsappTo:process.env.SUPPORT_WHATSAPP_TO}).catch(e=>console.error("Support WhatsApp notification failed",e));
-  return NextResponse.json({ok:true,ticket:{id:String(ticket._id),reference:ticket.reference,status:ticket.status,subject:ticket.subject},message:"Your support request has been submitted."},{status:201});
+  return NextResponse.json({ok:true,ticket:{id:String(ticket._id),reference:ticket.reference,status:ticket.status,subject:ticket.subject,aiDraftStatus:ticket.aiDraftStatus||"disabled"},message:"Your support request has been submitted."},{status:201});
 }
 
 
@@ -88,6 +99,17 @@ export async function PATCH(request:NextRequest){
     const now=new Date();
     ticket.messages.push({senderId:session.user._id,senderType:"client",body:message,attachments:[],createdAt:now});
     ticket.status="waiting_on_team";
+    await ticket.save();
+    const autoDraft = await generateSupportTicketDraft({
+      reference: ticket.reference, subject: ticket.subject, category: ticket.category, priority: ticket.priority,
+      description: ticket.description,
+      messages: ticket.messages.slice(-12).map(item => ({ senderType: item.senderType, body: item.body })),
+    });
+    ticket.aiDraftStatus = autoDraft.status;
+    ticket.aiDraft = autoDraft.status === "ready" ? autoDraft.draft : undefined;
+    ticket.aiDraftGeneratedAt = autoDraft.status === "ready" ? new Date() : undefined;
+    ticket.aiDraftProvider = autoDraft.status === "ready" ? autoDraft.provider : undefined;
+    ticket.aiDraftModel = autoDraft.status === "ready" ? autoDraft.model : undefined;
     await ticket.save();
 
     await notifyFounders({

@@ -17,7 +17,11 @@ async function runJobs(env) {
   if (!base || !env.PLATFORM_AUTOMATION_CRON_SECRET) {
     throw new Error("Set APP_BASE_URL and PLATFORM_AUTOMATION_CRON_SECRET as Worker variables/secrets.");
   }
-  const results = await Promise.all(JOBS.map(async (path) => {
+  const results = [];
+  // Workers Free permits six simultaneous outgoing connections per invocation.
+  // Keep one connection of headroom for retries/runtime activity.
+  for (let offset = 0; offset < JOBS.length; offset += 5) {
+    const batch = await Promise.all(JOBS.slice(offset, offset + 5).map(async (path) => {
     try {
       const response = await fetch(base + path, {
         method: "GET",
@@ -46,7 +50,9 @@ async function runJobs(env) {
     } catch (error) {
       return { path, ok: false, status: 0, detail: "request_failed" };
     }
-  }));
+    }));
+    results.push(...batch);
+  }
   return { ok: results.every((item) => item.ok), checkedAt: new Date().toISOString(), results };
 }
 

@@ -5,7 +5,9 @@ const JOBS = [
   "/api/cron/marketing-campaigns",
   "/api/cron/support-escalation",
   "/api/cron/engagement-expiry",
-  "/api/cron/analytics-snapshot"
+  "/api/cron/analytics-snapshot",
+  "/api/cron/ai-workforce",
+  "/api/cron/ai-chat-recovery"
 ];
 
 async function runJobs(env) {
@@ -35,7 +37,7 @@ export default {
   },
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/health") return Response.json({ ok: true, service: "TGO portable automation", schedule: "every 15 minutes" });
+    if (url.pathname === "/health") return Response.json({ ok: true, service: "TGO portable automation", schedule: "every 5 minutes" });
     if (url.pathname === "/run" && request.method === "POST") {
       if (!env.MANUAL_TRIGGER_SECRET || request.headers.get("authorization") !== "Bearer " + env.MANUAL_TRIGGER_SECRET) {
         return Response.json({ error: "Unauthorized" }, { status: 401 });

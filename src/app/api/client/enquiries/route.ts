@@ -8,7 +8,7 @@ import ClientProfile from "@/models/ClientProfile";
 import Role from "@/models/Role";
 import User from "@/models/User";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
-import { generateEnquiryDraft } from "@/lib/support/aiAutomation";
+import { generateClientEnquiryDraft } from "@/lib/ai/customer-message-drafts";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 50;
@@ -48,6 +48,40 @@ export async function POST(request: NextRequest) {
     PlatformNotification.insertMany(founders.map(founder => ({ recipientId: founder._id, category: "client-enquiry", title: "New client enquiry", body: `${session.user.name} submitted: ${subject}`, href: "/admin/client-enquiries", metadata: { enquiryId: String(enquiry._id), clientId: String(session.user._id) } }))),
     writePlatformAuditEvent({ actorType: "human", actorId: String(session.user._id), actorLabel: session.user.name, action: "client.enquiry_created", module: "clients", targetType: "client-enquiry", targetId: String(enquiry._id), outcome: "success", metadata: { category: categoryValue, organizationId: profile?.organizationId ? String(profile.organizationId) : null } }),
   ]);
-  after(async () => { await generateEnquiryDraft(String(enquiry._id)); });
+  after(async () => {
+    try {
+      await ClientEnquiry.updateOne({ _id: enquiry._id }, { $set: { aiDraftStatus: "disabled", aiDraft: "" } });
+      const draft = await generateClientEnquiryDraft({
+        subject: enquiry.subject,
+        category: enquiry.category,
+        message: enquiry.message,
+        customerName: session.user.name,
+      });
+      await ClientEnquiry.updateOne({ _id: enquiry._id }, { $set: {
+        aiDraft: draft.draft || "",
+        aiDraftStatus: draft.status,
+        aiDraftGeneratedAt: new Date(),
+        aiDraftProvider: draft.provider || "",
+        aiDraftModel: draft.model || "",
+        aiDraftInputTokens: draft.inputTokens || 0,
+        aiDraftOutputTokens: draft.outputTokens || 0,
+      } });
+      await writePlatformAuditEvent({
+        actorType: "ai",
+        actorId: "ai-client-success-director",
+        actorLabel: "AI Client Success Director",
+        action: "client.enquiry_ai_draft_prepared",
+        module: "clients",
+        targetType: "client-enquiry",
+        targetId: String(enquiry._id),
+        outcome: draft.status === "ready" ? "success" : draft.status === "disabled" ? "denied" : "failure",
+        metadata: { trigger: "client_enquiry_created", status: draft.status, provider: draft.provider || null, model: draft.model || null, inputTokens: draft.inputTokens || 0, outputTokens: draft.outputTokens || 0, error: draft.error || null },
+      }).catch(() => undefined);
+    } catch (error) {
+      const diagnostic = (error instanceof Error ? error.message : "AI enquiry draft failed.").slice(0, 500);
+      await ClientEnquiry.updateOne({ _id: enquiry._id }, { $set: { aiDraftStatus: "failed", aiDraftGeneratedAt: new Date() } }).catch(() => undefined);
+      console.error("[AI Client Enquiry Draft] Background generation failed:", diagnostic);
+    }
+  });
   return NextResponse.json({ ok: true, enquiry: { id: String(enquiry._id), status: enquiry.status } }, { status: 201 });
 }

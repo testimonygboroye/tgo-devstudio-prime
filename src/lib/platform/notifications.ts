@@ -102,6 +102,7 @@ async function notifyUsersDirect(ids: Array<string | Types.ObjectId>, input: Omi
           url: safeHref || "/",
           category: input.category,
           tag: "platform-notification-" + String(notification?._id),
+          conversationId: typeof input.metadata?.conversationId === "string" ? input.metadata.conversationId : undefined,
         }, recipientId).then((result) => {
           if (result.failed) console.error("[Push] Platform notification delivery had failures:", { recipientId, failed: result.failed });
         }).catch((error) => console.error("[Push] Platform notification delivery failed:", error));

@@ -4,6 +4,7 @@ import { getAuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
 import { connectToDatabase } from "@/lib/db";
 import { UnifiedConversation, UnifiedMessage } from "@/models/UnifiedConversation";
+import PlatformNotification from "@/models/PlatformNotification";
 import User from "@/models/User";
 import Role from "@/models/Role";
 import { AIAgent, AITask } from "@/models/AIWorkforce";
@@ -12,7 +13,7 @@ import { buildAccessibleAIAgentFilter } from "@/lib/messaging/aiAgentAccess";
 import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
 import { mirrorMessageToPersonalWhatsApp } from "@/lib/messaging/whatsappSync";
-import { notifyUser, notifyUsers, notifyFounders } from "@/lib/platform/notifications";
+import { notifyUsers, notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 
 export const runtime = "nodejs";
@@ -74,7 +75,10 @@ export async function GET(request: NextRequest) {
       const accessible = agentFilter ? await AIAgent.exists({ _id: String(aiAgentId || ""), ...agentFilter }) : null;
       if (!accessible) return forbiddenResponse("This AI employee is outside your assigned role or private workspace.");
     }
-    await UnifiedMessage.updateMany({ conversationId, senderId: { $ne: session.user._id }, readBy: { $ne: session.user._id } }, { $addToSet: { readBy: session.user._id }, $set: { status: "read" } });
+    await Promise.all([
+      UnifiedMessage.updateMany({ conversationId, senderId: { $ne: session.user._id }, readBy: { $ne: session.user._id } }, { $addToSet: { readBy: session.user._id }, $set: { status: "read" } }),
+      PlatformNotification.updateMany({ recipientId: session.user._id, href: { $regex: "conversationId=" + conversationId }, readAt: { $exists: false }, status: { $ne: "dismissed" } }, { $set: { readAt: new Date() } }),
+    ]);
     const query = searchParams.get("q")?.trim().slice(0, 100) || "";
     const messageFilter: Record<string, unknown> = { conversationId };
     if (query) {
@@ -187,16 +191,8 @@ export async function POST(request: NextRequest) {
         conversation.lastMessageAt = new Date(); await conversation.save();
         await mirrorMessageToPersonalWhatsApp(conversation, reply);
 
-        await notifyUser(actorId, {
-          category: "ai-message",
-          title: agent.name + " replied",
-          body: "Your AI employee has completed a response in " + (conversation.title || "your conversation") + ".",
-          href: getAdminBasePath() + "/messages?conversationId=" + String(conversation._id),
-          actionLabel: "Read AI response",
-          priority: "normal",
-          sourceType: "AITask",
-          sourceId: String(task._id),
-        }).catch((error) => console.error("[Notifications] AI response notification failed:", error));
+        // This response is synchronous to the message the user just sent in this open chat.
+        // Do not create a redundant notification for a reply already visible in the active conversation.
         await writePlatformAuditEvent({ actorType: "ai", actorId: String(agent._id), actorLabel: agent.name, action: "ai.conversation.replied", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "success", metadata: { conversationId, inputTokens: completion.inputTokens, outputTokens: completion.outputTokens } });
         return NextResponse.json({ status: "ok", message: { id: String(reply._id), body: reply.body, createdAt: reply.createdAt, senderLabel: agent.name, senderType: "ai" }, taskId: String(task._id), taskStatus: "completed" }, { status: 201 });
       } catch (error) {
@@ -261,6 +257,18 @@ export async function POST(request: NextRequest) {
         sourceType: "AITask",
         sourceId: String(task._id),
       }).catch((error) => console.error("[Notifications] AI approval notification failed:", error));
+    }
+    if (conversationId) {
+      const taskStatusLabel = String(task.status).replaceAll("_", " ");
+      await UnifiedMessage.create({
+        conversationId,
+        senderType: "system",
+        senderLabel: "TGO task system",
+        body: "Task assigned to " + agent.name + ". Status: " + taskStatusLabel + ". Task reference: " + String(task._id) + ". Track progress in AI Command Centre → Tasks.",
+        status: "sent",
+        readBy: [actorId],
+      });
+      await UnifiedConversation.updateOne({ _id: conversationId }, { $set: { lastMessageAt: new Date() } });
     }
     await writePlatformAuditEvent({ actorType: "human", actorId: String(actorId), actorLabel: actorName, action: "ai.task.assigned_from_communications", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "success", metadata: { agentId, status: task.status } });
     return NextResponse.json({ status: "ok", taskId: String(task._id), taskStatus: task.status, message: "Task recorded in the AI workforce queue." }, { status: 201 });

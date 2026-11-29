@@ -50,8 +50,8 @@ export async function POST(request:NextRequest){
 
   await notifyFounders({
     category: "customer-support",
-    title: "New customer support request",
-    body: session.user.name + " opened " + ticket.reference + ": " + ticket.subject,
+    title: "New client support message",
+    body: session.user.name + " sent a support message in " + ticket.reference + ": " + ticket.subject,
     href: getAdminBasePath() + "/support",
     actionLabel: "Open support request",
     priority: priority === "urgent" ? "urgent" : "high",

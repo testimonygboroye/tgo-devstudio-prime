@@ -26,7 +26,10 @@ export async function PATCH(request: NextRequest) {
   if (body.markAllRead === true) {
     await PlatformNotification.updateMany({ recipientId: session.user._id, readAt: { $exists: false } }, { $set: { readAt: new Date() } });
   } else if (typeof body.id === "string" && Types.ObjectId.isValid(body.id)) {
-    await PlatformNotification.updateOne({ _id: body.id, recipientId: session.user._id }, { $set: { readAt: new Date() } });
+    const action = String(body.action || "read");
+    if (action === "read") await PlatformNotification.updateOne({ _id: body.id, recipientId: session.user._id }, { $set: { readAt: new Date() } });
+    else if (action === "unread") await PlatformNotification.updateOne({ _id: body.id, recipientId: session.user._id }, { $unset: { readAt: 1 } });
+    else return NextResponse.json({ error: "Unsupported notification action." }, { status: 400 });
   } else return NextResponse.json({ error: "Provide a valid notification id or markAllRead: true." }, { status: 400 });
   return NextResponse.json({ ok: true });
 }

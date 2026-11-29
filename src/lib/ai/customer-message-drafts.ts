@@ -112,3 +112,17 @@ export function generateClientEnquiryDraft(input: {
     context: { task: "Draft the first response to this new client enquiry.", ...input },
   });
 }
+
+export function generateContactSubmissionDraft(input: {
+  name: string;
+  subject: string;
+  message: string;
+}) {
+  return draft({
+    role: "Client Success Director",
+    department: "Client Relations",
+    roleTag: "client-enquiry-style",
+    maxOutput: 5000,
+    context: { task: "Draft the first response to a new public contact-form enquiry. This is an internal draft for a human team member.", customerName: input.name, subject: input.subject, message: input.message },
+  });
+}

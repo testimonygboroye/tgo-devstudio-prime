@@ -72,7 +72,10 @@ export default function GlobalAITextRefiner() {
       if (!response.ok || !result.refinedText) throw new Error(result.error || "Refinement failed.");
       if (!target.isConnected) throw new Error("The text field is no longer available. Focus it and try again.");
       writeText(target, result.refinedText);
-      setNotice("Text refined. Review it before sending or saving.");
+      const quality = result.qualityStatus === "good" ? "Writing check: no major issues detected." : "Writing check: manual review suggested.";
+      const issues = Array.isArray(result.issues) ? result.issues.map((item: unknown) => String(item)).join(" · ") : "";
+      const notes = typeof result.notes === "string" ? result.notes : "";
+      setNotice([ "Text refined. Review it before sending or saving.", quality, issues, notes ].filter(Boolean).join(" "));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Refinement failed.");
     } finally {

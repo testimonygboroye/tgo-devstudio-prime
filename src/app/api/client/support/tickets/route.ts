@@ -52,7 +52,7 @@ export async function POST(request:NextRequest){
     category: "customer-support",
     title: "New client support message",
     body: session.user.name + " sent a support message in " + ticket.reference + ": " + ticket.subject,
-    href: getAdminBasePath() + "/support",
+    href: getAdminBasePath() + "/support?ticketId=" + String(ticket._id),
     actionLabel: "Open support request",
     priority: priority === "urgent" ? "urgent" : "high",
     requiresAction: true,

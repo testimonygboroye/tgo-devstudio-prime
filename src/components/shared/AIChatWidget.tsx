@@ -59,7 +59,25 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
     }
   }, [api]);
 
-  useEffect(() => { if (open) void load(); }, [open, load]);
+  useEffect(() => { if (!open) return; void load(); const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 5000); return () => window.clearInterval(timer); }, [open, load]);
+  useEffect(() => {
+    if (!open || scope === "public") return;
+    void fetch("/api/platform/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "read-ai-chat", scope }),
+    }).catch(() => undefined);
+  }, [open, scope]);
+  useEffect(() => {
+    if (!open || !("serviceWorker" in navigator)) return;
+    const respondToPush = (event: MessageEvent) => {
+      if (event.data?.type === "TGO_QUERY_AI_CHAT_OPEN") {
+        event.ports?.[0]?.postMessage({ open: true, scope });
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", respondToPush);
+    return () => navigator.serviceWorker.removeEventListener("message", respondToPush);
+  }, [open, scope]);
   useEffect(() => { if (open) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages, open, busy]);
 
   async function send(event?: React.FormEvent) {

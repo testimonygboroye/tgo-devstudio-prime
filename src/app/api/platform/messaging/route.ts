@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
       if (!agent) return forbiddenResponse("This AI employee is outside your assigned role or private workspace.");
       // Plain text conversation is non-operational and may receive an automatic AI reply.
       // Business tools, project writes, finance actions and external messages remain in the separate approval queue.
-      const task = await AITask.create({ agentId: agent._id, title: "Conversation with " + actorName, input: content, requestedBy: String(actorId), status: "queued", operationPayload: { source: "ai_conversation", conversationId } });
+      const task = await AITask.create({ agentId: agent._id, title: "Conversation with " + actorName, input: content, requestedBy: String(actorId), status: "queued", operationPayload: { source: "ai_conversation", conversationId, sourceMessageId: String(message._id), autoRetryPending: false, autoRetryAttempts: 0 } });
       const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
       const usage = await AITask.aggregate([{ $match: { agentId: agent._id, status: { $in: ["completed", "running"] }, createdAt: { $gte: dayStart } } }, { $group: { _id: null, tokens: { $sum: { $add: ["$inputTokens", "$outputTokens"] } } } }]);
       if (Number(usage[0]?.tokens || 0) >= agent.maxDailyTokens) {
@@ -194,21 +194,13 @@ export async function POST(request: NextRequest) {
 
         // Always create the in-app notification. The service worker suppresses only the push banner
         // when this exact conversation is visibly open, so replies received after navigating away still alert.
-        await notifyUser(actorId, {
-          category: "ai-message",
-          title: agent.name + " replied",
-          body: "Your AI employee replied in " + (conversation.title || "your conversation") + ".",
-          href: getAdminBasePath() + "/messages?conversationId=" + String(conversation._id),
-          actionLabel: "Open conversation",
-          priority: "normal",
-          sourceType: "AITask",
-          sourceId: String(task._id),
-          metadata: { conversationId: String(conversation._id) },
-        }).catch((error: unknown) => console.error("[Notifications] AI reply notification failed:", error));
+        // The reply is returned directly to the member who just messaged this open AI conversation.
+        // Avoid creating a duplicate notification for a response already visible in the active chat.
+        // Background/automated task completions still use the task notification workflow.
         await writePlatformAuditEvent({ actorType: "ai", actorId: String(agent._id), actorLabel: agent.name, action: "ai.conversation.replied", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "success", metadata: { conversationId, inputTokens: completion.inputTokens, outputTokens: completion.outputTokens } });
         return NextResponse.json({ status: "ok", message: { id: String(reply._id), body: reply.body, createdAt: reply.createdAt, senderLabel: agent.name, senderType: "ai" }, taskId: String(task._id), taskStatus: "completed" }, { status: 201 });
       } catch (error) {
-        task.status = "failed"; task.error = (error instanceof Error ? error.message : "AI response failed.").slice(0, 2000); task.completedAt = new Date(); await task.save();
+        task.status = "failed"; task.error = (error instanceof Error ? error.message : "AI response failed.").slice(0, 2000); task.completedAt = new Date(); task.operationPayload = { ...(task.operationPayload || {}), autoRetryPending: true, autoRetryAttempts: 0, autoRetryLastAttemptAt: new Date().toISOString() }; await task.save();
         await UnifiedMessage.create({ conversationId, senderType: "system", senderLabel: "TGO system", body: "The AI employee could not complete this response. The failed run is recorded in AI Workforce for review." });
         await writePlatformAuditEvent({ actorType: "ai", actorId: String(agent._id), actorLabel: agent.name, action: "ai.conversation.failed", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "failure", metadata: { conversationId, error: task.error } });
         return NextResponse.json({ status: "ok", taskId: String(task._id), taskStatus: "failed", message: "Your message is saved. The AI response failed and is recorded for review." }, { status: 201 });
@@ -250,11 +242,12 @@ export async function POST(request: NextRequest) {
   if (body.action === "ai.task") {
     const agentId = String(body.agentId || ""), input = String(body.input || "").trim();
     if (!Types.ObjectId.isValid(agentId) || input.length < 5 || input.length > 20000) return fail("Select an AI employee and provide a task description.");
-    const agent = await AIAgent.findOne({ _id: agentId, enabled: true });
-    if (!agent) return fail("AI employee is unavailable.", 404);
+    const agentAccessFilter = await getAccessibleAIAgentFilter(session);
+    const agent = agentAccessFilter ? await AIAgent.findOne({ _id: agentId, enabled: true, ...agentAccessFilter }) : null;
+    if (!agent) return forbiddenResponse("That AI employee is outside your assigned role or private workspace.");
     const conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
     if (conversationId && (!Types.ObjectId.isValid(conversationId) || !await UnifiedConversation.exists({ _id: conversationId, memberIds: actorId }))) return forbiddenResponse("You can only assign AI work from a conversation you belong to.");
-    const task = await AITask.create({ agentId, title: String(body.title || input.slice(0, 120)).slice(0, 180), input, status: agent.requiresApproval ? "awaiting_approval" : "queued", requestedBy: String(actorId), operationPayload: { source: "communications", conversationId: conversationId || undefined } });
+    const task = await AITask.create({ agentId, title: String(body.title || input.slice(0, 120)).slice(0, 180), input, status: agent.requiresApproval ? "awaiting_approval" : "queued", requestedBy: String(actorId), operationPayload: { source: "communications", conversationId: conversationId || undefined, assignmentContext: { assignedBy: String(actorId), assignedByName: actorName, assignedAt: new Date().toISOString(), conversationId: conversationId || null } } });
 
     if (task.status === "awaiting_approval") {
       await notifyFounders({
@@ -276,7 +269,7 @@ export async function POST(request: NextRequest) {
         conversationId,
         senderType: "system",
         senderLabel: "TGO task system",
-        body: "Task assigned to " + agent.name + ". Status: " + taskStatusLabel + ". Task reference: " + String(task._id) + ". Track progress in AI Command Centre → Tasks.",
+        body: "Task assigned to " + agent.name + ".\n\nTask: " + task.title + "\n\nInstructions: " + task.input + "\n\nStatus: " + taskStatusLabel + ". Task reference: " + String(task._id) + ". Track progress in AI Command Centre → Tasks. " + (task.status === "awaiting_approval" ? "The task will not execute until an authorised founder approves it." : "The task is queued for execution by the AI workforce."),
         status: "sent",
         readBy: [actorId],
       });

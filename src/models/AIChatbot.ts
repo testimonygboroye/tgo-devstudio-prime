@@ -44,6 +44,9 @@ export interface IAIChatMessage {
   feedback?: "helpful" | "unhelpful";
   sources?: string[];
   createdAt: Date;
+  retryState?: "pending" | "processing" | "completed" | "failed";
+  retryAttempts?: number;
+  retryUpdatedAt?: Date;
 }
 const MessageSchema = new Schema<IAIChatMessage>({
   messageId: { type: String, required: true, maxlength: 80 },
@@ -54,6 +57,9 @@ const MessageSchema = new Schema<IAIChatMessage>({
   feedback: { type: String, enum: ["helpful","unhelpful"] },
   sources: { type: [String], default: [], validate: [(v: string[]) => v.length <= 20, "Maximum 20 source references"] },
   createdAt: { type: Date, default: Date.now, required: true },
+  retryState: { type: String, enum: ["pending", "processing", "completed", "failed"] },
+  retryAttempts: { type: Number, default: 0, min: 0, max: 10 },
+  retryUpdatedAt: Date,
 }, { _id: false });
 export interface IAIChatSession extends Document {
   scope: AIChatbotScope;

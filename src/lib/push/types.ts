@@ -7,4 +7,5 @@ export interface AdminPushNotification {
   category: AdminPushCategory;
   tag?: string;
   conversationId?: string;
+  aiScope?: "public" | "client" | "admin";
 }

@@ -20,6 +20,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showSupportAction, setShowSupportAction] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [launcherPos, setLauncherPos] = useState({ x: 0, y: 0 });
   const drag = useRef({ x: 0, y: 0, startX: 0, startY: 0, moved: false, active: false });
@@ -53,7 +54,8 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
       setError("");
     } catch (cause) {
       setServiceStatus("unavailable");
-      setError(cause instanceof Error ? cause.message : "Assistant unavailable.");
+      setShowSupportAction(true);
+      setError("The assistant is temporarily unavailable. Please contact the support team for assistance.");
     }
   }, [api]);
 
@@ -74,11 +76,13 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
       if (!response.ok) throw new Error(data.message || "The assistant could not answer.");
       setMessages((current) => [...current, { ...data.message, sources: data.sources || [] }]);
       setServiceStatus("live-success");
+      setShowSupportAction(false);
     } catch (cause) {
       setServiceStatus("unavailable");
-      const failureMessage = cause instanceof Error ? cause.message : "The assistant is temporarily unavailable.";
-      setMessages((current) => [...current, { messageId: "failure-" + Date.now(), role: "assistant", content: failureMessage.includes("temporarily unavailable") ? failureMessage : "The AI service is temporarily unavailable. Please try again shortly." }]);
-      setError(failureMessage);
+      setShowSupportAction(true);
+      const failureMessage = "The assistant is temporarily unavailable at the moment. Please contact our support team for any enquiries or assistance.";
+      setMessages((current) => [...current, { messageId: "failure-" + Date.now(), role: "assistant", content: failureMessage }]);
+      setError("");
     } finally { setBusy(false); }
   }
 
@@ -133,7 +137,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
           {message.role === "assistant" && <><div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2"><button onClick={() => void feedback(message.messageId, "helpful")} aria-label="Helpful answer" className={`rounded-md p-1.5 ${message.feedback === "helpful" ? "bg-emerald-400/20 text-emerald-300" : "text-slate-400 hover:bg-white/10"}`}><ThumbsUp size={13}/></button><button onClick={() => void feedback(message.messageId, "unhelpful")} aria-label="Unhelpful answer" className={`rounded-md p-1.5 ${message.feedback === "unhelpful" ? "bg-rose-400/20 text-rose-300" : "text-slate-400 hover:bg-white/10"}`}><ThumbsDown size={13}/></button><span className="text-[10px] text-slate-500">Was this useful?</span></div>{message.sources?.length ? <div className="mt-2 text-[10px] text-slate-400">Based on: {message.sources.slice(0, 3).join(" · ")}</div> : null}</>}
         </div>)}
         {busy && <div className="mr-10 rounded-2xl border border-white/10 bg-white/[.05] p-3 text-xs text-cyan-200">Thinking…</div>}
-        {error && <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
+        {error && <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}{showSupportAction && <a href={support} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2.5 text-xs font-semibold text-white">Contact support <ExternalLink size={13}/></a>}
       </div>
       <div className="border-t border-white/10 bg-black/20 p-3"><form onSubmit={send} className="flex items-end gap-2"><textarea rows={2} maxLength={2000} disabled={!enabled} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} placeholder="Ask your question…" className="min-h-11 max-h-28 min-w-0 flex-1 resize-y rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400"/><button disabled={busy || !enabled || !draft.trim()} aria-label="Send message" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white disabled:opacity-40"><Send size={17}/></button></form><div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-500"><span>{!enabled ? "AI assistant is not enabled" : serviceStatus === "live-success" ? "Live response succeeded" : serviceStatus === "verified" ? "Provider test passed · live response not yet verified" : serviceStatus === "unavailable" ? "AI generation unavailable · check provider diagnostics" : "Configured · live provider test required"}</span><a href={support} className="inline-flex items-center gap-1 text-cyan-300 hover:underline">Contact support <ExternalLink size={10}/></a></div></div>
     </section>}

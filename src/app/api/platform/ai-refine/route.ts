@@ -53,12 +53,12 @@ export async function POST(request: NextRequest) {
     "Preserve the original intent, factual claims, names, figures, links, commitments and language. Do not invent facts or add promises.",
     "Do not make the text unnecessarily longer. Improve detail only where clarity requires it.",
     "After refining, run a separate writing-quality check for grammar, clarity, tone, completeness and unsupported commitments. Do not claim external facts were verified.",
-    "Return strict JSON only with this shape: {\\"refinedText\\":string,\\"qualityStatus\\":\\"good\\"|\\"review\\",\\"issues\\":string[],\\"notes\\":string}. Set qualityStatus to review if facts are unclear, key details are missing, or the message could create an unsupported commitment. Keep issues short and specific. Do not add commentary outside JSON.",
+     "Return a JSON object with keys refinedText, qualityStatus, issues and notes. qualityStatus must be good or review. Do not add commentary outside the JSON object.",
     memoryContext ? "Approved TGO writing principles:\n" + memoryContext : "",
   ].filter(Boolean).join("\n\n");
   try {
     const completion = await runProviderCompletionWithFallback("", "", system, JSON.stringify({ context, text }), "admin");
-    const raw = completion.text.trim().replace(/^\\u0060\\u0060\\u0060(?:json)?/i, "").replace(/\\u0060\\u0060\\u0060$/i, "").trim();
+    const raw = completion.text.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
     let review: { refinedText?: string; qualityStatus?: "good" | "review"; issues?: string[]; notes?: string };
     try { review = JSON.parse(raw); } catch { review = { refinedText: raw, qualityStatus: "review", issues: ["The quality check was not returned in the expected format. Review manually."], notes: "The text was refined, but a structured quality result was unavailable." }; }
     const refinedText = String(review.refinedText || "").trim().slice(0, 12000);

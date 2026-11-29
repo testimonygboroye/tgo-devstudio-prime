@@ -35,7 +35,9 @@ async function collectVerifiedEvidence(agent: { permissions?: string[] }) {
       const started = Date.now();
       try {
         const response = await fetch(base + path, { headers: { "User-Agent": "TGO-AI-Workforce-Monitor/1.0" }, redirect: "manual", signal: AbortSignal.timeout(8000) });
-        const responseBody = await response.text();\n        const html = (response.headers.get("content-type") || "").includes("text/html") ? responseBody : "";\n        const resourcePreview = ["/robots.txt", "/sitemap.xml"].includes(path) ? responseBody.slice(0, 2500) : "";
+        const responseBody = await response.text();
+        const html = (response.headers.get("content-type") || "").includes("text/html") ? responseBody : "";
+        const resourcePreview = ["/robots.txt", "/sitemap.xml"].includes(path) ? responseBody.slice(0, 2500) : "";
         const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) || "missing";
         const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.slice(0, 180) || "missing";
         const canonical = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']*)["']/i)?.[1] || "missing";

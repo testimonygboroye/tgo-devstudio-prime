@@ -11,7 +11,8 @@ import { buildPlatformAutomationSnapshot } from "@/lib/ai/automation-snapshot";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-const MAX_SCHEDULES_PER_TICK = 5;
+export const maxDuration = 50;
+const MAX_SCHEDULES_PER_TICK = 2;
 
 function defaultPlan(agent: { role?: string; department?: string; jobTitle?: string }) {
   const identity = [agent.role, agent.jobTitle, agent.department].filter(Boolean).join(" ").toLowerCase();

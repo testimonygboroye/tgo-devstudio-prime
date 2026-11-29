@@ -6,7 +6,7 @@ import { notify } from "@/lib/platform/toast";
 
 type ProviderItem = { _id:string; name:string; provider:string; lastTestStatus?:string; lastTestedAt?:string | Date; enabled:boolean };
 type AgentItem = { _id:string; name:string; role:string; department:string; enabled:boolean; providerId?:{name?:string;provider?:string}|string; permissions:string[]; operationalStatus?:"not_configured"|"needs_review"|"ready"|"suspended"; lastReadinessIssues?:string[]; jobTitle?:string; responsibilities?:string[]; deliverables?:string[]; reportsToRole?:string; modelName?:string };
-type TaskItem = { _id:string; title:string; agentId?:{name?:string}; status:string; inputTokens?:number; outputTokens?:number; result?:string; error?:string; operation?:string };
+type TaskItem = { _id:string; title:string; agentId?:{name?:string}; status:string; inputTokens?:number; outputTokens?:number; result?:string; error?:string; operation?:string; operationPayload?:{source?:string} };
 type WorkspaceItem = { _id:string; name:string; department:string; description:string };
 type MemoryItem = { _id:string; title:string; scope:string; source:string };
 type Data = { providers:ProviderItem[]; agents:AgentItem[]; tasks:TaskItem[]; workspaces:WorkspaceItem[]; memories:MemoryItem[] };

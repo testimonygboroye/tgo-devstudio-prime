@@ -7,7 +7,6 @@ const JOBS = [
   "/api/cron/engagement-expiry",
   "/api/cron/analytics-snapshot",
   "/api/cron/ai-workforce-bootstrap",
-  "/api/cron/ai-workforce-bootstrap",
   "/api/cron/ai-workforce",
   "/api/cron/ai-chat-recovery"
 ];
@@ -29,7 +28,7 @@ async function runJobs(env) {
       const raw = await response.text();
       let payload = null;
       try { payload = JSON.parse(raw); } catch { /* Preserve a short diagnostic for non-JSON responses. */ }
-      const applicationFailure = !payload || contentType.includes("text/html") || /^\\s*<!doctype html/i.test(raw) || Boolean(payload && (
+      const applicationFailure = !payload || contentType.includes("text/html") || /^\s*<!doctype html/i.test(raw) || Boolean(payload && (
         payload.error ||
         payload.status === "error" ||
         payload.success === false ||

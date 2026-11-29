@@ -27,29 +27,6 @@ function slug(value: string) {
   return value.normalize("NFKC").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90);
 }
 
-function schedulePlanForRole(role: string): { intervalMinutes: number; scheduleTime?: string } | null {
-  // Customer-facing response work is event-triggered; do not poll or spend tokens when no client event exists.
-  if (/support|customer service|customer success|sales|business development|account manager/i.test(role)) return null;
-  if (/security|compliance|privacy|risk/i.test(role)) return { intervalMinutes: 60 };
-  if (/quality assurance|\bqa\b|testing|site quality/i.test(role)) return { intervalMinutes: 360 };
-  if (/seo|search engine/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "08:00" };
-  if (/marketing|content/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "10:00" };
-  if (/finance|accounting|bookkeep/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "17:00" };
-  if (/human resources|\bhr\b|people operations|workforce/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "09:30" };
-  if (/project manager|project operations|project delivery|delivery coordinator/i.test(role)) return { intervalMinutes: 240 };
-  if (/business intelligence|intelligence analyst|research/i.test(role)) return { intervalMinutes: 1440, scheduleTime: "18:00" };
-  if (/devops|cloud engineer|website operations|platform operations/i.test(role)) return { intervalMinutes: 360 };
-  return { intervalMinutes: 1440, scheduleTime: "07:00" };
-}
-
-function nextLagosDailyRun(scheduleTime: string, from: Date) {
-  const [hour, minute] = scheduleTime.split(":").map(Number);
-  const lagosNow = new Date(from.getTime() + 60 * 60 * 1000);
-  const target = new Date(Date.UTC(lagosNow.getUTCFullYear(), lagosNow.getUTCMonth(), lagosNow.getUTCDate(), hour, minute));
-  if (target.getTime() <= lagosNow.getTime()) target.setUTCDate(target.getUTCDate() + 1);
-  return new Date(target.getTime() - 60 * 60 * 1000);
-}
-
 function promptForRole(role: string, department: string, responsibilities: string[]) {
   return [
     "Perform your recurring " + role + " operational review for the " + department + " department.",
@@ -221,35 +198,16 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
-    const schedulePlan = schedulePlanForRole(role);
-    if (!schedulePlan) continue;
-    const prompt = promptForRole(role, department, responsibilities);
-    if (existingSchedule) {
-      // Preserve founder-edited schedules and pause choices.
-      continue;
-    }
-    await AIAutomationSchedule.create({
-      agentId: agent._id,
-      createdBy: String(agent.createdBy || "tgo-platform-automation"),
-      title: role + " — scheduled operational review",
-      prompt,
-      intervalMinutes: schedulePlan.intervalMinutes,
-      scheduleTime: schedulePlan.scheduleTime,
-      timezone: "Africa/Lagos",
-      enabled: true,
-      nextRunAt: schedulePlan.scheduleTime
-        ? nextLagosDailyRun(schedulePlan.scheduleTime, now)
-        : new Date(now.getTime() + schedulePlan.intervalMinutes * 60000 + index * 5 * 60000),
-    });
-    schedulesCreated += 1;
-    configured += 1;
+    // The dedicated AI workforce scheduler creates role-specific schedules on its next tick.
+    // Keeping schedule creation in one route avoids duplicate-key races during concurrent cron calls.
+    if (!existingSchedule) configured += 1;
   }
 
-  if (schedulesCreated > 0 || needsReview > 0) {
+  if (activated > 0 || configured > 0 || needsReview > 0) {
     await notifyFounders({
       category: "ai-workforce",
       title: "AI workforce automation setup completed",
-      body: activated + " AI employees activated after live provider and role-readiness checks; " + configured + " schedules created; " + needsReview + " require readiness review. Customer support and enquiry drafts remain event-triggered.",
+      body: activated + " AI employees activated after live provider and role-readiness checks; " + configured + " employee profiles configured; " + needsReview + " require readiness review. Role-specific schedules are created by the scheduler on its next five-minute tick. Customer support and enquiry drafts remain event-triggered.",
       href: getAdminBasePath() + "/ai-workforce",
       actionLabel: "Review AI workforce",
       priority: needsReview ? "high" : "normal",

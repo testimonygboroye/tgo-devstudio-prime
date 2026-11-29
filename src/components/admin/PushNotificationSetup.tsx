@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type PushState =
   | "checking"
@@ -63,7 +63,7 @@ export default function PushNotificationSetup() {
   const [soundTone, setSoundTone] = useState("chime");
   const [soundStatus, setSoundStatus] = useState("");
 
-  function playTgoSound(tone = soundTone) {
+  const playTgoSound = useCallback((tone = soundTone) => {
     try {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) { setSoundStatus("This browser does not support in-app notification audio."); return; }
@@ -85,7 +85,7 @@ export default function PushNotificationSetup() {
       });
       window.setTimeout(() => { void context.close(); }, notes.length * 220 + 500);
     } catch { setSoundStatus("Could not play the selected notification sound."); }
-  }
+  }, [soundTone]);
 
   useEffect(() => {
     const storedEnabled = window.localStorage.getItem("tgo-notification-sound-enabled");

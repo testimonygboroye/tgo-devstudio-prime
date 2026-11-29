@@ -1,3 +1,5 @@
+jest.mock("@/models/AIKnowledge", () => ({ AIMemory: { findOneAndUpdate: jest.fn(), find: jest.fn() } }));
+
 import { isHighQualityLearningExample, sanitizeLearningExample } from "@/lib/ai/learning-examples";
 
 describe("AI workforce learning quality gate", () => {

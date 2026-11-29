@@ -16,7 +16,14 @@ export async function POST(request: NextRequest) {
   const context = typeof body?.context === "string" ? body.context.trim().slice(0, 160) : "";
   if (text.length < 3 || text.length > 6000) return NextResponse.json({ error: "Select or enter text between 3 and 6,000 characters." }, { status: 400 });
 
-  const examples = await getApprovedWritingExamples("customer-support-style", 3).catch(() => []);
+  const contextKey = context.toLowerCase();
+  const roleTag = /support|ticket|customer reply/.test(contextKey) ? "customer-support-style"
+    : /enquir|proposal|sales|lead|client response/.test(contextKey) ? "client-enquiry-style"
+    : /project|delivery|task/.test(contextKey) ? "project-management-style"
+    : /marketing|campaign|content|social/.test(contextKey) ? "marketing-style"
+    : /quality|qa|test case|bug/.test(contextKey) ? "quality-assurance-style"
+    : null;
+  const examples = roleTag ? await getApprovedWritingExamples(roleTag, 3).catch(() => []) : [];
   const system = [
     "You are TGO DevStudio Prime's writing refinement assistant.",
     "Improve grammar, spelling, clarity, structure, professionalism and completeness while preserving the author's intent, facts, commitments, prices, dates and meaning.",

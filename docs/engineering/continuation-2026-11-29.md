@@ -73,3 +73,24 @@ Commits:
 - [653c636](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/653c636c9461399ec5b4bfb6edf3c259603500fa) — CommunicationsHub integration.
 
 CI was triggered by the PR branch updates, but no completed result is yet available. No local Jest/lint/build command was run. PR #123 remains open and unmerged; no deployment occurred.
+
+
+## CI failure diagnosis and maintenance fixes — 29 November 2026
+
+Inspected the full GitHub Actions log for the earlier PR #123 CI run [46235267326](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/46235267326). Unit tests and the configured ESLint command passed; TypeScript/build failed on:
+- AIWorkforceManager.tsx: three TaskItem.operationPayload references missing from the local UI type.
+- communicationsTaskRunner.ts: the conditional AIMemory.find scope filter widened scope to string, violating the Mongoose model's "shared" | "agent" type.
+
+Fixed both on PR #123:
+- TaskItem now includes only the operationPayload.source field used by the UI.
+- The AIMemory query preserves literal "shared"/"agent" scope values with const assertions.
+- Earlier task-reference detection fix and its Jest regression tests remain in the same PR.
+
+Latest PR #123 head: [bd5d1ab](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/bd5d1ab5bb7be2bcff653ff35a1ed7a9d185e03f). GitHub has not attached a new Actions run to this exact head yet. The prior build errors are fixed in source, but the new head is not yet verified by CI. No local test/build ran because this environment could not resolve github.com for a clone.
+
+Netlify preview state:
+- PR #123 preview for the earlier head 653c636 failed with build exit code 2.
+- PR #130 preview for report head 96bd59b is ready at https://deploy-preview-130--tgodevstudioprime.netlify.app.
+- These were automatic previews from the existing Netlify GitHub integration, not production releases. Both PR titles now carry [skip netlify] so future daily updates skip Deploy Preview generation, per Netlify's documented behavior.
+
+No production deployment, merge, credential change, or data operation occurred.

@@ -14,6 +14,7 @@ import { getAdminBasePath } from "@/lib/adminPath";
 import { generateSupportDraft } from "@/lib/support/aiAutomation";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 50;
 const CATEGORIES = ["General enquiry", "Project delivery", "Billing and payments", "Account access", "Technical issue", "Other"];
 function fail(error:string,status=400){return NextResponse.json({ok:false,error},{status});}
 export async function GET(){

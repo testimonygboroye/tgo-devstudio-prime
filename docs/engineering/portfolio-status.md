@@ -117,3 +117,20 @@ The Inkorbit review branch is now 13 commits ahead and 156 behind its selected b
 ### Notification and next actions
 
 The parent-notification capability is being attempted again for this run. The two CI reruns requested for Inkorbit and TruVote need to be checked for a new attempt; if jobs still fail before runner assignment, inspect the linked GitHub Actions account/organization runner and minutes availability rather than changing application code speculatively.
+
+
+## TGO DevStudio Prime maintenance fix — 29 November 2026, 16:13 Africa/Lagos
+
+A concrete UI defect was found while reviewing existing communications work on [PR #123](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/123): the system-message task-reference matcher used a double-escaped whitespace token, so normal messages such as "Task reference: 0123456789abcdef01234567" did not match and the "Open AI Command Centre task queue" link was not shown.
+
+Fixed this on the existing PR #123 branch:
+- Added src/lib/messaging/taskReference.ts with a whitespace-aware, bounded 24-character hexadecimal reference matcher.
+- Updated CommunicationsHub.tsx to use the shared matcher.
+- Added Jest regression tests for ordinary spaces, newline/tab whitespace, literal backslash-s text and malformed identifier lengths.
+
+Commits:
+- [82f027f](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/82f027fa6f3cab36e71ff0a04782c648b7011f79)
+- [342558c](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/342558c0df6aae8196207e170f130dce5db8a963)
+- [653c636](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/653c636c9461399ec5b4bfb6edf3c259603500fa)
+
+This is a conservative correction to an existing messaging workflow, not a new page or module. GitHub Actions was triggered by the commits; the result is pending at the time of this update. No local Jest run, merge or deployment is claimed.

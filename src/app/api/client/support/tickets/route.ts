@@ -20,7 +20,7 @@ export async function GET(){
   const session=await getServerSession();
   if(!session||session.user.accountType!=="client"||!session.user.isEmailVerified)return fail("Verified client sign-in required.",401);
   await connectToDatabase();
-  const [tickets,settings]=await Promise.all([SupportTicket.find({clientId:session.user._id}).sort({updatedAt:-1}).limit(100).lean(),SupportSettings.findOne({key:"global"}).lean()]);
+  const [tickets,settings]=await Promise.all([SupportTicket.find({clientId:session.user._id}).select("-aiDraft").sort({updatedAt:-1}).limit(100).lean(),SupportSettings.findOne({key:"global"}).lean()]);
   return NextResponse.json({ok:true,tickets,categories:settings?.categories||CATEGORIES},{headers:{"Cache-Control":"private, no-store"}});
 }
 export async function POST(request:NextRequest){
@@ -113,7 +113,9 @@ export async function PATCH(request:NextRequest){
     if(settings?.notifications?.emailEnabled!==false&&process.env.FOUNDER_NOTIFICATION_EMAIL)void sendSupportNotification({toEmail:process.env.FOUNDER_NOTIFICATION_EMAIL,toName:"TGO Support Team",subject:"Client reply: "+ticket.reference,message:notifyText}).catch(e=>console.error("Support team email failed",e));
     if(settings?.notifications?.whatsappEnabled&&process.env.SUPPORT_WHATSAPP_TO)void sendSupportNotification({subject:"Client reply: "+ticket.reference,message:ticket.subject,whatsappTo:process.env.SUPPORT_WHATSAPP_TO}).catch(e=>console.error("Support team WhatsApp failed",e));
     after(async () => { await generateSupportDraft(String(ticket._id), ticket.messages.length); });
-    return NextResponse.json({ok:true,ticket});
+    const clientSafeTicket = ticket.toObject();
+    delete clientSafeTicket.aiDraft;
+    return NextResponse.json({ok:true,ticket:clientSafeTicket});
   }
   if(body.action==="satisfaction"){
     const rating=Number(body.rating),feedback=typeof body.feedback==="string"?body.feedback.trim():"";

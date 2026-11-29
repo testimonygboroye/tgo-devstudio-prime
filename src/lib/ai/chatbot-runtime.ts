@@ -357,7 +357,7 @@ export async function handleAIChat(request:NextRequest,scope:Scope,method:"GET"|
     },
    });
   } catch { /* diagnostics must never interrupt the assistant's safe failure response */ }
-  userMessage.retryState="pending"; userMessage.retryUpdatedAt=new Date();
+  const failedUserMessage=row.messages.find(message=>message.messageId===userMessage.messageId);if(failedUserMessage){failedUserMessage.retryState="pending";failedUserMessage.retryUpdatedAt=new Date();}
   row.messages.push({messageId:randomUUID(),role:"assistant",content:"I couldn't reach the AI service just now. Your business records have not been changed. Please try again shortly or contact the TGO team.",inputTokens:0,outputTokens:0,createdAt:new Date()});
   if(row.messages.length>80)row.messages=row.messages.slice(-80);
   await row.save();

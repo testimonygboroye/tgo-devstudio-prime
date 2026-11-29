@@ -170,7 +170,6 @@ export async function GET(request: NextRequest) {
     agent.requiresHumanReview = agent.requiresHumanReview ?? true;
     agent.operationalStatus = readiness.status;
     agent.lastReadinessIssues = readiness.issues;
-    agent.lastReadinessCheckAt = now;
     const recentlyChecked = Boolean(agent.lastReadinessCheckAt && now.getTime() - new Date(agent.lastReadinessCheckAt).getTime() < 30 * 60000);
     const alreadyConfigured = Boolean(
       existingSchedule &&
@@ -188,6 +187,7 @@ export async function GET(request: NextRequest) {
     );
     if (alreadyConfigured) continue;
     if (!readiness.ready && recentlyChecked && agent.operationalStatus === readiness.status) { needsReview += 1; continue; }
+    agent.lastReadinessCheckAt = now;
     await agent.save();
     if (!readiness.ready) {
       needsReview += 1;

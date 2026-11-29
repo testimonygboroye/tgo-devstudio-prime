@@ -196,7 +196,7 @@ export async function runProviderCompletionWithFallback(
   // silently exclude those valid, unarchived providers from the global pool.
   const failures: string[] = [];
   const eligibleProviders: any[] = storedProviders.filter((provider) =>
-    provider.enabled === true && provider.lastTestStatus === "success" && !provider.archivedAt
+    provider.enabled === true && provider.lastTestStatus === "success" && !provider.archivedAt && !provider.disabledAt
   );
   // A provider can have an old successful test while its encrypted credential
   // can no longer be decrypted after an encryption-key rotation. Check that a

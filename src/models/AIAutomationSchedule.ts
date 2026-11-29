@@ -21,7 +21,7 @@ const AIAutomationScheduleSchema = new Schema<IAIAutomationSchedule>({
   title: { type: String, required: true, trim: true, maxlength: 180 },
   prompt: { type: String, required: true, trim: true, maxlength: 12000 },
   intervalMinutes: { type: Number, required: true, min: 15, max: 10080, default: 1440 },
-  scheduleTime: { type: String, match: /^(?:[01]\\d|2[0-3]):[0-5]\\d$/ },
+  scheduleTime: { type: String, match: /^(?:[01]\d|2[0-3]):[0-5]\d$/ },
   timezone: { type: String, default: "Africa/Lagos", maxlength: 80 },
   enabled: { type: Boolean, default: true, index: true },
   nextRunAt: { type: Date, required: true, index: true },

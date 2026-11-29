@@ -47,6 +47,8 @@ export async function POST(request: NextRequest) {
     enquiry.aiDraftGeneratedAt = new Date();
     enquiry.aiDraftProvider = autoDraft.provider;
     enquiry.aiDraftModel = autoDraft.model;
+    enquiry.aiDraftInputTokens = autoDraft.inputTokens;
+    enquiry.aiDraftOutputTokens = autoDraft.outputTokens;
     await enquiry.save();
   } else {
     enquiry.aiDraftStatus = autoDraft.status;

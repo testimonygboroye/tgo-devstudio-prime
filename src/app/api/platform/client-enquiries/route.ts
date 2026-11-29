@@ -7,6 +7,7 @@ import ClientActivity from "@/models/ClientActivity";
 import PlatformNotification from "@/models/PlatformNotification";
 import User from "@/models/User";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { captureApprovedWritingExample } from "@/lib/ai/learning-examples";
 
 export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
@@ -69,6 +70,9 @@ export async function PATCH(request: NextRequest) {
   if (body.assignedTo !== undefined) changed.push("assignedTo");
   if (!changed.length) return NextResponse.json({ ok: true, message: "No changes were needed." });
   await enquiry.save();
+  if (changed.includes("response") && enquiry.response) {
+    await captureApprovedWritingExample({ roleTag: "client-enquiry-style", text: enquiry.response, actorId: String(session.user._id), sourceType: "ClientEnquiry", sourceId: String(enquiry._id) }).catch(error => console.error("[AI Learning] Client-enquiry example capture failed:", error));
+  }
   const client = await User.findById(enquiry.clientId).select("name email");
   const summary = enquiry.response ? `Our team responded to your enquiry “${enquiry.subject}”.` : `Your enquiry “${enquiry.subject}” was updated to ${enquiry.status.replace("_", " ")}.`;
   await Promise.all([

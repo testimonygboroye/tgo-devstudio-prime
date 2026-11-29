@@ -7,16 +7,18 @@ export type LearningRoleTag = "customer-support-style" | "client-enquiry-style" 
 
 function roleForTag(roleTag: LearningRoleTag) {
   const roles: Record<LearningRoleTag, { role: string; department: string }> = {
-    "customer-support-style": { role: "Customer Support Specialist", department: "Client Success" },
-    "client-enquiry-style": { role: "Client Success Director", department: "Client Success" },
-    "sales-style": { role: "Sales Director", department: "Sales & Partnerships" },
-    "project-management-style": { role: "Project Operations Manager", department: "Operations & Delivery" },
-    "marketing-style": { role: "Marketing Director", department: "Content & Marketing" },
+    "customer-support-style": { role: "Customer Support Specialist", department: "Customer Support" },
+    "client-enquiry-style": { role: "Client Success Director", department: "Client Relations" },
+    "sales-style": { role: "Sales Director", department: "Sales & Growth" },
+    "project-management-style": { role: "Project Operations Manager", department: "Project Delivery" },
+    "marketing-style": { role: "Marketing Director", department: "Marketing & Communications" },
     "quality-assurance-style": { role: "Quality Assurance Lead", department: "Quality Assurance" },
+    "finance-operations-style": { role: "Finance Manager", department: "Finance & Administration" },
+    "people-operations-style": { role: "People Operations Manager", department: "People & Culture" },
+    "business-intelligence-style": { role: "Intelligence Analyst", department: "Research & Intelligence" },
   };
   return roles[roleTag];
 }
-
 function buildAgentMemoryKey(agent: { role?: unknown; department?: unknown; assignedUserId?: unknown }) {
   const normalise = (value: unknown) => String(value || "").normalize("NFKC").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90);
   return ["tgo-role", normalise(agent.department || "operations"), normalise(agent.role || "general-assistant"), String(agent.assignedUserId || "company")].join(":").slice(0, 300);

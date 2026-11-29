@@ -68,4 +68,4 @@ The code-only CI run passed, and the report-updated head [e0c3fef](https://githu
 
 ## Notification
 
-Parent notification attempt will be recorded here after this report is published.
+A model-visible parent notification was attempted after publishing this report. The notification action returned HTTP 404 (Action not found) before invocation; no separate parent notification was delivered. The master report, per-project logs and PR links above remain available on GitHub.

@@ -269,7 +269,7 @@ export async function GET(request: NextRequest) {
           scheduleTime: schedulePlan.scheduleTime,
           timezone: "Africa/Lagos",
           enabled: true,
-          nextRunAt: new Date(nextRunForSchedule({ scheduleTime: schedulePlan.scheduleTime, timezone: "Africa/Lagos", intervalMinutes: schedulePlan.intervalMinutes }, now).getTime() + (index % 3) * 5 * 60000),
+          nextRunAt: new Date(now.getTime() + (index % 3) * 5 * 60000), // Run one baseline review immediately; subsequent runs follow the fixed Lagos schedule.
         } },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       );

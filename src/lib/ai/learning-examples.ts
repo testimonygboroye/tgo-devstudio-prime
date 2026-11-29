@@ -3,7 +3,7 @@ import { AIMemory } from "@/models/AIKnowledge";
 
 export type LearningRoleTag = "customer-support-style" | "client-enquiry-style" | "sales-style" | "project-management-style" | "marketing-style" | "quality-assurance-style";
 
-function redactSensitiveContent(value: string): string {
+export function sanitizeLearningExample(value: string): string {
   return value
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email redacted]")
     .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[phone redacted]")
@@ -15,7 +15,7 @@ function redactSensitiveContent(value: string): string {
     .trim();
 }
 
-function passesQualityGate(value: string): boolean {
+export function isHighQualityLearningExample(value: string): boolean {
   const words = value.split(/\s+/).filter(Boolean);
   if (value.length < 70 || words.length < 12 || value.length > 5000) return false;
   if (/(.)\1{7,}/.test(value) || (value.match(/[A-Z]/g)?.length || 0) > value.length * 0.7) return false;
@@ -37,8 +37,8 @@ export async function captureApprovedWritingExample(input: {
   sourceType: string;
   sourceId: string;
 }): Promise<{ stored: boolean; reason?: string }> {
-  const cleaned = redactSensitiveContent(input.text.slice(0, 5000));
-  if (!passesQualityGate(cleaned)) return { stored: false, reason: "quality_gate" };
+  const cleaned = sanitizeLearningExample(input.text.slice(0, 5000));
+  if (!isHighQualityLearningExample(cleaned)) return { stored: false, reason: "quality_gate" };
   const fingerprint = createHash("sha256").update(input.roleTag + "\n" + cleaned).digest("hex");
   const title = "Approved " + input.roleTag.replace(/-style$/, "") + " example " + fingerprint.slice(0, 16);
   const content = [

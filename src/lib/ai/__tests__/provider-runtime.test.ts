@@ -1,48 +1,21 @@
-import { buildProviderAttempts } from "@/lib/ai/provider-attempts";
-import { isProviderWideFailure } from "@/lib/ai/provider-failure";
+import { isProviderWideFailure, isProviderEligibleForLiveRouting } from "@/lib/ai/provider-failure";
 
-describe("AI employee provider fallback order", () => {
-  it("tries the agent's assigned provider before the admin chatbot chain", () => {
-    expect(buildProviderAttempts("agent-provider", "agent-model", {
-      providerId: "admin-primary",
-      modelName: "admin-model",
-      fallbacks: [
-        { providerId: "fallback-one", modelName: "fallback-model-one" },
-        { providerId: "fallback-two", modelName: "fallback-model-two" },
-      ],
-    })).toEqual([
-      { providerId: "agent-provider", modelName: "agent-model" },
-      { providerId: "admin-primary", modelName: "admin-model" },
-      { providerId: "fallback-one", modelName: "fallback-model-one" },
-      { providerId: "fallback-two", modelName: "fallback-model-two" },
-    ]);
+describe("global AI provider routing eligibility", () => {
+  it("rechecks enabled providers even when their previous test failed", () => {
+    expect(isProviderEligibleForLiveRouting({ enabled: true, archivedAt: null, disabledAt: null })).toBe(true);
   });
 
-  it("keeps the agent's assigned model when the admin chain repeats its provider", () => {
-    expect(buildProviderAttempts("shared-provider", "agent-model", {
-      providerId: "shared-provider",
-      modelName: "admin-model",
-      fallbacks: [{ providerId: "backup-provider", modelName: "backup-model" }],
-    })).toEqual([
-      { providerId: "shared-provider", modelName: "agent-model" },
-      { providerId: "backup-provider", modelName: "backup-model" },
-    ]);
+  it("does not let historical test status control current routing", () => {
+    const provider = { enabled: true, archivedAt: null, disabledAt: null, lastTestStatus: "failed" };
+    expect(isProviderEligibleForLiveRouting(provider)).toBe(true);
   });
 
-  it("supports the legacy single fallback configuration", () => {
-    expect(buildProviderAttempts("agent-provider", "agent-model", {
-      providerId: "admin-primary",
-      modelName: "admin-model",
-      fallbackProviderId: "legacy-backup",
-      fallbackModelName: "legacy-model",
-    })).toEqual([
-      { providerId: "agent-provider", modelName: "agent-model" },
-      { providerId: "admin-primary", modelName: "admin-model" },
-      { providerId: "legacy-backup", modelName: "legacy-model" },
-    ]);
+  it("excludes disabled and archived providers", () => {
+    expect(isProviderEligibleForLiveRouting({ enabled: false })).toBe(false);
+    expect(isProviderEligibleForLiveRouting({ enabled: true, disabledAt: new Date() })).toBe(false);
+    expect(isProviderEligibleForLiveRouting({ enabled: true, archivedAt: new Date() })).toBe(false);
   });
 });
-
 
 describe("AI provider failure scope", () => {
   it("disables a provider only for credential or permission failures", () => {

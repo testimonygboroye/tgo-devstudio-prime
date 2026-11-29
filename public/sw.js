@@ -1,4 +1,4 @@
-const SW_VERSION = "tgo-offline-v13";
+const SW_VERSION = "tgo-offline-v14";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
@@ -140,7 +140,7 @@ self.addEventListener("push", (event) => {
       if (isViewingConversation) return;
     }
     await self.registration.showNotification(title, {
-      body, icon: "/icons/icon-192x192.png", badge: "/icons/icon-192x192.png",
+      body, icon: "/icons/icon-192x192.png", badge: "/icons/notification-badge.svg",
       tag, data: { url, conversationId }, renotify: false,
     });
   })());

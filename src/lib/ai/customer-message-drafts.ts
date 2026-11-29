@@ -38,7 +38,7 @@ async function draft(input: {
   if (!config || (input.supportOnly && supportSettings?.aiEnabled === false)) return { status: "disabled" };
   const now = new Date();
   const providerCooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: now } }).select("expiresAt").lean();
-  if (providerCooldown) return { status: "disabled", error: "AI provider quota cooldown is active until " + new Date(providerCooldown.expiresAt).toISOString() + "." };
+  if (providerCooldown) return { status: "disabled", error: "AI provider quota cooldown is active until " + new Date(providerCooldown.expiresAt || Date.now()).toISOString() + "." };
   const blueprint = getAIRoleBlueprint(input.role, input.department);
   const system = [
     blueprint.systemInstructions,

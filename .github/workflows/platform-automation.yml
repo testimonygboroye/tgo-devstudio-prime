@@ -52,6 +52,7 @@ jobs:
             "/api/cron/engagement-expiry"
             "/api/cron/analytics-snapshot"
             "/api/cron/ai-workforce"
+            "/api/cron/ai-chat-recovery"
           )
           for endpoint in "${endpoints[@]}"; do
             echo "::group::${endpoint}"

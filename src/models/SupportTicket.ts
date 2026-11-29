@@ -11,7 +11,7 @@ export interface ISupportTicket extends Document {
   resolvedAt?: Date; closedAt?: Date; lastEscalatedAt?: Date; messages: ISupportMessage[];
   satisfaction?: { rating: number; feedback?: string; submittedAt: Date };
   aiDraft?: string;
-  aiDraftStatus?: "ready" | "disabled" | "failed";
+  aiDraftStatus?: "generating" | "ready" | "disabled" | "failed";
   aiDraftGeneratedAt?: Date;
   aiDraftProvider?: string;
   aiDraftModel?: string;
@@ -47,7 +47,7 @@ const TicketSchema = new Schema<ISupportTicket>({
   messages:{type:[MessageSchema],default:[]},
   satisfaction:{rating:{type:Number,min:1,max:5},feedback:{type:String,trim:true,maxlength:2000},submittedAt:{type:Date}},
   aiDraft: { type: String, maxlength: 8000 },
-  aiDraftStatus: { type: String, enum: ["ready", "disabled", "failed"] },
+  aiDraftStatus: { type: String, enum: ["generating", "ready", "disabled", "failed"] },
   aiDraftGeneratedAt: { type: Date },
   aiDraftProvider: { type: String, maxlength: 120 },
   aiDraftModel: { type: String, maxlength: 160 },

@@ -183,6 +183,7 @@ export async function GET(request: NextRequest) {
     const responsibilities = agent.responsibilities?.length ? agent.responsibilities : blueprint.responsibilities;
     const deliverables = agent.deliverables?.length ? agent.deliverables : blueprint.deliverables;
     const existingSchedule = await AIAutomationSchedule.findOne({ agentId: agent._id });
+    const schedulePlan = defaultPlan({ role, department, jobTitle: String(agent.jobTitle || role) });
     const readiness = evaluateAgentReadiness({
       jobTitle: String(agent.jobTitle || role), department, description, responsibilities, deliverables,
       systemInstructions, permissions, toolAllowlist, reportsToRole, memoryConfig, executionConfig,
@@ -255,9 +256,12 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
+    if (!schedulePlan) {
+      if (existingSchedule?.enabled) { existingSchedule.enabled = false; await existingSchedule.save(); }
+      continue;
+    }
+
     if (!existingSchedule) {
-      const schedulePlan = defaultPlan({ role, department, jobTitle: String(agent.jobTitle || role) });
-      if (!schedulePlan) continue;
       await AIAutomationSchedule.findOneAndUpdate(
         { agentId: agent._id },
         { $setOnInsert: {

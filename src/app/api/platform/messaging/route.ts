@@ -13,6 +13,7 @@ import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
 import { mirrorMessageToPersonalWhatsApp } from "@/lib/messaging/whatsappSync";
 import { notifyUser, notifyUsers, notifyFounders } from "@/lib/platform/notifications";
+import PlatformNotification from "@/models/PlatformNotification";
 import { getAdminBasePath } from "@/lib/adminPath";
 
 export const runtime = "nodejs";
@@ -74,7 +75,13 @@ export async function GET(request: NextRequest) {
       const accessible = agentFilter ? await AIAgent.exists({ _id: String(aiAgentId || ""), ...agentFilter }) : null;
       if (!accessible) return forbiddenResponse("This AI employee is outside your assigned role or private workspace.");
     }
-    await UnifiedMessage.updateMany({ conversationId, senderId: { $ne: session.user._id }, readBy: { $ne: session.user._id } }, { $addToSet: { readBy: session.user._id }, $set: { status: "read" } });
+    await Promise.all([
+      UnifiedMessage.updateMany({ conversationId, senderId: { $ne: session.user._id }, readBy: { $ne: session.user._id } }, { $addToSet: { readBy: session.user._id }, $set: { status: "read" } }),
+      PlatformNotification.updateMany(
+        { recipientId: session.user._id, "metadata.conversationId": conversationId, readAt: { $exists: false }, status: { $ne: "dismissed" } },
+        { $set: { readAt: new Date() } },
+      ),
+    ]);
     const query = searchParams.get("q")?.trim().slice(0, 100) || "";
     const messageFilter: Record<string, unknown> = { conversationId };
     if (query) {
@@ -187,16 +194,9 @@ export async function POST(request: NextRequest) {
         conversation.lastMessageAt = new Date(); await conversation.save();
         await mirrorMessageToPersonalWhatsApp(conversation, reply);
 
-        await notifyUser(actorId, {
-          category: "ai-message",
-          title: agent.name + " replied",
-          body: "Your AI employee has completed a response in " + (conversation.title || "your conversation") + ".",
-          href: getAdminBasePath() + "/messages?conversationId=" + String(conversation._id),
-          actionLabel: "Read AI response",
-          priority: "normal",
-          sourceType: "AITask",
-          sourceId: String(task._id),
-        }).catch((error) => console.error("[Notifications] AI response notification failed:", error));
+        // This response is synchronous to a message just sent in this open conversation.
+        // Do not generate a duplicate notification for a reply already visible in the active chat.
+        // Delayed/automated AI task completions are notified by their separate task workflow.
         await writePlatformAuditEvent({ actorType: "ai", actorId: String(agent._id), actorLabel: agent.name, action: "ai.conversation.replied", module: "communications", targetType: "AITask", targetId: String(task._id), outcome: "success", metadata: { conversationId, inputTokens: completion.inputTokens, outputTokens: completion.outputTokens } });
         return NextResponse.json({ status: "ok", message: { id: String(reply._id), body: reply.body, createdAt: reply.createdAt, senderLabel: agent.name, senderType: "ai" }, taskId: String(task._id), taskStatus: "completed" }, { status: 201 });
       } catch (error) {

@@ -56,7 +56,7 @@ main{width:min(100%,650px);padding:clamp(25px,6vw,48px);border:1px solid rgba(13
  if(target!=="/"){requested.textContent="Page requested: "+target;requested.style.display="block";}
  document.getElementById("home-link").addEventListener("click",function(event){event.preventDefault();location.assign(this.getAttribute("href")||"/");});
  const list=document.getElementById("saved-list"),section=document.getElementById("saved");
- if("caches" in window)caches.keys().then(names=>{const cacheName=names.filter(name=>name.startsWith("tgo-offline-")&&name.endsWith("-public-assets")).sort().pop();return cacheName?caches.open(cacheName):null;}).then(cache=>cache?cache.keys():[]).then(keys=>{
+ if("caches" in window)caches.keys().then(names=>{const cacheName=names.filter(name=>name.startsWith("tgo-offline-")&&name.endsWith("-public-assets")).sort().pop();return cacheName?caches.open(cacheName):null;}).then(cache=>cache?cache.keys():[]).then(async keys=>{
   const urls=keys.map(req=>new URL(req.url)).filter(url=>url.origin===location.origin&&url.pathname!=="/offline.html"&&!/^\/(admin|api|auth|login|register|account|member|portal|dashboard|_next)(\/|$)/i.test(url.pathname)&&!/[.]([a-z0-9]{1,8})$/i.test(url.pathname));
   const homeCache=await caches.open("tgo-offline-v16-app").catch(()=>null);
   if(homeCache&&await homeCache.match("/"))urls.unshift(new URL("/",location.origin));

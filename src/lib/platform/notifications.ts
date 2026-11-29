@@ -14,6 +14,7 @@ export async function notifyAccountType(accountType:"staff"|"client",input:Omit<
 const NOTIFICATION_PERMISSION_BY_CATEGORY:Record<string,string>={
  "recruitment-application":"jobApplications",
  "consultation-request":"consultations",
+ "client-project-request":"projectChanges",
  "project-change-request":"projectChanges",
  "client-project-review":"reviews",
  "testimonial-review":"reviews",

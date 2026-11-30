@@ -52,6 +52,56 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
   await connectToDatabase();
   const action = String(body.action || "save");
+  if (action === "configure-all-ready-employees") {
+    const control = await AIAutomationControl.findOne({ key: "global" }).lean();
+    const automationEnabled = control?.automationEnabled !== false;
+    const reportingEnabled = control?.reportingEnabled !== false;
+    const readyAgents = await AIAgent.find({ enabled: true, operationalStatus: "ready" })
+      .select("_id name role department jobTitle description responsibilities deliverables permissions")
+      .lean();
+    let created = 0;
+    let existing = 0;
+    const skipped = await AIAgent.countDocuments({ $or: [{ enabled: false }, { operationalStatus: { $ne: "ready" } }] });
+    const now = new Date();
+    for (const agent of readyAgents) {
+      const prior = await AIAutomationSchedule.findOne({ agentId: agent._id }).select("_id").lean();
+      if (prior) { existing++; continue; }
+      const duties = [
+        agent.jobTitle ? "Job title: " + agent.jobTitle : "",
+        agent.role ? "Role: " + agent.role : "",
+        agent.department ? "Department: " + agent.department : "",
+        agent.description ? "Role description: " + agent.description : "",
+        agent.responsibilities?.length ? "Responsibilities:\n- " + agent.responsibilities.join("\n- ") : "",
+        agent.deliverables?.length ? "Expected deliverables:\n- " + agent.deliverables.join("\n- ") : "",
+        agent.permissions?.length ? "Permitted evidence scopes (use only these): " + agent.permissions.join(", ") : "No additional platform evidence scopes are assigned.",
+      ].filter(Boolean).join("\n\n");
+      const prompt = [
+        "Prepare this employee's daily role-specific operational review for TGO DevStudio Prime.",
+        duties,
+        "Use only platform evidence explicitly made available to your permission scopes. Do not guess, fabricate metrics, claim actions were completed, or expose personal/client secrets.",
+        "Report: (1) work/status evidenced since the previous report, (2) current findings and measurable changes where available, (3) risks, blockers and overdue items, (4) recommended next steps, and (5) decisions requiring founder approval.",
+        "This is a read-only reporting assignment. Do not send or publish messages, contact customers, spend money, modify records, change permissions, make legal/HR decisions, or deploy software. Escalate such work for human approval."
+      ].filter(Boolean).join("\n\n").slice(0, 12000);
+      const recurrence = { recurrenceUnit: "days" as const, recurrenceInterval: 1, scheduleTime: "08:00", timezone: "Africa/Lagos" };
+      await AIAutomationSchedule.create({
+        agentId: agent._id,
+        createdBy: String(auth.session.user._id),
+        title: "Daily " + (agent.jobTitle || agent.role || "employee") + " operational report",
+        prompt,
+        intervalMinutes: 1440,
+        recurrenceUnit: "days",
+        recurrenceInterval: 1,
+        scheduleTime: "08:00",
+        timezone: "Africa/Lagos",
+        enabled: automationEnabled,
+        reportingEnabled,
+        nextRunAt: calculateNextAutomationRun(recurrence, now),
+      });
+      await AIAgent.updateOne({ _id: agent._id }, { $set: { "executionConfig.scheduleEnabled": automationEnabled } });
+      created++;
+    }
+    return NextResponse.json({ success: true, created, existing, skippedNotReady: skipped, readyEmployees: readyAgents.length, automationEnabled, reportingEnabled, defaultSchedule: "Daily at 08:00 Africa/Lagos. Individual schedules remain editable." });
+  }
   if (action === "bulk-automation" || action === "bulk-reporting") {
     if (typeof body.enabled !== "boolean") return NextResponse.json({ error: "An enabled boolean is required." }, { status: 400 });
     const field = action === "bulk-automation" ? "automationEnabled" : "reportingEnabled";

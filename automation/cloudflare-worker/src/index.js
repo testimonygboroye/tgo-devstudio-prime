@@ -17,6 +17,19 @@ async function runJobs(env) {
   if (!base || !env.PLATFORM_AUTOMATION_CRON_SECRET) {
     throw new Error("Set APP_BASE_URL and PLATFORM_AUTOMATION_CRON_SECRET as Worker variables/secrets.");
   }
+  const statusResponse = await fetch(base + "/api/cron/automation-status", {
+    method: "GET",
+    headers: { Authorization: "Bearer " + env.PLATFORM_AUTOMATION_CRON_SECRET, "User-Agent": "TGO-Portable-Automation/1.0" },
+    redirect: "manual",
+    signal: AbortSignal.timeout(10000)
+  });
+  const statusPayload = await statusResponse.json().catch(() => null);
+  if (!statusResponse.ok || !statusPayload || typeof statusPayload.schedulerEnabled !== "boolean") {
+    throw new Error("Could not verify the founder-controlled automation scheduler state.");
+  }
+  if (!statusPayload.schedulerEnabled) {
+    return { ok: true, paused: true, checkedAt: new Date().toISOString(), reason: "Founder paused the Cloudflare automation scheduler." };
+  }
   const results = [];
   // Workers Free permits six simultaneous outgoing connections per invocation.
   // Keep one connection of headroom for retries/runtime activity.
@@ -66,7 +79,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health") {
-      return Response.json({ ok: true, service: "TGO portable automation", schedule: "every 5 minutes", jobs: JOBS.length });
+      return Response.json({ ok: true, service: "TGO portable automation", schedule: "every minute", jobs: JOBS.length });
     }
     if (url.pathname === "/run" && request.method === "POST") {
       if (!env.MANUAL_TRIGGER_SECRET || request.headers.get("authorization") !== "Bearer " + env.MANUAL_TRIGGER_SECRET) {

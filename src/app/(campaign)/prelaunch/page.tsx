@@ -8,6 +8,8 @@ import { connectToDatabase } from "@/lib/db";
 import PrelaunchControl from "@/models/PrelaunchControl";
 import { PRELAUNCH_DEFAULTS } from "@/lib/prelaunch/defaults";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Global Prelaunch | Engineer What's Next",
   description: "Meet TGO DevStudio — an international digital engineering company headquartered in Nigeria. Discover what we build and follow our official launch on 1 January 2027.",

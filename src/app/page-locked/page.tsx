@@ -10,7 +10,7 @@ const REDIRECT_SECONDS = 25;
 
 export default function PageLockedPage() {
   const router = useRouter();
-  const [seconds, setSeconds] = useState(REDIRECT_SECONDS);
+  const [seconds, setSeconds] = useState(REDIRECT_SECONDS);\n  const [logoUrl, setLogoUrl] = useState("/logo.png");
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -35,7 +35,7 @@ export default function PageLockedPage() {
 
       <section className="relative w-full max-w-2xl">
         <div className="mb-8 flex items-center justify-center gap-3">
-          <Image src="/logo.png" alt="TGO DevStudio logo" width={48} height={54} unoptimized priority className="h-12 w-auto object-contain" />
+          <Image src={logoUrl} alt="TGO DevStudio logo" width={48} height={54} unoptimized priority className="h-12 w-auto object-contain" />
           <div className="text-left">
             <p className="text-xs font-semibold tracking-[0.23em] text-white">TGO DEVSTUDIO</p>
             <p className="mt-1 text-[10px] tracking-[0.18em] text-slate-400">A NEW DIGITAL CHAPTER IS APPROACHING</p>

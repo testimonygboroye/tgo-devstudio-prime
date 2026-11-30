@@ -57,6 +57,8 @@ export default async function PrelaunchPage() {
   const savedCampaign = await PrelaunchControl.findOne().lean();
   const campaign: Record<string, any> = { ...PRELAUNCH_DEFAULTS.content, ...((savedCampaign?.content as Record<string, unknown>) || {}) };
   const socialLinks = Array.isArray(campaign.socialLinks) ? campaign.socialLinks : (siteSettings?.socialLinks || []);
+  const capabilityCards = capabilities.map((item, index) => ({ ...item, title: campaign[`capability${index + 1}Title`] || item.title, text: campaign[`capability${index + 1}Body`] || item.text }));
+  const processSteps = steps.map(([number, title, text], index) => ({ number, title: campaign[`step${index + 1}Title`] || title, text: campaign[`step${index + 1}Body`] || text }));
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
@@ -109,14 +111,14 @@ export default async function PrelaunchPage() {
 
       <section id="capabilities" className={styles.capabilities}>
         <div className={styles.sectionHeader}><div><div className={styles.sectionLabel}>02 / WHAT WE ENGINEER</div><h2>{campaign.capabilitiesHeading || <>Capability across<br /><em>the digital journey.</em></>}</h2></div><p>{campaign.capabilitiesDescription || "Different challenges call for different solutions. We bring connected capabilities together around the need — not technology for its own sake."}</p></div>
-        <div className={styles.capabilityGrid}>{capabilities.map(({icon:Icon,number,title,text})=><article className={styles.capabilityCard} key={number}><div className={styles.cardTop}><span>{number}</span><Icon size={22} strokeWidth={1.6}/></div><h3>{title}</h3><p>{text}</p><a href="#launch-list" aria-label={"Ask about "+title}><ArrowUpRight size={17}/></a></article>)}</div>
+        <div className={styles.capabilityGrid}>{capabilityCards.map(({icon:Icon,number,title,text})=><article className={styles.capabilityCard} key={number}><div className={styles.cardTop}><span>{number}</span><Icon size={22} strokeWidth={1.6}/></div><h3>{title}</h3><p>{text}</p><a href="#launch-list" aria-label={"Ask about "+title}><ArrowUpRight size={17}/></a></article>)}</div>
         <div className={styles.capabilityFoot}><Sparkles size={16}/> {campaign.capabilityFoot || "Scope, availability and delivery approach are confirmed around each project’s requirements."}</div>
       </section>
 
       <section id="how-we-work" className={styles.method}>
         <div className={styles.sectionLabel}>03 / HOW WE WORK</div>
         <div className={styles.methodHeader}><h2>{campaign.processHeading || <>Good engineering<br />starts <em>before code.</em></>}</h2><p>{campaign.processDescription || "Clear thinking creates a stronger foundation. Our approach puts the problem, the people and the intended outcome first."}</p></div>
-        <div className={styles.steps}>{steps.map(([number,title,text])=><div className={styles.step} key={number}><span>{number}</span><div><b>{title}</b><p>{text}</p></div></div>)}</div>
+        <div className={styles.steps}>{processSteps.map(({number,title,text})=><div className={styles.step} key={number}><span>{number}</span><div><b>{title}</b><p>{text}</p></div></div>)}</div>
       </section>
 
       <section className={styles.principles}>

@@ -61,7 +61,7 @@ export default function PrelaunchPage() {
               <p className={styles.heroBody}>TGO DevStudio is an international digital engineering company headquartered in Nigeria, helping businesses, organizations and ambitious founders move forward through purposeful technology.</p>
               <div className={styles.heroActions}>
                 <a href="#launch-list" className={styles.primaryButton}>Join the launch list <ArrowUpRight size={17} /></a>
-                <Link href="/services" className={styles.secondaryButton}>Explore what we build <ArrowRight size={17} /></Link>
+                <a href="#capabilities" className={styles.secondaryButton}>Explore what we build <ArrowRight size={17} /></a>
               </div>
               <div className={styles.launchDate}><span>OFFICIAL LAUNCH</span><b>01 JANUARY 2027</b><i>·</i><span>GLOBAL</span></div>
             </div>
@@ -89,17 +89,17 @@ export default function PrelaunchPage() {
         <div className={styles.sectionLabel}>01 / THE COMPANY</div>
         <div className={styles.introGrid}>
           <h2>Technology should move meaningful ideas <em>forward.</em></h2>
-          <div><p>TGO DevStudio brings product thinking, design and engineering together to help turn digital needs into useful technology. We work across the journey — from understanding the challenge to shaping, building and improving the solution.</p><p>Our outlook is global. Our roots are Nigerian. Our focus is clear: build with purpose, communicate with clarity and make technology work beautifully for the people who rely on it.</p><Link href="/about" className={styles.textLink}>Discover our company <MoveUpRight size={16} /></Link></div>
+          <div><p>TGO DevStudio brings product thinking, design and engineering together to help turn digital needs into useful technology. We work across the journey — from understanding the challenge to shaping, building and improving the solution.</p><p>Our outlook is global. Our roots are Nigerian. Our focus is clear: build with purpose, communicate with clarity and make technology work beautifully for the people who rely on it.</p><a href="#how-we-work" className={styles.textLink}>Discover our approach <MoveUpRight size={16} /></a></div>
         </div>
       </section>
 
-      <section className={styles.capabilities}>
+      <section id="capabilities" className={styles.capabilities}>
         <div className={styles.sectionHeader}><div><div className={styles.sectionLabel}>02 / WHAT WE ENGINEER</div><h2>Capability across<br /><em>the digital journey.</em></h2></div><p>Different challenges call for different solutions. We bring connected capabilities together around the need — not technology for its own sake.</p></div>
-        <div className={styles.capabilityGrid}>{capabilities.map(({icon:Icon,number,title,text})=><article className={styles.capabilityCard} key={number}><div className={styles.cardTop}><span>{number}</span><Icon size={22} strokeWidth={1.6}/></div><h3>{title}</h3><p>{text}</p><Link href="/services" aria-label={"Explore "+title}><ArrowUpRight size={17}/></Link></article>)}</div>
+        <div className={styles.capabilityGrid}>{capabilities.map(({icon:Icon,number,title,text})=><article className={styles.capabilityCard} key={number}><div className={styles.cardTop}><span>{number}</span><Icon size={22} strokeWidth={1.6}/></div><h3>{title}</h3><p>{text}</p><a href="#launch-list" aria-label={"Ask about "+title}><ArrowUpRight size={17}/></a></article>)}</div>
         <div className={styles.capabilityFoot}><Sparkles size={16}/> Scope, availability and delivery approach are confirmed around each project’s requirements.</div>
       </section>
 
-      <section className={styles.method}>
+      <section id="how-we-work" className={styles.method}>
         <div className={styles.sectionLabel}>03 / HOW WE WORK</div>
         <div className={styles.methodHeader}><h2>Good engineering<br />starts <em>before code.</em></h2><p>Clear thinking creates a stronger foundation. Our approach puts the problem, the people and the intended outcome first.</p></div>
         <div className={styles.steps}>{steps.map(([number,title,text])=><div className={styles.step} key={number}><span>{number}</span><div><b>{title}</b><p>{text}</p></div></div>)}</div>
@@ -119,7 +119,7 @@ export default function PrelaunchPage() {
           <div className={styles.signupForm}><NewsletterForm /></div>
           <div className={styles.signupNote}>A considered update when it matters. You can unsubscribe at any time.</div>
           <div className={styles.signupDivider}><span>OR START A CONVERSATION</span></div>
-          <div className={styles.contactActions}><Link href="/contact">Discuss a project <ArrowUpRight size={16}/></Link><a href="https://wa.me/2348132429504" target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp Business</a></div>
+          <div className={styles.contactActions}><a href="#launch-list">Join the launch list <ArrowUpRight size={16}/></a><a href="https://wa.me/2348132429504" target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp Business</a></div>
         </div>
         <div className={styles.signupDate}><span>01</span><b>JAN</b><small>2027</small><i>OFFICIAL LAUNCH</i></div>
       </section>
@@ -141,7 +141,7 @@ export default function PrelaunchPage() {
         </div>
       </section>
 
-      <section className={styles.finalNote}><span>TGO DEVSTUDIO · HEADQUARTERED IN NIGERIA · SERVING THE WORLD</span><h2>Let’s engineer<br /><em>what’s next.</em></h2><Link href="/contact" className={styles.primaryButton}>Tell us what you’re building <ArrowUpRight size={17}/></Link></section>
+      <section className={styles.finalNote}><span>TGO DEVSTUDIO · HEADQUARTERED IN NIGERIA · SERVING THE WORLD</span><h2>Let’s engineer<br /><em>what’s next.</em></h2><a href="#launch-list" className={styles.primaryButton}>Join the launch list <ArrowUpRight size={17}/></a></section>
     </main>
   );
 }

@@ -4,6 +4,9 @@ import { ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Cloud, Code2, Layers
 import NewsletterForm from "@/components/public/NewsletterForm";
 import styles from "./prelaunch.module.css";
 import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
+import { connectToDatabase } from "@/lib/db";
+import PrelaunchControl from "@/models/PrelaunchControl";
+import { PRELAUNCH_DEFAULTS } from "@/lib/prelaunch/defaults";
 
 export const metadata: Metadata = {
   title: "Global Prelaunch | Engineer What's Next",
@@ -42,7 +45,16 @@ const steps = [
   ["07", "Support & improve", "Monitor, maintain and evolve the solution as needs change."],
 ];
 
-export default async function PrelaunchPage() {\n  const siteSettings = await getPublicSiteSettings();\n  const logoUrl = siteSettings?.logoUrl || "/logo.png";\n  const logoAlt = siteSettings?.logoAlt || "TGO DevStudio logo";\n  const rawPhone = (siteSettings?.contactPhone || "08132429504").replace(/\\D/g, "");\n  const whatsappNumber = rawPhone.startsWith("0") ? "234" + rawPhone.slice(1) : rawPhone.startsWith("234") ? rawPhone : "234" + rawPhone;\n  const socialLinks = siteSettings?.socialLinks || [];
+export default async function PrelaunchPage() {
+  const siteSettings = await getPublicSiteSettings();
+  const logoUrl = siteSettings?.logoUrl || "/logo.png";
+  const logoAlt = siteSettings?.logoAlt || "TGO DevStudio logo";
+  const rawPhone = (siteSettings?.contactPhone || "08132429504").replace(/\D/g, "");
+  const whatsappNumber = rawPhone.startsWith("0") ? "234" + rawPhone.slice(1) : rawPhone.startsWith("234") ? rawPhone : "234" + rawPhone;
+  await connectToDatabase();
+  const savedCampaign = await PrelaunchControl.findOne().lean();
+  const campaign: Record<string, any> = { ...PRELAUNCH_DEFAULTS.content, ...((savedCampaign?.content as Record<string, unknown>) || {}) };
+  const socialLinks = Array.isArray(campaign.socialLinks) ? campaign.socialLinks : (siteSettings?.socialLinks || []);
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
@@ -52,16 +64,16 @@ export default async function PrelaunchPage() {\n  const siteSettings = await ge
           <div className={styles.heroGrid}>
             <div className={styles.heroCopy}>
               <div className={styles.brandLockup}>
-                <Image src={logoUrl} alt={logoAlt} width={48} height={55} priority unoptimized />
+                <Image src={String(campaign.logoUrl || logoUrl)} alt={String(campaign.logoAlt || logoAlt)} width={48} height={55} priority unoptimized />
                 <span><b>TGO</b><strong>DEVSTUDIO</strong></span>
               </div>
-              <p className={styles.eyebrow}>DIGITAL ENGINEERING, WITH PURPOSE.</p>
-              <h1>Engineer<br /><em>what’s next.</em></h1>
-              <p className={styles.heroLead}>Ideas deserve more than a quick build. They deserve thoughtful strategy, refined experiences and engineering that solves the right problems.</p>
-              <p className={styles.heroBody}>TGO DevStudio is an international digital engineering company headquartered in Nigeria, helping businesses, organizations and ambitious founders move forward through purposeful technology.</p>
+              <p className={styles.eyebrow}>{campaign.prelaunchEyebrow || "DIGITAL ENGINEERING, WITH PURPOSE."}</p>
+              <h1>{campaign.prelaunchHeadline || <>Engineer<br /><em>what’s next.</em></>}</h1>
+              <p className={styles.heroLead}>{campaign.prelaunchLead || "Ideas deserve more than a quick build. They deserve thoughtful strategy, refined experiences and engineering that solves the right problems."}</p>
+              <p className={styles.heroBody}>{campaign.prelaunchDescription || "TGO DevStudio is an international digital engineering company headquartered in Nigeria, helping businesses, organizations and ambitious founders move forward through purposeful technology."}</p>
               <div className={styles.heroActions}>
-                <a href="#launch-list" className={styles.primaryButton}>Join the launch list <ArrowUpRight size={17} /></a>
-                <a href="#capabilities" className={styles.secondaryButton}>Explore what we build <ArrowRight size={17} /></a>
+                <a href="#launch-list" className={styles.primaryButton}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={17} /></a>
+                <a href={campaign.secondaryButtonHref || "#capabilities"} className={styles.secondaryButton}>{campaign.secondaryButtonLabel || "Explore what we build"} <ArrowRight size={17} /></a>
               </div>
               <div className={styles.launchDate}><span>OFFICIAL LAUNCH</span><b>01 JANUARY 2027</b><i>·</i><span>GLOBAL</span></div>
             </div>
@@ -88,20 +100,20 @@ export default async function PrelaunchPage() {\n  const siteSettings = await ge
       <section id="introduction" className={styles.intro}>
         <div className={styles.sectionLabel}>01 / THE COMPANY</div>
         <div className={styles.introGrid}>
-          <h2>Technology should move meaningful ideas <em>forward.</em></h2>
+          <h2>{campaign.sectionIntroduction || <>Technology should move meaningful ideas <em>forward.</em></>}</h2>
           <div><p>TGO DevStudio brings product thinking, design and engineering together to help turn digital needs into useful technology. We work across the journey — from understanding the challenge to shaping, building and improving the solution.</p><p>Our outlook is global. Our roots are Nigerian. Our focus is clear: build with purpose, communicate with clarity and make technology work beautifully for the people who rely on it.</p><a href="#how-we-work" className={styles.textLink}>Discover our approach <MoveUpRight size={16} /></a></div>
         </div>
       </section>
 
       <section id="capabilities" className={styles.capabilities}>
-        <div className={styles.sectionHeader}><div><div className={styles.sectionLabel}>02 / WHAT WE ENGINEER</div><h2>Capability across<br /><em>the digital journey.</em></h2></div><p>Different challenges call for different solutions. We bring connected capabilities together around the need — not technology for its own sake.</p></div>
+        <div className={styles.sectionHeader}><div><div className={styles.sectionLabel}>02 / WHAT WE ENGINEER</div><h2>{campaign.capabilitiesHeading || <>Capability across<br /><em>the digital journey.</em></>}</h2></div><p>Different challenges call for different solutions. We bring connected capabilities together around the need — not technology for its own sake.</p></div>
         <div className={styles.capabilityGrid}>{capabilities.map(({icon:Icon,number,title,text})=><article className={styles.capabilityCard} key={number}><div className={styles.cardTop}><span>{number}</span><Icon size={22} strokeWidth={1.6}/></div><h3>{title}</h3><p>{text}</p><a href="#launch-list" aria-label={"Ask about "+title}><ArrowUpRight size={17}/></a></article>)}</div>
         <div className={styles.capabilityFoot}><Sparkles size={16}/> Scope, availability and delivery approach are confirmed around each project’s requirements.</div>
       </section>
 
       <section id="how-we-work" className={styles.method}>
         <div className={styles.sectionLabel}>03 / HOW WE WORK</div>
-        <div className={styles.methodHeader}><h2>Good engineering<br />starts <em>before code.</em></h2><p>Clear thinking creates a stronger foundation. Our approach puts the problem, the people and the intended outcome first.</p></div>
+        <div className={styles.methodHeader}><h2>{campaign.processHeading || <>Good engineering<br />starts <em>before code.</em></>}</h2><p>Clear thinking creates a stronger foundation. Our approach puts the problem, the people and the intended outcome first.</p></div>
         <div className={styles.steps}>{steps.map(([number,title,text])=><div className={styles.step} key={number}><span>{number}</span><div><b>{title}</b><p>{text}</p></div></div>)}</div>
       </section>
 
@@ -120,7 +132,8 @@ export default async function PrelaunchPage() {\n  const siteSettings = await ge
           <div className={styles.signupNote}>A considered update when it matters. You can unsubscribe at any time.</div>
           <div id="privacy-note" className={styles.privacyNote}><b>Privacy, clearly stated.</b><p>Your email is requested only so TGO DevStudio can send the launch announcement and occasional company updates you have agreed to receive. Marketing consent is optional, and you can withdraw it using the unsubscribe option in any email. We do not add you to WhatsApp broadcasts through this form.</p><p>The full Privacy Policy will be available with the public website at official launch. You can contact us through the WhatsApp Business link below with a privacy question.</p></div>
           <div className={styles.signupDivider}><span>OR START A CONVERSATION</span></div>
-          <div className={styles.contactActions}><a href="#launch-list">Join the launch list <ArrowUpRight size={16}/></a><a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp Business</a></div>\n          {socialLinks.length > 0 && <div className={styles.socialLinks} aria-label="TGO DevStudio social profiles">{socialLinks.map((item) => <a key={`${item.platform}-${item.href}`} href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>}
+          <div className={styles.contactActions}><a href={String(campaign.primaryButtonHref || "#launch-list")}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={16}/></a><a href={`https://wa.me/${String(campaign.whatsappNumber || whatsappNumber).replace(/\D/g, "")}?text=${encodeURIComponent(String(campaign.whatsappMessage || "Hello TGO DevStudio"))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> {campaign.whatsappLabel || "WhatsApp Business"}</a></div>
+          {socialLinks.length > 0 && <div className={styles.socialLinks} aria-label="TGO DevStudio social profiles">{socialLinks.map((item: any) => <a key={`${item.platform || item.label}-${item.href}`} href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>}
         </div>
         <div className={styles.signupDate}><span>01</span><b>JAN</b><small>2027</small><i>OFFICIAL LAUNCH</i></div>
       </section>

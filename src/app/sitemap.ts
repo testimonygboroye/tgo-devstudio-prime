@@ -41,6 +41,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const now = new Date();
 
+  // During prelaunch, publish only the public campaign URL. All other pages
+  // are intentionally redirected and should not be advertised to crawlers.
+  if (process.env.PRELAUNCH_GATE_ENABLED !== "false") {
+    return [{
+      url: `${siteUrl}/prelaunch`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 1,
+    }];
+  }
+
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
     url: `${siteUrl}${route}`,
     changeFrequency: (route === "" || route === "/blog" || route === "/portfolio" || route === "/services" ? "daily" : "monthly") as MetadataRoute.Sitemap[number]["changeFrequency"],

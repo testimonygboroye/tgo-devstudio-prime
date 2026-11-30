@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LockKeyhole, Sparkles } from "lucide-react";
 
-const REDIRECT_SECONDS = 3;
+const REDIRECT_SECONDS = 25;
 
 export default function PageLockedPage() {
   const router = useRouter();
@@ -22,7 +23,6 @@ export default function PageLockedPage() {
         return current - 1;
       });
     }, 1000);
-
     return () => window.clearInterval(timer);
   }, [router]);
 
@@ -35,9 +35,7 @@ export default function PageLockedPage() {
 
       <section className="relative w-full max-w-2xl">
         <div className="mb-8 flex items-center justify-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center border border-violet-300/30 bg-violet-400/10 text-violet-200">
-            <LockKeyhole size={20} strokeWidth={1.6} />
-          </div>
+          <Image src="/logo.png" alt="TGO DevStudio logo" width={48} height={54} unoptimized priority className="h-12 w-auto object-contain" />
           <div className="text-left">
             <p className="text-xs font-semibold tracking-[0.23em] text-white">TGO DEVSTUDIO</p>
             <p className="mt-1 text-[10px] tracking-[0.18em] text-slate-400">A NEW DIGITAL CHAPTER IS APPROACHING</p>
@@ -49,14 +47,10 @@ export default function PageLockedPage() {
             <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />
             TEMPORARILY UNAVAILABLE · PRELAUNCH
           </div>
-
           <div className="mb-6 flex h-14 w-14 items-center justify-center border border-violet-300/25 bg-violet-400/[0.08] text-violet-200">
-            <Sparkles size={25} strokeWidth={1.5} />
+            <LockKeyhole size={25} strokeWidth={1.5} />
           </div>
-
-          <h1 className="max-w-xl text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-5xl">
-            This page is ready for its moment.
-          </h1>
+          <h1 className="max-w-xl text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-5xl">This page is ready for its moment.</h1>
           <p className="mt-6 text-base leading-8 text-slate-300 sm:text-lg">
             The page you’re looking for exists as part of the TGO DevStudio digital experience. It is temporarily locked while we complete preparations for the official public opening. Your link is not broken — this part of the experience is simply being held until launch.
           </p>
@@ -75,27 +69,16 @@ export default function PageLockedPage() {
                 <span className="text-xs tracking-[0.18em] text-slate-400">SECONDS</span>
               </div>
             </div>
-            <div
-              className="mt-4 h-1 overflow-hidden bg-white/10"
-              role="progressbar"
-              aria-label="Time remaining before redirect"
-              aria-valuemin={0}
-              aria-valuemax={REDIRECT_SECONDS}
-              aria-valuenow={REDIRECT_SECONDS - seconds}
-            >
+            <div className="mt-4 h-1 overflow-hidden bg-white/10" role="progressbar" aria-label="Time remaining before redirect" aria-valuemin={0} aria-valuemax={REDIRECT_SECONDS} aria-valuenow={REDIRECT_SECONDS - seconds}>
               <div className="h-full bg-gradient-to-r from-violet-500 to-cyan-300 transition-[width] duration-1000 ease-linear" style={{ width: progress + "%" }} />
             </div>
-            <p className="mt-3 text-xs leading-6 text-slate-500">You don’t need to do anything. We’ll take you there automatically.</p>
+            <p className="mt-3 text-xs leading-6 text-slate-400">Take your time to read this message. You can continue immediately whenever you are ready.</p>
           </div>
 
-          <Link
-            href="/prelaunch"
-            className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-3 bg-violet-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
-          >
+          <Link href="/prelaunch" className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-3 bg-violet-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-violet-500">
             Visit the prelaunch page now <ArrowRight size={16} />
           </Link>
         </div>
-
         <p className="mt-6 text-center text-[10px] tracking-[0.12em] text-slate-500">TGO DEVSTUDIO · ENGINEER WHAT’S NEXT.</p>
       </section>
     </main>

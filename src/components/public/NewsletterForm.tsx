@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import TurnstileWidget from "@/components/public/TurnstileWidget";
 
 export default function NewsletterForm() {
+  const emailInputId = useId();
   const [email, setEmail] = useState("");
   const [companyWebsite, setCompanyWebsite] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -67,9 +68,9 @@ export default function NewsletterForm() {
         aria-hidden="true"
       />
       <div className="flex flex-col gap-2 sm:flex-row">
-        <label className="sr-only" htmlFor="tgo-newsletter-email">Email address</label>
+        <label className="sr-only" htmlFor={emailInputId}>Email address</label>
         <input
-          id="tgo-newsletter-email"
+          id={emailInputId}
           required
           type="email"
           value={email}
@@ -80,7 +81,7 @@ export default function NewsletterForm() {
         />
         <button
           type="submit"
-          disabled={isSubmitting || !consent || !turnstileToken}
+          disabled={isSubmitting || !consent}
           className="whitespace-nowrap rounded-md brand-gradient-bg px-4 py-2 text-sm font-semibold text-base-950 disabled:opacity-60"
         >
           {isSubmitting ? "Joining..." : "Join the list"}

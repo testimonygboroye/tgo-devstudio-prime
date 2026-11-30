@@ -58,7 +58,8 @@ main{width:min(100%,650px);padding:clamp(25px,6vw,48px);border:1px solid rgba(13
  const list=document.getElementById("saved-list"),section=document.getElementById("saved");
  if("caches" in window)caches.keys().then(names=>{const cacheName=names.filter(name=>name.startsWith("tgo-offline-")&&name.endsWith("-public-assets")).sort().pop();return cacheName?caches.open(cacheName):null;}).then(cache=>cache?cache.keys():[]).then(async keys=>{
   const urls=keys.map(req=>new URL(req.url)).filter(url=>url.origin===location.origin&&url.pathname!=="/offline.html"&&!/^\/(admin|api|auth|login|register|account|member|portal|dashboard|_next)(\/|$)/i.test(url.pathname)&&!/[.]([a-z0-9]{1,8})$/i.test(url.pathname));
-  const homeCache=await caches.open("tgo-offline-v16-app").catch(()=>null);
+  const appCacheName=names.filter(name=>/^tgo-offline-v[0-9]+-app$/.test(name)).sort((a,b)=>Number(b.match(/v([0-9]+)/)?.[1]||0)-Number(a.match(/v([0-9]+)/)?.[1]||0))[0];
+  const homeCache=appCacheName?await caches.open(appCacheName).catch(()=>null):null;
   if(homeCache&&await homeCache.match("/"))urls.unshift(new URL("/",location.origin));
   const unique=[...new Map(urls.map(url=>[url.pathname,url])).values()].slice(0,12);
   unique.forEach(url=>{const li=document.createElement("li"),a=document.createElement("a");a.href=url.pathname+url.search;a.textContent=url.pathname==="/"?"Home":url.pathname.split("/").filter(Boolean).pop().replace(/[-_]/g," ");li.appendChild(a);list.appendChild(li);});

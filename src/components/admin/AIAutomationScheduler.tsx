@@ -47,7 +47,7 @@ export default function AIAutomationScheduler() {
       const response=await fetch("/api/platform/ai-automation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
       const json=await response.json();
       if(!response.ok) throw new Error(json.error||"Could not save automation schedule.");
-      setNotice("Recurring schedule saved. The selected local time and repeat interval will be applied; the scheduler checks for due work every five minutes.");
+      setNotice("Recurring schedule saved. The selected local time and repeat interval will be applied; the Cloudflare scheduler checks for due work every minute.");
       await load(true);
     } catch(e) {setError(e instanceof Error?e.message:"Could not save automation schedule.");}
     finally {setBusy(false);}
@@ -142,7 +142,7 @@ export default function AIAutomationScheduler() {
   const eligible=data.agents.filter(a=>a.enabled&&a.operationalStatus==="ready"&&a.providerId&&a.modelName);
   return <section className="space-y-4 rounded-2xl border border-cyan-400/20 bg-slate-950/50 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.18em] text-cyan-300"><Clock3 size={15}/> Recurring AI employee automation</p><h2 className="mt-1 text-lg font-semibold text-white">Scheduled work and automatic reports</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">Set a recurring text-only assignment for an enabled, readiness-verified employee with an exact tested provider/model. The scheduler checks every five minutes. Scheduled runs cannot publish, send messages, spend money, change records or deploy; those actions remain approval-gated.</p></div>
+      <div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.18em] text-cyan-300"><Clock3 size={15}/> Recurring AI employee automation</p><h2 className="mt-1 text-lg font-semibold text-white">Scheduled work and automatic reports</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">Set a recurring text-only assignment for an enabled, readiness-verified employee with an exact tested provider/model. The Cloudflare scheduler polls once per minute; second-based intervals are stored but cannot execute more frequently than that polling cadence. Scheduled runs cannot publish, send messages, spend money, change records or deploy; those actions remain approval-gated.</p></div>
       <button type="button" onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300"><RefreshCw size={14}/> Refresh</button>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-400/20 bg-violet-400/5 p-4">

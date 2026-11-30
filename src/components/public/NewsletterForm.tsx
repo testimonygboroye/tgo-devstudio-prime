@@ -33,7 +33,7 @@ export default function NewsletterForm() {
       const res = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, companyWebsite, turnstileToken }),
+        body: JSON.stringify({ email, companyWebsite, turnstileToken, consent, consentTextVersion: "2026-12-01-v1", consentSource: "prelaunch" }),
       });
       const data = await res.json();
 
@@ -94,7 +94,7 @@ export default function NewsletterForm() {
           onChange={(event) => setConsent(event.target.checked)}
           className="mt-0.5 h-4 w-4 shrink-0 accent-violet-500"
         />
-        <span>I agree to receive TGO DevStudio launch news and occasional company updates. I can unsubscribe at any time. Read our <Link href="/prelaunch#privacy-note" className="underline underline-offset-2 hover:text-brand-cyan-300">Privacy Policy</Link>.</span>
+        <span>I agree to receive TGO DevStudio launch news and occasional company updates. I can unsubscribe at any time. Read the <Link href="/prelaunch#privacy-note" className="underline underline-offset-2 hover:text-brand-cyan-300">Privacy Policy</Link>.</span>
       </label>
       <TurnstileWidget onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
       {error && <p className="text-sm text-red-400" role="alert">{error}</p>}

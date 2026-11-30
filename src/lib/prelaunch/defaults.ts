@@ -11,6 +11,27 @@ primaryButtonLabel:"Join the launch list",primaryButtonHref:"#launch-list",secon
 socialLinks:[{label:"Facebook",href:"https://www.facebook.com/tgodevstudio"},{label:"Instagram",href:"https://www.instagram.com/tgodevstudio"},{label:"GitHub",href:"https://github.com/testimonygboroye"}],
 sectionIntroduction:"Technology should move meaningful ideas forward.",sectionIntroductionBody:"TGO DevStudio brings product thinking, design and engineering together to help turn digital needs into useful technology.",sectionIntroductionSecondBody:"Our outlook is global. Our roots are Nigerian. Our focus is clear: build with purpose, communicate with clarity and make technology work beautifully for the people who rely on it.",capabilitiesDescription:"Different challenges call for different solutions. We bring connected capabilities together around the need — not technology for its own sake.",capabilityFoot:"Scope, availability and delivery approach are confirmed around each project’s requirements.",processDescription:"Clear thinking creates a stronger foundation. Our approach puts the problem, the people and the intended outcome first.",
 capabilitiesHeading:"Capability across the digital journey.",processHeading:"Good engineering starts before code.",launchDateLabel:"01 JANUARY 2027",footerText:"TGO DEVSTUDIO · ENGINEER WHAT’S NEXT.",
+heroTopline:"GLOBAL PRELAUNCH · DECEMBER 2026",
+capabilitiesSectionLabel:"02 / WHAT WE ENGINEER",processSectionLabel:"03 / HOW WE WORK",principlesSectionLabel:"04 / WHAT GUIDES US",signupSectionLabel:"05 / FOLLOW THE JOURNEY",faqSectionLabel:"06 / GOOD TO KNOW",
+principlesHeading:"Built around clarity. Measured by usefulness.",
+principle1Title:"Purpose before features",principle1Body:"Start with the real need and define what a useful outcome looks like.",
+principle2Title:"Quality in the details",principle2Body:"Care about the experience, the architecture and the small decisions that make a product dependable.",
+principle3Title:"Clarity throughout",principle3Body:"Keep scope, expectations and communication understandable at every stage.",
+principle4Title:"Responsible delivery",principle4Body:"Choose appropriate technology and build with maintainability and trust in mind.",
+signupHeading:"The next chapter starts soon.",signupDescription:"Be among the first to hear the official announcement, explore what’s new and receive considered updates from TGO DevStudio.",
+signupNote:"A considered update when it matters. You can unsubscribe at any time.",
+privacyHeading:"Privacy, clearly stated.",privacyParagraphOne:"Your email is requested only so TGO DevStudio can send the launch announcement and occasional company updates you have agreed to receive. Marketing consent is optional, and you can withdraw it using the unsubscribe option in any email. We do not add you to WhatsApp broadcasts through this form.",
+privacyParagraphTwo:"The full Privacy Policy will be available with the public website at official launch. You can contact us through the WhatsApp Business link below with a privacy question.",
+signupDividerLabel:"OR START A CONVERSATION",signupDateLabel:"OFFICIAL LAUNCH",
+faqHeading:"Before we officially launch.",faqDescription:"A few useful answers as you get to know TGO DevStudio and follow the journey.",
+faq1Question:"What does TGO DevStudio do?",faq1Answer:"We help plan, design, build and improve digital products and technology systems — from websites and software to mobile applications, AI-enabled workflows and digital infrastructure.",
+faq2Question:"Who do you work with?",faq2Answer:"Businesses, organizations, entrepreneurs, founders and individuals with a clear digital need or an idea worth exploring.",
+faq3Question:"Can I discuss a project before launch?",faq3Answer:"Yes. You can use the contact route to start a conversation. Scope, availability, timelines and commercial terms are confirmed after understanding the requirements.",
+faq4Question:"What happens when I join the launch list?",faq4Answer:"You may receive the official launch announcement and occasional company updates. Joining is optional, does not commit you to a purchase and you can unsubscribe at any time.",
+faq5Question:"When is the official launch?",faq5Answer:"TGO DevStudio’s official launch is scheduled for 1 January 2027. The prelaunch page will remain the public campaign destination throughout December.",
+faq6Question:"Where is TGO DevStudio based?",faq6Answer:"TGO DevStudio is headquartered in Nigeria and has a global outlook, serving businesses and ambitious ideas beyond its home market.",
+faqFinalTagline:"TGO DEVSTUDIO · HEADQUARTERED IN NIGERIA · SERVING THE WORLD",finalHeading:"Let’s engineer what’s next.",finalButtonLabel:"Join the launch list",finalButtonHref:"#launch-list"
+
 lockPrelaunchButton:"Visit the prelaunch page now",lockAccessHeading:"Already have authorised access?",lockAccessDescription:"If you are the founder, use your current Founder account password to unlock the full website on this device.",lockAccessButton:"Founder access",
 accessTitle:"Founder website access",accessDescription:"Enter your current Founder account password. This device will be remembered until the Founder resets device access.",accessButtonLabel:"Unlock this device"
 }} as const;

@@ -79,7 +79,7 @@ export default function AIAutomationScheduler() {
     try {
       const response=await fetch("/api/platform/ai-automation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"configure-all-ready-employees"})});
       const json=await response.json();if(!response.ok)throw new Error(json.error||"Could not configure employee schedules.");
-      setNotice("Schedule coverage updated: "+json.created+" new employee schedule(s), "+json.existing+" already configured, "+json.skippedNotReady+" employee(s) skipped because they are disabled or not readiness-verified. Default: daily at 08:00 Africa/Lagos. You can edit each schedule individually.");
+      setNotice("Schedule coverage updated: "+json.created+" new employee schedule(s), "+json.existing+" already configured, "+json.skippedNotReady+" employee(s) skipped because they are disabled or not readiness-verified; "+(json.skippedEventDriven||0)+" customer-support/customer-success employee(s) remain event-triggered by incoming messages. Default: daily at 08:00 Africa/Lagos. You can edit each schedule individually.");
       await load(true);
     } catch(e){setError(e instanceof Error?e.message:"Could not configure employee schedules.");}
     finally{setBusy(false);}

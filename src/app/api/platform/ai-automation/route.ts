@@ -63,7 +63,14 @@ export async function POST(request: NextRequest) {
     let existing = 0;
     const skipped = await AIAgent.countDocuments({ $or: [{ enabled: false }, { operationalStatus: { $ne: "ready" } }] });
     const now = new Date();
+    let skippedEventDriven = 0;
     for (const agent of readyAgents) {
+      // Customer support and customer-success employees are deliberately event-driven:
+      // inbound messages trigger their work continuously, so they should not receive duplicate daily review jobs.
+      if (/support|customer service|customer success|client success|community management/i.test([agent.role, agent.department, agent.jobTitle || ""].join(" "))) {
+        skippedEventDriven++;
+        continue;
+      }
       const prior = await AIAutomationSchedule.findOne({ agentId: agent._id }).select("_id").lean();
       if (prior) { existing++; continue; }
       const duties = [
@@ -100,7 +107,7 @@ export async function POST(request: NextRequest) {
       await AIAgent.updateOne({ _id: agent._id }, { $set: { "executionConfig.scheduleEnabled": automationEnabled } });
       created++;
     }
-    return NextResponse.json({ success: true, created, existing, skippedNotReady: skipped, readyEmployees: readyAgents.length, automationEnabled, reportingEnabled, defaultSchedule: "Daily at 08:00 Africa/Lagos. Individual schedules remain editable." });
+    return NextResponse.json({ success: true, created, existing, skippedNotReady: skipped, skippedEventDriven, readyEmployees: readyAgents.length, automationEnabled, reportingEnabled, defaultSchedule: "Daily at 08:00 Africa/Lagos. Individual schedules remain editable." });
   }
   if (action === "scheduler-enabled") {
     if (typeof body.enabled !== "boolean") return NextResponse.json({ error: "An enabled boolean is required." }, { status: 400 });

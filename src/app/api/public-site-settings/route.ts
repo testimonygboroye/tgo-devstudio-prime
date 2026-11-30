@@ -98,12 +98,13 @@ export async function PUT(request: NextRequest) {
     }
     update[field] = body[field];
   }
-  if (!validGroups(body.navigationGroups) || !validFooterSections(body.footerSections) || !validSocialLinks(body.socialLinks)) {
+  if (!validGroups(body.navigationGroups) || !validFooterSections(body.footerSections) || !validSocialLinks(body.socialLinks) || !validSocialLinks(body.clientPortalSocialLinks)) {
     return NextResponse.json({ status: "error", message: "Check the navigation, footer and social link lists. Each item needs a valid label and safe destination." }, { status: 400 });
   }
   update.navigationGroups = body.navigationGroups;
   update.footerSections = body.footerSections;
   update.socialLinks = body.socialLinks;
+  update.clientPortalSocialLinks = body.clientPortalSocialLinks;
 
   await connectToDatabase();
   const currentSettings = await PublicSiteSettings.findOne().lean();

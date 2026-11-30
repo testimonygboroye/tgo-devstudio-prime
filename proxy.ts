@@ -16,7 +16,7 @@ function isPublicAsset(pathname: string) {
     pathname === "/manifest.json" ||
     pathname === "/opengraph-image" ||
     pathname === "/twitter-image" ||
-    /\\.(?:avif|css|gif|ico|jpe?g|js|map|png|svg|txt|webp|woff2?|ttf|xml)$/i.test(pathname)
+    /\.(?:avif|css|gif|ico|jpe?g|js|map|png|svg|txt|webp|woff2?|ttf|xml)$/i.test(pathname)
   );
 }
 

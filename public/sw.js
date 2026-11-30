@@ -1,4 +1,4 @@
-const SW_VERSION = "tgo-offline-v17";
+const SW_VERSION = "tgo-offline-v18";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
@@ -150,7 +150,7 @@ self.addEventListener("push", (event) => {
     const useForegroundSound = foregroundSoundClients.some(Boolean);
     if (useForegroundSound) visibleClients.forEach((client) => client.postMessage({ type: "TGO_PLAY_NOTIFICATION_SOUND" }));
     await self.registration.showNotification(title, {
-      body, icon: "/icons/icon-192x192.png", badge: "/icons/icon-192x192.png",
+      body, icon: "/icons/icon-192x192.png", badge: "/icons/notification-badge.svg",
       tag, data: { url, conversationId }, renotify: false, silent: useForegroundSound,
     });
   })());

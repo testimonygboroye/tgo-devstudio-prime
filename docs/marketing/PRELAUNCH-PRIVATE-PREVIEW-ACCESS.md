@@ -31,3 +31,7 @@ On the official launch date, disable the gate by removing the `proxy.ts` file an
 - The preview cookie expires after 12 hours. Re-enter the access key when it expires.
 - To end a preview session immediately, send `DELETE` to `/api/prelaunch-access` from the browser session or clear the `tgo_prelaunch_preview` cookie.
 - Keep private access keys out of screenshots, public posts, and shared devices.
+
+## Access-key rotation
+
+To rotate access, replace PRELAUNCH_ACCESS_KEY with a newly generated random value and redeploy. Replacing PRELAUNCH_ACCESS_SECRET invalidates all existing preview cookies immediately. Keep the two values independent and store them only in the hosting provider's encrypted environment-variable manager.

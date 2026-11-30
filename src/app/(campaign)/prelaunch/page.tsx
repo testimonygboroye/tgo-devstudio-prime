@@ -4,6 +4,9 @@ import { ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Cloud, Code2, Layers
 import NewsletterForm from "@/components/public/NewsletterForm";
 import styles from "./prelaunch.module.css";
 import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
+import { connectToDatabase } from "@/lib/db";
+import PrelaunchControl from "@/models/PrelaunchControl";
+import { PRELAUNCH_DEFAULTS } from "@/lib/prelaunch/defaults";
 
 export const metadata: Metadata = {
   title: "Global Prelaunch | Engineer What's Next",
@@ -49,8 +52,9 @@ export default async function PrelaunchPage() {
   const rawPhone = (siteSettings?.contactPhone || "08132429504").replace(/\D/g, "");
   const whatsappNumber = rawPhone.startsWith("0") ? "234" + rawPhone.slice(1) : rawPhone.startsWith("234") ? rawPhone : "234" + rawPhone;
   const socialLinks = siteSettings?.socialLinks || [];
-  const campaignResponse = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || "https://tgo-devstudio-prime.vercel.app"}/api/prelaunch-public-settings`, { cache: "no-store" }).then(r => r.json()).catch(() => ({}));
-  const campaign = campaignResponse.content || {};
+  await connectToDatabase();
+  const savedCampaign = await PrelaunchControl.findOne().lean();
+  const campaign = { ...PRELAUNCH_DEFAULTS.content, ...((savedCampaign?.content as Record<string, unknown>) || {}) };
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
@@ -60,7 +64,7 @@ export default async function PrelaunchPage() {
           <div className={styles.heroGrid}>
             <div className={styles.heroCopy}>
               <div className={styles.brandLockup}>
-                <Image src={logoUrl} alt={logoAlt} width={48} height={55} priority unoptimized />
+                <Image src={String(campaign.logoUrl || logoUrl)} alt={String(campaign.logoAlt || logoAlt)} width={48} height={55} priority unoptimized />
                 <span><b>TGO</b><strong>DEVSTUDIO</strong></span>
               </div>
               <p className={styles.eyebrow}>{campaign.prelaunchEyebrow || "DIGITAL ENGINEERING, WITH PURPOSE."}</p>

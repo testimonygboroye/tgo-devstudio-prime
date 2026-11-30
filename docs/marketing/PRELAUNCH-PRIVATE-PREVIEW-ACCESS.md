@@ -2,7 +2,7 @@
 
 ## Behaviour
 
-During the prelaunch period, every normal site route is gated at the request layer. Visitors without a valid private preview session are redirected to `/prelaunch`, including public content routes, blog posts, sign-in routes, admin routes, client/workforce portals and API routes.
+During the prelaunch period, every normal site route is gated at the request layer. Visitors without a valid private preview session are redirected to `/prelaunch`, including public content routes, blog posts, sign-in routes, admin routes and client/workforce portals. API endpoints remain governed by their existing authentication and authorization controls; the public newsletter and access endpoints remain usable.
 
 The following remain reachable without signing in:
 - `/prelaunch` — the public campaign landing page
@@ -18,12 +18,13 @@ Set both variables in the hosting provider's production environment and redeploy
 
 - `PRELAUNCH_ACCESS_KEY`: a long, random private passphrase known only to authorised site reviewers.
 - `PRELAUNCH_ACCESS_SECRET`: a separate random secret of at least 32 bytes used to sign the session cookie.
+- `PRELAUNCH_GATE_ENABLED`: set to `true` during prelaunch. It defaults to enabled unless explicitly set to `false`.
 
 Do not commit either value to Git, put them in client-side variables, share them in campaign materials, or use a public `NEXT_PUBLIC_` prefix. Use different values for preview/staging and production. If either variable is missing, private access remains closed and visitors are still redirected to the public prelaunch page.
 
 ## Launch-day switch
 
-On the official launch date, disable the gate by removing the `proxy.ts` file and redeploying. This restores normal access to all site routes. Do not simply remove the environment variables: the gate intentionally fails closed if its signing configuration is missing.
+On the official launch date, set `PRELAUNCH_GATE_ENABLED=false` in the production environment and redeploy. The request gate and prelaunch-only sitemap will then stop applying, restoring normal access and sitemap discovery without deleting code. Keep the access-key and signing-secret values stored securely; they are no longer used while the gate is disabled.
 
 ## Operational notes
 

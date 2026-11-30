@@ -85,7 +85,7 @@
   .visualCore>b{font-size:clamp(1.5rem,6vw,2rem);max-width:220px}
   .visualTag{font-size:8px;padding:9px 10px;gap:7px}
   .tagOne{top:8%;left:0}
-  .tagTwo{top:8%;right:0;transform:translateY(-115%)}
+  .tagTwo{top:2%;right:0;transform:none}
   .tagThree{bottom:8%;left:0}
   .visualIndex{right:2%;bottom:1%;font-size:9px}
   .launchDate{flex-wrap:wrap;gap:9px;margin-top:30px}
@@ -102,7 +102,7 @@
 @media(max-width:420px){
   .heroVisual{min-height:410px}
   .visualCore{width:78%;aspect-ratio:1.02}
-  .tagTwo{top:7%;right:0;transform:translateY(-115%)}
+  .tagTwo{top:2%;right:0;transform:none}
   .tagOne{top:8%}
   .tagThree{bottom:8%}
   .steps{grid-template-columns:1fr}

@@ -54,7 +54,7 @@ export default async function PrelaunchPage() {
   const socialLinks = siteSettings?.socialLinks || [];
   await connectToDatabase();
   const savedCampaign = await PrelaunchControl.findOne().lean();
-  const campaign = { ...PRELAUNCH_DEFAULTS.content, ...((savedCampaign?.content as Record<string, unknown>) || {}) };
+  const campaign: Record<string, any> = { ...PRELAUNCH_DEFAULTS.content, ...((savedCampaign?.content as Record<string, unknown>) || {}) };
   return (
     <main className={styles.page}>
       <section className={styles.hero}>

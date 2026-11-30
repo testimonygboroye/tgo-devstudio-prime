@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import TurnstileWidget from "@/components/public/TurnstileWidget";
 
 export default function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [companyWebsite, setCompanyWebsite] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [consent, setConsent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -16,6 +18,10 @@ export default function NewsletterForm() {
     setError("");
     setMessage("");
 
+    if (!consent) {
+      setError("Please confirm that you would like to receive TGO DevStudio updates.");
+      return;
+    }
     if (!turnstileToken) {
       setError("Please complete the verification challenge.");
       return;
@@ -37,6 +43,7 @@ export default function NewsletterForm() {
 
       setMessage(data.message || "Subscribed!");
       setEmail("");
+      setConsent(false);
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -45,7 +52,7 @@ export default function NewsletterForm() {
   }
 
   if (message) {
-    return <p className="text-sm text-brand-cyan-300">{message}</p>;
+    return <p className="text-sm text-brand-cyan-300" role="status">{message}</p>;
   }
 
   return (
@@ -60,24 +67,36 @@ export default function NewsletterForm() {
         aria-hidden="true"
       />
       <div className="flex flex-col gap-2 sm:flex-row">
+        <label className="sr-only" htmlFor="tgo-newsletter-email">Email address</label>
         <input
+          id="tgo-newsletter-email"
           required
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
+          autoComplete="email"
           className="w-full rounded-md border border-base-800 bg-base-900 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-brand-cyan-400 sm:flex-1"
         />
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !consent || !turnstileToken}
           className="whitespace-nowrap rounded-md brand-gradient-bg px-4 py-2 text-sm font-semibold text-base-950 disabled:opacity-60"
         >
-          {isSubmitting ? "Subscribing..." : "Subscribe"}
+          {isSubmitting ? "Joining..." : "Join the list"}
         </button>
       </div>
+      <label className="flex items-start gap-2 text-xs leading-relaxed text-neutral-400">
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(event) => setConsent(event.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-violet-500"
+        />
+        <span>I agree to receive TGO DevStudio launch news and occasional company updates. I can unsubscribe at any time. Read our <Link href="/privacy-policy" className="underline underline-offset-2 hover:text-brand-cyan-300">Privacy Policy</Link>.</span>
+      </label>
       <TurnstileWidget onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
     </form>
   );
 }

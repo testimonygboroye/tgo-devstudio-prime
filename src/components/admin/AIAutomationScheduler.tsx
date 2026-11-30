@@ -6,14 +6,14 @@ import { Clock3, Pause, Play, RefreshCw, Save, ShieldCheck, Pencil } from "lucid
 
 type Agent = { id:string; name:string; role:string; department:string; enabled:boolean; operationalStatus:string; providerId:string; modelName:string; readinessIssues:string[] };
 type Schedule = { id:string; agentId:string; title:string; prompt:string; intervalMinutes:number; recurrenceUnit:"seconds"|"minutes"|"hours"|"days"|"weeks"|"months"|"years"; recurrenceInterval:number; scheduleTime?:string; timezone?:string; enabled:boolean; reportingEnabled:boolean; nextRunAt:string; lastRunAt:string|null; lastTaskId:string|null; lastError:string };
-type Data = { agents:Agent[]; schedules:Schedule[]; controls:{automationEnabled:boolean;reportingEnabled:boolean} };
+type Data = { agents:Agent[]; schedules:Schedule[]; controls:{automationEnabled:boolean;reportingEnabled:boolean;schedulerEnabled:boolean} };
 
 const input = "w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-cyan-400/50";
 const intervalLabel = (schedule:Schedule) => { const unit=schedule.recurrenceUnit||"minutes"; const n=schedule.recurrenceInterval||1; const labels={seconds:"second",minutes:"minute",hours:"hour",days:"day",weeks:"week",months:"month",years:"year"}; return `Every ${n} ${labels[unit]}${n===1?"":"s"}${schedule.scheduleTime&&["days","weeks","months","years"].includes(unit)?` at ${schedule.scheduleTime}`:""} (${schedule.timezone||"Africa/Lagos"})`; };
 const dateLabel = (value?:string|null) => value ? new Date(value).toLocaleString() : "Not run yet";
 
 export default function AIAutomationScheduler() {
-  const [data,setData] = useState<Data>({agents:[],schedules:[],controls:{automationEnabled:true,reportingEnabled:true}});
+  const [data,setData] = useState<Data>({agents:[],schedules:[],controls:{automationEnabled:true,reportingEnabled:true,schedulerEnabled:true}});
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
@@ -27,7 +27,7 @@ export default function AIAutomationScheduler() {
       const response = await fetch("/api/platform/ai-automation",{cache:"no-store"});
       const json = await response.json();
       if(!response.ok) throw new Error(json.error || "Could not load AI automation schedules.");
-      setData({agents:json.agents||[],schedules:json.schedules||[],controls:json.controls||{automationEnabled:true,reportingEnabled:true}});
+      setData({agents:json.agents||[],schedules:json.schedules||[],controls:json.controls||{automationEnabled:true,reportingEnabled:true,schedulerEnabled:true}});
       setError("");
     } catch(e) { setError(e instanceof Error?e.message:"Could not load AI automation schedules."); }
     finally { if(!silent) setLoading(false); }
@@ -60,6 +60,17 @@ export default function AIAutomationScheduler() {
       const json=await response.json();if(!response.ok)throw new Error(json.error||"Could not update schedule.");
       setNotice(schedule.enabled?"Automation paused.":"Automation resumed.");await load(true);
     } catch(e){setError(e instanceof Error?e.message:"Could not update schedule.");}
+    finally{setBusy(false);}
+  }
+
+  async function setSchedulerEnabled(enabled:boolean) {
+    setBusy(true);setNotice("");setError("");
+    try {
+      const response=await fetch("/api/platform/ai-automation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"scheduler-enabled",enabled})});
+      const json=await response.json();if(!response.ok)throw new Error(json.error||"Could not update Cloudflare scheduler control.");
+      setNotice(enabled?"Cloudflare automation scheduler enabled.":"Cloudflare automation scheduler paused. No scheduled automation endpoints will be called until it is enabled again.");
+      await load(true);
+    } catch(e){setError(e instanceof Error?e.message:"Could not update Cloudflare scheduler control.");}
     finally{setBusy(false);}
   }
 
@@ -137,6 +148,10 @@ export default function AIAutomationScheduler() {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-400/20 bg-violet-400/5 p-4">
       <div><p className="text-sm font-semibold text-white">Configure every ready AI employee</p><p className="mt-1 text-xs text-slate-400">Creates a role-specific, read-only daily report schedule for each enabled and readiness-verified employee that does not already have one. Existing schedules are preserved.</p></div>
       <button type="button" disabled={busy||loading||!data.agents.some(a=>a.enabled&&a.operationalStatus==="ready"&&!data.schedules.some(s=>s.agentId===a.id))} onClick={()=>void configureAllReadyEmployees()} className="min-h-10 rounded-lg bg-violet-500/20 px-3 py-2 text-xs font-semibold text-violet-100 disabled:opacity-40">Configure missing employee schedules</button>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
+      <div><p className="text-sm font-semibold text-white">Cloudflare automation scheduler</p><p className="mt-1 text-xs text-slate-400">Founder-only master switch for the external Cloudflare Worker. Pausing this prevents the Worker from calling the platform's scheduled automation endpoints. This is separate from the Cloudflare Turnstile website-verification setting.</p><p className="mt-2 text-[11px] text-slate-400">Scheduler status: <span className={data.controls.schedulerEnabled?"text-emerald-300":"text-rose-300"}>{data.controls.schedulerEnabled?"Enabled":"Paused"}</span></p></div>
+      <div className="flex gap-2"><button type="button" disabled={busy||data.controls.schedulerEnabled} onClick={()=>void setSchedulerEnabled(true)} className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 disabled:opacity-40">Enable scheduler</button><button type="button" disabled={busy||!data.controls.schedulerEnabled} onClick={()=>void setSchedulerEnabled(false)} className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 disabled:opacity-40">Pause scheduler</button></div>
     </div>
     <div className="grid gap-3 rounded-xl border border-cyan-400/20 bg-black/20 p-4 md:grid-cols-2">
       <div><p className="text-sm font-semibold text-white">All employee automation</p><p className="mt-1 text-xs text-slate-400">Pause or resume recurring automation for every AI employee at once. Manual tasks and direct assignments remain available while paused.</p><div className="mt-3 flex gap-2"><button type="button" disabled={busy||data.controls.automationEnabled} onClick={()=>void setBulk("bulk-automation",true)} className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 disabled:opacity-40">Enable all automation</button><button type="button" disabled={busy||!data.controls.automationEnabled} onClick={()=>void setBulk("bulk-automation",false)} className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 disabled:opacity-40">Pause all automation</button></div><p className="mt-2 text-[11px] text-slate-500">Global status: {data.controls.automationEnabled?"Enabled":"Paused"}</p></div>

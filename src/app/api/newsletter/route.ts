@@ -34,14 +34,21 @@ async function recordNewsletterConversion(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { email, companyWebsite, turnstileToken } = body as {
+  const { email, companyWebsite, turnstileToken, consent, consentTextVersion, consentSource } = body as {
     email?: string;
     companyWebsite?: string;
     turnstileToken?: string;
+    consent?: boolean;
+    consentTextVersion?: string;
+    consentSource?: string;
   };
 
   if (companyWebsite) {
     return NextResponse.json({ status: "ok", message: "Subscribed." });
+  }
+
+  if (consent !== true) {
+    return NextResponse.json({ status: "error", message: "Please confirm consent before joining the launch list." }, { status: 400 });
   }
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -65,9 +72,20 @@ export async function POST(request: NextRequest) {
 
   const normalizedEmail = email.toLowerCase().trim();
   const existing = await NewsletterSubscriber.findOne({ email: normalizedEmail });
+  const consentRecord = {
+    consentAt: new Date(),
+    consentTextVersion: typeof consentTextVersion === "string" ? consentTextVersion.slice(0, 80) : "2026-12-01-v1",
+    consentSource: typeof consentSource === "string" ? consentSource.slice(0, 80) : "prelaunch",
+    consentWithdrawnAt: undefined,
+  };
 
   if (existing) {
+    existing.consentAt = consentRecord.consentAt;
+    existing.consentTextVersion = consentRecord.consentTextVersion;
+    existing.consentSource = consentRecord.consentSource;
+    existing.consentWithdrawnAt = undefined;
     if (existing.status === "subscribed") {
+      await existing.save();
       return NextResponse.json({ status: "ok", message: "You're already subscribed." });
     }
     existing.status = "subscribed";
@@ -81,6 +99,7 @@ export async function POST(request: NextRequest) {
     email: normalizedEmail,
     status: "subscribed",
     unsubscribeTokenHash: hashToken(rawToken),
+    ...consentRecord,
   });
   await recordNewsletterConversion(request);
 
@@ -100,6 +119,6 @@ export async function GET(request: NextRequest) {
   const filter: Record<string, unknown> = {};
   if (status) filter.status = status;
 
-  const subscribers = await NewsletterSubscriber.find(filter).select("email status createdAt").sort({ createdAt: -1 }).lean();
+  const subscribers = await NewsletterSubscriber.find(filter).select("email status createdAt consentAt consentTextVersion consentSource consentWithdrawnAt").sort({ createdAt: -1 }).lean();
   return NextResponse.json({ status: "ok", subscribers });
 }

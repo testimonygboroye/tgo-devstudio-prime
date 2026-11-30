@@ -12,18 +12,29 @@ function isPublicAsset(pathname: string) {
     pathname === "/favicon.ico" ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
+    pathname === "/manifest.json" ||
     pathname === "/opengraph-image" ||
-    /\.(?:avif|css|gif|ico|jpe?g|js|map|png|svg|txt|webp|woff2?)$/i.test(pathname)
+    pathname === "/twitter-image" ||
+    /\\.(?:avif|css|gif|ico|jpe?g|js|map|png|svg|txt|webp|woff2?|ttf|xml)$/i.test(pathname)
   );
 }
 
 export function proxy(request: NextRequest) {
+  if (process.env.PRELAUNCH_GATE_ENABLED === "false") {
+    return NextResponse.next();
+  }
+
   const { pathname } = request.nextUrl;
 
+  // Keep the public campaign, unlock flow, static assets and application APIs
+  // available. API routes retain their own authentication and authorization.
   if (
     pathname === PRELAUNCH_PATH ||
+    pathname.startsWith(PRELAUNCH_PATH + "/") ||
     pathname === ACCESS_PATH ||
+    pathname.startsWith(ACCESS_PATH + "/") ||
     pathname === ACCESS_API_PATH ||
+    pathname.startsWith("/api/") ||
     isPublicAsset(pathname)
   ) {
     return NextResponse.next();
@@ -35,6 +46,7 @@ export function proxy(request: NextRequest) {
   if (secret && token) {
     try {
       jwt.verify(token, secret, {
+        algorithms: ["HS256"],
         issuer: "tgo-devstudio",
         audience: "tgo-devstudio-preview",
       });
@@ -47,6 +59,7 @@ export function proxy(request: NextRequest) {
   const destination = request.nextUrl.clone();
   destination.pathname = PRELAUNCH_PATH;
   destination.search = "";
+  destination.hash = "";
   return NextResponse.redirect(destination, 307);
 }
 

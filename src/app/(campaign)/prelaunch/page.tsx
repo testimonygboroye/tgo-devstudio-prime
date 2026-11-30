@@ -51,10 +51,10 @@ export default async function PrelaunchPage() {
   const logoAlt = siteSettings?.logoAlt || "TGO DevStudio logo";
   const rawPhone = (siteSettings?.contactPhone || "08132429504").replace(/\D/g, "");
   const whatsappNumber = rawPhone.startsWith("0") ? "234" + rawPhone.slice(1) : rawPhone.startsWith("234") ? rawPhone : "234" + rawPhone;
-  const socialLinks = siteSettings?.socialLinks || [];
   await connectToDatabase();
   const savedCampaign = await PrelaunchControl.findOne().lean();
   const campaign: Record<string, any> = { ...PRELAUNCH_DEFAULTS.content, ...((savedCampaign?.content as Record<string, unknown>) || {}) };
+  const socialLinks = Array.isArray(campaign.socialLinks) ? campaign.socialLinks : (siteSettings?.socialLinks || []);
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
@@ -132,8 +132,8 @@ export default async function PrelaunchPage() {
           <div className={styles.signupNote}>A considered update when it matters. You can unsubscribe at any time.</div>
           <div id="privacy-note" className={styles.privacyNote}><b>Privacy, clearly stated.</b><p>Your email is requested only so TGO DevStudio can send the launch announcement and occasional company updates you have agreed to receive. Marketing consent is optional, and you can withdraw it using the unsubscribe option in any email. We do not add you to WhatsApp broadcasts through this form.</p><p>The full Privacy Policy will be available with the public website at official launch. You can contact us through the WhatsApp Business link below with a privacy question.</p></div>
           <div className={styles.signupDivider}><span>OR START A CONVERSATION</span></div>
-          <div className={styles.contactActions}><a href="#launch-list">Join the launch list <ArrowUpRight size={16}/></a><a href={`https://wa.me/${String(campaign.whatsappNumber || whatsappNumber).replace(/\D/g, "")}?text=${encodeURIComponent(String(campaign.whatsappMessage || "Hello TGO DevStudio"))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp Business</a></div>
-          {socialLinks.length > 0 && <div className={styles.socialLinks} aria-label="TGO DevStudio social profiles">{socialLinks.map((item) => <a key={`${item.platform}-${item.href}`} href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>}
+          <div className={styles.contactActions}><a href={String(campaign.primaryButtonHref || "#launch-list")}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={16}/></a><a href={`https://wa.me/${String(campaign.whatsappNumber || whatsappNumber).replace(/\D/g, "")}?text=${encodeURIComponent(String(campaign.whatsappMessage || "Hello TGO DevStudio"))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> {campaign.whatsappLabel || "WhatsApp Business"}</a></div>
+          {socialLinks.length > 0 && <div className={styles.socialLinks} aria-label="TGO DevStudio social profiles">{socialLinks.map((item: any) => <a key={`${item.platform || item.label}-${item.href}`} href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>}
         </div>
         <div className={styles.signupDate}><span>01</span><b>JAN</b><small>2027</small><i>OFFICIAL LAUNCH</i></div>
       </section>

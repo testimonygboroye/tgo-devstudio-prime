@@ -38,7 +38,8 @@ const steps = [
   ["03", "Design", "Shape the experience and system before engineering."],
   ["04", "Engineer", "Build with care, discipline and clear communication."],
   ["05", "Validate", "Test the details, edge cases and real-world flow."],
-  ["06", "Launch", "Release thoughtfully and keep improving."],
+  ["06", "Launch", "Release thoughtfully with a clear handover."],
+  ["07", "Support & improve", "Monitor, maintain and evolve the solution as needs change."],
 ];
 
 export default function PrelaunchPage() {
@@ -121,6 +122,23 @@ export default function PrelaunchPage() {
           <div className={styles.contactActions}><Link href="/contact">Discuss a project <ArrowUpRight size={16}/></Link><a href="https://wa.me/2348132429504" target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp Business</a></div>
         </div>
         <div className={styles.signupDate}><span>01</span><b>JAN</b><small>2027</small><i>OFFICIAL LAUNCH</i></div>
+      </section>
+
+
+      <section className={styles.faq}>
+        <div className={styles.sectionLabel}>06 / GOOD TO KNOW</div>
+        <div className={styles.faqHeader}>
+          <h2>Before we<br /><em>officially launch.</em></h2>
+          <p>A few useful answers as you get to know TGO DevStudio and follow the journey.</p>
+        </div>
+        <div className={styles.faqGrid}>
+          <article><h3>What does TGO DevStudio do?</h3><p>We help plan, design, build and improve digital products and technology systems — from websites and software to mobile applications, AI-enabled workflows and digital infrastructure.</p></article>
+          <article><h3>Who do you work with?</h3><p>Businesses, organizations, entrepreneurs, founders and individuals with a clear digital need or an idea worth exploring.</p></article>
+          <article><h3>Can I discuss a project before launch?</h3><p>Yes. You can use the contact route to start a conversation. Scope, availability, timelines and commercial terms are confirmed after understanding the requirements.</p></article>
+          <article><h3>What happens when I join the launch list?</h3><p>You may receive the official launch announcement and occasional company updates. Joining is optional, does not commit you to a purchase and you can unsubscribe at any time.</p></article>
+          <article><h3>When is the official launch?</h3><p>TGO DevStudio’s official launch is scheduled for 1 January 2027. The prelaunch page will remain the public campaign destination throughout December.</p></article>
+          <article><h3>Where is TGO DevStudio based?</h3><p>TGO DevStudio is headquartered in Nigeria and has a global outlook, serving businesses and ambitious ideas beyond its home market.</p></article>
+        </div>
       </section>
 
       <section className={styles.finalNote}><span>TGO DEVSTUDIO · HEADQUARTERED IN NIGERIA · SERVING THE WORLD</span><h2>Let’s engineer<br /><em>what’s next.</em></h2><Link href="/contact" className={styles.primaryButton}>Tell us what you’re building <ArrowUpRight size={17}/></Link></section>

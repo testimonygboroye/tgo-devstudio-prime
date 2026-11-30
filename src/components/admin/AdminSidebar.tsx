@@ -160,8 +160,17 @@ export default function AdminSidebar({
   const normalizedQuery = navQuery.trim().toLowerCase();
   const visibleGroups = NAV_GROUPS
     .filter((group) => (group.title !== "Founder & Intelligence" && group.title !== "AI & Automation" && group.title !== "Growth & Marketing" && group.title !== "Finance & Integrations") || isFounder)
-     .map((group) => ({ ...group, items: group.items.filter((item) => (isFounder || item.hrefSuffix !== "/prelaunch") && (!normalizedQuery || group.title.toLowerCase().includes(normalizedQuery) || item.label.toLowerCase().includes(normalizedQuery) || (NAV_SEARCH_TERMS[item.hrefSuffix] || []).some((term) => term.includes(normalizedQuery))) }))
-    .filter((group) => group.items.length > 0);
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        const matchesQuery = !normalizedQuery ||
+          group.title.toLowerCase().includes(normalizedQuery) ||
+          item.label.toLowerCase().includes(normalizedQuery) ||
+          (NAV_SEARCH_TERMS[item.hrefSuffix] || []).some((term) => term.includes(normalizedQuery));
+        return (isFounder || item.hrefSuffix !== "/prelaunch") && matchesQuery;
+      }),
+    }))
+    .filter((group) => group.items.length > 0); 0);
   const directActiveHref = visibleGroups
     .flatMap((group) => group.items.map(resolveNavHref))
     .filter((href) => pathname === href || pathname.startsWith(`${href}/`))

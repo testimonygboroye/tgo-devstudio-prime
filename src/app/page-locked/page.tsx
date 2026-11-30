@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LockKeyhole, Sparkles } from "lucide-react";
 
-const REDIRECT_SECONDS = 6;
+const REDIRECT_SECONDS = 3;
 
 export default function PageLockedPage() {
   const router = useRouter();
@@ -58,10 +58,10 @@ export default function PageLockedPage() {
             This page is ready for its moment.
           </h1>
           <p className="mt-6 text-base leading-8 text-slate-300 sm:text-lg">
-            The page you’re looking for is part of the TGO DevStudio digital experience. We’re preparing the platform for its official public opening, so this destination is temporarily locked during our prelaunch period.
+            The page you’re looking for exists as part of the TGO DevStudio digital experience. It is temporarily locked while we complete preparations for the official public opening. Your link is not broken — this part of the experience is simply being held until launch.
           </p>
           <p className="mt-4 text-sm leading-7 text-slate-400">
-            It will become available when TGO DevStudio officially launches on <strong className="font-semibold text-white">1 January 2027</strong>. Thank you for your patience and for being here ahead of launch. In the meantime, we’d love to welcome you to our prelaunch page and show you what we’re building.
+            This page and the rest of the public platform will open when TGO DevStudio officially launches on <strong className="font-semibold text-white">1 January 2027</strong>. Thank you for your patience and for being here ahead of launch. In the meantime, we’d love to welcome you to our prelaunch page and show you what we’re building.
           </p>
 
           <div className="mt-9 border-t border-white/10 pt-6">

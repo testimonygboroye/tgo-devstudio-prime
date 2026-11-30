@@ -63,3 +63,47 @@
 @media(max-width:900px){.steps{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:390px){.capabilityGrid,.steps{grid-template-columns:1fr}.capabilityCard{min-height:190px}.step{min-height:110px}}
 @media(prefers-reduced-motion:reduce){.page a{transition:none}}
+
+
+/* Small-screen composition refinements: keep the three floating capability
+   labels clear of the central statement instead of covering its typography. */
+.heroVisual{isolation:isolate}
+.visualCore{z-index:1}
+.visualTag{z-index:3;max-width:calc(100% - 12px);white-space:nowrap}
+.tagTwo{z-index:4}
+.socialLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
+.socialLinks a{border:1px solid rgba(190,201,239,.2);padding:9px 13px;color:#cbd5ef;font-size:11px;letter-spacing:.04em}
+.socialLinks a:hover{border-color:#2ec5f0;color:#fff}
+@media(max-width:760px){
+  .heroInner{padding:24px 22px 30px}
+  .heroGrid{grid-template-columns:1fr;gap:20px;min-height:0;padding:36px 0 28px}
+  .heroCopy{max-width:none}
+  .brandLockup{margin-bottom:34px}
+  .hero h1{font-size:clamp(3.7rem,15vw,5.6rem)}
+  .heroVisual{min-height:450px;margin:0 -4px}
+  .visualCore{width:min(76%,330px);padding:22px 16px}
+  .visualCore>b{font-size:clamp(1.5rem,6vw,2rem);max-width:220px}
+  .visualTag{font-size:8px;padding:9px 10px;gap:7px}
+  .tagOne{top:8%;left:0}
+  .tagTwo{top:2%;right:0;transform:none}
+  .tagThree{bottom:8%;left:0}
+  .visualIndex{right:2%;bottom:1%;font-size:9px}
+  .launchDate{flex-wrap:wrap;gap:9px;margin-top:30px}
+  .intro,.capabilities,.method,.principles,.faq{padding:76px 22px}
+  .introGrid,.principles{grid-template-columns:1fr;gap:30px}
+  .sectionHeader,.methodHeader,.faqHeader{display:block}
+  .sectionHeader>p,.methodHeader>p,.faqHeader>p{margin-top:22px}
+  .capabilityGrid{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .faqGrid{grid-template-columns:1fr}
+  .signup{padding:72px 22px}
+  .signupInner{padding:0}
+}
+@media(max-width:420px){
+  .heroVisual{min-height:410px}
+  .visualCore{width:78%;aspect-ratio:1.02}
+  .tagTwo{top:2%;right:0;transform:none}
+  .tagOne{top:8%}
+  .tagThree{bottom:8%}
+  .steps{grid-template-columns:1fr}
+}

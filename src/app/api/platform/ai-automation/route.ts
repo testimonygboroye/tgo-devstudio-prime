@@ -28,7 +28,7 @@ export async function GET() {
     AIAutomationControl.findOne({ key: "global" }).lean(),
   ]);
   return NextResponse.json({
-    controls: { automationEnabled: control?.automationEnabled !== false, reportingEnabled: control?.reportingEnabled !== false },
+    controls: { automationEnabled: control?.automationEnabled !== false, reportingEnabled: control?.reportingEnabled !== false, schedulerEnabled: control?.schedulerEnabled !== false },
     agents: agents.map((agent) => ({
       id: String(agent._id), name: agent.name, role: agent.role, department: agent.department,
       enabled: agent.enabled, operationalStatus: agent.operationalStatus,
@@ -101,6 +101,11 @@ export async function POST(request: NextRequest) {
       created++;
     }
     return NextResponse.json({ success: true, created, existing, skippedNotReady: skipped, readyEmployees: readyAgents.length, automationEnabled, reportingEnabled, defaultSchedule: "Daily at 08:00 Africa/Lagos. Individual schedules remain editable." });
+  }
+  if (action === "scheduler-enabled") {
+    if (typeof body.enabled !== "boolean") return NextResponse.json({ error: "An enabled boolean is required." }, { status: 400 });
+    await AIAutomationControl.findOneAndUpdate({ key: "global" }, { $set: { schedulerEnabled: body.enabled }, $setOnInsert: { key: "global" } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    return NextResponse.json({ success: true, schedulerEnabled: body.enabled });
   }
   if (action === "bulk-automation" || action === "bulk-reporting") {
     if (typeof body.enabled !== "boolean") return NextResponse.json({ error: "An enabled boolean is required." }, { status: 400 });

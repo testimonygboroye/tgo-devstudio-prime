@@ -24,6 +24,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   }
 
   subscriber.status = "unsubscribed";
+  subscriber.consentWithdrawnAt = new Date();
   await subscriber.save();
 
   return NextResponse.json({ status: "ok", message: "You've been unsubscribed." });

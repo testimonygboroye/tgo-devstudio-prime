@@ -27,6 +27,7 @@ export interface PublicSiteChromeSettings {
   turnstileEnabled: boolean;
   footerSections: PublicSiteFooterSection[];
   socialLinks: PublicSiteSocialLink[];
+  clientPortalSocialLinks: PublicSiteSocialLink[];
   copyrightText: string;
   notFoundEyebrow: string;
   notFoundHeadline: string;

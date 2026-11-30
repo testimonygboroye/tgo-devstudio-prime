@@ -15,7 +15,7 @@ export async function proxy(request:NextRequest){
   const payload=jwt.verify(token,secret,{algorithms:["HS256"],issuer:"tgo-devstudio",audience:"tgo-devstudio-site"}) as {scope?:string;version?:number};
   if(payload.scope==="founder-device"&&Number.isInteger(payload.version)){
    await connectToDatabase();const current=await PrelaunchControl.findOne().select("deviceAccessVersion").lean();
-   if(current&&current.deviceAccessVersion===payload.version)return NextResponse.next();
+   if(current&&current.deviceAccessVersion===payload.version){const response=NextResponse.next();response.cookies.set(COOKIE,token,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:60*60*24*400});return response;}
   }
  }catch{/* invalid or revoked device token */}}
  const destination=new URL(LOCKED_PATH,request.url);destination.searchParams.set("next",pathname+request.nextUrl.search);

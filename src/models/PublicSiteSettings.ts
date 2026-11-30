@@ -30,6 +30,7 @@ export interface IPublicSiteSettings extends Document {
   turnstileEnabled: boolean;
   footerSections: IPublicFooterSection[];
   socialLinks: IPublicSocialLink[];
+  clientPortalSocialLinks: IPublicSocialLink[];
   copyrightText: string;
   notFoundEyebrow: string;
   notFoundHeadline: string;
@@ -108,6 +109,7 @@ const PublicSiteSettingsSchema = new Schema<IPublicSiteSettings>({
   turnstileEnabled: { type: Boolean, default: true },
   footerSections: { type: [FooterSectionSchema], default: [] },
   socialLinks: { type: [SocialLinkSchema], default: [] },
+  clientPortalSocialLinks: { type: [SocialLinkSchema], default: [] },
   copyrightText: { type: String, default: "© {year} TGO DevStudio. All rights reserved.", maxlength: 200 },
   notFoundEyebrow: { type: String, default: "A little off course", maxlength: 120 },
   notFoundHeadline: { type: String, default: "This page", maxlength: 160 },

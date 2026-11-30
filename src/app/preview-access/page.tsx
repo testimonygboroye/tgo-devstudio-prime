@@ -14,7 +14,17 @@ export default async function PreviewAccessPage({
 }) {
   const params = await searchParams;
   const configured = Boolean(process.env.PRELAUNCH_ACCESS_KEY && process.env.PRELAUNCH_ACCESS_SECRET);
-  const nextPath = params.next?.startsWith("/") && !params.next.startsWith("//") ? params.next : "/admin";
+  let nextPath = "/admin";
+  if (params.next?.startsWith("/")) {
+    try {
+      const candidate = new URL(params.next, "https://preview.invalid");
+      if (candidate.origin === "https://preview.invalid") {
+        nextPath = candidate.pathname + candidate.search + candidate.hash;
+      }
+    } catch {
+      nextPath = "/admin";
+    }
+  }
 
   return (
     <main className="min-h-screen bg-[#080d20] px-5 py-16 text-white">

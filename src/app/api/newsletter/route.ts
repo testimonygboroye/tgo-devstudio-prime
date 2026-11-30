@@ -34,14 +34,19 @@ async function recordNewsletterConversion(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { email, companyWebsite, turnstileToken } = body as {
+  const { email, companyWebsite, turnstileToken, consent } = body as {
     email?: string;
     companyWebsite?: string;
     turnstileToken?: string;
+    consent?: boolean;
   };
 
   if (companyWebsite) {
     return NextResponse.json({ status: "ok", message: "Subscribed." });
+  }
+
+  if (consent !== true) {
+    return NextResponse.json({ status: "error", message: "Please provide consent before joining the launch list." }, { status: 400 });
   }
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -67,10 +72,10 @@ export async function POST(request: NextRequest) {
   const existing = await NewsletterSubscriber.findOne({ email: normalizedEmail });
 
   if (existing) {
-    if (existing.status === "subscribed") {
-      return NextResponse.json({ status: "ok", message: "You're already subscribed." });
-    }
     existing.status = "subscribed";
+    existing.consentGivenAt = new Date();
+    existing.consentSource = "prelaunch-page";
+    existing.consentVersion = "2026-12-01";
     await existing.save();
     await recordNewsletterConversion(request);
     return NextResponse.json({ status: "ok", message: "Welcome back! You're subscribed again." });
@@ -81,6 +86,9 @@ export async function POST(request: NextRequest) {
     email: normalizedEmail,
     status: "subscribed",
     unsubscribeTokenHash: hashToken(rawToken),
+    consentGivenAt: new Date(),
+    consentSource: "prelaunch-page",
+    consentVersion: "2026-12-01",
   });
   await recordNewsletterConversion(request);
 

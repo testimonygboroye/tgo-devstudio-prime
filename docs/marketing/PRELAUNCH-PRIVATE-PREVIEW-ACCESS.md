@@ -2,7 +2,7 @@
 
 ## Behaviour
 
-During the prelaunch period, every normal site route is gated at the request layer. Visitors without a valid private preview session are redirected to `/prelaunch`, including public content routes, blog posts, sign-in routes, admin routes and client/workforce portals. API endpoints remain governed by their existing authentication and authorization controls; the public newsletter and access endpoints remain usable.
+During the prelaunch period, every normal site page is gated at the request layer. Visitors without a valid private preview session first see the branded `/page-locked` explanation for three seconds, including public content routes, blog posts, sign-in routes, admin routes and client/workforce portals. The notice explains that the requested page exists, is temporarily locked and opens on 1 January 2027, then automatically sends visitors to `/prelaunch`. API endpoints remain governed by their existing authentication and authorization controls; the public newsletter and access endpoints remain usable. The interstitial response is marked noindex.
 
 The following remain reachable without signing in:
 - `/prelaunch` — the public campaign landing page
@@ -36,3 +36,8 @@ On the official launch date, set `PRELAUNCH_GATE_ENABLED=false` in the productio
 ## Access-key rotation
 
 To rotate access, replace PRELAUNCH_ACCESS_KEY with a newly generated random value and redeploy. Replacing PRELAUNCH_ACCESS_SECRET invalidates all existing preview cookies immediately. Keep the two values independent and store them only in the hosting provider's encrypted environment-variable manager.
+
+
+## Public launch-list form
+
+The prelaunch form requires an explicit consent flag on both client and server. The subscriber record stores the consent timestamp, source (`prelaunch-page`) and notice version (`2026-12-01`). The current TGO project has no Turnstile site or secret key configured, so the two Turnstile feature flags are set to `false` in Vercel until a project-approved bot-verification provider is configured. The form still uses its honeypot field and existing submission throttling. Do not represent the form as Turnstile-protected while those flags are disabled.

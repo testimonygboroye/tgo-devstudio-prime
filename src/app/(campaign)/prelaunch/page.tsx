@@ -3,6 +3,7 @@ import Image from "next/image";
 import { ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Cloud, Code2, Layers3, LockKeyhole, MessageCircle, MoveUpRight, Sparkles, Workflow } from "lucide-react";
 import NewsletterForm from "@/components/public/NewsletterForm";
 import styles from "./prelaunch.module.css";
+import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 
 export const metadata: Metadata = {
   title: "Global Prelaunch | Engineer What's Next",
@@ -51,7 +52,7 @@ export default function PrelaunchPage() {
           <div className={styles.heroGrid}>
             <div className={styles.heroCopy}>
               <div className={styles.brandLockup}>
-                <Image src="/logo.png" alt="TGO DevStudio emblem" width={48} height={55} priority />
+                <Image src={logoUrl} alt={logoAlt} width={48} height={55} priority unoptimized />
                 <span><b>TGO</b><strong>DEVSTUDIO</strong></span>
               </div>
               <p className={styles.eyebrow}>DIGITAL ENGINEERING, WITH PURPOSE.</p>
@@ -119,7 +120,7 @@ export default function PrelaunchPage() {
           <div className={styles.signupNote}>A considered update when it matters. You can unsubscribe at any time.</div>
           <div id="privacy-note" className={styles.privacyNote}><b>Privacy, clearly stated.</b><p>Your email is requested only so TGO DevStudio can send the launch announcement and occasional company updates you have agreed to receive. Marketing consent is optional, and you can withdraw it using the unsubscribe option in any email. We do not add you to WhatsApp broadcasts through this form.</p><p>The full Privacy Policy will be available with the public website at official launch. You can contact us through the WhatsApp Business link below with a privacy question.</p></div>
           <div className={styles.signupDivider}><span>OR START A CONVERSATION</span></div>
-          <div className={styles.contactActions}><a href="#launch-list">Join the launch list <ArrowUpRight size={16}/></a><a href="https://wa.me/2348132429504" target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp Business</a></div>
+          <div className={styles.contactActions}><a href="#launch-list">Join the launch list <ArrowUpRight size={16}/></a><a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp Business</a></div>\n          {socialLinks.length > 0 && <div className={styles.socialLinks} aria-label="TGO DevStudio social profiles">{socialLinks.map((item) => <a key={`${item.platform}-${item.href}`} href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>}
         </div>
         <div className={styles.signupDate}><span>01</span><b>JAN</b><small>2027</small><i>OFFICIAL LAUNCH</i></div>
       </section>

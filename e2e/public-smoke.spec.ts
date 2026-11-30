@@ -259,24 +259,36 @@ test("public images load without broken image elements", async ({ page }) => {
   }
 });
 
-test("CMS hero background image is visible and loaded", async ({ page }) => {
+test("CMS hero background image is visible and remains loaded after scrolling", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  const result = await page.locator(".home-hero-cms-background").evaluate(async element => {
+  const heroBackground = page.locator(".home-hero-cms-background");
+  await expect(heroBackground).toBeAttached();
+  // The homepage is streamed; wait for the server-rendered CMS background style before reading it.
+  await expect.poll(async () => heroBackground.evaluate(element => getComputedStyle(element).backgroundImage), { timeout: 15000 }).toMatch(/url\(/);
+  const readBackground = () => heroBackground.evaluate(async element => {
     const style = getComputedStyle(element);
     const match = style.backgroundImage.match(/url\(["']?(.*?)["']?\)/);
-    if (!match) return { hasUrl: false, opacity: Number(style.opacity), zIndex: Number(style.zIndex) };
-    const loaded = await new Promise(resolve => {
+    if (!match) return { hasUrl: false, loaded: false, opacity: Number(style.opacity), zIndex: Number(style.zIndex) };
+    const loaded = await new Promise<boolean>(resolve => {
       const image = new Image();
       image.onload = () => resolve(true);
       image.onerror = () => resolve(false);
       image.src = match[1];
     });
-    return { hasUrl: true, loaded, opacity: Number(style.opacity), zIndex: Number(style.zIndex) };
+    return { hasUrl: true, loaded, opacity: Number(style.opacity), zIndex: Number(style.zIndex), backgroundImage: style.backgroundImage };
   });
-  expect(result.hasUrl).toBe(true);
-  expect(result.loaded).toBe(true);
-  expect(result.opacity).toBeGreaterThan(0);
-  expect(result.zIndex).toBeGreaterThanOrEqual(0);
+  const initial = await readBackground();
+  expect(initial.hasUrl).toBe(true);
+  expect(initial.loaded).toBe(true);
+  expect(initial.opacity).toBeGreaterThan(0);
+  expect(initial.zIndex).toBeGreaterThanOrEqual(0);
+
+  await page.evaluate(() => window.scrollTo(0, Math.min(500, document.body.scrollHeight / 2)));
+  await expect.poll(async () => heroBackground.evaluate(element => getComputedStyle(element).backgroundImage), { timeout: 5000 }).toBe(initial.backgroundImage);
+  const afterScroll = await readBackground();
+  expect(afterScroll.hasUrl).toBe(true);
+  expect(afterScroll.loaded).toBe(true);
+  expect(afterScroll.opacity).toBeGreaterThan(0);
 });
 
 test("public brand links point to TGO DevStudio accounts", async ({ page }) => {

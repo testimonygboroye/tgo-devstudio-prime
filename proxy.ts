@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 
 const PRELAUNCH_PATH = "/prelaunch";
-const PAGE_LOCKED_PATH = "/page-locked";
+const LOCKED_PATH = "/page-locked";
 const ACCESS_PATH = "/preview-access";
 const ACCESS_API_PATH = "/api/prelaunch-access";
 const COOKIE_NAME = "tgo_prelaunch_preview";
@@ -27,12 +27,12 @@ export function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // Keep the public campaign, unlock flow, static assets and application APIs
-  // available. API routes retain their own authentication and authorization.
+  // Campaign pages, the short explanatory interstitial, private unlock flow,
+  // APIs and static assets remain reachable. API routes retain their own auth.
   if (
     pathname === PRELAUNCH_PATH ||
-    pathname === PAGE_LOCKED_PATH ||
     pathname.startsWith(PRELAUNCH_PATH + "/") ||
+    pathname === LOCKED_PATH ||
     pathname === ACCESS_PATH ||
     pathname.startsWith(ACCESS_PATH + "/") ||
     pathname === ACCESS_API_PATH ||
@@ -58,9 +58,11 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  const destination = new URL(PAGE_LOCKED_PATH, request.url);
-  const requestedPath = request.nextUrl.pathname + request.nextUrl.search;
-  destination.searchParams.set("next", requestedPath);
+  const destination = request.nextUrl.clone();
+  destination.pathname = LOCKED_PATH;
+  destination.search = "";
+  destination.searchParams.set("returnTo", pathname + request.nextUrl.search);
+  destination.hash = "";
   return NextResponse.redirect(destination, 307);
 }
 

@@ -1,0 +1,33 @@
+# TGO DevStudio — Prelaunch private preview access
+
+## Behaviour
+
+During the prelaunch period, every normal site route is gated at the request layer. Visitors without a valid private preview session are redirected to `/prelaunch`, including public content routes, blog posts, sign-in routes, admin routes, client/workforce portals and API routes.
+
+The following remain reachable without signing in:
+- `/prelaunch` — the public campaign landing page
+- `/preview-access` — the private access-key screen
+- `/api/prelaunch-access` — the access-key verification/logout endpoint
+- Next.js static/image assets and public metadata assets
+
+An authorised reviewer enters the private key at `/preview-access`. The server issues a signed, HTTP-only, 12-hour cookie. The browser can then use the real site normally, including admin and development/testing routes. The key is never placed in a URL. A logout request to `DELETE /api/prelaunch-access` removes the preview session.
+
+## Required production environment variables
+
+Set both variables in the hosting provider's production environment and redeploy:
+
+- `PRELAUNCH_ACCESS_KEY`: a long, random private passphrase known only to authorised site reviewers.
+- `PRELAUNCH_ACCESS_SECRET`: a separate random secret of at least 32 bytes used to sign the session cookie.
+
+Do not commit either value to Git, put them in client-side variables, share them in campaign materials, or use a public `NEXT_PUBLIC_` prefix. Use different values for preview/staging and production. If either variable is missing, private access remains closed and visitors are still redirected to the public prelaunch page.
+
+## Launch-day switch
+
+On the official launch date, disable the gate by removing the `proxy.ts` file and redeploying. This restores normal access to all site routes. Do not simply remove the environment variables: the gate intentionally fails closed if its signing configuration is missing.
+
+## Operational notes
+
+- Existing admin/client/workforce authentication remains in place; this gate is an additional temporary outer layer, not a replacement.
+- The preview cookie expires after 12 hours. Re-enter the access key when it expires.
+- To end a preview session immediately, send `DELETE` to `/api/prelaunch-access` from the browser session or clear the `tgo_prelaunch_preview` cookie.
+- Keep private access keys out of screenshots, public posts, and shared devices.

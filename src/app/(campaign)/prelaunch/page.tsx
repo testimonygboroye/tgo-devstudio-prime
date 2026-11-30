@@ -42,7 +42,7 @@ const steps = [
   ["07", "Support & improve", "Monitor, maintain and evolve the solution as needs change."],
 ];
 
-export default async function PrelaunchPage() {\n  const siteSettings = await getPublicSiteSettings();\n  const logoUrl = siteSettings?.logoUrl || "/logo.png";\n  const logoAlt = siteSettings?.logoAlt || "TGO DevStudio logo";\n  const rawPhone = (siteSettings?.contactPhone || "08132429504").replace(/\\D/g, "");\n  const whatsappNumber = rawPhone.startsWith("0") ? "234" + rawPhone.slice(1) : rawPhone.startsWith("234") ? rawPhone : "234" + rawPhone;\n  const socialLinks = siteSettings?.socialLinks || [];
+export default async function PrelaunchPage() {\n  const siteSettings = await getPublicSiteSettings();\n  const logoUrl = siteSettings?.logoUrl || "/logo.png";\n  const logoAlt = siteSettings?.logoAlt || "TGO DevStudio logo";\n  const rawPhone = (siteSettings?.contactPhone || "08132429504").replace(/\\D/g, "");\n  const whatsappNumber = rawPhone.startsWith("0") ? "234" + rawPhone.slice(1) : rawPhone.startsWith("234") ? rawPhone : "234" + rawPhone;\n  const socialLinks = siteSettings?.socialLinks || [];\n  const campaignResponse = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || "https://tgo-devstudio-prime.vercel.app"}/api/prelaunch-public-settings`, { cache: "no-store" }).then(r => r.json()).catch(() => ({}));\n  const campaign = campaignResponse.content || {};
   return (
     <main className={styles.page}>
       <section className={styles.hero}>

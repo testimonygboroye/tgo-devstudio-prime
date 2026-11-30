@@ -13,6 +13,7 @@ import { slugify } from "@/lib/utils/slugify";
 
 const STATIC_ROUTES = [
   "",
+  "/prelaunch",
   "/services",
   "/services/catalogue",
   "/industries",
@@ -43,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
     url: `${siteUrl}${route}`,
     changeFrequency: (route === "" || route === "/blog" || route === "/portfolio" || route === "/services" ? "daily" : "monthly") as MetadataRoute.Sitemap[number]["changeFrequency"],
-    priority: route === "" ? 1 : ["/services", "/portfolio", "/blog", "/contact", "/industries", "/engagement-models"].includes(route) ? 0.85 : 0.55,
+    priority: route === "" ? 1 : route === "/prelaunch" ? 0.95 : ["/services", "/portfolio", "/blog", "/contact", "/industries", "/engagement-models"].includes(route) ? 0.85 : 0.55,
   }));
 
   /*

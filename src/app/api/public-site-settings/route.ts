@@ -44,7 +44,7 @@ function validFooterSections(value: unknown): boolean {
 function validSocialLinks(value: unknown): boolean {
   return Array.isArray(value) && value.length <= 12 && value.every((item) =>
     item && typeof item.label === "string" && item.label.trim().length > 0 && item.label.length <= 50 &&
-    typeof item.platform === "string" && item.platform.length <= 40 && typeof item.href === "string" && /^https:\/\//i.test(item.href) && item.href.length <= 500
+    typeof item.platform === "string" && item.platform.length <= 40 && safeHref(item.href)
   );
 }
 
@@ -98,12 +98,13 @@ export async function PUT(request: NextRequest) {
     }
     update[field] = body[field];
   }
-  if (!validGroups(body.navigationGroups) || !validFooterSections(body.footerSections) || !validSocialLinks(body.socialLinks)) {
+  if (!validGroups(body.navigationGroups) || !validFooterSections(body.footerSections) || !validSocialLinks(body.socialLinks) || !validSocialLinks(body.clientPortalSocialLinks)) {
     return NextResponse.json({ status: "error", message: "Check the navigation, footer and social link lists. Each item needs a valid label and safe destination." }, { status: 400 });
   }
   update.navigationGroups = body.navigationGroups;
   update.footerSections = body.footerSections;
   update.socialLinks = body.socialLinks;
+  update.clientPortalSocialLinks = body.clientPortalSocialLinks;
 
   await connectToDatabase();
   const currentSettings = await PublicSiteSettings.findOne().lean();

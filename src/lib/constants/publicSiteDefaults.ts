@@ -113,6 +113,11 @@ export const PUBLIC_SITE_SETTINGS_DEFAULTS = {
     { label: "Facebook", href: "https://www.facebook.com/tgodevstudio", platform: "facebook" },
     { label: "Instagram", href: "https://www.instagram.com/tgodevstudio", platform: "instagram" },
   ],
+  clientPortalSocialLinks: [
+    { label: "WhatsApp", href: "https://wa.me/2348132429504", platform: "whatsapp" },
+    { label: "Email", href: "mailto:testimonygboroye.dev@gmail.com", platform: "email" },
+    { label: "Instagram", href: "https://www.instagram.com/tgodevstudio", platform: "instagram" },
+  ],
 } as const;
 
 type PublicPageDefault = {

@@ -5,7 +5,7 @@ import { CheckCircle2, Loader2, Save, AlertCircle, RotateCcw } from "lucide-reac
 import { PUBLIC_SITE_SETTINGS_DEFAULTS } from "@/lib/constants/publicSiteDefaults";
 
 type Settings = Record<string, unknown>;
-type JsonField = "navigationGroups" | "footerSections" | "socialLinks";
+type JsonField = "navigationGroups" | "footerSections" | "socialLinks" | "clientPortalSocialLinks";
 
 const inputClass = "mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-cyan-400";
 const labelClass = "block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]";
@@ -16,6 +16,7 @@ export default function PublicSiteSettingsEditor() {
     navigationGroups: JSON.stringify(PUBLIC_SITE_SETTINGS_DEFAULTS.navigationGroups,null,2),
     footerSections: JSON.stringify(PUBLIC_SITE_SETTINGS_DEFAULTS.footerSections,null,2),
     socialLinks: JSON.stringify(PUBLIC_SITE_SETTINGS_DEFAULTS.socialLinks,null,2),
+    clientPortalSocialLinks: JSON.stringify(PUBLIC_SITE_SETTINGS_DEFAULTS.clientPortalSocialLinks,null,2),
   });
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
@@ -34,6 +35,7 @@ export default function PublicSiteSettingsEditor() {
         navigationGroups:JSON.stringify(data.settings.navigationGroups||[],null,2),
         footerSections:JSON.stringify(data.settings.footerSections||[],null,2),
         socialLinks:JSON.stringify(data.settings.socialLinks||[],null,2),
+        clientPortalSocialLinks:JSON.stringify(data.settings.clientPortalSocialLinks||[],null,2),
       });
     }).catch(err=>{if(active)setError(err instanceof Error?err.message:"Could not load site settings.");}).finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
@@ -46,7 +48,7 @@ export default function PublicSiteSettingsEditor() {
     setSaving(true);setError("");setMessage("");
     try{
       const payload:Settings={...settings};
-      for(const field of ["navigationGroups","footerSections","socialLinks"] as JsonField[]){
+      for(const field of ["navigationGroups","footerSections","socialLinks","clientPortalSocialLinks"] as JsonField[]){
         const parsed=JSON.parse(jsonFields[field]);
         if(!Array.isArray(parsed))throw new Error(field+" must be a JSON array.");
         payload[field]=parsed;
@@ -59,8 +61,9 @@ export default function PublicSiteSettingsEditor() {
         navigationGroups:JSON.stringify(data.settings.navigationGroups||[],null,2),
         footerSections:JSON.stringify(data.settings.footerSections||[],null,2),
         socialLinks:JSON.stringify(data.settings.socialLinks||[],null,2),
+        clientPortalSocialLinks:JSON.stringify(data.settings.clientPortalSocialLinks||[],null,2),
       });
-      setMessage("Global website settings saved. The public header and footer will refresh.");
+      setMessage("Global website settings saved. Public website and client portal contact links will refresh.");
     }catch(err){setError(err instanceof Error?err.message:"Could not save site settings.");}
     finally{setSaving(false);}
   }
@@ -71,6 +74,7 @@ export default function PublicSiteSettingsEditor() {
       navigationGroups:JSON.stringify(PUBLIC_SITE_SETTINGS_DEFAULTS.navigationGroups,null,2),
       footerSections:JSON.stringify(PUBLIC_SITE_SETTINGS_DEFAULTS.footerSections,null,2),
       socialLinks:JSON.stringify(PUBLIC_SITE_SETTINGS_DEFAULTS.socialLinks,null,2),
+      clientPortalSocialLinks:JSON.stringify(PUBLIC_SITE_SETTINGS_DEFAULTS.clientPortalSocialLinks,null,2),
     });
     setMessage("Defaults loaded into the editor. Save to publish them.");
     setError("");
@@ -103,6 +107,7 @@ export default function PublicSiteSettingsEditor() {
     {jsonEditor("navigationGroups","Header navigation groups","Edit the dropdown groups and links shown in desktop and mobile navigation. Each link supports label, href and optional lucide icon name. Use internal paths or HTTPS destinations.")}
     {jsonEditor("footerSections","Footer link columns","Edit the footer column headings and links. Use internal paths, HTTPS, mailto: or tel: destinations.")}
     {jsonEditor("socialLinks","Social media links","Edit social profile destinations. Supported icon platform names: whatsapp, github, facebook and instagram. Other platform names render as text labels.")}
+    {jsonEditor("clientPortalSocialLinks","Client portal contact destinations","Separate contact links shown in the client portal floating contact button. Edit WhatsApp, email, Instagram and other supported HTTPS destinations independently from the public website.")}
     {error&&<div role="alert" className="flex items-start gap-2 rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-300"><AlertCircle size={17} className="mt-0.5 shrink-0"/>{error}</div>}
     {message&&<div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-sm text-emerald-300"><CheckCircle2 size={17} className="mt-0.5 shrink-0"/>{message}</div>}
     <div className="sticky bottom-4 flex flex-wrap justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-3 shadow-2xl backdrop-blur"><button type="button" onClick={resetLocal} className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-semibold text-[var(--text-secondary)]"><RotateCcw size={15}/>Load defaults</button><button type="button" onClick={save} disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60">{saving?<Loader2 size={16} className="animate-spin"/>:<Save size={16}/>}Save website settings</button></div>

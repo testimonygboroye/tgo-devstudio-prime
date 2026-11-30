@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowRight, LockKeyhole, Sparkles } from "lucide-react";
 
 const REDIRECT_SECONDS = 6;
 
 export default function PageLockedPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [seconds, setSeconds] = useState(REDIRECT_SECONDS);
 
   useEffect(() => {
@@ -28,8 +27,6 @@ export default function PageLockedPage() {
   }, [router]);
 
   const progress = ((REDIRECT_SECONDS - seconds) / REDIRECT_SECONDS) * 100;
-  const next = searchParams.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080d20] px-5 py-12 text-white">

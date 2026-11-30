@@ -1,0 +1,3 @@
+import {NextResponse} from "next/server";import {connectToDatabase} from "@/lib/db";import PrelaunchControl from "@/models/PrelaunchControl";import {PRELAUNCH_DEFAULTS} from "@/lib/prelaunch/defaults";
+export const dynamic="force-dynamic";
+export async function GET(){await connectToDatabase();const d=await PrelaunchControl.findOne().lean();return NextResponse.json({redirectSeconds:d?.redirectSeconds??PRELAUNCH_DEFAULTS.redirectSeconds,content:{...PRELAUNCH_DEFAULTS.content,...((d?.content as Record<string,unknown>)||{})}},{headers:{"Cache-Control":"no-store, max-age=0"}});}

@@ -170,7 +170,7 @@ export default function AdminSidebar({
         return (isFounder || item.hrefSuffix !== "/prelaunch") && matchesQuery;
       }),
     }))
-    .filter((group) => group.items.length > 0); 0);
+    .filter((group) => group.items.length > 0);
   const directActiveHref = visibleGroups
     .flatMap((group) => group.items.map(resolveNavHref))
     .filter((href) => pathname === href || pathname.startsWith(`${href}/`))

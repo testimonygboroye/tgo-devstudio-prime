@@ -58,12 +58,10 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  const destination = request.nextUrl.clone();
-  destination.pathname = LOCKED_PATH;
-  destination.search = "";
-  destination.searchParams.set("returnTo", pathname + request.nextUrl.search);
-  destination.hash = "";
-  return NextResponse.redirect(destination, 307);
+  const destination = new URL(LOCKED_PATH, request.url);
+  const response = NextResponse.redirect(destination, 307);
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
 }
 
 export const config = {

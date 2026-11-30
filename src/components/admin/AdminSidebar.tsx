@@ -58,6 +58,7 @@ const NAV_GROUPS = [
     { label: "Integration Centre", hrefSuffix: "/integrations", icon: PlugZap, badgeKey: null },
   ]},
   { title: "Website & Creative Studio", items: [
+    { label: "Prelaunch Control", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
     { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
     { label: "Commercial Catalogue", hrefSuffix: "/commercial-catalogue", icon: PackageCheck, badgeKey: null },
   ]},
@@ -94,6 +95,7 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
   "/operations/documents": "/people-operations",
   "/workspaces": "/people-operations",
   "/roles": "/people-operations",
+  "/prelaunch": "/prelaunch",
   "/home-settings": "/content-studio",
   "/pages": "/content-studio",
   "/public-pages": "/content-studio",
@@ -121,6 +123,7 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
 };
 
 const NAV_SEARCH_TERMS: Record<string, string[]> = {
+  "/prelaunch": ["prelaunch", "launch page", "lock page", "countdown", "founder device access", "clear authorised devices", "campaign content"],
   "/platform": ["founder control centre", "executive intelligence", "business ecosystem", "business roles", "permissions", "visitor analytics", "conversion analytics", "governance", "strategy"],
   "/ai-workforce": ["ai employees", "ai workforce", "agents", "automation", "tasks", "delegation", "provider connections", "ai performance", "chatbot", "assistant", "public assistant", "client assistant", "admin assistant", "knowledge base"],
   "/growth-marketing": ["marketing", "sales", "seo", "search", "campaigns", "growth", "referrals", "rewards", "loyalty", "engagement"],

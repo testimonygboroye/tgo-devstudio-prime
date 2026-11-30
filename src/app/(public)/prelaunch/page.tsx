@@ -118,6 +118,7 @@ export default function PrelaunchPage() {
           <p>Be among the first to hear the official announcement, explore what’s new and receive considered updates from TGO DevStudio.</p>
           <div className={styles.signupForm}><NewsletterForm /></div>
           <div className={styles.signupNote}>A considered update when it matters. You can unsubscribe at any time.</div>
+          <div id="privacy-note" className={styles.privacyNote}><b>Privacy, clearly stated.</b><p>Your email is requested only so TGO DevStudio can send the launch announcement and occasional company updates you have agreed to receive. Marketing consent is optional, and you can withdraw it using the unsubscribe option in any email. We do not add you to WhatsApp broadcasts through this form.</p><p>The full Privacy Policy will be available with the public website at official launch. You can contact us through the WhatsApp Business link below with a privacy question.</p></div>
           <div className={styles.signupDivider}><span>OR START A CONVERSATION</span></div>
           <div className={styles.contactActions}><a href="#launch-list">Join the launch list <ArrowUpRight size={16}/></a><a href="https://wa.me/2348132429504" target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp Business</a></div>
         </div>

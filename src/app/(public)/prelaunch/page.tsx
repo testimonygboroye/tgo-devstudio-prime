@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Image from "next/image";
 import { ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Cloud, Code2, Layers3, LockKeyhole, MessageCircle, MoveUpRight, Sparkles, Workflow } from "lucide-react";
 import NewsletterForm from "@/components/public/NewsletterForm";

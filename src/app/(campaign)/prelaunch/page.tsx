@@ -62,7 +62,7 @@ export default async function PrelaunchPage() {
       <section className={styles.hero}>
         <div className={styles.heroTexture} aria-hidden="true" />
         <div className={styles.heroInner}>
-          <div className={styles.heroTopline}><span className={styles.liveDot} /> GLOBAL PRELAUNCH · DECEMBER 2026</div>
+          <div className={styles.heroTopline}><span className={styles.liveDot} /> {campaign.heroTopline || "GLOBAL PRELAUNCH · DECEMBER 2026"}</div>
           <div className={styles.heroGrid}>
             <div className={styles.heroCopy}>
               <div className={styles.brandLockup}>
@@ -120,44 +120,44 @@ export default async function PrelaunchPage() {
       </section>
 
       <section className={styles.principles}>
-        <div className={styles.principleHeading}><span className={styles.sectionLabel}>04 / WHAT GUIDES US</span><h2>Built around clarity.<br /><em>Measured by usefulness.</em></h2></div>
-        <div className={styles.principleList}><div><b>Purpose before features</b><p>Start with the real need and define what a useful outcome looks like.</p></div><div><b>Quality in the details</b><p>Care about the experience, the architecture and the small decisions that make a product dependable.</p></div><div><b>Clarity throughout</b><p>Keep scope, expectations and communication understandable at every stage.</p></div><div><b>Responsible delivery</b><p>Choose appropriate technology and build with maintainability and trust in mind.</p></div></div>
+        <div className={styles.principleHeading}><span className={styles.sectionLabel}>{campaign.principlesSectionLabel || "04 / WHAT GUIDES US"}</span><h2>{campaign.principlesHeading || <>Built around clarity.<br /><em>Measured by usefulness.</em></>}</h2></div>
+        <div className={styles.principleList}><div><b>{campaign.principle1Title || "Purpose before features"}</b><p>{campaign.principle1Body || "Start with the real need and define what a useful outcome looks like."}</p></div><div><b>{campaign.principle2Title || "Quality in the details"}</b><p>{campaign.principle2Body || "Care about the experience, the architecture and the small decisions that make a product dependable."}</p></div><div><b>{campaign.principle3Title || "Clarity throughout"}</b><p>{campaign.principle3Body || "Keep scope, expectations and communication understandable at every stage."}</p></div><div><b>{campaign.principle4Title || "Responsible delivery"}</b><p>{campaign.principle4Body || "Choose appropriate technology and build with maintainability and trust in mind."}</p></div></div>
       </section>
 
       <section id="launch-list" className={styles.signup}>
         <div className={styles.signupGlow} aria-hidden="true" />
         <div className={styles.signupInner}>
-          <span className={styles.sectionLabel}>05 / FOLLOW THE JOURNEY</span>
-          <h2>The next chapter<br /><em>starts soon.</em></h2>
-          <p>Be among the first to hear the official announcement, explore what’s new and receive considered updates from TGO DevStudio.</p>
+          <span className={styles.sectionLabel}>{campaign.signupSectionLabel || "05 / FOLLOW THE JOURNEY"}</span>
+          <h2>{campaign.signupHeading || <>The next chapter<br /><em>starts soon.</em></>}</h2>
+          <p>{campaign.signupDescription || "Be among the first to hear the official announcement, explore what’s new and receive considered updates from TGO DevStudio."}</p>
           <div className={styles.signupForm}><NewsletterForm /></div>
-          <div className={styles.signupNote}>A considered update when it matters. You can unsubscribe at any time.</div>
-          <div id="privacy-note" className={styles.privacyNote}><b>Privacy, clearly stated.</b><p>Your email is requested only so TGO DevStudio can send the launch announcement and occasional company updates you have agreed to receive. Marketing consent is optional, and you can withdraw it using the unsubscribe option in any email. We do not add you to WhatsApp broadcasts through this form.</p><p>The full Privacy Policy will be available with the public website at official launch. You can contact us through the WhatsApp Business link below with a privacy question.</p></div>
-          <div className={styles.signupDivider}><span>OR START A CONVERSATION</span></div>
+          <div className={styles.signupNote}>{campaign.signupNote || "A considered update when it matters. You can unsubscribe at any time."}</div>
+          <div id="privacy-note" className={styles.privacyNote}><b>{campaign.privacyHeading || "Privacy, clearly stated."}</b><p>{campaign.privacyParagraphOne || "Your email is requested only so TGO DevStudio can send the launch announcement and occasional company updates you have agreed to receive. Marketing consent is optional, and you can withdraw it using the unsubscribe option in any email. We do not add you to WhatsApp broadcasts through this form."}</p><p>{campaign.privacyParagraphTwo || "The full Privacy Policy will be available with the public website at official launch. You can contact us through the WhatsApp Business link below with a privacy question."}</p></div>
+          <div className={styles.signupDivider}><span>{campaign.signupDividerLabel || "OR START A CONVERSATION"}</span></div>
           <div className={styles.contactActions}><a href={String(campaign.primaryButtonHref || "#launch-list")}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={16}/></a><a href={`https://wa.me/${String(campaign.whatsappNumber || whatsappNumber).replace(/\D/g, "")}?text=${encodeURIComponent(String(campaign.whatsappMessage || "Hello TGO DevStudio"))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> {campaign.whatsappLabel || "WhatsApp Business"}</a></div>
           {socialLinks.length > 0 && <div className={styles.socialLinks} aria-label="TGO DevStudio social profiles">{socialLinks.map((item: any) => <a key={`${item.platform || item.label}-${item.href}`} href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>}
         </div>
-        <div className={styles.signupDate}><span>01</span><b>JAN</b><small>2027</small><i>OFFICIAL LAUNCH</i></div>
+        <div className={styles.signupDate}><span>01</span><b>JAN</b><small>2027</small><i>{campaign.signupDateLabel || "OFFICIAL LAUNCH"}</i></div>
       </section>
 
 
       <section className={styles.faq}>
-        <div className={styles.sectionLabel}>06 / GOOD TO KNOW</div>
+        <div className={styles.sectionLabel}>{campaign.faqSectionLabel || "06 / GOOD TO KNOW"}</div>
         <div className={styles.faqHeader}>
-          <h2>Before we<br /><em>officially launch.</em></h2>
-          <p>A few useful answers as you get to know TGO DevStudio and follow the journey.</p>
+          <h2>{campaign.faqHeading || <>Before we<br /><em>officially launch.</em></>}</h2>
+          <p>{campaign.faqDescription || "A few useful answers as you get to know TGO DevStudio and follow the journey."}</p>
         </div>
         <div className={styles.faqGrid}>
-          <article><h3>What does TGO DevStudio do?</h3><p>We help plan, design, build and improve digital products and technology systems — from websites and software to mobile applications, AI-enabled workflows and digital infrastructure.</p></article>
-          <article><h3>Who do you work with?</h3><p>Businesses, organizations, entrepreneurs, founders and individuals with a clear digital need or an idea worth exploring.</p></article>
-          <article><h3>Can I discuss a project before launch?</h3><p>Yes. You can use the contact route to start a conversation. Scope, availability, timelines and commercial terms are confirmed after understanding the requirements.</p></article>
-          <article><h3>What happens when I join the launch list?</h3><p>You may receive the official launch announcement and occasional company updates. Joining is optional, does not commit you to a purchase and you can unsubscribe at any time.</p></article>
-          <article><h3>When is the official launch?</h3><p>TGO DevStudio’s official launch is scheduled for 1 January 2027. The prelaunch page will remain the public campaign destination throughout December.</p></article>
-          <article><h3>Where is TGO DevStudio based?</h3><p>TGO DevStudio is headquartered in Nigeria and has a global outlook, serving businesses and ambitious ideas beyond its home market.</p></article>
+          <article><h3>{campaign.faq1Question || "What does TGO DevStudio do?"}</h3><p>{campaign.faq1Answer || "We help plan, design, build and improve digital products and technology systems — from websites and software to mobile applications, AI-enabled workflows and digital infrastructure."}</p></article>
+          <article><h3>{campaign.faq2Question || "Who do you work with?"}</h3><p>{campaign.faq2Answer || "Businesses, organizations, entrepreneurs, founders and individuals with a clear digital need or an idea worth exploring."}</p></article>
+          <article><h3>{campaign.faq3Question || "Can I discuss a project before launch?"}</h3><p>{campaign.faq3Answer || "Yes. You can use the contact route to start a conversation. Scope, availability, timelines and commercial terms are confirmed after understanding the requirements."}</p></article>
+          <article><h3>{campaign.faq4Question || "What happens when I join the launch list?"}</h3><p>{campaign.faq4Answer || "You may receive the official launch announcement and occasional company updates. Joining is optional, does not commit you to a purchase and you can unsubscribe at any time."}</p></article>
+          <article><h3>{campaign.faq5Question || "When is the official launch?"}</h3><p>{campaign.faq5Answer || "TGO DevStudio’s official launch is scheduled for 1 January 2027. The prelaunch page will remain the public campaign destination throughout December."}</p></article>
+          <article><h3>{campaign.faq6Question || "Where is TGO DevStudio based?"}</h3><p>{campaign.faq6Answer || "TGO DevStudio is headquartered in Nigeria and has a global outlook, serving businesses and ambitious ideas beyond its home market."}</p></article>
         </div>
       </section>
 
-      <section className={styles.finalNote}><span>TGO DEVSTUDIO · HEADQUARTERED IN NIGERIA · SERVING THE WORLD</span><h2>Let’s engineer<br /><em>what’s next.</em></h2><a href="#launch-list" className={styles.primaryButton}>Join the launch list <ArrowUpRight size={17}/></a></section>
+      <section className={styles.finalNote}><span>{campaign.faqFinalTagline || "TGO DEVSTUDIO · HEADQUARTERED IN NIGERIA · SERVING THE WORLD"}</span><h2>{campaign.finalHeading || <>Let’s engineer<br /><em>what’s next.</em></>}</h2><a href={String(campaign.finalButtonHref || "#launch-list")} className={styles.primaryButton}>{campaign.finalButtonLabel || "Join the launch list"} <ArrowUpRight size={17}/></a></section>
     </main>
   );
 }

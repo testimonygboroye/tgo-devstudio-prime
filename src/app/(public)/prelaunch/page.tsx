@@ -1,0 +1,129 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import Image from "next/image";
+import { ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Cloud, Code2, Layers3, LockKeyhole, MessageCircle, MoveUpRight, Sparkles, Workflow } from "lucide-react";
+import NewsletterForm from "@/components/public/NewsletterForm";
+import styles from "./prelaunch.module.css";
+
+export const metadata: Metadata = {
+  title: "Global Prelaunch | Engineer What's Next",
+  description: "Meet TGO DevStudio — an international digital engineering company headquartered in Nigeria. Discover what we build and follow our official launch on 1 January 2027.",
+  alternates: { canonical: "/prelaunch" },
+  openGraph: {
+    type: "website",
+    title: "TGO DevStudio | Engineer What's Next",
+    description: "Purposeful digital engineering for businesses, organizations and ambitious ideas. Official launch: 1 January 2027.",
+    url: "/prelaunch",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "TGO DevStudio — Engineer What's Next" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TGO DevStudio | Engineer What's Next",
+    description: "Purposeful digital engineering. Official launch: 1 January 2027.",
+  },
+};
+
+const capabilities = [
+  { icon: Code2, number: "01", title: "Websites & digital experiences", text: "Thoughtful, responsive websites and web experiences designed around people, purpose and business goals." },
+  { icon: Layers3, number: "02", title: "Software & SaaS products", text: "Custom applications, connected platforms and product foundations shaped for real operational needs." },
+  { icon: BrainCircuit, number: "03", title: "AI & intelligent workflows", text: "Practical AI-enabled systems and automation that help teams work with greater clarity and less friction." },
+  { icon: Cloud, number: "04", title: "Cloud & digital infrastructure", text: "APIs, cloud foundations and dependable infrastructure for modern digital products." },
+  { icon: LockKeyhole, number: "05", title: "Security-minded engineering", text: "Security-aware design and engineering practices built into the way digital systems are planned and delivered." },
+  { icon: Workflow, number: "06", title: "Mobile & connected systems", text: "Mobile applications, integrations and joined-up workflows that bring digital experiences together." },
+];
+
+const steps = [
+  ["01", "Discover", "Understand the people, problem and desired outcome."],
+  ["02", "Define", "Agree the scope, priorities and practical direction."],
+  ["03", "Design", "Shape the experience and system before engineering."],
+  ["04", "Engineer", "Build with care, discipline and clear communication."],
+  ["05", "Validate", "Test the details, edge cases and real-world flow."],
+  ["06", "Launch", "Release thoughtfully and keep improving."],
+];
+
+export default function PrelaunchPage() {
+  return (
+    <main className={styles.page}>
+      <section className={styles.hero}>
+        <div className={styles.heroTexture} aria-hidden="true" />
+        <div className={styles.heroInner}>
+          <div className={styles.heroTopline}><span className={styles.liveDot} /> GLOBAL PRELAUNCH · DECEMBER 2026</div>
+          <div className={styles.heroGrid}>
+            <div className={styles.heroCopy}>
+              <div className={styles.brandLockup}>
+                <Image src="/logo.png" alt="TGO DevStudio emblem" width={48} height={55} priority />
+                <span><b>TGO</b><strong>DEVSTUDIO</strong></span>
+              </div>
+              <p className={styles.eyebrow}>DIGITAL ENGINEERING, WITH PURPOSE.</p>
+              <h1>Engineer<br /><em>what’s next.</em></h1>
+              <p className={styles.heroLead}>Ideas deserve more than a quick build. They deserve thoughtful strategy, refined experiences and engineering that solves the right problems.</p>
+              <p className={styles.heroBody}>TGO DevStudio is an international digital engineering company headquartered in Nigeria, helping businesses, organizations and ambitious founders move forward through purposeful technology.</p>
+              <div className={styles.heroActions}>
+                <a href="#launch-list" className={styles.primaryButton}>Join the launch list <ArrowUpRight size={17} /></a>
+                <Link href="/services" className={styles.secondaryButton}>Explore what we build <ArrowRight size={17} /></Link>
+              </div>
+              <div className={styles.launchDate}><span>OFFICIAL LAUNCH</span><b>01 JANUARY 2027</b><i>·</i><span>GLOBAL</span></div>
+            </div>
+            <div className={styles.heroVisual} aria-label="Abstract visual representing connected digital engineering">
+              <div className={styles.visualHalo} />
+              <div className={styles.visualOrbit} />
+              <div className={styles.visualCore}>
+                <div className={styles.coreMark}><span /><span /><span /></div>
+                <small>THOUGHTFUL BY DESIGN</small>
+                <b>Ideas into<br />intelligent systems.</b>
+                <div className={styles.coreLine} />
+                <span className={styles.coreFoot}>STRATEGY · DESIGN · ENGINEERING</span>
+              </div>
+              <div className={styles.visualTag + " " + styles.tagOne}><Code2 size={15} /> DIGITAL PRODUCTS</div>
+              <div className={styles.visualTag + " " + styles.tagTwo}><BrainCircuit size={15} /> INTELLIGENT SYSTEMS</div>
+              <div className={styles.visualTag + " " + styles.tagThree}><Cloud size={15} /> CLOUD FOUNDATIONS</div>
+              <div className={styles.visualIndex}>TGO / 001</div>
+            </div>
+          </div>
+          <a href="#introduction" className={styles.scrollCue}><span>DISCOVER TGO DEVSTUDIO</span><ArrowDown size={15} /></a>
+        </div>
+      </section>
+
+      <section id="introduction" className={styles.intro}>
+        <div className={styles.sectionLabel}>01 / THE COMPANY</div>
+        <div className={styles.introGrid}>
+          <h2>Technology should move meaningful ideas <em>forward.</em></h2>
+          <div><p>TGO DevStudio brings product thinking, design and engineering together to help turn digital needs into useful technology. We work across the journey — from understanding the challenge to shaping, building and improving the solution.</p><p>Our outlook is global. Our roots are Nigerian. Our focus is clear: build with purpose, communicate with clarity and make technology work beautifully for the people who rely on it.</p><Link href="/about" className={styles.textLink}>Discover our company <MoveUpRight size={16} /></Link></div>
+        </div>
+      </section>
+
+      <section className={styles.capabilities}>
+        <div className={styles.sectionHeader}><div><div className={styles.sectionLabel}>02 / WHAT WE ENGINEER</div><h2>Capability across<br /><em>the digital journey.</em></h2></div><p>Different challenges call for different solutions. We bring connected capabilities together around the need — not technology for its own sake.</p></div>
+        <div className={styles.capabilityGrid}>{capabilities.map(({icon:Icon,number,title,text})=><article className={styles.capabilityCard} key={number}><div className={styles.cardTop}><span>{number}</span><Icon size={22} strokeWidth={1.6}/></div><h3>{title}</h3><p>{text}</p><Link href="/services" aria-label={"Explore "+title}><ArrowUpRight size={17}/></Link></article>)}</div>
+        <div className={styles.capabilityFoot}><Sparkles size={16}/> Scope, availability and delivery approach are confirmed around each project’s requirements.</div>
+      </section>
+
+      <section className={styles.method}>
+        <div className={styles.sectionLabel}>03 / HOW WE WORK</div>
+        <div className={styles.methodHeader}><h2>Good engineering<br />starts <em>before code.</em></h2><p>Clear thinking creates a stronger foundation. Our approach puts the problem, the people and the intended outcome first.</p></div>
+        <div className={styles.steps}>{steps.map(([number,title,text])=><div className={styles.step} key={number}><span>{number}</span><div><b>{title}</b><p>{text}</p></div></div>)}</div>
+      </section>
+
+      <section className={styles.principles}>
+        <div className={styles.principleHeading}><span className={styles.sectionLabel}>04 / WHAT GUIDES US</span><h2>Built around clarity.<br /><em>Measured by usefulness.</em></h2></div>
+        <div className={styles.principleList}><div><b>Purpose before features</b><p>Start with the real need and define what a useful outcome looks like.</p></div><div><b>Quality in the details</b><p>Care about the experience, the architecture and the small decisions that make a product dependable.</p></div><div><b>Clarity throughout</b><p>Keep scope, expectations and communication understandable at every stage.</p></div><div><b>Responsible delivery</b><p>Choose appropriate technology and build with maintainability and trust in mind.</p></div></div>
+      </section>
+
+      <section id="launch-list" className={styles.signup}>
+        <div className={styles.signupGlow} aria-hidden="true" />
+        <div className={styles.signupInner}>
+          <span className={styles.sectionLabel}>05 / FOLLOW THE JOURNEY</span>
+          <h2>The next chapter<br /><em>starts soon.</em></h2>
+          <p>Be among the first to hear the official announcement, explore what’s new and receive considered updates from TGO DevStudio.</p>
+          <div className={styles.signupForm}><NewsletterForm /></div>
+          <div className={styles.signupNote}>A considered update when it matters. You can unsubscribe at any time.</div>
+          <div className={styles.signupDivider}><span>OR START A CONVERSATION</span></div>
+          <div className={styles.contactActions}><Link href="/contact">Discuss a project <ArrowUpRight size={16}/></Link><a href="https://wa.me/2348132429504" target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp Business</a></div>
+        </div>
+        <div className={styles.signupDate}><span>01</span><b>JAN</b><small>2027</small><i>OFFICIAL LAUNCH</i></div>
+      </section>
+
+      <section className={styles.finalNote}><span>TGO DEVSTUDIO · HEADQUARTERED IN NIGERIA · SERVING THE WORLD</span><h2>Let’s engineer<br /><em>what’s next.</em></h2><Link href="/contact" className={styles.primaryButton}>Tell us what you’re building <ArrowUpRight size={17}/></Link></section>
+    </main>
+  );
+}

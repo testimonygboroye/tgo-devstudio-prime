@@ -44,7 +44,7 @@ function validFooterSections(value: unknown): boolean {
 function validSocialLinks(value: unknown): boolean {
   return Array.isArray(value) && value.length <= 12 && value.every((item) =>
     item && typeof item.label === "string" && item.label.trim().length > 0 && item.label.length <= 50 &&
-    typeof item.platform === "string" && item.platform.length <= 40 && typeof item.href === "string" && /^https:\/\//i.test(item.href) && item.href.length <= 500
+    typeof item.platform === "string" && item.platform.length <= 40 && safeHref(item.href)
   );
 }
 

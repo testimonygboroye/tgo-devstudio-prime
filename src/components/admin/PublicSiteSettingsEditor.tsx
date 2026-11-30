@@ -36,7 +36,6 @@ export default function PublicSiteSettingsEditor() {
         footerSections:JSON.stringify(data.settings.footerSections||[],null,2),
         socialLinks:JSON.stringify(data.settings.socialLinks||[],null,2),
         clientPortalSocialLinks:JSON.stringify(data.settings.clientPortalSocialLinks||[],null,2),
-        clientPortalSocialLinks:JSON.stringify(data.settings.clientPortalSocialLinks||[],null,2),
       });
     }).catch(err=>{if(active)setError(err instanceof Error?err.message:"Could not load site settings.");}).finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
@@ -62,8 +61,9 @@ export default function PublicSiteSettingsEditor() {
         navigationGroups:JSON.stringify(data.settings.navigationGroups||[],null,2),
         footerSections:JSON.stringify(data.settings.footerSections||[],null,2),
         socialLinks:JSON.stringify(data.settings.socialLinks||[],null,2),
+        clientPortalSocialLinks:JSON.stringify(data.settings.clientPortalSocialLinks||[],null,2),
       });
-      setMessage("Global website settings saved. The public header and footer will refresh.");
+      setMessage("Global website settings saved. Public website and client portal contact links will refresh.");
     }catch(err){setError(err instanceof Error?err.message:"Could not save site settings.");}
     finally{setSaving(false);}
   }

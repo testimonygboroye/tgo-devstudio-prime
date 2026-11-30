@@ -72,10 +72,10 @@ export default async function PrelaunchPage() {
               <p className={styles.heroLead}>{campaign.prelaunchLead || "Ideas deserve more than a quick build. They deserve thoughtful strategy, refined experiences and engineering that solves the right problems."}</p>
               <p className={styles.heroBody}>{campaign.prelaunchDescription || "TGO DevStudio is an international digital engineering company headquartered in Nigeria, helping businesses, organizations and ambitious founders move forward through purposeful technology."}</p>
               <div className={styles.heroActions}>
-                <a href="#launch-list" className={styles.primaryButton}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={17} /></a>
+                <a href={String(campaign.primaryButtonHref || "#launch-list")} className={styles.primaryButton}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={17} /></a>
                 <a href={campaign.secondaryButtonHref || "#capabilities"} className={styles.secondaryButton}>{campaign.secondaryButtonLabel || "Explore what we build"} <ArrowRight size={17} /></a>
               </div>
-              <div className={styles.launchDate}><span>OFFICIAL LAUNCH</span><b>01 JANUARY 2027</b><i>·</i><span>GLOBAL</span></div>
+              <div className={styles.launchDate}><span>OFFICIAL LAUNCH</span><b>{campaign.launchDateLabel || "01 JANUARY 2027"}</b><i>·</i><span>GLOBAL</span></div>
             </div>
             <div className={styles.heroVisual} aria-label="Abstract visual representing connected digital engineering">
               <div className={styles.visualHalo} />
@@ -101,19 +101,19 @@ export default async function PrelaunchPage() {
         <div className={styles.sectionLabel}>01 / THE COMPANY</div>
         <div className={styles.introGrid}>
           <h2>{campaign.sectionIntroduction || <>Technology should move meaningful ideas <em>forward.</em></>}</h2>
-          <div><p>TGO DevStudio brings product thinking, design and engineering together to help turn digital needs into useful technology. We work across the journey — from understanding the challenge to shaping, building and improving the solution.</p><p>Our outlook is global. Our roots are Nigerian. Our focus is clear: build with purpose, communicate with clarity and make technology work beautifully for the people who rely on it.</p><a href="#how-we-work" className={styles.textLink}>Discover our approach <MoveUpRight size={16} /></a></div>
+          <div><p>{campaign.sectionIntroductionBody || "TGO DevStudio brings product thinking, design and engineering together to help turn digital needs into useful technology. We work across the journey — from understanding the challenge to shaping, building and improving the solution."}</p><p>{campaign.sectionIntroductionSecondBody || "Our outlook is global. Our roots are Nigerian. Our focus is clear: build with purpose, communicate with clarity and make technology work beautifully for the people who rely on it."}</p><a href="#how-we-work" className={styles.textLink}>Discover our approach <MoveUpRight size={16} /></a></div>
         </div>
       </section>
 
       <section id="capabilities" className={styles.capabilities}>
-        <div className={styles.sectionHeader}><div><div className={styles.sectionLabel}>02 / WHAT WE ENGINEER</div><h2>{campaign.capabilitiesHeading || <>Capability across<br /><em>the digital journey.</em></>}</h2></div><p>Different challenges call for different solutions. We bring connected capabilities together around the need — not technology for its own sake.</p></div>
+        <div className={styles.sectionHeader}><div><div className={styles.sectionLabel}>02 / WHAT WE ENGINEER</div><h2>{campaign.capabilitiesHeading || <>Capability across<br /><em>the digital journey.</em></>}</h2></div><p>{campaign.capabilitiesDescription || "Different challenges call for different solutions. We bring connected capabilities together around the need — not technology for its own sake."}</p></div>
         <div className={styles.capabilityGrid}>{capabilities.map(({icon:Icon,number,title,text})=><article className={styles.capabilityCard} key={number}><div className={styles.cardTop}><span>{number}</span><Icon size={22} strokeWidth={1.6}/></div><h3>{title}</h3><p>{text}</p><a href="#launch-list" aria-label={"Ask about "+title}><ArrowUpRight size={17}/></a></article>)}</div>
-        <div className={styles.capabilityFoot}><Sparkles size={16}/> Scope, availability and delivery approach are confirmed around each project’s requirements.</div>
+        <div className={styles.capabilityFoot}><Sparkles size={16}/> {campaign.capabilityFoot || "Scope, availability and delivery approach are confirmed around each project’s requirements."}</div>
       </section>
 
       <section id="how-we-work" className={styles.method}>
         <div className={styles.sectionLabel}>03 / HOW WE WORK</div>
-        <div className={styles.methodHeader}><h2>{campaign.processHeading || <>Good engineering<br />starts <em>before code.</em></>}</h2><p>Clear thinking creates a stronger foundation. Our approach puts the problem, the people and the intended outcome first.</p></div>
+        <div className={styles.methodHeader}><h2>{campaign.processHeading || <>Good engineering<br />starts <em>before code.</em></>}</h2><p>{campaign.processDescription || "Clear thinking creates a stronger foundation. Our approach puts the problem, the people and the intended outcome first."}</p></div>
         <div className={styles.steps}>{steps.map(([number,title,text])=><div className={styles.step} key={number}><span>{number}</span><div><b>{title}</b><p>{text}</p></div></div>)}</div>
       </section>
 

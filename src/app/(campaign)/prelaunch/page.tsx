@@ -105,6 +105,8 @@ export default async function PrelaunchPage() {
         </div>
       </section>
 
+      <HomepageMediaExperience settings={launchSettings || { enabled: false }} />
+
       <section id="introduction" className={styles.intro}>
         <div className={styles.sectionLabel}>01 / THE COMPANY</div>
         <div className={styles.introGrid}>

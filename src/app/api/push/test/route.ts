@@ -22,6 +22,7 @@ export async function POST(request: NextRequest) {
       url: getAdminBasePath() + "/settings/notifications",
       category: "notification-test",
       tag: "tgo-notification-test-" + Date.now(),
+      forceNativeSound: true,
     }, String(session.user._id), endpoint);
 
     if (result.sent !== 1 || result.failed > 0) {

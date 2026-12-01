@@ -9,7 +9,7 @@ export async function POST(request:NextRequest){
  const folder=body.folder;
  const resourceType=body.resourceType;
  if(!folder||!FOLDERS.includes(folder as typeof FOLDERS[number])||!resourceType||!["image","video"].includes(resourceType))return NextResponse.json({status:"error",message:"Unsupported upload destination."},{status:400});
- const permission=folder==="services"?"services":folder==="team"?"team":folder==="blog"?"blog":folder==="about"?"about":folder==="homepage-media"?"homeSettings":"caseStudies";
+ const permission=["homepage-media","advertisements","partners"].includes(folder)?"homeSettings":folder==="services"?"services":folder==="team"?"team":folder==="blog"?"blog":folder==="about"?"about":"caseStudies";
  if(!requireAnyContentPermission(session,permission))return forbiddenResponse("You do not have permission to upload media here.");
  const config=cloudinary.config();
  if(!config.cloud_name||!config.api_key||!config.api_secret)return NextResponse.json({status:"error",message:"Cloud media storage is not configured."},{status:503});

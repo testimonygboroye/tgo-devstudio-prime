@@ -100,7 +100,7 @@ const NOTIFICATION_COPY: Record<string, { title: string; body: string }> = {
   "refund-failed": { title: "Client refund needs attention", body: "A refund operation did not complete successfully. Open Finance to review the status and diagnostic details." },
 };
 function describeNotification(input: Omit<CreatePlatformNotificationInput, "recipientId">) {
-  const generic = /^(?:created|updated|deleted|modified|processed|completed)\\s+(?:platform|client|record|item|data|entry)$/i.test(input.title.trim());
+  const generic = /^(?:created|updated|deleted|modified|processed|completed)\s+(?:platform|client|record|item|data|entry)$/i.test(input.title.trim());
   if (!generic) return input;
   const copy = NOTIFICATION_COPY[input.category];
   if (copy) return { ...input, ...copy };

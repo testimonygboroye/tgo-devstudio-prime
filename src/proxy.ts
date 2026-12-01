@@ -9,8 +9,7 @@ import PrelaunchControl from "@/models/PrelaunchControl";
 const INTERNAL_ADMIN_SEGMENT = "admin";
 const STATE_CHANGING_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 
-// Public-facing submission endpoints are never attributed to a logged-in admin,
-// so they're excluded from the admin audit log (visitor analytics covers public activity instead).
+// Public submissions are intentionally excluded from admin mutation auditing.
 const PUBLIC_SUBMISSION_PATTERNS = [
   /^\/api\/contact$/,
   /^\/api\/reviews$/,
@@ -28,9 +27,6 @@ const PUBLIC_SUBMISSION_PATTERNS = [
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const currentPathHeader = new Headers();
-  currentPathHeader.set("x-current-path", pathname + request.nextUrl.search);
-
   if (pathname.startsWith("/api/")) {
     if (STATE_CHANGING_METHODS.includes(request.method) && !verifyRequestOrigin(request)) {
       return csrfRejectionResponse();
@@ -44,30 +40,27 @@ export async function proxy(request: NextRequest) {
       if (accessToken) {
         try {
           const payload = verifyAccessToken(accessToken);
-          // Fire-and-forget: never let audit logging delay or affect the actual request.
-          logAuditAction({
-            actorId: payload.userId,
-            method: request.method,
-            path: pathname,
-          }).catch(() => {});
+          logAuditAction({ actorId: payload.userId, method: request.method, path: pathname }).catch(() => {});
         } catch {
-          // Invalid/expired token — nothing to log, request proceeds normally.
+          // Invalid or expired tokens do not create audit records.
         }
       }
     }
-
     return NextResponse.next();
   }
 
-  // Keep the campaign and access-exchange routes public. All other HTML pages,
-  // including the Founder, team and client portals, require this device's grant.
+  // The prelaunch page and access exchange must remain reachable without a device grant.
   const publicGatePaths = ["/prelaunch", "/page-locked", "/preview-access"];
   const isPublicGatePath = publicGatePaths.some((path) => pathname === path || pathname.startsWith(path + "/"));
-  const isStaticAsset = /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webmanifest|webp|woff2?|ttf|xml)$/i.test(pathname) || ["/opengraph-image", "/twitter-image", "/apple-icon", "/icon"].includes(pathname);
+  const isStaticAsset =
+    pathname.startsWith("/_next/") ||
+    /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webmanifest|webp|woff2?|ttf|xml)$/i.test(pathname) ||
+    ["/opengraph-image", "/twitter-image", "/apple-icon", "/icon", "/favicon.ico", "/manifest.json", "/robots.txt", "/sitemap.xml"].includes(pathname);
 
   if (!isPublicGatePath && !isStaticAsset && process.env.PRELAUNCH_GATE_ENABLED !== "false") {
     const token = request.cookies.get("tgo_founder_device_access")?.value;
     let validDevice = false;
+
     if (token && process.env.JWT_ACCESS_SECRET) {
       try {
         const grant = jwt.verify(token, process.env.JWT_ACCESS_SECRET, {
@@ -75,6 +68,7 @@ export async function proxy(request: NextRequest) {
           issuer: "tgo-devstudio",
           audience: "tgo-devstudio-site",
         }) as jwt.JwtPayload;
+
         if (grant.scope === "founder-device" && Number.isInteger(grant.version)) {
           await connectToDatabase();
           const control = await PrelaunchControl.findOne().select("enabled deviceAccessVersion").lean();
@@ -83,8 +77,6 @@ export async function proxy(request: NextRequest) {
       } catch {
         validDevice = false;
       }
-    } else if (token) {
-      validDevice = false;
     }
 
     if (!validDevice) {
@@ -93,38 +85,42 @@ export async function proxy(request: NextRequest) {
       url.search = "";
       url.searchParams.set("next", pathname + request.nextUrl.search);
       const response = NextResponse.redirect(url);
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
       if (token) response.cookies.delete("tgo_founder_device_access");
       return response;
     }
   }
 
-  const adminPath = process.env.ADMIN_PATH || "command-deck";
-
-  if (!adminPath) {
-    return NextResponse.next();
+  const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
+  const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
+  if (
+    normalizedAdminPath === "/" ||
+    normalizedAdminPath.includes("..") ||
+    normalizedAdminPath.includes("?") ||
+    normalizedAdminPath.includes("#")
+  ) {
+    throw new Error("ADMIN_PATH must be a private path segment.");
   }
 
-  const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
-
-  if (
-    pathname === `/${INTERNAL_ADMIN_SEGMENT}` ||
-    pathname.startsWith(`/${INTERNAL_ADMIN_SEGMENT}/`)
-  ) {
+  // Keep the internal /admin route hidden while rewriting the configured private entry.
+  if (pathname === `/${INTERNAL_ADMIN_SEGMENT}` || pathname.startsWith(`/${INTERNAL_ADMIN_SEGMENT}/`)) {
     return new NextResponse(null, { status: 404 });
   }
 
-  if (pathname === normalizedAdminPath || pathname.startsWith(`${normalizedAdminPath}/`)) {
-    const remainder = pathname.slice(normalizedAdminPath.length);
+  const normalizedPathname = pathname.endsWith("/") ? (pathname.slice(0, -1) || "/") : pathname;
+  if (normalizedPathname === normalizedAdminPath || normalizedPathname.startsWith(`${normalizedAdminPath}/`)) {
+    const remainder = normalizedPathname.slice(normalizedAdminPath.length);
     const url = request.nextUrl.clone();
-    url.pathname = `/${INTERNAL_ADMIN_SEGMENT}${remainder}`;
+    // The internal admin root has no index page; land at the real dashboard route.
+    url.pathname = remainder && remainder !== "/" ? `/${INTERNAL_ADMIN_SEGMENT}${remainder}` : `/${INTERNAL_ADMIN_SEGMENT}/dashboard`;
     const response = NextResponse.rewrite(url);
     response.headers.set("x-current-path", pathname + request.nextUrl.search);
     return response;
   }
 
-  const passthroughResponse = NextResponse.next();
-  passthroughResponse.headers.set("x-current-path", pathname + request.nextUrl.search);
-  return passthroughResponse;
+  const response = NextResponse.next();
+  response.headers.set("x-current-path", pathname + request.nextUrl.search);
+  return response;
 }
 
 export const config = {

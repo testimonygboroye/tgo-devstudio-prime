@@ -119,10 +119,10 @@ function describeNotification(input: Omit<CreatePlatformNotificationInput, "reci
   const generic = /^(?:created|updated|deleted|modified|processed|completed)\s+(?:platform|client|record|item|data|entry)$/i.test(input.title.trim());
   if (!generic) return input;
   const target = String(input.metadata?.targetType || input.sourceType || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim();
-  const module = String(input.metadata?.module || "").replace(/[-_]+/g, " ").trim();
+  const moduleName = String(input.metadata?.module || "").replace(/[-_]+/g, " ").trim();
   const verb = /deleted/i.test(input.title) ? "removed" : /created/i.test(input.title) ? "created" : /processed|completed/i.test(input.title) ? "completed" : "updated";
-  if (target || module) {
-    const subject = target || module;
+  if (target || moduleName) {
+    const subject = target || moduleName;
     return { ...input, title: "Platform " + subject + " activity", body: "A " + subject + " record was " + verb + ". Open the linked area to review the activity and its audit details." };
   }
   return { ...input, title: "TGO platform activity recorded", body: "A platform operation was recorded. Open the notification to review its details and audit history." };

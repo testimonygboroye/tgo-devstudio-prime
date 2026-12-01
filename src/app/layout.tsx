@@ -9,6 +9,7 @@ import ServiceWorkerRegistration from "@/components/shared/ServiceWorkerRegistra
 import NetworkStatus from "@/components/shared/NetworkStatus";
 import PublicNavigationScrollReset from "@/components/shared/PublicNavigationScrollReset";
 import PlatformToastHost from "@/components/shared/PlatformToastHost";
+import GlobalAITextRefiner from "@/components/admin/GlobalAITextRefiner";
 import { getServerLocale } from "@/lib/i18n/serverLocale";
 import { RTL_LOCALES } from "@/lib/i18n/config";
 import { getSiteUrl } from "@/lib/siteUrl";
@@ -222,6 +223,7 @@ export default async function RootLayout({
             <PlatformToastHost />
             {children}
           </LanguageProvider>
+          <GlobalAITextRefiner/>
         </ThemeProvider>
         <Analytics />
       </body>

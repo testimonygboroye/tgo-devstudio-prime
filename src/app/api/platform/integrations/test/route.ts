@@ -102,6 +102,7 @@ export async function POST(request: NextRequest) {
   await connectToDatabase();
   const row = await IntegrationConnection.findOne({ providerId }).select("+credentialsCiphertext");
   if (!row || row.status === "disconnected") return fail("Save active credentials before testing this connection.", 409);
+  const preservePaystackVerification = providerId === "paystack" && Boolean(row.lastVerifiedAt) && (row.status === "connected" || row.status === "error");
   let errorMessage = "";
   try {
     let storedCredentials: Record<string, string> = {};
@@ -144,7 +145,11 @@ export async function POST(request: NextRequest) {
     // A transient failed re-check must not revoke a previously successful verification.
     // Saving/replacing credentials sets status back to "configured", so an old success
     // is never carried across a credential change.
-    row.status = row.lastVerifiedAt ? "connected" : "error"; row.lastError = errorMessage.slice(0, 300);
+    if (providerId === "paystack") {
+      if (!preservePaystackVerification) row.lastVerifiedAt = undefined;
+      row.status = preservePaystackVerification ? "connected" : "error";
+    } else row.status = "error";
+    row.lastError = errorMessage.slice(0, 300);
   }
   row.updatedBy = String(session.user._id); await row.save();
   await writePlatformAuditEvent({ actorType: "human", actorId: String(session.user._id), actorLabel: session.user.name, action: "integration.connection_tested", module: "integrations", targetType: "IntegrationConnection", targetId: String(row._id), outcome: errorMessage ? "failure" : "success", metadata: { providerId, status: row.status } });

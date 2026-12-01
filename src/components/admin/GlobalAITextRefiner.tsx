@@ -46,6 +46,9 @@ export default function GlobalAITextRefiner() {
 
   useEffect(() => {
     const onFocus = (event: FocusEvent) => {
+      // Keep the original form field selected while the user edits the AI prompt
+      // or clicks Draft/Refine inside this floating panel.
+      if (event.target instanceof HTMLElement && event.target.closest("[data-tgo-ai-refiner]")) return;
       const next = isEditable(event.target) ? event.target : null;
       setTarget(next);
       setNotice("");

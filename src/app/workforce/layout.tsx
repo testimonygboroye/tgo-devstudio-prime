@@ -2,7 +2,6 @@ import Link from "next/link";
 import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, ArrowLeft } from "lucide-react";
 import { getAdminBasePath } from "@/lib/adminPath";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
-import GlobalAITextRefiner from "@/components/admin/GlobalAITextRefiner";
 
 const links = [
   { href: "/workforce", label: "My workspace", icon: LayoutDashboard },
@@ -30,6 +29,5 @@ export default function WorkforceLayout({ children }: { children: React.ReactNod
       <div className="min-w-0">{children}</div>
     </div>
     <footer className="border-t border-[var(--border-subtle)] px-4 py-5 text-center text-xs text-[var(--text-muted)]">TGO DevStudio Prime · Secure Workforce Environment</footer>
-    <GlobalAITextRefiner/>
   </div>;
 }

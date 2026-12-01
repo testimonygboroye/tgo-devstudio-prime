@@ -25,7 +25,7 @@ const PUBLIC_SUBMISSION_PATTERNS = [
   /^\/api\/(public|client|admin)\/ai-chat$/,
 ];
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const currentPathHeader = new Headers();

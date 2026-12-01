@@ -83,7 +83,7 @@ export default async function PrelaunchPage() {
                 <a href={String(campaign.primaryButtonHref || "#launch-list")} className={styles.primaryButton}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={17} /></a>
                 <a href={campaign.secondaryButtonHref || "#capabilities"} className={styles.secondaryButton}>{campaign.secondaryButtonLabel || "Explore what we build"} <ArrowRight size={17} /></a>
               </div>
-              <div className={styles.launchDate} aria-label="Official launch date"><span>OFFICIAL LAUNCH DATE</span><b>FRIDAY · {campaign.launchDateLabel || "01 JANUARY 2027"}</b><i>·</i><span>GLOBAL</span></div>
+              <div className={styles.launchDate} aria-label="Official launch date"><span>OFFICIAL LAUNCH DATE</span><b>{campaign.launchDateLabel || "01 JANUARY 2027"}</b><i>·</i><span>GLOBAL</span></div>
             </div>
             <div className={styles.heroVisual} aria-label="Abstract visual representing connected digital engineering">
               <div className={styles.visualHalo} />
@@ -104,6 +104,8 @@ export default async function PrelaunchPage() {
           <a href="#introduction" className={styles.scrollCue}><span>DISCOVER TGO DEVSTUDIO</span><ArrowDown size={15} /></a>
         </div>
       </section>
+
+      <HomepageMediaExperience settings={launchSettings || { enabled: false }} />
 
       <section id="introduction" className={styles.intro}>
         <div className={styles.sectionLabel}>01 / THE COMPANY</div>

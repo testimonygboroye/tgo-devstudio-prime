@@ -63,7 +63,7 @@ export async function proxy(request: NextRequest) {
   // including the Founder, team and client portals, require this device's grant.
   const publicGatePaths = ["/prelaunch", "/page-locked", "/preview-access"];
   const isPublicGatePath = publicGatePaths.some((path) => pathname === path || pathname.startsWith(path + "/"));
-  const isStaticAsset = /\.(?:avif|css|gif|ico|jpe?g|js|map|png|svg|txt|webmanifest|webp|woff2?|ttf)$/i.test(pathname);
+  const isStaticAsset = /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webmanifest|webp|woff2?|ttf|xml)$/i.test(pathname) || ["/opengraph-image", "/twitter-image", "/apple-icon", "/icon"].includes(pathname);
 
   if (!isPublicGatePath && !isStaticAsset && process.env.PRELAUNCH_GATE_ENABLED !== "false") {
     const token = request.cookies.get("tgo_founder_device_access")?.value;

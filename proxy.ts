@@ -1,24 +1,126 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyRequestOrigin, csrfRejectionResponse } from "@/lib/security/csrf";
+import { verifyAccessToken } from "@/lib/auth/jwt";
+import { logAuditAction } from "@/lib/audit/logAction";
 import jwt from "jsonwebtoken";
 import { connectToDatabase } from "@/lib/db";
 import PrelaunchControl from "@/models/PrelaunchControl";
 
-const PRELAUNCH_PATH="/prelaunch", LOCKED_PATH="/page-locked", ACCESS_PATH="/preview-access";
-const ACCESS_API="/api/prelaunch-device-access", COOKIE="tgo_founder_device_access";
-function isAsset(path:string){return path.startsWith("/_next/")||["/favicon.ico","/robots.txt","/sitemap.xml","/manifest.json","/opengraph-image","/twitter-image"].includes(path)||/\.(?:avif|css|gif|ico|jpe?g|js|map|png|svg|txt|webp|woff2?|ttf|xml)$/i.test(path);}
-export async function proxy(request:NextRequest){
- if(process.env.PRELAUNCH_GATE_ENABLED==="false")return NextResponse.next();
- const {pathname}=request.nextUrl;
- if(pathname===PRELAUNCH_PATH||pathname.startsWith(PRELAUNCH_PATH+"/")||pathname===LOCKED_PATH||pathname===ACCESS_PATH||pathname.startsWith(ACCESS_PATH+"/")||pathname===ACCESS_API||pathname.startsWith("/api/")||isAsset(pathname))return NextResponse.next();
- const token=request.cookies.get(COOKIE)?.value, secret=process.env.JWT_ACCESS_SECRET;
- if(token&&secret){try{
-  const payload=jwt.verify(token,secret,{algorithms:["HS256"],issuer:"tgo-devstudio",audience:"tgo-devstudio-site"}) as {scope?:string;version?:number};
-  if(payload.scope==="founder-device"&&Number.isInteger(payload.version)){
-   await connectToDatabase();const current=await PrelaunchControl.findOne().select("deviceAccessVersion").lean();
-   if(current&&current.deviceAccessVersion===payload.version){const response=NextResponse.next();response.cookies.set(COOKIE,token,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:60*60*24*400});return response;}
+const INTERNAL_ADMIN_SEGMENT = "admin";
+const STATE_CHANGING_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+
+// Public submissions are intentionally excluded from admin mutation auditing.
+const PUBLIC_SUBMISSION_PATTERNS = [
+  /^\/api\/contact$/,
+  /^\/api\/reviews$/,
+  /^\/api\/newsletter$/,
+  /^\/api\/careers\/[^/]+\/applications$/,
+  /^\/api\/auth\/signup-via-invite$/,
+  /^\/api\/auth\/forgot-password$/,
+  /^\/api\/auth\/reset-password$/,
+  /^\/api\/analytics\/track$/,
+  /^\/api\/analytics\/events$/,
+  /^\/api\/privacy\/deletion-requests$/,
+  /^\/api\/(public|client|admin)\/ai-chat$/,
+];
+
+export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/api/")) {
+    if (STATE_CHANGING_METHODS.includes(request.method) && !verifyRequestOrigin(request)) {
+      return csrfRejectionResponse();
+    }
+
+    if (
+      STATE_CHANGING_METHODS.includes(request.method) &&
+      !PUBLIC_SUBMISSION_PATTERNS.some((pattern) => pattern.test(pathname))
+    ) {
+      const accessToken = request.cookies.get("accessToken")?.value;
+      if (accessToken) {
+        try {
+          const payload = verifyAccessToken(accessToken);
+          logAuditAction({ actorId: payload.userId, method: request.method, path: pathname }).catch(() => {});
+        } catch {
+          // Invalid or expired tokens do not create audit records.
+        }
+      }
+    }
+    return NextResponse.next();
   }
- }catch{/* invalid or revoked device token */}}
- const destination=new URL(LOCKED_PATH,request.url);destination.searchParams.set("next",pathname+request.nextUrl.search);
- const response=NextResponse.redirect(destination,307);response.headers.set("X-Robots-Tag","noindex, nofollow");return response;
+
+  // The prelaunch page and access exchange must remain reachable without a device grant.
+  const publicGatePaths = ["/prelaunch", "/page-locked", "/preview-access"];
+  const isPublicGatePath = publicGatePaths.some((path) => pathname === path || pathname.startsWith(path + "/"));
+  const isStaticAsset =
+    pathname.startsWith("/_next/") ||
+    /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webmanifest|webp|woff2?|ttf|xml)$/i.test(pathname) ||
+    ["/opengraph-image", "/twitter-image", "/apple-icon", "/icon", "/favicon.ico", "/manifest.json", "/robots.txt", "/sitemap.xml"].includes(pathname);
+
+  if (!isPublicGatePath && !isStaticAsset && process.env.PRELAUNCH_GATE_ENABLED !== "false") {
+    const token = request.cookies.get("tgo_founder_device_access")?.value;
+    let validDevice = false;
+
+    if (token && process.env.JWT_ACCESS_SECRET) {
+      try {
+        const grant = jwt.verify(token, process.env.JWT_ACCESS_SECRET, {
+          algorithms: ["HS256"],
+          issuer: "tgo-devstudio",
+          audience: "tgo-devstudio-site",
+        }) as jwt.JwtPayload;
+
+        if (grant.scope === "founder-device" && Number.isInteger(grant.version)) {
+          await connectToDatabase();
+          const control = await PrelaunchControl.findOne().select("enabled deviceAccessVersion").lean();
+          validDevice = control?.enabled !== false && Number(control?.deviceAccessVersion ?? 1) === grant.version;
+        }
+      } catch {
+        validDevice = false;
+      }
+    }
+
+    if (!validDevice) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/page-locked";
+      url.search = "";
+      url.searchParams.set("next", pathname + request.nextUrl.search);
+      const response = NextResponse.redirect(url);
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+      if (token) response.cookies.delete("tgo_founder_device_access");
+      return response;
+    }
+  }
+
+  const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
+  const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
+  if (
+    normalizedAdminPath === "/" ||
+    normalizedAdminPath.includes("..") ||
+    normalizedAdminPath.includes("?") ||
+    normalizedAdminPath.includes("#")
+  ) {
+    throw new Error("ADMIN_PATH must be a private path segment.");
+  }
+
+  // Keep the internal /admin route hidden while rewriting the configured private entry.
+  if (pathname === `/${INTERNAL_ADMIN_SEGMENT}` || pathname.startsWith(`/${INTERNAL_ADMIN_SEGMENT}/`)) {
+    return new NextResponse(null, { status: 404 });
+  }
+
+  if (pathname === normalizedAdminPath || pathname.startsWith(`${normalizedAdminPath}/`)) {
+    const remainder = pathname.slice(normalizedAdminPath.length);
+    const url = request.nextUrl.clone();
+    url.pathname = `/${INTERNAL_ADMIN_SEGMENT}${remainder}`;
+    const response = NextResponse.rewrite(url);
+    response.headers.set("x-current-path", pathname + request.nextUrl.search);
+    return response;
+  }
+
+  const response = NextResponse.next();
+  response.headers.set("x-current-path", pathname + request.nextUrl.search);
+  return response;
 }
-export const config={matcher:["/((?!_next/static|_next/image).*)"]};
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

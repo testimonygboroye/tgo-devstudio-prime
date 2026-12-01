@@ -33,7 +33,9 @@ export async function POST(req:NextRequest){
  if(!authorised)return NextResponse.json({error:"The private access key or Founder password is incorrect. Please try again."},{status:401});
  await connectToDatabase();
  const control=await PrelaunchControl.findOneAndUpdate({},{$setOnInsert:{deviceAccessVersion:1}},{upsert:true,new:true});
- const token=jwt.sign({scope:"founder-device",version:control.deviceAccessVersion},secret,{algorithm:"HS256",issuer:"tgo-devstudio",audience:"tgo-devstudio-site"});
+ const version=Number.isInteger(control.deviceAccessVersion)?control.deviceAccessVersion:1;
+ if(control.deviceAccessVersion!==version){control.deviceAccessVersion=version;await control.save();}
+ const token=jwt.sign({scope:"founder-device",version},secret,{algorithm:"HS256",issuer:"tgo-devstudio",audience:"tgo-devstudio-site"});
  const response=NextResponse.json({success:true});
  response.cookies.set(COOKIE,token,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:60*60*24*365*10});
  return response;

@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
       };
     }
     if (providerId === "paystack") {
-      credentials = { ...credentials, secretKey: process.env.PAYSTACK_SECRET_KEY || credentials.secretKey || "", webhookSecret: process.env.PAYSTACK_WEBHOOK_SECRET || credentials.webhookSecret || "" };
+      credentials = { ...credentials, secretKey: credentials.secretKey || process.env.PAYSTACK_SECRET_KEY || "", webhookSecret: credentials.webhookSecret || process.env.PAYSTACK_WEBHOOK_SECRET || "" };
     }
     if (providerId === "twilio") {
       credentials = {
@@ -141,7 +141,10 @@ export async function POST(request: NextRequest) {
     row.status = "connected"; row.lastVerifiedAt = new Date(); row.lastError = "";
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : "Connection test failed.";
-    row.status = "error"; row.lastError = errorMessage.slice(0, 300);
+    // A transient failed re-check must not revoke a previously successful verification.
+    // Saving/replacing credentials sets status back to "configured", so an old success
+    // is never carried across a credential change.
+    row.status = row.lastVerifiedAt ? "connected" : "error"; row.lastError = errorMessage.slice(0, 300);
   }
   row.updatedBy = String(session.user._id); await row.save();
   await writePlatformAuditEvent({ actorType: "human", actorId: String(session.user._id), actorLabel: session.user.name, action: "integration.connection_tested", module: "integrations", targetType: "IntegrationConnection", targetId: String(row._id), outcome: errorMessage ? "failure" : "success", metadata: { providerId, status: row.status } });

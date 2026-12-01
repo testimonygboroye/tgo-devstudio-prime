@@ -1,4 +1,4 @@
-const SW_VERSION = "tgo-offline-v20";
+const SW_VERSION = "tgo-offline-v21";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
@@ -147,11 +147,12 @@ self.addEventListener("push", (event) => {
       try { client.postMessage({ type: "TGO_QUERY_NOTIFICATION_SOUND" }, [channel.port2]); }
       catch { clearTimeout(timeout); resolve(false); }
     })));
-    const useForegroundSound = foregroundSoundClients.some(Boolean);
+    const forceNativeSound = payload.forceNativeSound === true;
+    const useForegroundSound = !forceNativeSound && foregroundSoundClients.some(Boolean);
     if (useForegroundSound) visibleClients.forEach((client) => client.postMessage({ type: "TGO_PLAY_NOTIFICATION_SOUND" }));
     await self.registration.showNotification(title, {
       body, icon: "/icons/icon-192x192.png", badge: "/icons/notification-badge.svg",
-      tag, data: { url, conversationId }, renotify: false, silent: useForegroundSound,
+      tag, data: { url, conversationId }, renotify: false, silent: useForegroundSound, vibrate: forceNativeSound ? [100, 60, 100] : undefined,
     });
   })());
 });

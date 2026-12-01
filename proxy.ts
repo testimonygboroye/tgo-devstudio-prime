@@ -107,10 +107,12 @@ export async function proxy(request: NextRequest) {
     return new NextResponse(null, { status: 404 });
   }
 
-  if (pathname === normalizedAdminPath || pathname.startsWith(`${normalizedAdminPath}/`)) {
-    const remainder = pathname.slice(normalizedAdminPath.length);
+  const normalizedPathname = pathname.replace(/\\/+$/, "") || "/";
+  if (normalizedPathname === normalizedAdminPath || normalizedPathname.startsWith(`${normalizedAdminPath}/`)) {
+    const remainder = normalizedPathname.slice(normalizedAdminPath.length);
     const url = request.nextUrl.clone();
-    url.pathname = `/${INTERNAL_ADMIN_SEGMENT}${remainder}`;
+    // The internal admin root has no index page; land at the real dashboard route.
+    url.pathname = remainder && remainder !== "/" ? `/${INTERNAL_ADMIN_SEGMENT}${remainder}` : `/${INTERNAL_ADMIN_SEGMENT}/dashboard`;
     const response = NextResponse.rewrite(url);
     response.headers.set("x-current-path", pathname + request.nextUrl.search);
     return response;

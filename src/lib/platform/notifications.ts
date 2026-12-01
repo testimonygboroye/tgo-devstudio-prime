@@ -73,12 +73,68 @@ async function roleRecipients(category: string) {
   return users.map((user) => ({ id: String(user._id), isFounder: roleById.get(String(user.role)) === true }));
 }
 
+const NOTIFICATION_COPY: Record<string, { title: string; body: string }> = {
+  "recruitment-application": { title: "New job application received", body: "A candidate submitted a job application. Open Recruitment to review the application securely." },
+  applications: { title: "New job application received", body: "A candidate submitted a job application. Open Recruitment to review the application securely." },
+  "consultation-request": { title: "New consultation request received", body: "A prospective client requested a consultation. Open Client Enquiries to review and respond." },
+  "project-change-request": { title: "Client submitted a project change request", body: "A client submitted a change request for an active project. Open the project workspace to review its impact and approval path." },
+  "client-project-review": { title: "Client submitted project feedback", body: "A client submitted feedback about a project. Open the project workspace to review it." },
+  "testimonial-review": { title: "Client submitted a testimonial for review", body: "A client submitted a testimonial. Review it before any public use." },
+  reviews: { title: "Client feedback received", body: "New client feedback was submitted. Open the review area to assess and respond." },
+  "support-assignment": { title: "Support case assigned", body: "A support case was assigned to a team member. Open Support to review ownership and response status." },
+  "customer-enquiry": { title: "New customer enquiry received", body: "A prospective client sent an enquiry. Open Client Enquiries to review and respond." },
+  contact: { title: "New website contact message received", body: "A visitor submitted a contact message. Open Client Enquiries to review and respond." },
+  "project-assignment": { title: "Project assigned to a team member", body: "A project responsibility was assigned. Open the project workspace to review ownership and next steps." },
+  analytics: { title: "Platform analytics activity available", body: "An analytics update is available. Open the analytics area to review the report and its reporting period." },
+  "client-project-request": { title: "New client project request received", body: "A client submitted a new project request. Open the request to review its scope and prepare the next steps." },
+  "customer-support": { title: "New client support message received", body: "A client sent a support message. Open the conversation to review and respond." },
+  "customer-support-reply": { title: "Client support conversation updated", body: "A new reply was added to a client support conversation. Open the conversation to review it." },
+  "customer-support-status": { title: "Client support case status changed", body: "A client support case has a status update. Open the case to review the latest activity." },
+  "support-escalation": { title: "Client support case escalated", body: "A support case was escalated and requires attention. Open the case to review the next action." },
+  "ai-task-completed": { title: "AI employee completed an assigned task", body: "An AI workforce task has finished. Review the completion report and its audit record." },
+  "ai-task-failed": { title: "AI employee task needs attention", body: "An AI workforce task did not complete successfully. Review the task report and diagnostic details." },
+  "ai-approval": { title: "AI work is awaiting your approval", body: "An AI employee submitted work for human review. Open the approval queue to inspect it before authorising execution." },
+  "ai-provider-failure": { title: "AI service connection needs attention", body: "An AI provider request failed. Review provider health and connection diagnostics in AI Workforce." },
+  "project-deliverable": { title: "Project deliverable submitted", body: "A project deliverable was submitted for review. Open the project workspace to inspect its status." },
+  "project-milestone": { title: "Project milestone updated", body: "A project milestone has changed. Open the project workspace to review delivery progress." },
+  "project-status": { title: "Project status updated", body: "A project status changed. Open the project workspace to review the latest progress." },
+  "project-task": { title: "Project task activity recorded", body: "A project task was created or updated. Open the project workspace to review the activity." },
+  "project-created": { title: "New client project created", body: "A new project record was created. Open the project workspace to review its setup and ownership." },
+  "proposal-issued": { title: "Client proposal issued", body: "A proposal was prepared and issued to a client. Open the commercial workflow to review its status." },
+  "quote-issued": { title: "Client quotation issued", body: "A quotation was issued to a client. Open the commercial workflow to review its status." },
+  "contract-issued": { title: "Client contract issued", body: "A contract was issued for client review. Open the commercial workflow to review its status." },
+  "order-created": { title: "Client order created", body: "A commercial order was created. Open the commercial workflow to review the order status." },
+  "invoice-issued": { title: "Client invoice issued", body: "An invoice was issued to a client. Open Finance to review its status; confidential payment details are not included in this notification." },
+  "payment-confirmed": { title: "Client payment verified", body: "A client payment was verified and recorded. Open Finance to review the transaction and ledger status; amounts and account details are intentionally omitted." },
+  "payment-received": { title: "Client payment received", body: "A client payment was received and recorded. Open Finance to review its status; confidential financial details are intentionally omitted." },
+  "payment-failed": { title: "Client payment needs attention", body: "A client payment attempt was not completed. Open Finance to review the payment status and next steps." },
+  "refund-processed": { title: "Client refund processed", body: "A refund was processed and recorded. Open Finance to review its status; confidential financial details are intentionally omitted." },
+  "refund-failed": { title: "Client refund needs attention", body: "A refund operation did not complete successfully. Open Finance to review the status and diagnostic details." },
+};
+function describeNotification(input: Omit<CreatePlatformNotificationInput, "recipientId">) {
+  // Canonical event copy also replaces overly specific titles/bodies that could
+  // expose task names, request contents or confidential finance information.
+  const copy = NOTIFICATION_COPY[input.category];
+  if (copy) return { ...input, ...copy };
+  const generic = /^(?:created|updated|deleted|modified|processed|completed)\s+(?:platform|client|record|item|data|entry)$/i.test(input.title.trim());
+  if (!generic) return input;
+  const target = String(input.metadata?.targetType || input.sourceType || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim();
+  const moduleName = String(input.metadata?.module || "").replace(/[-_]+/g, " ").trim();
+  const verb = /deleted/i.test(input.title) ? "removed" : /created/i.test(input.title) ? "created" : /processed|completed/i.test(input.title) ? "completed" : "updated";
+  if (target || moduleName) {
+    const subject = target || moduleName;
+    return { ...input, title: "Platform " + subject + " activity", body: "A " + subject + " record was " + verb + ". Open the linked area to review the activity and its audit details." };
+  }
+  return { ...input, title: "TGO platform activity recorded", body: "A platform operation was recorded. Open the notification to review its details and audit history." };
+}
+
 async function notifyUsersDirect(ids: Array<string | Types.ObjectId>, input: Omit<CreatePlatformNotificationInput, "recipientId">) {
   await connectToDatabase();
+  const copy = describeNotification(input);
   const unique = [...new Set(ids.map(String))].filter((id) => /^[a-f0-9]{24}$/i.test(id));
   return Promise.all(unique.map((recipientId) => {
     const safeHref = input.href && input.href.startsWith("/") && !input.href.startsWith("//") ? input.href : undefined;
-    const safe = { ...input, recipientId, href: safeHref, metadata: sanitizePlatformMetadata(input.metadata || {}) as Record<string, unknown> };
+    const safe = { ...copy, recipientId, href: safeHref, metadata: sanitizePlatformMetadata(input.metadata || {}) as Record<string, unknown> };
     return (async () => {
       let created = false;
       let notification;
@@ -97,8 +153,8 @@ async function notifyUsersDirect(ids: Array<string | Types.ObjectId>, input: Omi
       }
       if (created) {
         await sendAdminPush({
-          title: input.title,
-          body: input.body,
+          title: safe.title,
+          body: safe.body,
           url: safeHref || "/",
           category: input.category,
           tag: "platform-notification-" + String(notification?._id),

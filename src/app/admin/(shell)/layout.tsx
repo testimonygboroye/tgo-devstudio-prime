@@ -9,7 +9,6 @@ import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminTopBar from "@/components/admin/AdminTopBar";
 import BackToTopButton from "@/components/shared/BackToTopButton";
 import AIChatWidget from "@/components/shared/AIChatWidget";
-import GlobalAITextRefiner from "@/components/admin/GlobalAITextRefiner";
 import { migrateLegalPages } from "@/lib/migrateLegalPages";
 
 export default async function AdminShellLayout({children}:{children:React.ReactNode}) {
@@ -36,6 +35,5 @@ export default async function AdminShellLayout({children}:{children:React.ReactN
       <BackToTopButton scrollContainerId="admin-scroll-area" position="right"/>
     </div>
     <AIChatWidget scope="admin" adminBasePath={basePath}/>
-    <GlobalAITextRefiner/>
   </div>;
 }

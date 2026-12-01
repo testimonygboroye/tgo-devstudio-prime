@@ -78,7 +78,6 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
     navigator.serviceWorker.addEventListener("message", respondToPush);
     return () => navigator.serviceWorker.removeEventListener("message", respondToPush);
   }, [open, scope]);
-  useEffect(() => { if (open) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages, open, busy]);
 
   async function send(event?: React.FormEvent) {
     event?.preventDefault();

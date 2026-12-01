@@ -960,8 +960,42 @@ export async function POST(request: NextRequest) {
         const agent = await AIAgent.findOne({ _id: task.agentId, enabled: true });
         const providerVerified = agent ? await hasGlobalProviderCredential() : false;
         if (!agent || agent.requiresApproval !== true || !providerVerified) throw new Error("Agent is disabled, no globally routable provider credential is available, or its approval policy is invalid. Complete the readiness review before execution.");
-        const currentReadiness = evaluateAgentReadiness({ jobTitle: agent.jobTitle, department: agent.department, description: agent.description, responsibilities: agent.responsibilities, deliverables: agent.deliverables, systemInstructions: agent.systemInstructions, permissions: agent.permissions, toolAllowlist: agent.toolAllowlist, reportsToRole: agent.reportsToRole, reportsToAgentId: agent.reportsToAgentId, memoryConfig: agent.memoryConfig, executionConfig: agent.executionConfig, approvalRequirements: agent.approvalRequirements, performanceTargets: agent.performanceTargets, modelName: agent.modelName, providerVerified });
-        if (!currentReadiness.ready || agent.operationalStatus !== "ready") throw new Error("Agent is not currently operationally ready: " + currentReadiness.issues.join(" "));
+        // Repair incomplete legacy role profiles using the approved TGO role blueprint.
+        // This does not grant new tools: an agent with no explicit permissions remains text-only.
+        const blueprint = getAIRoleBlueprint(String(agent.jobTitle || agent.role || "AI Specialist"), String(agent.department || "Operations"));
+        let profileUpdated = false;
+        if (!agent.jobTitle?.trim()) { agent.jobTitle = String(agent.role || "AI Specialist"); profileUpdated = true; }
+        if (!agent.description?.trim()) { agent.description = blueprint.description; profileUpdated = true; }
+        if (!agent.responsibilities?.length) { agent.responsibilities = blueprint.responsibilities; profileUpdated = true; }
+        if (!agent.deliverables?.length) { agent.deliverables = blueprint.deliverables; profileUpdated = true; }
+        if (!agent.systemInstructions?.trim()) { agent.systemInstructions = blueprint.systemInstructions; profileUpdated = true; }
+        if (!agent.reportsToRole?.trim() && !agent.reportsToAgentId) { agent.reportsToRole = "Founder / Department Leadership"; profileUpdated = true; }
+        const stableMemoryKey = agent.memoryConfig?.identityKey || agent.memoryKey || buildAgentMemoryKey(agent);
+        if (agent.memoryConfig?.enabled !== false && !agent.memoryConfig?.identityKey?.trim()) {
+          agent.memoryConfig = { enabled: true, identityKey: stableMemoryKey, sharedMemoryScopes: ["company-approved", "department-approved"], privateMemoryEnabled: true, retentionDays: 365 };
+          profileUpdated = true;
+        }
+        if (!agent.memoryKey) { agent.memoryKey = stableMemoryKey; profileUpdated = true; }
+        if (!agent.executionConfig?.maxConcurrentTasks || !agent.executionConfig?.timeoutSeconds || !agent.executionConfig?.maxDailyTokens) {
+          agent.executionConfig = { maxConcurrentTasks: 1, maxRetries: 2, timeoutSeconds: 120, maxDailyTokens: Math.min(Number(agent.maxDailyTokens || 100000), 1000000), maxDailySpendNaira: 0, scheduleEnabled: false };
+          profileUpdated = true;
+        }
+        if (!agent.approvalRequirements?.length) {
+          agent.approvalRequirements = ["external_communications", "financial_actions", "production_changes", "permission_changes", "legal_or_hr_decisions"];
+          profileUpdated = true;
+        }
+        if (!agent.performanceTargets?.length) {
+          agent.performanceTargets = [{ metric: "task_completion_rate", target: 90, unit: "percent" }, { metric: "human_rework_rate", target: 10, unit: "percent_max" }];
+          profileUpdated = true;
+        }
+        if (agent.permissions?.length && !agent.toolAllowlist?.length) { agent.toolAllowlist = [...agent.permissions]; profileUpdated = true; }
+        const textOnly = !agent.permissions?.length && !agent.toolAllowlist?.length;
+        const currentReadiness = evaluateAgentReadiness({ jobTitle: agent.jobTitle, department: agent.department, description: agent.description, responsibilities: agent.responsibilities, deliverables: agent.deliverables, systemInstructions: agent.systemInstructions, permissions: agent.permissions, toolAllowlist: agent.toolAllowlist, reportsToRole: agent.reportsToRole, reportsToAgentId: agent.reportsToAgentId, memoryConfig: agent.memoryConfig, executionConfig: agent.executionConfig, approvalRequirements: agent.approvalRequirements, performanceTargets: agent.performanceTargets, modelName: agent.modelName, providerVerified, textOnly });
+        agent.operationalStatus = currentReadiness.status;
+        agent.lastReadinessIssues = currentReadiness.issues;
+        agent.lastReadinessCheckAt = new Date();
+        if (profileUpdated || currentReadiness.ready) await agent.save();
+        if (!currentReadiness.ready) throw new Error("Agent is not currently operationally ready: " + currentReadiness.issues.join(" "));
         const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
                 task.inputTokens = Math.ceil(task.input.length / 4);
         task.outputTokens = 4096;

@@ -5,7 +5,15 @@ import { decryptCredentials, encryptCredentials } from "@/lib/integrations/crypt
 
 export async function getVerifiedIntegrationCredentials(providerId: string): Promise<Record<string, string> | null> {
   await connectToDatabase();
-  const row = await IntegrationConnection.findOne({ providerId, status: "connected" }).select("+credentialsCiphertext");
+  const row = providerId === "paystack"
+    ? await IntegrationConnection.findOne({
+        providerId,
+        $or: [
+          { status: "connected" },
+          { status: "error", lastVerifiedAt: { $exists: true, $ne: null } },
+        ],
+      }).select("+credentialsCiphertext")
+    : await IntegrationConnection.findOne({ providerId, status: "connected" }).select("+credentialsCiphertext");
   let credentials: Record<string, string> | null = row && typeof row.credentialsCiphertext === "string"
     ? decryptCredentials(row.credentialsCiphertext)
     : null;

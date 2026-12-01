@@ -1,8 +1,10 @@
 name: TGO Platform Automation
 
 on:
-  # Cloudflare Worker is the single recurring scheduler. Keep this workflow
-  # available for a founder-triggered diagnostic run without duplicating cron jobs.
+  # GitHub Actions is the sole recurring scheduler for TGO DevStudio Prime.
+  # Customer support responses remain event-driven inside the application.
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 concurrency:

@@ -1,11 +1,12 @@
 import { connectToDatabase } from "@/lib/db";
-import IntegrationConnection from "@/models/IntegrationConnection";
+import type { FilterQuery } from "mongoose";
+import IntegrationConnection, { type IIntegrationConnection } from "@/models/IntegrationConnection";
 import IntegrationAccount from "@/models/IntegrationAccount";
 import { decryptCredentials, encryptCredentials } from "@/lib/integrations/crypto";
 
 export async function getVerifiedIntegrationCredentials(providerId: string): Promise<Record<string, string> | null> {
   await connectToDatabase();
-  const rowFilter: any = providerId === "paystack"
+  const rowFilter: FilterQuery<IIntegrationConnection> = providerId === "paystack"
     ? { providerId, $or: [{ status: "connected" }, { status: "error", lastVerifiedAt: { $exists: true, $ne: null } }] }
     : { providerId, status: "connected" };
   const row = await IntegrationConnection.findOne(rowFilter).select("+credentialsCiphertext");

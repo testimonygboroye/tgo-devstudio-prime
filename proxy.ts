@@ -107,7 +107,7 @@ export async function proxy(request: NextRequest) {
     return new NextResponse(null, { status: 404 });
   }
 
-  const normalizedPathname = pathname.replace(/\\/+$/, "") || "/";
+  const normalizedPathname = pathname.endsWith("/") ? (pathname.slice(0, -1) || "/") : pathname;
   if (normalizedPathname === normalizedAdminPath || normalizedPathname.startsWith(`${normalizedAdminPath}/`)) {
     const remainder = normalizedPathname.slice(normalizedAdminPath.length);
     const url = request.nextUrl.clone();

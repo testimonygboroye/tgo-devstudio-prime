@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyRequestOrigin, csrfRejectionResponse } from "@/lib/security/csrf";
 import { verifyAccessToken } from "@/lib/auth/jwt";
 import { logAuditAction } from "@/lib/audit/logAction";
+import jwt from "jsonwebtoken";
+import { connectToDatabase } from "@/lib/db";
+import PrelaunchControl from "@/models/PrelaunchControl";
 
 const INTERNAL_ADMIN_SEGMENT = "admin";
 const STATE_CHANGING_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
@@ -54,6 +57,45 @@ export function proxy(request: NextRequest) {
     }
 
     return NextResponse.next();
+  }
+
+  // Keep the campaign and access-exchange routes public. All other HTML pages,
+  // including the Founder, team and client portals, require this device's grant.
+  const publicGatePaths = ["/prelaunch", "/page-locked", "/preview-access"];
+  const isPublicGatePath = publicGatePaths.some((path) => pathname === path || pathname.startsWith(path + "/"));
+  const isStaticAsset = /\\.(?:avif|css|gif|ico|jpe?g|js|map|png|svg|txt|webmanifest|webp|woff2?|ttf)$/i.test(pathname);
+
+  if (!isPublicGatePath && !isStaticAsset && process.env.PRELAUNCH_GATE_ENABLED !== "false") {
+    const token = request.cookies.get("tgo_founder_device_access")?.value;
+    let validDevice = false;
+    if (token && process.env.JWT_ACCESS_SECRET) {
+      try {
+        const grant = jwt.verify(token, process.env.JWT_ACCESS_SECRET, {
+          algorithms: ["HS256"],
+          issuer: "tgo-devstudio",
+          audience: "tgo-devstudio-site",
+        }) as jwt.JwtPayload;
+        if (grant.scope === "founder-device" && Number.isInteger(grant.version)) {
+          await connectToDatabase();
+          const control = await PrelaunchControl.findOne().select("enabled deviceAccessVersion").lean();
+          validDevice = control?.enabled !== false && Number(control?.deviceAccessVersion ?? 1) === grant.version;
+        }
+      } catch {
+        validDevice = false;
+      }
+    } else if (token) {
+      validDevice = false;
+    }
+
+    if (!validDevice) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/page-locked";
+      url.search = "";
+      url.searchParams.set("next", pathname + request.nextUrl.search);
+      const response = NextResponse.redirect(url);
+      if (token) response.cookies.delete("tgo_founder_device_access");
+      return response;
+    }
   }
 
   const adminPath = process.env.ADMIN_PATH;

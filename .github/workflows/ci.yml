@@ -269,7 +269,7 @@ jobs:
           CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
 
-      - name: Wait for the merged production release to become live
+      - name: Wait for the Render prelaunch release to become live
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
@@ -285,14 +285,14 @@ jobs:
           echo "The merged prelaunch release did not become live within ten minutes."
           exit 1
 
-      - name: Wait for the Vercel production release to become live
+      - name: Wait for the Vercel prelaunch release to become live
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           BASE_URL="https://tgo-devstudio-prime.vercel.app"
           for attempt in $(seq 1 60); do
-            if curl --silent --show-error --fail "$BASE_URL/faq/who-is-behind-tgo-devstudio" | grep -q "Who is behind TGO DevStudio?"; then
-              echo "The merged release is live at $BASE_URL."
+            if curl --silent --show-error --fail "$BASE_URL/prelaunch" | grep -q "Engineer what"; then
+              echo "The merged prelaunch release is live at $BASE_URL."
               exit 0
             fi
             echo "Waiting for the Vercel production deployment ($attempt/60)..."

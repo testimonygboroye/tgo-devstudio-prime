@@ -21,7 +21,7 @@ export default function MediaCollectionsClient(){
    for(const file of selected){
     if(!file.type.startsWith("image/")&&!file.type.startsWith("video/"))throw new Error("Upload an image or a video file. Audio-only uploads are not supported. Public video playback is always silent.");
     if(file.size<=0||file.size>50*1024*1024)throw new Error(file.name+" must be no larger than 50MB.");
-    const resourceType=file.type.startsWith("video/")?"video":"image";
+    const resourceType:Item["kind"]=file.type.startsWith("video/")?"video":"image";
     const folder=key==="advertisement"?"advertisements":key==="partner"?"partners":"homepage-media";
     const signatureResponse=await fetch("/api/media/upload-signature",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({folder,resourceType})});
     const signed=await signatureResponse.json();

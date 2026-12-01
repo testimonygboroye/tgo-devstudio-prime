@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse, forbiddenResponse, requireAnyContentPermission } from "@/lib/auth/authorize";
 import cloudinary from "@/lib/cloudinary";
-const FOLDERS=["case-studies","team","about","blog","services","homepage-media"] as const;
+const FOLDERS=["case-studies","team","about","blog","services","homepage-media","advertisements","partners"] as const;
 export async function POST(request:NextRequest){
  const session=await getAuthenticatedSession(request);if(!session)return unauthorizedResponse();
  const body=await request.json() as {folder?:string;resourceType?:"image"|"video"};

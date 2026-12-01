@@ -56,7 +56,7 @@ export default async function PrelaunchPage() {
   await connectToDatabase();
   const savedCampaign = await PrelaunchControl.findOne().lean();
   const campaign: Record<string, any> = { ...PRELAUNCH_DEFAULTS.content, ...((savedCampaign?.content as Record<string, unknown>) || {}) };
-  const campaignWhatsappDigits = campaignWhatsappNumber;
+  const campaignWhatsappDigits = String(campaign.whatsappNumber || whatsappNumber).replace(/\D/g, "");
   const campaignWhatsappNumber = !campaignWhatsappDigits ? whatsappNumber : campaignWhatsappDigits.startsWith("0") ? "234" + campaignWhatsappDigits.slice(1) : campaignWhatsappDigits.startsWith("234") ? campaignWhatsappDigits : "234" + campaignWhatsappDigits;
   const socialLinks = Array.isArray(campaign.socialLinks) ? campaign.socialLinks : (siteSettings?.socialLinks || []);
   const capabilityCards = capabilities.map((item, index) => ({ ...item, title: campaign[`capability${index + 1}Title`] || item.title, text: campaign[`capability${index + 1}Body`] || item.text }));
@@ -138,7 +138,7 @@ export default async function PrelaunchPage() {
           <div className={styles.signupNote}>{campaign.signupNote || "A considered update when it matters. You can unsubscribe at any time."}</div>
           <div id="privacy-note" className={styles.privacyNote}><b>{campaign.privacyHeading || "Privacy, clearly stated."}</b><p>{campaign.privacyParagraphOne || "Your email is requested only so TGO DevStudio can send the launch announcement and occasional company updates you have agreed to receive. Marketing consent is optional, and you can withdraw it using the unsubscribe option in any email. We do not add you to WhatsApp broadcasts through this form."}</p><p>{campaign.privacyParagraphTwo || "The full Privacy Policy will be available with the public website at official launch. You can contact us through the WhatsApp Business link below with a privacy question."}</p></div>
           <div className={styles.signupDivider}><span>{campaign.signupDividerLabel || "OR START A CONVERSATION"}</span></div>
-          <div className={styles.contactActions}><a href={String(campaign.primaryButtonHref || "#launch-list")}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={16}/></a><a href={`https://wa.me/${String(campaign.whatsappNumber || whatsappNumber).replace(/\D/g, "")}?text=${encodeURIComponent(String(campaign.whatsappMessage || "Hello TGO DevStudio"))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> {campaign.whatsappLabel || "WhatsApp Business"}</a></div>
+          <div className={styles.contactActions}><a href={String(campaign.primaryButtonHref || "#launch-list")}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={16}/></a><a href={`https://wa.me/${campaignWhatsappNumber}?text=${encodeURIComponent(String(campaign.whatsappMessage || "Hello TGO DevStudio"))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> {campaign.whatsappLabel || "WhatsApp Business"}</a></div>
           {socialLinks.length > 0 && <div className={styles.socialLinks} aria-label="TGO DevStudio social profiles">{socialLinks.map((item: any) => <a key={`${item.platform || item.label}-${item.href}`} href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>}
         </div>
         <div className={styles.signupDate}><span>01</span><b>JAN</b><small>2027</small><i>{campaign.signupDateLabel || "OFFICIAL LAUNCH"}</i></div>

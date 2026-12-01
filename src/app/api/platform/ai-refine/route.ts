@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     : /analytics|intelligence|report/.test(contextKey) ? "business-intelligence-style"
     : null;
   const approvedExamples = !isClient && roleTag ? await getApprovedWritingExamples(roleTag, 3).catch(() => []) : [];
-  let memories;
+  let memories: any[] = [];
   if (isClient) {
     memories = [];
   } else if (learningTag) {

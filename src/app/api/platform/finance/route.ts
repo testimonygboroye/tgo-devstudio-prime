@@ -65,8 +65,9 @@ export async function GET(){
   IntegrationConnection.findOne({providerId:"paystack"}).select("status lastVerifiedAt").lean(),
  ]);
  const paystackLastVerifiedAt=paystackConnection?.lastVerifiedAt||null;
- const verificationAge=paystackLastVerifiedAt?Date.now()-new Date(paystackLastVerifiedAt).getTime():Number.POSITIVE_INFINITY;
- const liveVerified=paystackConnection?.status==="connected"&&verificationAge>=0&&verificationAge<=24*60*60*1000;
+ // Verification remains valid until the founder replaces credentials or disconnects the integration.
+ // Do not silently expire a successful live check after 24 hours.
+ const liveVerified=paystackConnection?.status==="connected"&&Boolean(paystackLastVerifiedAt)&&new Date(paystackLastVerifiedAt).getTime()<=Date.now();
  const credentialsReady=Boolean(process.env.PAYSTACK_SECRET_KEY||paystackCredentials?.secretKey);
  const paymentConfiguration={enabled:Boolean(settings?.paystackEnabled),credentialsReady,webhookSignatureReady:Boolean(process.env.PAYSTACK_WEBHOOK_SECRET||paystackCredentials?.webhookSecret),liveVerified,lastVerifiedAt:paystackLastVerifiedAt,ready:Boolean(settings?.paystackEnabled&&credentialsReady&&liveVerified),webhookUrl:new URL("/api/webhooks/paystack",getPublicSiteUrl()).toString(),callbackUrl:"https://tgo-devstudio-prime.vercel.app/client/payments/callback (checkout returns to the same host the client used)"};
  const now=new Date();

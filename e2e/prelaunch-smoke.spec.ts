@@ -9,6 +9,7 @@ test("prelaunch landing page is publicly available and announces the official la
   await expect(page.getByRole("heading", { name: /Engineer what.s next/i }).first()).toBeVisible();
   await expect(page.getByText(/OFFICIAL LAUNCH/i).first()).toBeVisible();
   await expect(page.getByText(/1 January 2027/i).first()).toBeVisible();
+  await expect(page.getByText(/FRIDAY · 01 JANUARY 2027/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /WhatsApp Business/i })).toBeVisible();
   await expect(page.getByRole("link", { name: /WhatsApp Business/i })).toHaveAttribute("href", /^https:\/\/wa\.me\/234\d{10}\?text=/);
   await expect(page.getByText(/Join the launch list/i).first()).toBeVisible();
@@ -37,7 +38,7 @@ test("prelaunch landing page fits narrow mobile screens without horizontal overf
   }
 });
 
-test("anonymous visitors cannot use the authenticated AI writing endpoint", async ({ page }) => {
+test("private access page offers only the shared key or Founder password and preserves the requested route", async ({ page }) => {\n  await page.goto("/preview-access?next=%2Fblog%2Fexample", { waitUntil: "domcontentloaded" });\n  await expect(page.getByLabel(/Private access key/i)).toBeVisible();\n  await expect(page.getByLabel(/Current Founder account password/i)).toBeVisible();\n  await expect(page.getByLabel(/Team email/i)).toHaveCount(0);\n  await expect(page.getByLabel(/Team account password/i)).toHaveCount(0);\n});\n\ntest("anonymous visitors cannot use the authenticated AI writing endpoint", async ({ page }) => {
   const response = await page.request.get("/api/platform/ai-refine");
   expect(response.status()).toBe(200);
   await expect(response).toBeOK();

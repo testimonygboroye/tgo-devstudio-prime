@@ -21,7 +21,7 @@
 .primaryButton:hover{transform:translateY(-3px);box-shadow:0 16px 38px rgba(91,46,232,.36)}
 .secondaryButton{border:1px solid rgba(194,204,239,.25);color:#e9edff;background:rgba(255,255,255,.025)}
 .secondaryButton:hover{border-color:#2ec5f0;transform:translateY(-3px)}
-.launchDate{display:flex;align-items:center;gap:13px;margin-top:42px;color:#9ba7c7}.launchDate b{color:#fff;font-weight:600}.launchDate i{font-style:normal;color:#2ec5f0}
+.launchDate{display:inline-flex;align-items:center;flex-wrap:wrap;gap:13px;margin-top:34px;padding:16px 20px;border:1px solid rgba(46,197,240,.48);border-left:4px solid #2ec5f0;background:linear-gradient(100deg,rgba(46,197,240,.12),rgba(91,46,232,.16));color:#dbeaff;font-size:12px;font-weight:700;letter-spacing:.15em;box-shadow:0 12px 38px rgba(0,0,0,.2)}.launchDate b{color:#fff;font-size:clamp(1rem,2.3vw,1.35rem);font-weight:900;letter-spacing:.045em;text-shadow:0 0 18px rgba(46,197,240,.22)}.launchDate i{font-style:normal;color:#2ec5f0}
 .heroVisual{position:relative;min-height:510px;display:grid;place-items:center}
 .visualHalo{position:absolute;width:min(88%,470px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(91,46,232,.23),rgba(46,197,240,.035) 48%,transparent 70%);filter:blur(4px)}
 .visualOrbit{position:absolute;width:min(88%,450px);aspect-ratio:1;border:1px solid rgba(153,166,220,.17);border-radius:50%;transform:rotate(-24deg) scaleY(.72)}

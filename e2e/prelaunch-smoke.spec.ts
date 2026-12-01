@@ -6,7 +6,7 @@ test("prelaunch landing page is publicly available and announces the official la
   const response = await page.goto("/prelaunch", { waitUntil: "domcontentloaded" });
   expect(response).not.toBeNull();
   expect(response!.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: /Engineer what.s next/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Engineer what.s next/i }).first()).toBeVisible();
   await expect(page.getByText(/OFFICIAL LAUNCH/i).first()).toBeVisible();
   await expect(page.getByText(/1 January 2027/i).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /WhatsApp Business/i })).toBeVisible();

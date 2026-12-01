@@ -36,6 +36,7 @@ function writeText(target: Editable, value: string) {
 
 export default function GlobalAITextRefiner({ allowRememberPreference = true }: { allowRememberPreference?: boolean } = {}) {
   const [target, setTarget] = useState<Editable | null>(null);
+  const [access, setAccess] = useState<{ available: boolean; isClient: boolean }>({ available: false, isClient: false });
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const mounted = useSyncExternalStore(subscribeToMount, getClientSnapshot, getServerSnapshot);
@@ -43,8 +44,17 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
   const [reviewedText, setReviewedText] = useState("");
   const [refinementPrompt, setRefinementPrompt] = useState("");
   const [rememberPreference, setRememberPreference] = useState(true);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/platform/ai-refine", { cache: "no-store" })
+      .then(async response => response.ok ? response.json() : null)
+      .then(result => { if (active) setAccess({ available: result?.available === true, isClient: result?.isClient === true }); })
+      .catch(() => { if (active) setAccess({ available: false, isClient: false }); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
+    if (!access.available) return;
     const onFocus = (event: FocusEvent) => {
       // Keep the original form field selected while the user edits the AI prompt
       // or clicks Draft/Refine inside this floating panel.
@@ -68,7 +78,7 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
       document.removeEventListener("input", onInput);
       document.removeEventListener("pointerdown", onPointer);
     };
-  }, []);
+  }, [access.available]);
 
   async function runWriting(mode: "draft" | "refine") {
     if (!target || busy) return;
@@ -81,7 +91,7 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
       const response = await fetch("/api/platform/ai-refine", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, text: mode === "draft" ? refinementPrompt : original, refinementPrompt: mode === "draft" ? "" : refinementPrompt, rememberPreference: mode === "draft" ? false : rememberPreference, context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "" })
+        body: JSON.stringify({ mode, text: mode === "draft" ? refinementPrompt : original, refinementPrompt: mode === "draft" ? "" : refinementPrompt, rememberPreference: mode === "draft" ? false : rememberPreference && allowRememberPreference && !access.isClient, context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "" })
       });
       const result = await response.json();
       if (!response.ok || !result.refinedText) throw new Error(result.error || "Refinement failed.");
@@ -97,10 +107,10 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
     }
   }
 
-  if (!mounted || !target) return null;
+  if (!mounted || !access.available || !target) return null;
   return createPortal(
     <div data-tgo-ai-refiner className="fixed bottom-5 right-5 z-[120] flex max-w-[min(92vw,360px)] flex-col items-end gap-2">
-      <div className="w-full rounded-xl border border-white/15 bg-slate-950 p-3 shadow-xl"><label className="block text-xs font-semibold text-slate-200" htmlFor="tgo-refinement-prompt">What should AI write or improve?</label><textarea id="tgo-refinement-prompt" value={refinementPrompt} onChange={event => setRefinementPrompt(event.target.value)} placeholder="Draft: Describe the message or content you need. Refine: Explain the tone, length or improvements you want…" rows={3} maxLength={1500} className="mt-2 w-full resize-y rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"/>{allowRememberPreference && <label className="mt-2 flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={rememberPreference} onChange={event => setRememberPreference(event.target.checked)} className="accent-cyan-400"/> Remember useful writing preferences from this instruction</label>}</div>
+      <div className="w-full rounded-xl border border-white/15 bg-slate-950 p-3 shadow-xl"><label className="block text-xs font-semibold text-slate-200" htmlFor="tgo-refinement-prompt">What should AI write or improve?</label><textarea id="tgo-refinement-prompt" value={refinementPrompt} onChange={event => setRefinementPrompt(event.target.value)} placeholder="Draft: Describe the message or content you need. Refine: Explain the tone, length or improvements you want…" rows={3} maxLength={1500} className="mt-2 w-full resize-y rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"/>{allowRememberPreference && !access.isClient && <label className="mt-2 flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={rememberPreference} onChange={event => setRememberPreference(event.target.checked)} className="accent-cyan-400"/> Remember useful writing preferences from this instruction</label>}</div>
       {notice && <div role="status" className="max-w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-xs text-slate-100 shadow-xl">{notice}</div>}
       {qualityFeedback && target && readText(target) === reviewedText && <div role="status" className={"max-w-full rounded-xl border px-3 py-2 text-xs shadow-xl " + (qualityFeedback.qualityStatus === "good" ? "border-emerald-400/30 bg-emerald-950/90 text-emerald-100" : "border-amber-400/30 bg-amber-950/90 text-amber-100")}>
         <strong>{qualityFeedback.qualityStatus === "good" ? "AI writing check: no major issues detected." : "AI writing check: please review."}</strong>

@@ -246,4 +246,4 @@ Each repository's `docs/engineering/continuation-log.md` was also updated or cre
 
 ### Notification delivery
 
-The model-visible parent notification capability must still be attempted at the end of this run; its result will be recorded after the attempt.
+A model-visible parent notification was attempted after the report update. The notification action returned HTTP 404 (Action not found) before invocation, so no separate parent notification was delivered. The report, commits and PRs remain directly accessible through the links above.

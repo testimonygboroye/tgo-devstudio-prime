@@ -1,4 +1,4 @@
-const SW_VERSION = "tgo-offline-v19";
+const SW_VERSION = "tgo-offline-v20";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
@@ -110,7 +110,7 @@ self.addEventListener("push", (event) => {
   catch { payload = { title: "TGO DevStudio", body: event.data ? event.data.text() : "" }; }
   const title = typeof payload.title === "string" ? payload.title : "TGO DevStudio";
   const body = typeof payload.body === "string" ? payload.body : "You have a new admin notification.";
-  const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/admin";
+  const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/command-deck";
   const tag = typeof payload.tag === "string" ? payload.tag : "tgo-admin-notification";
   const conversationId = typeof payload.conversationId === "string" ? payload.conversationId : "";
   const aiScope = typeof payload.aiScope === "string" ? payload.aiScope : "";
@@ -158,7 +158,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/admin", self.location.origin).href;
+  const target = new URL(event.notification.data?.url || "/command-deck", self.location.origin).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
     for (const client of clients) {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {

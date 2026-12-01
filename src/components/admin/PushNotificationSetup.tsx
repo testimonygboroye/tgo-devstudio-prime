@@ -62,6 +62,8 @@ export default function PushNotificationSetup() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [soundTone, setSoundTone] = useState("chime");
   const [soundStatus, setSoundStatus] = useState("");
+  const [pushTestBusy, setPushTestBusy] = useState(false);
+  const [pushTestStatus, setPushTestStatus] = useState("");
 
   const playTgoSound = useCallback((tone = soundTone) => {
     try {
@@ -391,6 +393,20 @@ export default function PushNotificationSetup() {
     }
   }
 
+  async function sendTestPush() {
+    setPushTestBusy(true);setPushTestStatus("");
+    try {
+      const registration=await navigator.serviceWorker.getRegistration("/");
+      const subscription=await registration?.pushManager.getSubscription();
+      if(!subscription)throw new Error("This device is not subscribed to push notifications.");
+      const response=await fetch("/api/push/test",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({endpoint:subscription.endpoint})});
+      const result=await readJson(response);
+      if(!response.ok)throw new Error(result.error||"Could not send the test notification.");
+      setPushTestStatus("Test notification sent. Check this device's notification shade and Android notification-channel sound.");
+    } catch(error) {setPushTestStatus(error instanceof Error?error.message:"Could not send the test notification.");}
+    finally {setPushTestBusy(false);}
+  }
+
   async function confirmAction() {
     const action = confirmation;
     setConfirmation(null);
@@ -440,13 +456,10 @@ export default function PushNotificationSetup() {
         </div>
 
         {state === "on" ? (
-          <button
-            type="button"
-            onClick={() => setConfirmation("disable")}
-            className="rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5"
-          >
-            Disable notifications
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={pushTestBusy} onClick={()=>void sendTestPush()} className="rounded-lg border border-cyan-400/30 px-3 py-2 text-xs font-semibold text-cyan-200 disabled:opacity-50">{pushTestBusy?"Sending test…":"Send test notification"}</button>
+            <button type="button" onClick={() => setConfirmation("disable")} className="rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5">Disable notifications</button>
+          </div>
         ) : (
           <button
             type="button"
@@ -469,6 +482,7 @@ export default function PushNotificationSetup() {
           </button>
         )}
       </section>
+      {pushTestStatus&&<p role="status" aria-live="polite" className="mx-4 -mt-1 text-xs text-cyan-200">{pushTestStatus}</p>}
 
       {confirmation && (
         <div

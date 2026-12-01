@@ -11,6 +11,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 50;
 
+export async function GET() {
+  const session = await getServerSession();
+  if (!session) return NextResponse.json({ available: false, isClient: false });
+  const isClient = session.user.accountType === "client" && !session.role?.isFounderRole;
+  const isStaff = session.user.accountType === "staff" || session.role?.isFounderRole === true;
+  return NextResponse.json({ available: isClient || isStaff, isClient });
+}
+
 export async function POST(request: NextRequest) {
   const session = await getServerSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });

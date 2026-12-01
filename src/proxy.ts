@@ -98,7 +98,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const adminPath = process.env.ADMIN_PATH;
+  const adminPath = process.env.ADMIN_PATH || "command-deck";
 
   if (!adminPath) {
     return NextResponse.next();

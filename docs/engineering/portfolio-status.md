@@ -259,3 +259,8 @@ A model-visible parent notification was attempted after the report update. The n
 - **Camverse:** latest report-head CI [#46666179779](https://github.com/TGO-DevStudio/camverse/actions/runs/46666179779) passed server typecheck/lint/tests and client build/lint.
 
 No PR was merged, no production deployment occurred, and no production data or migrations were modified. The parent-notification action returned HTTP 404 (Action not found); no separate model-visible notification was delivered. All dated reports and continuation logs are linked above.
+
+
+### Preview-deployment safeguard — 1 December 2026
+
+A report push to Airmark PR #1 triggered one automatic Vercel **Preview** deployment even though no manual deployment action was called. It is READY at [https://airmark-8vho7ao3x-testimonygboroye.vercel.app](https://airmark-8vho7ao3x-testimonygboroye.vercel.app), deployment `dpl_8obzk5BKSNNoLXS3NXQJQs22dSW5`, from commit `685925a5de7225744ae1a08ab3448cf8a879f882`. It is not production and was not promoted. The Airmark PR branch now has a branch-specific Vercel `git.deploymentEnabled=false` guard in commit [aeb2e6f](https://github.com/testimonygboroye/airmark-app/commit/aeb2e6f09fcfe806a9d23fe11891c1614d7ac14b). A subsequent Vercel lookup showed no newer deployment, so the guard prevented a second preview. The existing READY preview cannot be canceled with the available connector.

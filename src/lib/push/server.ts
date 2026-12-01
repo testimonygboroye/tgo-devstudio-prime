@@ -29,7 +29,8 @@ export function getVapidPublicKey(): string | null {
 
 export async function sendAdminPush(
   notification: AdminPushNotification,
-  userId?: string
+  userId?: string,
+  endpoint?: string,
 ): Promise<{ sent: number; removed: number; failed: number }> {
   if (!configureVapid()) {
     return { sent: 0, removed: 0, failed: 0 };
@@ -39,6 +40,7 @@ export async function sendAdminPush(
 
   const filter: Record<string, unknown> = { active: true };
   if (userId) filter.userId = userId;
+  if (endpoint) filter.endpoint = endpoint;
 
   const subscriptions = await PushSubscription.find(filter).lean();
 

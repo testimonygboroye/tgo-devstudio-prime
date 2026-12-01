@@ -971,7 +971,7 @@ export async function POST(request: NextRequest) {
         if (!agent.systemInstructions?.trim()) { agent.systemInstructions = blueprint.systemInstructions; profileUpdated = true; }
         if (!agent.reportsToRole?.trim() && !agent.reportsToAgentId) { agent.reportsToRole = "Founder / Department Leadership"; profileUpdated = true; }
         const stableMemoryKey = agent.memoryConfig?.identityKey || agent.memoryKey || buildAgentMemoryKey(agent);
-        if (!agent.memoryConfig?.identityKey?.trim()) {
+        if (agent.memoryConfig?.enabled !== false && !agent.memoryConfig?.identityKey?.trim()) {
           agent.memoryConfig = { enabled: true, identityKey: stableMemoryKey, sharedMemoryScopes: ["company-approved", "department-approved"], privateMemoryEnabled: true, retentionDays: 365 };
           profileUpdated = true;
         }
@@ -988,6 +988,7 @@ export async function POST(request: NextRequest) {
           agent.performanceTargets = [{ metric: "task_completion_rate", target: 90, unit: "percent" }, { metric: "human_rework_rate", target: 10, unit: "percent_max" }];
           profileUpdated = true;
         }
+        if (agent.permissions?.length && !agent.toolAllowlist?.length) { agent.toolAllowlist = [...agent.permissions]; profileUpdated = true; }
         const textOnly = !agent.permissions?.length && !agent.toolAllowlist?.length;
         const currentReadiness = evaluateAgentReadiness({ jobTitle: agent.jobTitle, department: agent.department, description: agent.description, responsibilities: agent.responsibilities, deliverables: agent.deliverables, systemInstructions: agent.systemInstructions, permissions: agent.permissions, toolAllowlist: agent.toolAllowlist, reportsToRole: agent.reportsToRole, reportsToAgentId: agent.reportsToAgentId, memoryConfig: agent.memoryConfig, executionConfig: agent.executionConfig, approvalRequirements: agent.approvalRequirements, performanceTargets: agent.performanceTargets, modelName: agent.modelName, providerVerified, textOnly });
         agent.operationalStatus = currentReadiness.status;

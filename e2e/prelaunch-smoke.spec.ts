@@ -40,7 +40,15 @@ test("prelaunch landing page fits narrow mobile screens without horizontal overf
   }
 });
 
-test("private access page offers only the shared key or Founder password and preserves the requested route", async ({ page }) => {\n  await page.goto("/preview-access?next=%2Fblog%2Fexample", { waitUntil: "domcontentloaded" });\n  await expect(page.getByLabel(/Private access key/i)).toBeVisible();\n  await expect(page.getByLabel(/Current Founder account password/i)).toBeVisible();\n  await expect(page.getByLabel(/Team email/i)).toHaveCount(0);\n  await expect(page.getByLabel(/Team account password/i)).toHaveCount(0);\n});\n\ntest("anonymous visitors cannot use the authenticated AI writing endpoint", async ({ page }) => {
+test("private access page offers only the shared key or Founder password and preserves the requested route", async ({ page }) => {
+  await page.goto("/preview-access?next=%2Fblog%2Fexample", { waitUntil: "domcontentloaded" });
+  await expect(page.getByLabel(/Private access key/i)).toBeVisible();
+  await expect(page.getByLabel(/Current Founder account password/i)).toBeVisible();
+  await expect(page.getByLabel(/Team email/i)).toHaveCount(0);
+  await expect(page.getByLabel(/Team account password/i)).toHaveCount(0);
+});
+
+test("anonymous visitors cannot use the authenticated AI writing endpoint", async ({ page }) => {
   const response = await page.request.get("/api/platform/ai-refine");
   expect(response.status()).toBe(200);
   await expect(response).toBeOK();

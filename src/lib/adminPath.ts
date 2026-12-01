@@ -1,9 +1,8 @@
 export function getAdminBasePath(): string {
-  const adminPath = process.env.ADMIN_PATH;
-
-  if (!adminPath) {
-    throw new Error("Missing ADMIN_PATH environment variable.");
+  const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
+  const normalized = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
+  if (normalized === "/" || normalized.includes("..") || normalized.includes("?") || normalized.includes("#")) {
+    throw new Error("ADMIN_PATH must be a private path segment.");
   }
-
-  return adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
+  return normalized.replace(/\/+$/, "");
 }

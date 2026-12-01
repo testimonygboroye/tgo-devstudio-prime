@@ -12,7 +12,7 @@ const getServerSnapshot = () => false;
 function isEditable(target: EventTarget | null): target is Editable {
   if (!(target instanceof HTMLElement)) return false;
   if (target instanceof HTMLTextAreaElement) return !target.disabled && !target.readOnly;
-  if (target instanceof HTMLInputElement) return !target.disabled && !target.readOnly && ["text", "search", "url", "tel"].includes(target.type);
+  if (target instanceof HTMLInputElement) return !target.disabled && !target.readOnly && ["text", "search", "url", "tel", "email"].includes(target.type);
   return target.isContentEditable;
 }
 
@@ -67,17 +67,18 @@ export default function GlobalAITextRefiner() {
     };
   }, []);
 
-  async function refine() {
+  async function runWriting(mode: "draft" | "refine") {
     if (!target || busy) return;
     const original = readText(target);
-    if (original.trim().length < 3) { setNotice("Enter or paste some text first."); return; }
+    if (mode === "refine" && original.trim().length < 3) { setNotice("Enter or paste some text first."); return; }
+    if (mode === "draft" && refinementPrompt.trim().length < 3) { setNotice("Describe what you want AI to draft first."); return; }
     setBusy(true);
     setNotice("");
     try {
       const response = await fetch("/api/platform/ai-refine", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: original, refinementPrompt, rememberPreference, context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "" })
+        body: JSON.stringify({ mode, text: mode === "draft" ? refinementPrompt : original, refinementPrompt: mode === "draft" ? "" : refinementPrompt, rememberPreference: mode === "draft" ? false : rememberPreference, context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "" })
       });
       const result = await response.json();
       if (!response.ok || !result.refinedText) throw new Error(result.error || "Refinement failed.");
@@ -85,7 +86,7 @@ export default function GlobalAITextRefiner() {
       writeText(target, result.refinedText);
       setQualityFeedback({ qualityStatus: result.qualityStatus === "good" ? "good" : "review", issues: Array.isArray(result.issues) ? result.issues.map((item: unknown) => String(item).slice(0, 240)).slice(0, 5) : [], notes: String(result.notes || "").slice(0, 400) });
       setReviewedText(result.refinedText);
-      setNotice(result.preferenceRemembered ? "Text refined. Your safe writing preference was remembered. Review before sending or saving." : "Text refined. Review it before sending or saving.");
+      setNotice(mode === "draft" ? "AI draft created. Review and edit it before sending or saving." : result.preferenceRemembered ? "Text refined. Your safe writing preference was remembered. Review before sending or saving." : "Text refined. Review it before sending or saving.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Refinement failed.");
     } finally {
@@ -96,7 +97,7 @@ export default function GlobalAITextRefiner() {
   if (!mounted || !target) return null;
   return createPortal(
     <div data-tgo-ai-refiner className="fixed bottom-5 right-5 z-[120] flex max-w-[min(92vw,360px)] flex-col items-end gap-2">
-      <div className="w-full rounded-xl border border-white/15 bg-slate-950 p-3 shadow-xl"><label className="block text-xs font-semibold text-slate-200" htmlFor="tgo-refinement-prompt">How should AI refine this?</label><textarea id="tgo-refinement-prompt" value={refinementPrompt} onChange={event => setRefinementPrompt(event.target.value)} placeholder="E.g. Make it warmer and more concise, keep the tone confident, and preserve all technical details…" rows={3} maxLength={1500} className="mt-2 w-full resize-y rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"/><label className="mt-2 flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={rememberPreference} onChange={event => setRememberPreference(event.target.checked)} className="accent-cyan-400"/> Remember useful writing preferences from this instruction</label></div>
+      <div className="w-full rounded-xl border border-white/15 bg-slate-950 p-3 shadow-xl"><label className="block text-xs font-semibold text-slate-200" htmlFor="tgo-refinement-prompt">What should AI write or improve?</label><textarea id="tgo-refinement-prompt" value={refinementPrompt} onChange={event => setRefinementPrompt(event.target.value)} placeholder="Draft: Describe the message or content you need. Refine: Explain the tone, length or improvements you want…" rows={3} maxLength={1500} className="mt-2 w-full resize-y rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"/><label className="mt-2 flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={rememberPreference} onChange={event => setRememberPreference(event.target.checked)} className="accent-cyan-400"/> Remember useful writing preferences from this instruction</label></div>
       {notice && <div role="status" className="max-w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-xs text-slate-100 shadow-xl">{notice}</div>}
       {qualityFeedback && target && readText(target) === reviewedText && <div role="status" className={"max-w-full rounded-xl border px-3 py-2 text-xs shadow-xl " + (qualityFeedback.qualityStatus === "good" ? "border-emerald-400/30 bg-emerald-950/90 text-emerald-100" : "border-amber-400/30 bg-amber-950/90 text-amber-100")}>
         <strong>{qualityFeedback.qualityStatus === "good" ? "AI writing check: no major issues detected." : "AI writing check: please review."}</strong>
@@ -104,10 +105,16 @@ export default function GlobalAITextRefiner() {
         {qualityFeedback.notes && <p className="mt-1">{qualityFeedback.notes}</p>}
         <p className="mt-1 font-semibold">Human approval is still required before sending or saving.</p>
       </div>}
-      <button type="button" onClick={() => void refine()} disabled={busy} className="inline-flex items-center gap-2 rounded-full border border-violet-300/30 bg-gradient-to-r from-violet-700 to-cyan-700 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-violet-950/40 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70">
-        {busy ? <LoaderCircle size={17} className="animate-spin" /> : <WandSparkles size={17} />}
-        {busy ? "Refining…" : "Refine with AI"}
-      </button>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={() => void runWriting("draft")} disabled={busy} className="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-slate-900 px-4 py-3 text-sm font-semibold text-cyan-100 shadow-xl transition hover:bg-slate-800 disabled:cursor-wait disabled:opacity-70">
+          {busy ? <LoaderCircle size={17} className="animate-spin" /> : <WandSparkles size={17} />}
+          Draft with AI
+        </button>
+        <button type="button" onClick={() => void runWriting("refine")} disabled={busy} className="inline-flex items-center gap-2 rounded-full border border-violet-300/30 bg-gradient-to-r from-violet-700 to-cyan-700 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-violet-950/40 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70">
+          {busy ? <LoaderCircle size={17} className="animate-spin" /> : <WandSparkles size={17} />}
+          Refine with AI
+        </button>
+      </div>
     </div>,
     document.body
   );

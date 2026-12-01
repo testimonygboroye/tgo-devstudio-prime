@@ -74,6 +74,18 @@ async function roleRecipients(category: string) {
 }
 
 const NOTIFICATION_COPY: Record<string, { title: string; body: string }> = {
+  "recruitment-application": { title: "New job application received", body: "A candidate submitted a job application. Open Recruitment to review the application securely." },
+  applications: { title: "New job application received", body: "A candidate submitted a job application. Open Recruitment to review the application securely." },
+  "consultation-request": { title: "New consultation request received", body: "A prospective client requested a consultation. Open Client Enquiries to review and respond." },
+  "project-change-request": { title: "Client submitted a project change request", body: "A client submitted a change request for an active project. Open the project workspace to review its impact and approval path." },
+  "client-project-review": { title: "Client submitted project feedback", body: "A client submitted feedback about a project. Open the project workspace to review it." },
+  "testimonial-review": { title: "Client submitted a testimonial for review", body: "A client submitted a testimonial. Review it before any public use." },
+  reviews: { title: "Client feedback received", body: "New client feedback was submitted. Open the review area to assess and respond." },
+  "support-assignment": { title: "Support case assigned", body: "A support case was assigned to a team member. Open Support to review ownership and response status." },
+  "customer-enquiry": { title: "New customer enquiry received", body: "A prospective client sent an enquiry. Open Client Enquiries to review and respond." },
+  contact: { title: "New website contact message received", body: "A visitor submitted a contact message. Open Client Enquiries to review and respond." },
+  "project-assignment": { title: "Project assigned to a team member", body: "A project responsibility was assigned. Open the project workspace to review ownership and next steps." },
+  analytics: { title: "Platform analytics activity available", body: "An analytics update is available. Open the analytics area to review the report and its reporting period." },
   "client-project-request": { title: "New client project request received", body: "A client submitted a new project request. Open the request to review its scope and prepare the next steps." },
   "customer-support": { title: "New client support message received", body: "A client sent a support message. Open the conversation to review and respond." },
   "customer-support-reply": { title: "Client support conversation updated", body: "A new reply was added to a client support conversation. Open the conversation to review it." },

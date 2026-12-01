@@ -56,6 +56,8 @@ export default async function PrelaunchPage() {
   await connectToDatabase();
   const savedCampaign = await PrelaunchControl.findOne().lean();
   const campaign: Record<string, any> = { ...PRELAUNCH_DEFAULTS.content, ...((savedCampaign?.content as Record<string, unknown>) || {}) };
+  const campaignWhatsappDigits = campaignWhatsappNumber;
+  const campaignWhatsappNumber = !campaignWhatsappDigits ? whatsappNumber : campaignWhatsappDigits.startsWith("0") ? "234" + campaignWhatsappDigits.slice(1) : campaignWhatsappDigits.startsWith("234") ? campaignWhatsappDigits : "234" + campaignWhatsappDigits;
   const socialLinks = Array.isArray(campaign.socialLinks) ? campaign.socialLinks : (siteSettings?.socialLinks || []);
   const capabilityCards = capabilities.map((item, index) => ({ ...item, title: campaign[`capability${index + 1}Title`] || item.title, text: campaign[`capability${index + 1}Body`] || item.text }));
   const processSteps = steps.map(([number, title, text], index) => ({ number, title: campaign[`step${index + 1}Title`] || title, text: campaign[`step${index + 1}Body`] || text }));

@@ -5,7 +5,7 @@ import { decryptCredentials, encryptCredentials } from "@/lib/integrations/crypt
 
 export async function getVerifiedIntegrationCredentials(providerId: string): Promise<Record<string, string> | null> {
   await connectToDatabase();
-  const rowFilter = providerId === "paystack"
+  const rowFilter: any = providerId === "paystack"
     ? { providerId, $or: [{ status: "connected" }, { status: "error", lastVerifiedAt: { $exists: true, $ne: null } }] }
     : { providerId, status: "connected" };
   const row = await IntegrationConnection.findOne(rowFilter).select("+credentialsCiphertext");

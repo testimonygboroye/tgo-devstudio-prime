@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Cloud, Code2, Layers3, LockKeyhole, MessageCircle, MoveUpRight, Sparkles, Workflow } from "lucide-react";
 import NewsletterForm from "@/components/public/NewsletterForm";
+import HomepageMediaExperience from "@/components/public/HomepageMediaExperience";
 import styles from "./prelaunch.module.css";
 import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 import { connectToDatabase } from "@/lib/db";
 import PrelaunchControl from "@/models/PrelaunchControl";
+import LaunchSettings from "@/models/LaunchSettings";
 import { PRELAUNCH_DEFAULTS } from "@/lib/prelaunch/defaults";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +56,7 @@ export default async function PrelaunchPage() {
   const rawPhone = (siteSettings?.contactPhone || "08132429504").replace(/\D/g, "");
   const whatsappNumber = rawPhone.startsWith("0") ? "234" + rawPhone.slice(1) : rawPhone.startsWith("234") ? rawPhone : "234" + rawPhone;
   await connectToDatabase();
-  const savedCampaign = await PrelaunchControl.findOne().lean();
+  const [savedCampaign, launchSettings] = await Promise.all([PrelaunchControl.findOne().lean(), LaunchSettings.findOne().lean()]);
   const campaign: Record<string, any> = { ...PRELAUNCH_DEFAULTS.content, ...((savedCampaign?.content as Record<string, unknown>) || {}) };
   const campaignWhatsappDigits = String(campaign.whatsappNumber || whatsappNumber).replace(/\D/g, "");
   const campaignWhatsappNumber = !campaignWhatsappDigits ? whatsappNumber : campaignWhatsappDigits.startsWith("0") ? "234" + campaignWhatsappDigits.slice(1) : campaignWhatsappDigits.startsWith("234") ? campaignWhatsappDigits : "234" + campaignWhatsappDigits;
@@ -81,7 +83,7 @@ export default async function PrelaunchPage() {
                 <a href={String(campaign.primaryButtonHref || "#launch-list")} className={styles.primaryButton}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={17} /></a>
                 <a href={campaign.secondaryButtonHref || "#capabilities"} className={styles.secondaryButton}>{campaign.secondaryButtonLabel || "Explore what we build"} <ArrowRight size={17} /></a>
               </div>
-              <div className={styles.launchDate}><span>OFFICIAL LAUNCH</span><b>{campaign.launchDateLabel || "01 JANUARY 2027"}</b><i>·</i><span>GLOBAL</span></div>
+              <div className={styles.launchDate} aria-label="Official launch date"><span>OFFICIAL LAUNCH DATE</span><b>FRIDAY · {campaign.launchDateLabel || "01 JANUARY 2027"}</b><i>·</i><span>GLOBAL</span></div>
             </div>
             <div className={styles.heroVisual} aria-label="Abstract visual representing connected digital engineering">
               <div className={styles.visualHalo} />

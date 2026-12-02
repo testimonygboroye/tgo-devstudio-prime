@@ -48,7 +48,7 @@ export default async function CommercialServiceCataloguePage() {
       {!categories.length ? <div className="mt-10 rounded-2xl border border-white/10 bg-white/[.04] p-8"><Layers3 className="text-cyan-300"/><h3 className="mt-4 text-xl font-semibold">Our catalogue is being prepared</h3><p className="mt-2 text-sm text-slate-400">You can still discuss a tailored project with our team.</p><Link href="/contact" className="mt-5 inline-flex items-center gap-2 text-cyan-300">Discuss a project <ArrowUpRight size={16}/></Link></div> :
       <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{categories.map((category) => {
         const packages = category.services.flatMap((service) => (service.packages || []).filter((pkg) => pkg.enabled !== false && Number(pkg.price) > 0 && String(pkg.currency || service.currency || "USD").toUpperCase() === "USD"));
-        const oneOff = packages.filter((pkg) => pkg.billingModel !== "monthly").map((pkg: any) => Number(pkg.price));
+        const oneOff = packages.filter((pkg) => pkg.billingModel !== "monthly").map((pkg) => Number(pkg.price));
         const monthly = packages.filter((pkg: any) => pkg.billingModel === "monthly").map((pkg: any) => Number(pkg.price));
         const priceLabel = oneOff.length && monthly.length
           ? `${money(Math.min(...oneOff))}–${money(Math.max(...oneOff))} one-off · ${money(Math.min(...monthly))}–${money(Math.max(...monthly))}/mo`

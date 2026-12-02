@@ -33,7 +33,7 @@ export default async function AdminNotificationSettingsPage() {
         <PushNotificationSetup />
         <div className="mx-4 mb-3 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-[var(--text-secondary)]">
           <p className="font-semibold text-[var(--text-primary)]">Choose the sound on Android</p>
-          <p className="mt-1">After enabling notifications, open Android Settings → Apps → TGO DevStudio (if installed) → Notifications → the TGO notification category → Sound. If you use Chrome without installing the app, open Android Settings → Apps → Chrome → Notifications → Sites → tgo-devstudio-prime.vercel.app, then choose a sound if your Android/Chrome version exposes that site channel.</p>
+          <p className="mt-1">After enabling notifications, open Android Settings → Apps → TGO DevStudio Admin (if installed) → Notifications → the TGO notification category → Sound. If you use Chrome without installing the app, open Android Settings → Apps → Chrome → Notifications → Sites → tgo-devstudio-prime.vercel.app, then choose a sound if your Android/Chrome version exposes that site channel.</p>
           <p className="mt-1">Websites cannot open Android’s native sound picker or set a custom notification-channel sound themselves. Android controls the sound independently from other apps and sites where its notification channels are available.</p>
         </div>
       </div>

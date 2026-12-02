@@ -211,8 +211,8 @@ export default function AdminLoginPage() {
       </main>
 
       <footer className="border-t border-base-800 px-6 py-6 text-center">
-        <Link href={isWorkforceLogin ? "/workforce" : "/"} className="text-xs text-neutral-400 hover:text-brand-cyan-300">
-          {isWorkforceLogin ? "← Back to workforce portal" : "← Back to site"}
+        <Link href="/" className="text-xs text-neutral-400 hover:text-brand-cyan-300">
+          ← Back to site
         </Link>
         <p className="mt-2 text-xs text-neutral-400">
           © {new Date().getFullYear()} TGO DevStudio. All rights reserved.

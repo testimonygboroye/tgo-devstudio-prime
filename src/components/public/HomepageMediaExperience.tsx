@@ -11,7 +11,7 @@ function preloadMedia(item:MediaItem):Promise<boolean>{
   let settled=false;const finish=(ok:boolean)=>{if(settled)return;settled=true;window.clearTimeout(timeout);resolve(ok)};
   const timeout=window.setTimeout(()=>finish(false),20000);
   if(item.kind==="image"){
-   const image=new Image();image.decoding="async";image.onload=()=>{void image.decode?.().catch(()=>{});finish(true)};image.onerror=()=>finish(false);image.src=item.url;
+   const image=new Image();image.decoding="async";image.onload=()=>{const decoded=image.decode?.();if(decoded)void decoded.then(()=>finish(true)).catch(()=>finish(true));else finish(true)};image.onerror=()=>finish(false);image.src=item.url;
   }else{
    const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="auto";video.onloadeddata=()=>finish(true);video.onerror=()=>finish(false);video.src=silentVideoUrl(item.url);video.load();
   }

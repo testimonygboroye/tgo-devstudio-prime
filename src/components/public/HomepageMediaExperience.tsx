@@ -24,7 +24,7 @@ function suppressMediaSession(){if(!("mediaSession" in navigator))return;const m
 function addMonths(date:Date,months:number){const next=new Date(date),day=next.getUTCDate();next.setUTCDate(1);next.setUTCMonth(next.getUTCMonth()+months);const last=new Date(Date.UTC(next.getUTCFullYear(),next.getUTCMonth()+1,0)).getUTCDate();next.setUTCDate(Math.min(day,last));return next}
 function remainingTime(target:number,now:number){let cursor=new Date(now),years=0;while(years<100){const n=new Date(Date.UTC(cursor.getUTCFullYear()+1,cursor.getUTCMonth(),cursor.getUTCDate(),cursor.getUTCHours(),cursor.getUTCMinutes(),cursor.getUTCSeconds()));if(n.getTime()>target)break;cursor=n;years++}let months=0;while(months<12){const n=addMonths(cursor,1);if(n.getTime()>target)break;cursor=n;months++}let total=Math.max(0,Math.floor((target-cursor.getTime())/1000));const days=Math.floor(total/86400);total%=86400;const hours=Math.floor(total/3600);total%=3600;const minutes=Math.floor(total/60);total%=60;return{years,months,days,hours,minutes,seconds:total}}
 export default function HomepageMediaExperience({settings}:Props){
- const [now,setNow]=useState<number|null>(null),[launch,setLaunch]=useState<Collection|null>(null),[permanent,setPermanent]=useState<Collection|null>(null),[index,setIndex]=useState(0),[repeat,setRepeat]=useState(0),[currentReady,setCurrentReady]=useState(false);
+ const [now,setNow]=useState<number|null>(null),[launch,setLaunch]=useState<Collection|null>(null),[permanent,setPermanent]=useState<Collection|null>(null),[index,setIndex]=useState(0);
  const videoRef=useRef<HTMLVideoElement>(null),sectionRef=useRef<HTMLElement|null>(null),videoFinished=useRef(false);
  const target=useMemo(()=>settings.launchDate?new Date(settings.launchDate).getTime():0,[settings.launchDate]),hasTarget=Boolean(target&&Number.isFinite(target)),countdownEnabled=settings.countdownEnabled!==false;
  const afterTarget=hasTarget&&now!==null&&now>=target;
@@ -36,13 +36,16 @@ export default function HomepageMediaExperience({settings}:Props){
  const items=afterTarget?(permanent?(permanent.enabled?permanent.items:[]):afterFallback):(launch?(launch.enabled?launch.items:[]):fallback);
  const current=items.length?items[index%items.length]:null;
  const mediaKey=`${afterTarget?"permanent":"launch"}:${current?.url||"empty"}:${index}`;
- const [lastMediaKey,setLastMediaKey]=useState(mediaKey);
- if(lastMediaKey!==mediaKey){setLastMediaKey(mediaKey);setRepeat(0)}
- useEffect(()=>{let active=true;if(!current){setCurrentReady(false);return()=>{active=false}}if(!mediaPreloadCache.has(current.url))setCurrentReady(false);void preloadMedia(current).then(ok=>{if(active)setCurrentReady(ok)});return()=>{active=false}},[current?.url,current?.kind,index,afterTarget]);
+ const [repeatState,setRepeatState]=useState<{key:string;value:number}>({key:mediaKey,value:0});
+ const repeat=repeatState.key===mediaKey?repeatState.value:0;
+ const setRepeat=useCallback((next:number|((value:number)=>number))=>setRepeatState((currentState)=>({key:mediaKey,value:typeof next==="function"?next(currentState.key===mediaKey?currentState.value:0):next})),[mediaKey]);
+ const [readyState,setReadyState]=useState<{key:string;ready:boolean}>({key:"",ready:false});
+ const currentReady=readyState.key===mediaKey&&readyState.ready;
+ useEffect(()=>{if(!current)return;let active=true;void preloadMedia(current).then(ok=>{if(active)setReadyState({key:mediaKey,ready:ok})});return()=>{active=false}},[mediaKey,current?.url,current?.kind]);
  useEffect(()=>{if(items.length<2)return;const next=items[(index+1)%items.length];if(next)void preloadMedia(next)},[items,index]);
  useEffect(()=>{if(!current||current.kind!=="video"||!sectionRef.current)return;const video=videoRef.current;if(!video)return;const observer=new IntersectionObserver(entries=>{if(entries[0]?.intersectionRatio>=0.25){void video.play().catch(()=>{})}else video.pause()},{threshold:[0,0.25]});observer.observe(sectionRef.current);return()=>{observer.disconnect();video.pause()}},[current]);
  useEffect(()=>{videoFinished.current=false},[current?.url,index,repeat]);
- const advance=useCallback(async()=>{const nextIndex=(index+1)%Math.max(1,items.length);const next=items[nextIndex];if(next)await preloadMedia(next);setCurrentReady(true);setIndex(nextIndex);setRepeat(0)},[index,items]);
+ const advance=useCallback(async()=>{const nextIndex=(index+1)%Math.max(1,items.length);const next=items[nextIndex];if(next){await preloadMedia(next);setReadyState({key:`${afterTarget?"permanent":"launch"}:${next.url}:${nextIndex}`,ready:true})}setIndex(nextIndex)},[index,items,afterTarget]);
  const finishVideo=useCallback((video?:HTMLVideoElement)=>{if(videoFinished.current)return;videoFinished.current=true;const max=Math.max(1,current?.repeatCount||1);if(repeat+1<max){setRepeat(v=>v+1);if(video){video.currentTime=0;void video.play().catch(advance)}}else advance()},[current,repeat,advance]);
 
  useEffect(()=>{if(!current||current.kind!=="image"||!currentReady)return;const t=window.setTimeout(()=>{if(repeat+1<Math.max(1,current.repeatCount||1))setRepeat(v=>v+1);else advance()},Math.max(1,current.durationSeconds||8)*1000);return()=>clearTimeout(t)},[current,advance,repeat,currentReady]);

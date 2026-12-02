@@ -1,4 +1,4 @@
-const SW_VERSION = "tgo-offline-v21";
+const SW_VERSION = "tgo-offline-v22";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
@@ -67,7 +67,14 @@ async function handleNavigation(request) {
       headers.set("Cache-Control", "no-store");
       return new Response(offline.body, { status: 200, headers });
     }
-    return Response.error();
+    // Never expose the browser network-error page. Prefer the full offline
+    // document; this self-contained shell is the final safety net.
+    const fallback = [
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0A102A"><meta name="robots" content="noindex,nofollow"><title>You are offline | TGO DevStudio Prime</title>',
+      '<style>*{box-sizing:border-box}html,body{min-height:100%;margin:0}body{display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 10% 0%,rgba(91,46,232,.24),transparent 48%),linear-gradient(145deg,#0A102A,#101b35);color:#f7f9ff;font:16px/1.7 system-ui,sans-serif}main{width:min(100%,620px);padding:clamp(24px,6vw,44px);border:1px solid rgba(139,157,198,.22);border-radius:26px;background:rgba(13,20,42,.96)}.brand{font-weight:750;letter-spacing:.02em}.art{display:block;width:min(100%,220px);height:130px;margin:26px auto}.eyebrow{color:#2EC5F0;font-size:12px;font-weight:800;letter-spacing:.2em}h1{margin:8px 0;font-size:clamp(32px,7vw,48px);line-height:1.08;letter-spacing:-.04em}p{color:#b5c0d5}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}button,a{min-height:48px;padding:12px 20px;border:1px solid #34415f;border-radius:13px;color:#f7f9ff;background:#17213b;text-decoration:none;font:inherit;cursor:pointer}.primary{border:0;background:linear-gradient(110deg,#6b35ed,#22c5e8);color:#07101b;font-weight:700}</style></head><body>',
+      '<main><div class="brand">TGO DevStudio Prime</div><svg class="art" viewBox="0 0 240 132" aria-hidden="true"><defs><linearGradient id="g" x1="35" y1="12" x2="205" y2="122"><stop stop-color="#8A5CF6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs><g fill="none" stroke="url(#g)" stroke-width="9" stroke-linecap="round"><path d="M35 42c47-42 123-42 170 0"/><path d="M67 70c29-26 77-26 106 0"/><path d="M99 98c12-11 30-11 42 0"/></g><path d="m70 13 100 108" stroke="#E9F3FF" stroke-width="10" stroke-linecap="round"/></svg><div class="eyebrow">CONNECTION INTERRUPTED</div><h1>You are offline.</h1><p>Your internet connection is unavailable right now. Your saved work remains safe. Reconnect and try again when you are ready.</p><div class="actions"><button class="primary" onclick="location.reload()">Try again ↗</button><a href="/">Go to homepage</a></div></main></body></html>'
+    ].join("");
+    return new Response(fallback, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-TGO-Offline": "1" } });
   }
 }
 
@@ -81,7 +88,12 @@ async function handlePublicAsset(request) {
     }
     return response;
   } catch {
-    return (await cache.match(request)) || Response.error();
+    // Offline documents are stored in APP_CACHE during installation. Check
+    // both caches so their logo/illustrations remain available without a network.
+    const cachedAsset = await cache.match(request);
+    if (cachedAsset) return cachedAsset;
+    const appCache = await caches.open(APP_CACHE);
+    return (await appCache.match(request)) || Response.error();
   }
 }
 

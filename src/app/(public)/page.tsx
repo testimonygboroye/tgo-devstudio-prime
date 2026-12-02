@@ -8,7 +8,8 @@ import {
 import { connectToDatabase } from "@/lib/db";
 import HomeSettings from "@/models/HomeSettings";
 import Project from "@/models/Project";
-import Service from "@/models/Service";
+import CommercialService from "@/models/CommercialService";
+import { serviceCategorySlug } from "@/lib/commercial/catalogue-slugs";
 import StackItem from "@/models/StackItem";
 import ProcessStep from "@/models/ProcessStep";
 import TeamMember from "@/models/TeamMember";
@@ -17,7 +18,6 @@ import JobOpening from "@/models/JobOpening";
 import Review from "@/models/Review";
 import LaunchSettings from "@/models/LaunchSettings";
 import { HOME_DEFAULTS } from "@/lib/constants/pageDefaults";
-import { SERVICE_ICON_MAP } from "@/lib/constants/serviceIcons";
 import { getPubliclyVisibleFilter } from "@/lib/utils/blogVisibility";
 import { getServerLocale } from "@/lib/i18n/serverLocale";
 import { getLocalizedContent } from "@/lib/i18n/translationHelper";
@@ -86,7 +86,7 @@ export default async function HomePage() {
   const [rawSettings, featuredProjects, services, processSteps, teamMembers, latestPosts, openRolesCount, featuredReviews, launchSettings, rawStack] = await Promise.all([
     HomeSettings.findOne().lean(),
     Project.find({ featured: true, publishStatus: "published" }).sort({ createdAt: -1 }).limit(4).lean(),
-    Service.find({ publishStatus: "published" }).sort({ featured: -1, displayOrder: 1 }).limit(6).lean(),
+    CommercialService.find({ status: "published" }).sort({ category: 1, name: 1 }).limit(30).lean(),
     ProcessStep.find({ publishStatus: "published" }).sort({ displayOrder: 1 }).limit(4).lean(),
     TeamMember.find({ publishStatus: "published" }).sort({ featured: -1, displayOrder: 1 }).limit(4).lean(),
     BlogPost.find(getPubliclyVisibleFilter()).sort({ featured: -1, createdAt: -1 }).limit(3).lean(),
@@ -99,7 +99,7 @@ export default async function HomePage() {
   const localize = <T extends object>(doc: T, fields: readonly string[]): T => getLocalizedContent(doc, locale, fields as readonly (keyof T)[]);
   const hero = localize({ ...HOME_DEFAULTS, ...(rawSettings || {}) }, TRANSLATABLE_FIELDS.HomeSettings);
   const projects = featuredProjects.map((item) => localize(item, TRANSLATABLE_FIELDS.Project));
-  const serviceList = services.map((item) => localize(item, TRANSLATABLE_FIELDS.Service));
+  const serviceList = [...new Map(services.map((item) => [serviceCategorySlug(item), item])).values()];
   const steps = processSteps.map((item) => localize(item, TRANSLATABLE_FIELDS.ProcessStep));
   const team = teamMembers.map((item) => localize(item, TRANSLATABLE_FIELDS.TeamMember));
   const posts = latestPosts.map((item) => localize(item, TRANSLATABLE_FIELDS.BlogPost));
@@ -192,7 +192,7 @@ export default async function HomePage() {
           <div className="home-capability-grid">
             {capabilityPillars.map(({icon:Icon,title,text},index)=><article className="home-capability-card" key={title}><div className="home-card-index">0{index+1}</div><span className="home-icon-tile"><Icon size={23}/></span><h3>{title}</h3><p>{text}</p><Link href="/services" aria-label={"Explore "+title}><ArrowUpRight size={18}/></Link></article>)}
           </div>
-          {serviceList.length>0&&<div className="home-service-ribbon"><span>OUR SERVICE LINES</span><div>{serviceList.map((service)=>{const Icon=SERVICE_ICON_MAP[service.icon];return <Link href="/services" key={service._id.toString()}>{Icon?<Icon size={15}/>:<Code2 size={15}/>} {service.title}</Link>})}</div></div>}
+          {serviceList.length>0&&<div className="home-service-ribbon"><span>OUR SERVICE CATEGORIES</span><div>{serviceList.map((service)=><Link href={`/services/catalogue/category/${serviceCategorySlug(service)}`} key={serviceCategorySlug(service)}><Layers3 size={15}/> {service.category}</Link>)}</div></div>}
         </div>
       </section>
 

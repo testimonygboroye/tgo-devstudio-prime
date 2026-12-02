@@ -37,14 +37,18 @@ export default async function CommercialServiceCataloguePage() {
       <p className="mt-3 max-w-3xl text-slate-400">Each category contains specific services. Open a category to compare service types, then open an individual service to see its exact scope, inclusions, exclusions and package prices. All prices are displayed in USD.</p>
       {!categories.length ? <div className="mt-10 rounded-2xl border border-white/10 bg-white/[.04] p-8"><Layers3 className="text-cyan-300"/><h3 className="mt-4 text-xl font-semibold">Our catalogue is being prepared</h3><p className="mt-2 text-sm text-slate-400">You can still discuss a tailored project with our team.</p><Link href="/contact" className="mt-5 inline-flex items-center gap-2 text-cyan-300">Discuss a project <ArrowUpRight size={16}/></Link></div> :
       <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{categories.map((category) => {
-        const prices = category.services.flatMap((service: any) => (service.packages || []).filter((pkg: any) => pkg.enabled !== false && Number(pkg.price) > 0 && String(pkg.currency || service.currency || "USD").toUpperCase() === "USD").map((pkg: any) => Number(pkg.price)));
-        const low = prices.length ? Math.min(...prices) : 0;
-        const high = prices.length ? Math.max(...prices) : 0;
+        const packages = category.services.flatMap((service: any) => (service.packages || []).filter((pkg: any) => pkg.enabled !== false && Number(pkg.price) > 0 && String(pkg.currency || service.currency || "USD").toUpperCase() === "USD"));
+        const oneOff = packages.filter((pkg: any) => pkg.billingModel !== "monthly").map((pkg: any) => Number(pkg.price));
+        const monthly = packages.filter((pkg: any) => pkg.billingModel === "monthly").map((pkg: any) => Number(pkg.price));
+        const priceLabel = oneOff.length && monthly.length
+          ? `${money(Math.min(...oneOff))}–${money(Math.max(...oneOff))} one-off · ${money(Math.min(...monthly))}–${money(Math.max(...monthly))}/mo`
+          : oneOff.length ? `${money(Math.min(...oneOff))}–${money(Math.max(...oneOff))} one-off`
+          : monthly.length ? `${money(Math.min(...monthly))}–${money(Math.max(...monthly))}/mo` : "Custom quotation";
         return <Link key={category.slug} href={`/services/catalogue/category/${category.slug}`} className="group rounded-2xl border border-white/10 bg-gradient-to-br from-white/[.06] to-white/[.02] p-6 transition hover:-translate-y-1 hover:border-cyan-300/40">
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-300"><Layers3/></span>
           <h3 className="mt-5 text-xl font-semibold">{category.name}</h3>
           <p className="mt-2 text-sm text-slate-400">{category.services.length} specific service {category.services.length === 1 ? "type" : "types"}</p>
-          <p className="mt-5 text-sm font-semibold text-white">{prices.length ? `${money(low)} – ${money(high)}` : "Custom quotation"}</p>
+          <p className="mt-5 text-sm font-semibold text-white">{priceLabel}</p>
           <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-cyan-300">Explore services <ArrowUpRight size={16}/></span>
         </Link>;
       })}</div>}

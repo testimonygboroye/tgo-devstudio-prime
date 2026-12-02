@@ -13,6 +13,7 @@ import type { PublicSiteChromeSettings } from "@/lib/publicSite/types";
 const NAV_ICON_MAP = { Layers, Briefcase, Newspaper, DoorOpen, Mail, Info, Workflow, Users, Star, PhoneCall, Boxes, HelpCircle, MessageCircleQuestion, Settings, ShieldCheck , Package, Building2, Handshake } as const;
 const PUBLIC_SIDEBAR_EXCLUDED_PATHS = new Set(["/privacy-policy", "/terms-of-service", "/usage-policy", "/accessibility", "/data-deletion"]);
 const isPublicSidebarExcluded = (href: string) => PUBLIC_SIDEBAR_EXCLUDED_PATHS.has(href.split(/[?#]/, 1)[0].replace(/\/$/, "") || "/");
+const isTeamPublicHref = (href: string) => { const path = href.split(/[?#]/, 1)[0].replace(/\/$/, "") || "/"; return path === "/team" || path.startsWith("/team/"); };
 function getNavigationIcon(name?: string) { return NAV_ICON_MAP[name as keyof typeof NAV_ICON_MAP] || Layers; }
 
 export default function SiteHeader({ settings }: { settings?: PublicSiteChromeSettings | null }) {
@@ -65,7 +66,7 @@ export default function SiteHeader({ settings }: { settings?: PublicSiteChromeSe
     : DRAWER_NAV_GROUPS.filter((group) => group.title !== "Company")
   ).map((group) => ({
     ...group,
-    links: group.links.filter((link) => !isPublicSidebarExcluded(link.href) && !(settings?.teamPageEnabled === false && link.href.split(/[?#]/,1)[0] === "/team")),
+    links: group.links.filter((link) => !isPublicSidebarExcluded(link.href) && !(settings?.teamPageEnabled === false && isTeamPublicHref(link.href))),
   })).filter((group) => group.links.length > 0);
   const NAV_GROUPS = [
     { title: "Company", links: [{ label: t("nav.home"), href: "/", icon: Layers }] },

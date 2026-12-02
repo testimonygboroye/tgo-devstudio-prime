@@ -117,7 +117,7 @@ export async function PUT(request: NextRequest) {
     { upsert: true, new: true, runValidators: true }
   ).lean();
 
-  revalidateTag("public-site-settings", "max");
+  revalidateTag("public-site-settings", { expire: 0 });
   revalidatePath("/", "layout");
   return NextResponse.json({ status: "ok", settings: serializePublicSettings(settings as unknown as Record<string, unknown> | null) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }

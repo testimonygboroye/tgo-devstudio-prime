@@ -6,7 +6,8 @@ import JobOpening from "@/models/JobOpening";
 import TeamMember from "@/models/TeamMember";
 import Review from "@/models/Review";
 import HelpArticle from "@/models/HelpArticle";
-import Service from "@/models/Service";
+import CommercialService from "@/models/CommercialService";
+import { serviceCategorySlug } from "@/lib/commercial/catalogue-slugs";
 import FaqItem from "@/models/FaqItem";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { slugify } from "@/lib/utils/slugify";
@@ -15,7 +16,6 @@ import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 const STATIC_ROUTES = [
   "",
   "/prelaunch",
-  "/services",
   "/services/catalogue",
   "/industries",
   "/engagement-models",
@@ -58,8 +58,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const visibleStaticRoutes = STATIC_ROUTES.filter((route) => teamEnabled || route !== "/team");
   const staticEntries: MetadataRoute.Sitemap = visibleStaticRoutes.map((route) => ({
     url: `${siteUrl}${route}`,
-    changeFrequency: (route === "" || route === "/blog" || route === "/portfolio" || route === "/services" ? "daily" : "monthly") as MetadataRoute.Sitemap[number]["changeFrequency"],
-    priority: route === "" ? 1 : route === "/prelaunch" ? 0.95 : ["/services", "/portfolio", "/blog", "/contact", "/industries", "/engagement-models"].includes(route) ? 0.85 : 0.55,
+    changeFrequency: (route === "" || route === "/blog" || route === "/portfolio" ? "daily" : "monthly") as MetadataRoute.Sitemap[number]["changeFrequency"],
+    priority: route === "" ? 1 : route === "/prelaunch" ? 0.95 : ["/services/catalogue", "/portfolio", "/blog", "/contact", "/industries", "/engagement-models"].includes(route) ? 0.85 : 0.55,
   }));
 
   /*
@@ -79,7 +79,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       teamMembers,
       reviews,
       helpArticles,
-      services,
+      commercialServices,
       faqItems,
     ] = await Promise.all([
       Project.find({
@@ -114,10 +114,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select("_id updatedAt")
         .lean(),
 
-      Service.find({
-        publishStatus: "published",
-      })
-        .select("title updatedAt")
+      CommercialService.find({ status: "published" })
+        .select("slug category categorySlug updatedAt")
         .lean(),
       FaqItem.find({ publishStatus: "published" }).select("question updatedAt").lean(),
     ]);
@@ -125,11 +123,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [
       ...staticEntries,
 
-      ...services.map((service) => ({
-        url: `${siteUrl}/services/${slugify(service.title)}`,
+      ...[...new Map(commercialServices.map((service) => [serviceCategorySlug(service), service])).values()].map((service) => ({
+        url: `${siteUrl}/services/catalogue/category/${serviceCategorySlug(service)}`,
         lastModified: service.updatedAt || now,
         changeFrequency: "weekly" as const,
         priority: 0.8,
+      })),
+      ...commercialServices.map((service) => ({
+        url: `${siteUrl}/services/catalogue/${service.slug}`,
+        lastModified: service.updatedAt || now,
+        changeFrequency: "weekly" as const,
+        priority: 0.75,
       })),
 
       ...projects.map((project) => ({

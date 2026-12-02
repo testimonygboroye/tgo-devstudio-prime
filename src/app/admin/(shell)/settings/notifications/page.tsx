@@ -25,7 +25,7 @@ export default async function AdminNotificationSettingsPage() {
           Notification Settings
         </h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Configure push notifications for supported devices.
+          Manage TGO push delivery on this device. The notification sound is controlled by your Android notification channel, not by an in-page sound player.
         </p>
       </header>
 

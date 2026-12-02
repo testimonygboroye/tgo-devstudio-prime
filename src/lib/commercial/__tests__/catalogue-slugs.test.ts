@@ -6,6 +6,7 @@ describe("commercial catalogue slug consistency", () => {
     expect(catalogueSlug("  AI, Automation & Data  ")).toBe("ai-automation-data");
   });
 
+  it("prefers explicit stored slugs and falls back to category names", () => {
     expect(serviceCategorySlug({ category: "AI Solutions & Automation" })).toBe("ai-solutions-automation");
     expect(serviceCategorySlug({ category: "AI Solutions", categorySlug: "intelligent-systems" })).toBe("intelligent-systems");
   });

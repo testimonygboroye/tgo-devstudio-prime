@@ -6,6 +6,10 @@ import type { Metadata } from "next";
 import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
 import { serviceCategorySlug } from "@/lib/commercial/catalogue-slugs";
 
+type CataloguePackage = { enabled?: boolean; price?: number; currency?: string; billingModel?: string };
+type CatalogueService = { slug: string; name?: string; category?: string; categorySlug?: string; currency?: string; packages?: CataloguePackage[]; updatedAt?: Date };
+type CatalogueCategory = { slug: string; name: string; services: CatalogueService[] };
+
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPublicPageContent("services-catalogue");
@@ -16,11 +20,17 @@ const money = (amount: number) => new Intl.NumberFormat("en-US", { style: "curre
 export default async function CommercialServiceCataloguePage() {
   await connectToDatabase();
   const page = await getPublicPageContent("services-catalogue");
-  const services = await CommercialService.find({ status: "published" }).sort({ category: 1, name: 1 }).lean();
-  const categories = [...new Map(services.map((service) => [serviceCategorySlug(service), {
-    slug: serviceCategorySlug(service), name: String(service.category || "Other services"),
-    services: services.filter((item) => serviceCategorySlug(item) === serviceCategorySlug(service)),
-  }])).values()];
+  const services = await CommercialService.find({ status: "published" }).sort({ category: 1, name: 1 }).lean() as unknown as CatalogueService[];
+  const categories = services.reduce<CatalogueCategory[]>((groups, service) => {
+    const slug = serviceCategorySlug(service);
+    let group = groups.find((item) => item.slug === slug);
+    if (!group) {
+      group = { slug, name: String(service.category || "Other services"), services: [] };
+      groups.push(group);
+    }
+    group.services.push(service);
+    return groups;
+  }, []);
 
   return <main className="min-h-screen bg-[#080d20] pb-20 text-white">
     <section className="border-b border-white/10 bg-gradient-to-br from-[#111a3b] via-[#0b1230] to-[#080d20]">
@@ -37,8 +47,8 @@ export default async function CommercialServiceCataloguePage() {
       <p className="mt-3 max-w-3xl text-slate-400">Each category contains specific services. Open a category to compare service types, then open an individual service to see its exact scope, inclusions, exclusions and package prices. All prices are displayed in USD.</p>
       {!categories.length ? <div className="mt-10 rounded-2xl border border-white/10 bg-white/[.04] p-8"><Layers3 className="text-cyan-300"/><h3 className="mt-4 text-xl font-semibold">Our catalogue is being prepared</h3><p className="mt-2 text-sm text-slate-400">You can still discuss a tailored project with our team.</p><Link href="/contact" className="mt-5 inline-flex items-center gap-2 text-cyan-300">Discuss a project <ArrowUpRight size={16}/></Link></div> :
       <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{categories.map((category) => {
-        const packages = category.services.flatMap((service: any) => (service.packages || []).filter((pkg: any) => pkg.enabled !== false && Number(pkg.price) > 0 && String(pkg.currency || service.currency || "USD").toUpperCase() === "USD"));
-        const oneOff = packages.filter((pkg: any) => pkg.billingModel !== "monthly").map((pkg: any) => Number(pkg.price));
+        const packages = category.services.flatMap((service) => (service.packages || []).filter((pkg) => pkg.enabled !== false && Number(pkg.price) > 0 && String(pkg.currency || service.currency || "USD").toUpperCase() === "USD"));
+        const oneOff = packages.filter((pkg) => pkg.billingModel !== "monthly").map((pkg: any) => Number(pkg.price));
         const monthly = packages.filter((pkg: any) => pkg.billingModel === "monthly").map((pkg: any) => Number(pkg.price));
         const priceLabel = oneOff.length && monthly.length
           ? `${money(Math.min(...oneOff))}–${money(Math.max(...oneOff))} one-off · ${money(Math.min(...monthly))}–${money(Math.max(...monthly))}/mo`

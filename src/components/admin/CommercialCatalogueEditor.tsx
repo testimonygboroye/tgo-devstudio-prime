@@ -47,7 +47,7 @@ export default function CommercialCatalogueEditor() {
   }
   function create() {
     setSelected(blankService());
-    setPackageJson(JSON.stringify([{ key: "standard", name: "Standard", summary: "", price: 0, currency: "USD", billingModel: "fixed", deliveryDays: 0, revisions: 2, features: [], deliverables: [], exclusions: [], addOns: [], enabled: true }], null, 2));
+    setPackageJson(JSON.stringify([{ key: "standard", name: "Standard", summary: "", price: 0, currency: "USD", billingModel: "fixed", deliveryDays: 0, revisions: 2, features: [], deliverables: [], exclusions: [], priceBreakdown: [], addOns: [], enabled: true }], null, 2));
     setNotice("");
   }
   async function save() {
@@ -104,7 +104,7 @@ export default function CommercialCatalogueEditor() {
       <label className="block space-y-1 text-xs text-slate-400">Full description — what this service is<textarea rows={5} className={input} value={selected.description || ""} onChange={(e) => update("description", e.target.value)}/></label>
       <label className="block space-y-1 text-xs text-slate-400">Problem it solves<textarea rows={3} className={input} value={selected.problemSolved || ""} onChange={(e) => update("problemSolved", e.target.value)}/></label>
       {([["targetCustomers","Who needs this service?"],["useCases","Typical use cases"],["scope","What is included?"],["deliverables","Deliverables"],["exclusions","What is not included?"],["process","Delivery process"],["technologies","Technologies"]] as const).map(([key,label]) => <label key={key} className="block space-y-1 text-xs text-slate-400">{label}<textarea rows={3} className={input} placeholder="One item per line" value={(selected[key] || []).join("\n")} onChange={(e) => updateList(key, e.target.value)}/></label>)}
-      <label className="block space-y-1 text-xs text-slate-400">Packages and exact USD prices (JSON)<textarea rows={14} spellCheck={false} className={input + " font-mono text-xs"} value={packageJson} onChange={(e) => setPackageJson(e.target.value)}/><span className="block text-[11px] leading-5 text-slate-500">Each package carries its exact price, inclusions, exclusions, deliverables, revisions, timeline and optional add-ons. Use currency "USD".</span></label>
+      <label className="block space-y-1 text-xs text-slate-400">Packages and exact USD prices (JSON)<textarea rows={14} spellCheck={false} className={input + " font-mono text-xs"} value={packageJson} onChange={(e) => setPackageJson(e.target.value)}/><span className="block text-[11px] leading-5 text-slate-500">Each package carries its exact USD price, an itemised priceBreakdown (label and amount), inclusions, exclusions, deliverables, revisions, timeline and optional add-ons. Keep every breakdown line in USD and make the line-item total equal the package price.</span></label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-xs text-slate-400">Publication status<select className={input} value={selected.status || "draft"} onChange={(e) => update("status", e.target.value)}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
         <label className="space-y-1 text-xs text-slate-400">Pricing presentation<select className={input} value={selected.pricingModel || "fixed"} onChange={(e) => update("pricingModel", e.target.value)}><option value="fixed">Fixed package price</option><option value="from">Starting from</option><option value="custom">Custom quotation</option></select></label>

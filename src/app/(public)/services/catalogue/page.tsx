@@ -49,7 +49,7 @@ export default async function CommercialServiceCataloguePage() {
       <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{categories.map((category) => {
         const packages = category.services.flatMap((service) => (service.packages || []).filter((pkg) => pkg.enabled !== false && Number(pkg.price) > 0 && String(pkg.currency || service.currency || "USD").toUpperCase() === "USD"));
         const oneOff = packages.filter((pkg) => pkg.billingModel !== "monthly").map((pkg) => Number(pkg.price));
-        const monthly = packages.filter((pkg: any) => pkg.billingModel === "monthly").map((pkg: any) => Number(pkg.price));
+        const monthly = packages.filter((pkg) => pkg.billingModel === "monthly").map((pkg) => Number(pkg.price));
         const priceLabel = oneOff.length && monthly.length
           ? `${money(Math.min(...oneOff))}–${money(Math.max(...oneOff))} one-off · ${money(Math.min(...monthly))}–${money(Math.max(...monthly))}/mo`
           : oneOff.length ? `${money(Math.min(...oneOff))}–${money(Math.max(...oneOff))} one-off`

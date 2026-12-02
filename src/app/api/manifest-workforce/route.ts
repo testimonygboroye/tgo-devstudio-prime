@@ -7,7 +7,7 @@ export async function GET() {
     short_name: "TGO Workforce",
     description: "Your secure TGO DevStudio workforce workspace for tasks, profile, onboarding and team collaboration.",
     start_url: "/workforce/login?source=pwa",
-    scope: "/workforce/",
+    scope: "/",
     display: "standalone",
     orientation: "any",
     background_color: "#0A102A",

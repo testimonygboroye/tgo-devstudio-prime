@@ -19,7 +19,7 @@ export default async function ContentStudioPage() {
         { label: "Site Identity & Navigation", description: "Manage site-wide identity, header, footer and navigation settings.", hrefSuffix: "/site-settings", icon: Settings },
       ]},
       { title: "Content & services", description: "Manage the information, stories and proof points presented to customers.", items: [
-        { label: "Services", description: "Manage service offerings, descriptions and commercial presentation.", hrefSuffix: "/services", icon: Layers },
+        { label: "Service Catalogue", description: "Manage service categories, individual service types, scope, inclusions, exclusions and USD pricing.", hrefSuffix: "/commercial-catalogue", icon: Layers },
         { label: "Case Studies", description: "Publish project stories, outcomes and client work.", hrefSuffix: "/case-studies", icon: Briefcase },
         { label: "Process", description: "Manage the delivery process and customer journey steps.", hrefSuffix: "/process", icon: Workflow },
         { label: "Team", description: "Manage team profiles and public team information.", hrefSuffix: "/team", icon: Users },

@@ -41,3 +41,11 @@ No credentials, authentication rules, tenant boundaries, user data or production
 - PRs #155 and #156 remain open, draft, committed, unmerged and undeployed.
 - PR #130 remains the documentation review branch; its base is behind current main and should be refreshed before merge review.
 - Review the two green code PRs through the normal owner process. Do not merge them in the daily run.
+
+## Deployment verification — 2 December 2026
+
+Read-only Netlify inspection found the connected project tgodevstudioprime. Its currently published production-context deployment is [6aff5a1009ab42e053f9afc4](https://app.netlify.com/sites/5efecf4a-9e07-434d-bbe7-151aa398c60f/deploys/6aff5a1009ab42e053f9afc4), built from main commit 5f4b2af on 19 November 2026. Four main-branch deploy attempts for the 2 December public Team visibility commits were **skipped because account credit usage was exceeded**. Therefore this connected Netlify site's published version does not yet include those Team visibility changes. The separate Render service was not inspected in this daily run, so this is not a claim about every TGO Prime hosting target.
+
+A READY Deploy Preview exists for PR #156 at [deploy-preview-156](https://deploy-preview-156--tgodevstudioprime.netlify.app/), commit 9c8fa46, created 2 December 2026 at 14:43 UTC. This was an automatic Git-integration preview, not a production release and not manually initiated in this run. PR #156's title now includes [skip netlify] to prevent further previews on daily updates; PR #155 and the documentation PR #130 already carry the same marker. Netlify documents that marker for skipping PR previews: https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/.
+
+No paid plan purchase or manual deploy was attempted. The credit-limit blocker has no reset time in the deployment response.

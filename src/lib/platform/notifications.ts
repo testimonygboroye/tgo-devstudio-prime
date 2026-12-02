@@ -95,6 +95,8 @@ const NOTIFICATION_COPY: Record<string, { title: string; body: string }> = {
   "ai-task-failed": { title: "AI employee task needs attention", body: "An AI workforce task did not complete successfully. Review the task report and diagnostic details." },
   "ai-approval": { title: "AI work is awaiting your approval", body: "An AI employee submitted work for human review. Open the approval queue to inspect it before authorising execution." },
   "ai-provider-failure": { title: "AI service connection needs attention", body: "An AI provider request failed. Review provider health and connection diagnostics in AI Workforce." },
+  "notification-test": { title: "TGO DevStudio · Test alert", body: "This is a test alert from TGO DevStudio Prime. Your device can receive TGO notifications. If you see this while the app is closed, background push delivery is working." },
+  "push": { title: "Notification delivery settings updated", body: "The notification delivery configuration was changed. Open Notification Settings to review the current device and delivery status." },
   "project-deliverable": { title: "Project deliverable submitted", body: "A project deliverable was submitted for review. Open the project workspace to inspect its status." },
   "project-milestone": { title: "Project milestone updated", body: "A project milestone has changed. Open the project workspace to review delivery progress." },
   "project-status": { title: "Project status updated", body: "A project status changed. Open the project workspace to review the latest progress." },
@@ -118,12 +120,17 @@ function describeNotification(input: Omit<CreatePlatformNotificationInput, "reci
   if (copy) return { ...input, ...copy };
   const generic = /^(?:created|updated|deleted|modified|processed|completed)\s+(?:platform|client|record|item|data|entry)$/i.test(input.title.trim());
   if (!generic) return input;
-  const target = String(input.metadata?.targetType || input.sourceType || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim();
+  const eventTarget = input.title.trim().replace(/^(?:created|updated|deleted|modified|processed|completed)\\s+/i, "");
+  const target = String(input.metadata?.targetType || input.sourceType || eventTarget || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim();
   const moduleName = String(input.metadata?.module || "").replace(/[-_]+/g, " ").trim();
   const verb = /deleted/i.test(input.title) ? "removed" : /created/i.test(input.title) ? "created" : /processed|completed/i.test(input.title) ? "completed" : "updated";
+  if (/^push$/i.test(target) || /^push$/i.test(eventTarget)) {
+    return { ...input, title: "Notification delivery settings updated", body: "The notification delivery configuration was changed. Open Notification Settings to review the current device and delivery status." };
+  }
   if (target || moduleName) {
     const subject = target || moduleName;
-    return { ...input, title: "Platform " + subject + " activity", body: "A " + subject + " record was " + verb + ". Open the linked area to review the activity and its audit details." };
+    const displaySubject = subject.toLowerCase() === "client" ? "client account" : subject;
+    return { ...input, title: "TGO " + displaySubject + " " + (verb === "removed" ? "removed" : verb === "created" ? "created" : "updated"), body: "A " + displaySubject + " was " + verb + ". Open the linked workspace to review the activity and its next steps." };
   }
   return { ...input, title: "TGO platform activity recorded", body: "A platform operation was recorded. Open the notification to review its details and audit history." };
 }

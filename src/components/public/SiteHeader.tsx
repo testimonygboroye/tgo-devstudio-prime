@@ -9,6 +9,7 @@ import { Menu, X, Layers, Briefcase, Newspaper, DoorOpen, Mail, Info, Workflow, 
 import HelpSearchPopup from "@/components/shared/HelpSearchPopup";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
 import type { PublicSiteChromeSettings } from "@/lib/publicSite/types";
+import InstallPortalApp from "@/components/shared/InstallPortalApp";
 
 const NAV_ICON_MAP = { Layers, Briefcase, Newspaper, DoorOpen, Mail, Info, Workflow, Users, Star, PhoneCall, Boxes, HelpCircle, MessageCircleQuestion, Settings, ShieldCheck , Package, Building2, Handshake } as const;
 const PUBLIC_SIDEBAR_EXCLUDED_PATHS = new Set(["/privacy-policy", "/terms-of-service", "/usage-policy", "/accessibility", "/data-deletion"]);
@@ -39,7 +40,7 @@ export default function SiteHeader({ settings }: { settings?: PublicSiteChromeSe
       { label: t("nav.about"), href: "/about", icon: Info },
     ]},
     { title: "Capabilities & Work", links: [
-      { label: t("nav.services"), href: "/services", icon: Layers },
+      { label: "Service Catalogue", href: "/services/catalogue", icon: Layers },
       { label: "Industries", href: "/industries", icon: Building2 },
       { label: "Ways to work together", href: "/engagement-models", icon: Handshake },
       { label: "Service Packages", href: "/services/catalogue", icon: Package },

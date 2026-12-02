@@ -15,6 +15,7 @@ function LoginForm() {
   const forgotPasswordPath = pathname.replace(/\/login\/?$/, "/forgot-password");
   const recover2FAPath = pathname.replace(/\/login\/?$/, "/recover-2fa");
   const redirectTarget = searchParams.get("redirect");
+  const isWorkforceLogin = redirectTarget === "/workforce" || Boolean(redirectTarget?.startsWith("/workforce/"));
 
   const [step, setStep] = useState<LoginStep>("credentials");
   const [email, setEmail] = useState("");
@@ -26,7 +27,7 @@ function LoginForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function goToDestination() {
-    if (redirectTarget && redirectTarget.startsWith(pathname.replace(/\/login\/?$/, ""))) {
+    if (redirectTarget && (redirectTarget.startsWith(pathname.replace(/\/login\/?$/, "")) || isWorkforceLogin)) {
       window.location.href = redirectTarget;
       return;
     }
@@ -98,10 +99,10 @@ function LoginForm() {
         <Image src="/logo.png" alt="TGO DevStudio logo" width={64} height={64} priority />
       </div>
       <p className="mt-4 text-center font-mono text-xs uppercase tracking-widest text-neutral-400">
-        TGO DevStudio Prime
+        {isWorkforceLogin ? "TGO DevStudio Workforce Portal" : "TGO DevStudio Prime"}
       </p>
       <h1 className="mt-1 text-center text-2xl font-bold brand-gradient-text">
-        Admin Sign In
+        {isWorkforceLogin ? "Workforce Sign In" : "Admin Sign In"}
       </h1>
 
       {step === "credentials" && (
@@ -210,8 +211,8 @@ export default function AdminLoginPage() {
       </main>
 
       <footer className="border-t border-base-800 px-6 py-6 text-center">
-        <Link href="/" className="text-xs text-neutral-400 hover:text-brand-cyan-300">
-          ← Back to site
+        <Link href={isWorkforceLogin ? "/workforce" : "/"} className="text-xs text-neutral-400 hover:text-brand-cyan-300">
+          {isWorkforceLogin ? "← Back to workforce portal" : "← Back to site"}
         </Link>
         <p className="mt-2 text-xs text-neutral-400">
           © {new Date().getFullYear()} TGO DevStudio. All rights reserved.

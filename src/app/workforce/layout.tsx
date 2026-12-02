@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, ArrowLeft } from "lucide-react";
 import { getAdminBasePath } from "@/lib/adminPath";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
+
+export const metadata: Metadata = { title: "Workforce Portal | TGO DevStudio", applicationName: "TGO DevStudio Workforce Portal", manifest: "/api/manifest-workforce", robots: { index: false, follow: false }, appleWebApp: { capable: true, title: "TGO Workforce", statusBarStyle: "black-translucent" } };
 
 const links = [
   { href: "/workforce", label: "My workspace", icon: LayoutDashboard },

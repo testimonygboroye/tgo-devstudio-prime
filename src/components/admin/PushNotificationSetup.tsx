@@ -362,7 +362,7 @@ export default function PushNotificationSetup() {
       const response=await fetch("/api/push/test",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({endpoint:subscription.endpoint})});
       const result=await readJson(response);
       if(!response.ok)throw new Error(result.error||"Could not send the test notification.");
-      setPushTestStatus("Test alert sent. Check your device notification shade for “TGO notification test”. Android controls the sound through its notification settings.");
+      setPushTestStatus("Test alert sent. Check your device notification shade for “TGO DevStudio · Test alert”. Android controls the sound through its notification settings.");
     } catch(error) {setPushTestStatus(error instanceof Error?error.message:"Could not send the test notification.");}
     finally {setPushTestBusy(false);}
   }

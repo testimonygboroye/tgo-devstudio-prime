@@ -33,8 +33,6 @@ export interface IServicePackage {
 export interface ICommercialService extends Document {
   name: string;
   slug: string;
-  family: string;
-  familySlug: string;
   category: string;
   categorySlug: string;
   summary: string;
@@ -104,8 +102,6 @@ const PackageSchema = new Schema<IServicePackage>({
 const D = new Schema<ICommercialService>({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   slug: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 160 },
-  family: { type: String, default: "Software & Digital Product Engineering", trim: true, maxlength: 120 },
-  familySlug: { type: String, default: "software-digital-product-engineering", lowercase: true, trim: true, maxlength: 160, index: true },
   category: { type: String, required: true, trim: true, maxlength: 120 },
   categorySlug: { type: String, default: "", lowercase: true, trim: true, maxlength: 160, index: true },
   summary: { type: String, required: true, trim: true, maxlength: 500 },
@@ -130,6 +126,6 @@ const D = new Schema<ICommercialService>({
   version: { type: Number, default: 1, min: 1 },
   createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
 }, { timestamps: true });
-D.index({ status: 1, familySlug: 1, categorySlug: 1, name: 1 });
+D.index({ status: 1, categorySlug: 1, name: 1 });
 const M: Model<ICommercialService> = models.CommercialService || model<ICommercialService>("CommercialService", D);
 export default M;

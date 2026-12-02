@@ -8,5 +8,4 @@ export interface AdminPushNotification {
   tag?: string;
   conversationId?: string;
   aiScope?: "public" | "client" | "admin";
-  forceNativeSound?: boolean;
 }

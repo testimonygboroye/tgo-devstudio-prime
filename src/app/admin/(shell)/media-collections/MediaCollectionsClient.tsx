@@ -32,7 +32,19 @@ export default function MediaCollectionsClient(){
      xhr.upload.onprogress=(event)=>{if(event.lengthComputable){const overall=Math.min(99,Math.round(((completedBytes+event.loaded)/totalBytes)*100));setUploadProgress({file:file.name,percent:overall,completed:selected.indexOf(file),total:selected.length});}};
      xhr.onerror=()=>reject(new Error("Network interruption while uploading "+file.name+"."));
      xhr.onabort=()=>reject(new Error("Upload cancelled."));
-     xhr.onload=()=>{let data:any={};try{data=JSON.parse(xhr.responseText||"{}")}catch{}if(xhr.status<200||xhr.status>=300||!data.secure_url||!data.public_id){reject(new Error(data.error?.message||"Cloud media upload failed for "+file.name+"."));return;}resolve({secure_url:data.secure_url,public_id:data.public_id});};
+     xhr.onload=()=>{
+       let data:Record<string,unknown>={};
+       try{
+        const parsed:unknown=JSON.parse(xhr.responseText||"{}");
+        if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))data=parsed as Record<string,unknown>;
+       }catch{}
+       const secureUrl=typeof data.secure_url==="string"?data.secure_url:"";
+       const publicId=typeof data.public_id==="string"?data.public_id:"";
+       const errorPayload=data.error&&typeof data.error==="object"&&!Array.isArray(data.error)?data.error as Record<string,unknown>:{};
+       const message=typeof errorPayload.message==="string"?errorPayload.message:"Cloud media upload failed for "+file.name+".";
+       if(xhr.status<200||xhr.status>=300||!secureUrl||!publicId){reject(new Error(message));return;}
+       resolve({secure_url:secureUrl,public_id:publicId});
+      };
      const body=new FormData();body.append("file",file);body.append("api_key",String(signed.apiKey));body.append("timestamp",String(signed.timestamp));body.append("folder",String(signed.folder));body.append("signature",String(signed.signature));xhr.send(body);
     });
     const nextItems=[...currentItems,{url:uploaded.secure_url,publicId:uploaded.public_id,kind:resourceType,alt:file.name,durationSeconds:8,videoCutoffSeconds:0,repeatCount:1,order:currentItems.length,focalX:50,focalY:50}];

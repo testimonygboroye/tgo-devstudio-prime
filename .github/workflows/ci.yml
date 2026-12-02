@@ -323,7 +323,7 @@ jobs:
           BASE_URL: ${{ inputs.base_url || vars.TGO_E2E_BASE_URL || env.SITE_URL || 'https://tgo-devstudio-prime.onrender.com' }}
 
       - name: Run browser E2E against Vercel production
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           if curl --silent --show-error --fail "$BASE_URL/faq/who-is-behind-tgo-devstudio" | grep -q "Who is behind TGO DevStudio?"; then

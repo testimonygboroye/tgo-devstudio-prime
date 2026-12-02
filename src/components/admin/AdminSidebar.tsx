@@ -20,7 +20,6 @@ import {
   PlugZap,
   Megaphone,
   Search,
-  PackageCheck,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -60,7 +59,6 @@ const NAV_GROUPS = [
   { title: "Website & Creative Studio", items: [
     { label: "Prelaunch Control", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
     { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
-    { label: "Commercial Catalogue", hrefSuffix: "/commercial-catalogue", icon: PackageCheck, badgeKey: null },
   ]},
   { title: "Security, Compliance & Administration", items: [
     { label: "Security & Administration", hrefSuffix: "/security-administration", icon: ShieldCheck, badgeKey: null },

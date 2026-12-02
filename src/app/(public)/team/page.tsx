@@ -13,7 +13,7 @@ import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-export async function generateMetadata():Promise<Metadata>{const page=await getPublicPageContent("team");return {title:page.metaTitle,description:page.metaDescription,alternates:{canonical:"/team"}};}
+export async function generateMetadata():Promise<Metadata>{const settings=await getPublicSiteSettings();if(settings?.teamPageEnabled===false)return {title:"Page Not Found | TGO DevStudio Prime",robots:{index:false,follow:false}};const page=await getPublicPageContent("team");return {title:page.metaTitle,description:page.metaDescription,alternates:{canonical:"/team"}};}
 
 export default async function TeamPage(){
   const settings = await getPublicSiteSettings();

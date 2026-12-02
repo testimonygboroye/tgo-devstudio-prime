@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import HelpSearchPopup from "@/components/shared/HelpSearchPopup";
 import { ArrowLeft } from "lucide-react";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
+import InstallPortalApp from "@/components/shared/InstallPortalApp";
 import { useRouter } from "next/navigation";
 
 const SECTION_LABELS: Record<string, string> = {

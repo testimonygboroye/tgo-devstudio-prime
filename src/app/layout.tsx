@@ -193,7 +193,7 @@ export default async function RootLayout({
         />
         <meta
           name="theme-color"
-          content="#0A0A0F"
+          content="#0A102A"
         />
 
         <script

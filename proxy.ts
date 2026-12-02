@@ -69,7 +69,7 @@ export async function proxy(request: NextRequest) {
   const isStaticAsset =
     pathname.startsWith("/_next/") ||
     /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webmanifest|webp|woff2?|ttf|xml)$/i.test(pathname) ||
-    ["/opengraph-image", "/twitter-image", "/apple-icon", "/icon", "/favicon.ico", "/manifest.json", "/robots.txt", "/sitemap.xml"].includes(pathname);
+    ["/opengraph-image", "/twitter-image", "/apple-icon", "/icon", "/favicon.ico", "/manifest.json", "/offline.html", "/robots.txt", "/sitemap.xml"].includes(pathname);
 
   if (!isPublicGatePath && !isStaticAsset && !isPrivatePortalPath && process.env.PRELAUNCH_GATE_ENABLED !== "false") {
     const token = request.cookies.get("tgo_founder_device_access")?.value;

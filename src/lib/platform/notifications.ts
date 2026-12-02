@@ -124,7 +124,7 @@ function describeNotification(input: Omit<CreatePlatformNotificationInput, "reci
   const target = String(input.metadata?.targetType || input.sourceType || eventTarget || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim();
   const moduleName = String(input.metadata?.module || "").replace(/[-_]+/g, " ").trim();
   const verb = /deleted/i.test(input.title) ? "removed" : /created/i.test(input.title) ? "created" : /processed|completed/i.test(input.title) ? "completed" : "updated";
-  if (/^push(?:\\s|$)/i.test(target) || /^push$/i.test(eventTarget)) {
+  if (/^push(?:\s|$)/i.test(target) || /^push$/i.test(eventTarget)) {
     return { ...input, title: "Notification delivery settings updated", body: "The notification delivery configuration was changed. Open Notification Settings to review the current device and delivery status." };
   }
   if (target || moduleName) {

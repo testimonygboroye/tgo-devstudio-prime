@@ -21,6 +21,7 @@ export interface IServicePackage {
   features: string[];
   deliverables: string[];
   exclusions: string[];
+  priceBreakdown: Array<{ label: string; amount: number; currency: string }>;
   addOns: Array<{ key: string; name: string; description: string; price: number; currency: string; optional: boolean }>;
   originalPrice?: number;
   promotionPrice?: number;
@@ -70,6 +71,7 @@ const BenchmarkSchema = new Schema<IMarketBenchmark>({
   methodology: { type: String, default: "", maxlength: 2000 },
   sources: { type: [SourceSchema], default: [] },
 }, { _id: false });
+const PriceBreakdownSchema = new Schema({ label: { type: String, required: true, trim: true, maxlength: 120 }, amount: { type: Number, min: 0, required: true }, currency: { type: String, default: "USD", uppercase: true } }, { _id: false });
 const AddOnSchema = new Schema({
   key: { type: String, required: true, trim: true, maxlength: 80 },
   name: { type: String, required: true, trim: true, maxlength: 120 },
@@ -90,6 +92,7 @@ const PackageSchema = new Schema<IServicePackage>({
   features: { type: [String], default: [] },
   deliverables: { type: [String], default: [] },
   exclusions: { type: [String], default: [] },
+  priceBreakdown: { type: [PriceBreakdownSchema], default: [] },
   addOns: { type: [AddOnSchema], default: [] },
   originalPrice: { type: Number, min: 0 },
   promotionPrice: { type: Number, min: 0 },

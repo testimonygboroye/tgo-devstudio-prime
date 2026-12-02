@@ -10,6 +10,7 @@ import Service from "@/models/Service";
 import FaqItem from "@/models/FaqItem";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { slugify } from "@/lib/utils/slugify";
+import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 
 const STATIC_ROUTES = [
   "",
@@ -52,7 +53,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }];
   }
 
-  const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
+  const publicSettings = await getPublicSiteSettings();
+  const teamEnabled = publicSettings?.teamPageEnabled !== false;
+  const visibleStaticRoutes = STATIC_ROUTES.filter((route) => teamEnabled || route !== "/team");
+  const staticEntries: MetadataRoute.Sitemap = visibleStaticRoutes.map((route) => ({
     url: `${siteUrl}${route}`,
     changeFrequency: (route === "" || route === "/blog" || route === "/portfolio" || route === "/services" ? "daily" : "monthly") as MetadataRoute.Sitemap[number]["changeFrequency"],
     priority: route === "" ? 1 : route === "/prelaunch" ? 0.95 : ["/services", "/portfolio", "/blog", "/contact", "/industries", "/engagement-models"].includes(route) ? 0.85 : 0.55,
@@ -96,11 +100,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select("slug updatedAt")
         .lean(),
 
-      TeamMember.find({
-        publishStatus: "published",
-      })
-        .select("slug updatedAt")
-        .lean(),
+      teamEnabled ? TeamMember.find({ publishStatus: "published" }).select("slug updatedAt").lean() : Promise.resolve([]),
 
       Review.find({
         status: "approved",

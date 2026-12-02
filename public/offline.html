@@ -20,7 +20,16 @@ main{width:min(100%,650px);padding:clamp(25px,6vw,48px);border:1px solid rgba(13
 <body>
 <main>
  <div class="brand"><div class="mark"><img id="offline-logo" src="/logo.png" alt="TGO DevStudio" width="64" height="64" onerror="this.parentElement.style.display=\'none\'"></div><div><strong id="offline-brand">TGO DevStudio Prime</strong><small>Engineering beyond limits</small></div></div>
- <div class="visual" aria-hidden="true"><img class="offline-symbol" src="/images/illustrations/offline-signal.svg" alt="" width="156" height="112"></div>
+ <div class="visual" aria-hidden="true">
+  <svg class="offline-symbol" viewBox="0 0 240 132" role="presentation" focusable="false">
+   <defs><linearGradient id="offline-wifi" x1="35" y1="12" x2="205" y2="122" gradientUnits="userSpaceOnUse"><stop stop-color="#8A5CF6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+   <g fill="none" stroke="url(#offline-wifi)" stroke-width="9" stroke-linecap="round">
+    <path d="M35 42c47-42 123-42 170 0"/><path d="M67 70c29-26 77-26 106 0"/><path d="M99 98c12-11 30-11 42 0"/>
+   </g>
+   <path d="m70 13 100 108" stroke="#E9F3FF" stroke-width="10" stroke-linecap="round"/>
+   <circle cx="120" cy="115" r="4" fill="#22D3EE"/>
+  </svg>
+ </div>
  <div class="eyebrow" id="offline-eyebrow">Connection interrupted</div>
  <h1 id="offline-headline">You’re offline.</h1>
  <p id="offline-description">The internet connection is unavailable right now. Your saved work remains safe. Reconnect and try again when you’re ready.</p>

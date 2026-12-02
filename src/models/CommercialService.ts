@@ -119,7 +119,7 @@ const D = new Schema<ICommercialService>({
   deliverables: { type: [String], default: [] },
   exclusions: { type: [String], default: [] },
   estimatedTimeline: { type: String, default: "", maxlength: 160 },
-  marketBenchmark: { type: BenchmarkSchema, default: () => ({ currency: "NGN", sources: [] }) },
+  marketBenchmark: { type: BenchmarkSchema, default: () => ({ currency: "USD", sources: [] }) },
   status: { type: String, enum: ["draft", "published", "archived"], default: "draft", index: true },
   pricingModel: { type: String, enum: ["fixed", "from", "custom"], default: "custom" },
   currency: { type: String, default: "USD", uppercase: true },

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
+import { getAdminBasePath } from "@/lib/adminPath";
 
 export async function GET() {
-  const adminPath = process.env.ADMIN_PATH || "command-deck";
-  const basePath = `/${adminPath}/`;
+  const basePath = `${getAdminBasePath()}/`;
   return NextResponse.json({
     id: basePath,
     name: "TGO DevStudio Administration",

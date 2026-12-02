@@ -14,39 +14,55 @@ export default function MediaCollectionsClient(){
  async function upload(files:FileList|null){
   if(!files||files.length===0)return;
   const selected=Array.from(files);
+  for(const file of selected){
+   if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){setNote("Upload an image or a video file. Audio-only uploads are not supported. Public video playback is always silent.");return;}
+   if(file.size<=0||file.size>50*1024*1024){setNote(file.name+" must be no larger than 50MB.");return;}
+  }
   const totalBytes=selected.reduce((sum,file)=>sum+file.size,0);
-  let completedBytes=0;
+  const loadedByFile=selected.map(()=>0);
+  const results:Array<{secure_url:string;public_id:string;resourceType:Item["kind"];fileName:string}|undefined>=new Array(selected.length);
+  let completedCount=0;
+  let cursor=0;
+  const updateProgress=(fileName:string)=>{
+   const loaded=loadedByFile.reduce((sum,value)=>sum+value,0);
+   setUploadProgress({file:fileName,percent:Math.min(99,Math.round((loaded/totalBytes)*100)),completed:completedCount,total:selected.length});
+  };
+  const uploadOne=async(file:File,index:number)=>{
+   const resourceType:Item["kind"]=file.type.startsWith("video/")?"video":"image";
+   const folder=key==="advertisement"?"advertisements":key==="partner"?"partners":"homepage-media";
+   const signatureResponse=await fetch("/api/media/upload-signature",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({folder,resourceType})});
+   const signed=await signatureResponse.json();
+   if(!signatureResponse.ok||signed.status!=="ok")throw new Error(signed.message||"Could not prepare secure media upload for "+file.name+".");
+   const uploaded=await new Promise<{secure_url:string;public_id:string}>((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open("POST",`https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/${resourceType}/upload`);
+    xhr.upload.onprogress=(event)=>{if(event.lengthComputable){loadedByFile[index]=Math.min(file.size,event.loaded);updateProgress(file.name);}};
+    xhr.onerror=()=>reject(new Error("Network interruption while uploading "+file.name+"."));
+    xhr.onabort=()=>reject(new Error("Upload cancelled for "+file.name+"."));
+    xhr.onload=()=>{let data:CloudinaryUploadResponse={};try{data=JSON.parse(xhr.responseText||"{}") as CloudinaryUploadResponse}catch{}if(xhr.status<200||xhr.status>=300||!data.secure_url||!data.public_id){reject(new Error(data.error?.message||"Cloud media upload failed for "+file.name+"."));return;}loadedByFile[index]=file.size;completedCount++;updateProgress(file.name);resolve({secure_url:data.secure_url,public_id:data.public_id});};
+    const body=new FormData();body.append("file",file);body.append("api_key",String(signed.apiKey));body.append("timestamp",String(signed.timestamp));body.append("folder",String(signed.folder));body.append("signature",String(signed.signature));xhr.send(body);
+   });
+   return { ...uploaded, resourceType, fileName:file.name };
+  };
   setBusy(true);setNote("");setUploadProgress({file:selected[0].name,percent:0,completed:0,total:selected.length});
   try{
-   let currentId=editingId;let currentItems=[...items];
-   for(const file of selected){
-    if(!file.type.startsWith("image/")&&!file.type.startsWith("video/"))throw new Error("Upload an image or a video file. Audio-only uploads are not supported. Public video playback is always silent.");
-    if(file.size<=0||file.size>50*1024*1024)throw new Error(file.name+" must be no larger than 50MB.");
-    const resourceType:Item["kind"]=file.type.startsWith("video/")?"video":"image";
-    const folder=key==="advertisement"?"advertisements":key==="partner"?"partners":"homepage-media";
-    const signatureResponse=await fetch("/api/media/upload-signature",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({folder,resourceType})});
-    const signed=await signatureResponse.json();
-    if(!signatureResponse.ok||signed.status!=="ok")throw new Error(signed.message||"Could not prepare secure media upload.");
-    const uploaded=await new Promise<{secure_url:string;public_id:string}>((resolve,reject)=>{
-     const xhr=new XMLHttpRequest();
-     xhr.open("POST",`https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/${resourceType}/upload`);
-     xhr.upload.onprogress=(event)=>{if(event.lengthComputable){const overall=Math.min(99,Math.round(((completedBytes+event.loaded)/totalBytes)*100));setUploadProgress({file:file.name,percent:overall,completed:selected.indexOf(file),total:selected.length});}};
-     xhr.onerror=()=>reject(new Error("Network interruption while uploading "+file.name+"."));
-     xhr.onabort=()=>reject(new Error("Upload cancelled."));
-     xhr.onload=()=>{let data:CloudinaryUploadResponse={};try{data=JSON.parse(xhr.responseText||"{}") as CloudinaryUploadResponse}catch{}if(xhr.status<200||xhr.status>=300||!data.secure_url||!data.public_id){reject(new Error(data.error?.message||"Cloud media upload failed for "+file.name+"."));return;}resolve({secure_url:data.secure_url,public_id:data.public_id});};
-     const body=new FormData();body.append("file",file);body.append("api_key",String(signed.apiKey));body.append("timestamp",String(signed.timestamp));body.append("folder",String(signed.folder));body.append("signature",String(signed.signature));xhr.send(body);
-    });
-    const nextItems=[...currentItems,{url:uploaded.secure_url,publicId:uploaded.public_id,kind:resourceType,alt:file.name,durationSeconds:8,videoCutoffSeconds:0,repeatCount:1,order:currentItems.length,focalX:50,focalY:50}];
-    const saveResponse=await fetch("/api/media/collections",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:currentId||undefined,key,name,placement,items:nextItems,enabled,approved,advertiser,destinationUrl,campaignDescription,ctaLabel,startsAt:startsAt?new Date(startsAt).toISOString():null,endsAt:endsAt?new Date(endsAt).toISOString():null,priority,frequencyCapPerDay,maxPerPageView,deviceTarget,campaignType})});
-    const saved=await saveResponse.json();
-    if(!saveResponse.ok){await fetch("/api/media/library/delete",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({publicId:uploaded.public_id,resourceType})});throw new Error(saved.error||"Media uploaded but could not be attached to its collection; cleanup was requested.");}
-    currentId=saved.collection._id;currentItems=nextItems;setEditingId(currentId);setItems(currentItems);completedBytes+=file.size;
-    setUploadProgress({file:file.name,percent:Math.round((completedBytes/totalBytes)*100),completed:selected.indexOf(file)+1,total:selected.length});
-   }
-   setNote("All selected media uploaded in order and saved to the collection.");await load();
+   const workers=Array.from({length:Math.min(3,selected.length)},async()=>{
+    while(true){const index=cursor++;if(index>=selected.length)return;results[index]=await uploadOne(selected[index],index);}
+   });
+   const outcomes=await Promise.allSettled(workers);
+   const failed=outcomes.find((outcome):outcome is PromiseRejectedResult=>outcome.status==="rejected");
+   const uploaded=results.filter((item):item is NonNullable<typeof item>=>Boolean(item));
+   const cleanup=async()=>{await Promise.allSettled(uploaded.map(item=>fetch("/api/media/library/delete",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({publicId:item.public_id,resourceType:item.resourceType})})))};
+   if(failed){await cleanup();throw failed.reason instanceof Error?failed.reason:new Error("One or more media files could not be uploaded.");}
+   const nextItems=[...items,...uploaded.map((file,index)=>({url:file.secure_url,publicId:file.public_id,kind:file.resourceType,alt:file.fileName,durationSeconds:8,videoCutoffSeconds:0,repeatCount:1,order:items.length+index,focalX:50,focalY:50}))];
+   const saveResponse=await fetch("/api/media/collections",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:editingId||undefined,key,name,placement,items:nextItems,enabled,approved,advertiser,destinationUrl,campaignDescription,ctaLabel,startsAt:startsAt?new Date(startsAt).toISOString():null,endsAt:endsAt?new Date(endsAt).toISOString():null,priority,frequencyCapPerDay,maxPerPageView,deviceTarget,campaignType})});
+   const saved=await saveResponse.json();
+   if(!saveResponse.ok){await cleanup();throw new Error(saved.error||"Media uploaded but could not be attached to its collection; uploaded files were cleaned up.");}
+   setEditingId(saved.collection._id);setItems(nextItems);setUploadProgress({file:"All files uploaded",percent:100,completed:selected.length,total:selected.length});setNote("All selected media uploaded and saved in the selected order.");await load();
   }catch(e){setNote(e instanceof Error?e.message:"Upload failed.");}
   finally{setBusy(false);window.setTimeout(()=>setUploadProgress(null),1800);}
- } function move(i:number,delta:number){setItems(old=>{const next=[...old];const j=i+delta;if(j<0||j>=next.length)return old;[next[i],next[j]]=[next[j],next[i]];return next.map((x,index)=>({...x,order:index}));});}
+ }
+ function move(i:number,delta:number){setItems(old=>{const next=[...old];const j=i+delta;if(j<0||j>=next.length)return old;[next[i],next[j]]=[next[j],next[i]];return next.map((x,index)=>({...x,order:index}));});}
  async function remove(i:number){try{const item=items[i];if(!confirm(item.publicId?"Remove this media item and permanently delete its stored Cloudinary file? All collection references will also be removed.":"Remove this media item from this collection? The external file will remain at its source."))return;const nextItems=items.filter((_,n)=>n!==i).map((x,order)=>({...x,order}));if(item.publicId){const r=await fetch("/api/media/library/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({publicId:item.publicId,resourceType:item.kind})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Stored file deletion failed.");setNote("Media removed from all collections and its Cloudinary file deleted.");}else if(editingId){const r=await fetch("/api/media/collections",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:editingId,key,name,placement,items:nextItems,enabled,approved,advertiser,destinationUrl,campaignDescription,ctaLabel,startsAt:startsAt?new Date(startsAt).toISOString():null,endsAt:endsAt?new Date(endsAt).toISOString():null,priority,frequencyCapPerDay,maxPerPageView,deviceTarget,campaignType})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not remove the external media reference.");setNote("Media removed from this collection. Its external source file was not deleted.");}setItems(nextItems);await load();}catch(e){setNote(e instanceof Error?e.message:"Media deletion failed.");}}
  async function edit(row:Collection){setEditingId(row._id);setKey(row.key);setName(row.name);setPlacement(row.placement);setItems(row.items||[]);setEnabled(row.enabled);setApproved(row.approved);setAdvertiser(row.advertiser||"TGO DevStudio");setDestinationUrl(row.destinationUrl||"");setCampaignDescription(row.campaignDescription||"");setCtaLabel(row.ctaLabel||"Learn more");setStartsAt(localDateTime(row.startsAt));setEndsAt(localDateTime(row.endsAt));setPriority(row.priority||0);setFrequencyCapPerDay(row.frequencyCapPerDay||2);setMaxPerPageView(row.maxPerPageView||1);setDeviceTarget(row.deviceTarget||"all");setCampaignType(row.campaignType||"tgo");}
  async function save(){setBusy(true);setNote("");try{const r=await fetch("/api/media/collections",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:editingId||undefined,key,name,placement,items,enabled,approved,advertiser,destinationUrl,campaignDescription,ctaLabel,startsAt:startsAt?new Date(startsAt).toISOString():null,endsAt:endsAt?new Date(endsAt).toISOString():null,priority,frequencyCapPerDay,maxPerPageView,deviceTarget,campaignType})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Save failed.");setNote("Collection saved.");if(d.collection?._id)setEditingId(d.collection._id);await load();}catch(e){setNote(e instanceof Error?e.message:"Save failed.");}finally{setBusy(false);}}

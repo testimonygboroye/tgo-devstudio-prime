@@ -14,3 +14,4 @@
 - Verified main's Team visibility follow-through across settings copy, public metadata, sitemap and cache invalidation.
 - PR #155 scheduler replacement passed CI #46665491703 and Semgrep #46665491729. PR #156 public media/type/lint fixes passed CI #46905942508 and Semgrep #46905942550.
 - Published the dated continuation report. No additional source change, merge or deployment this run.
+- Read-only Netlify verification: connected tgodevstudioprime production-context deployment remains on commit 5f4b2af (19 Nov); 2 Dec main Team visibility deploy attempts were skipped due account credit usage exceeded. PR #156 has a READY preview on 9c8fa46; its title now includes [skip netlify] to suppress further daily previews. Separate Render target not checked.

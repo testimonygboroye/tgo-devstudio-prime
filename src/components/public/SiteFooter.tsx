@@ -7,6 +7,8 @@ import NewsletterForm from "./NewsletterForm";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
 import type { PublicSiteChromeSettings } from "@/lib/publicSite/types";
 
+const isTeamPublicHref = (href: string) => { const path = href.split(/[?#]/, 1)[0].replace(/\/$/, "") || "/"; return path === "/team" || path.startsWith("/team/"); };
+
 const SOCIAL_ICON_MAP = {
   whatsapp: WhatsAppIcon,
   github: GitHubIcon,
@@ -49,7 +51,7 @@ export default function SiteFooter({ settings }: { settings?: PublicSiteChromeSe
     ] },
   ];
 
-  const footerSections = (settings ? settings.footerSections : fallbackSections).map(section => ({ ...section, links: section.links.filter(link => !(settings?.teamPageEnabled === false && link.href.split(/[?#]/,1)[0] === "/team")) })).filter(section => section.links.length > 0);
+  const footerSections = (settings ? settings.footerSections : fallbackSections).map(section => ({ ...section, links: section.links.filter(link => !(settings?.teamPageEnabled === false && isTeamPublicHref(link.href))) })).filter(section => section.links.length > 0);
   const socialLinks = settings
     ? settings.socialLinks
     : [

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import Link from "next/link";
 import TurnstileWidget from "@/components/public/TurnstileWidget";
 
@@ -13,6 +13,8 @@ export default function NewsletterForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const handleTurnstileVerify = useCallback((token: string) => setTurnstileToken(token), []);
+  const handleTurnstileExpire = useCallback(() => setTurnstileToken(""), []);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -96,7 +98,7 @@ export default function NewsletterForm() {
         />
         <span>I agree to receive TGO DevStudio launch news and occasional company updates. I can unsubscribe at any time. Read our <Link href="/prelaunch#privacy-note" className="underline underline-offset-2 hover:text-brand-cyan-300">prelaunch privacy notice</Link>.</span>
       </label>
-      <TurnstileWidget onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
+      <TurnstileWidget onVerify={handleTurnstileVerify} onExpire={handleTurnstileExpire} onError={setError} />
       {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
     </form>
   );

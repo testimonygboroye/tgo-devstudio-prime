@@ -49,6 +49,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Keep private portals available during the public-site prelaunch lock.
+  const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
+  const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
+  if (
+    normalizedAdminPath === "/" ||
+    normalizedAdminPath.includes("..") ||
+    normalizedAdminPath.includes("?") ||
+    normalizedAdminPath.includes("#")
+  ) {
+    throw new Error("ADMIN_PATH must be a private path segment.");
+  }
+  const privatePortalPaths = [normalizedAdminPath, "/admin", "/client", "/workforce"];
+  const isPrivatePortalPath = privatePortalPaths.some((path) => pathname === path || pathname.startsWith(path + "/"));
+
   // The prelaunch page and access exchange must remain reachable without a device grant.
   const publicGatePaths = ["/prelaunch", "/page-locked", "/preview-access"];
   const isPublicGatePath = publicGatePaths.some((path) => pathname === path || pathname.startsWith(path + "/"));
@@ -57,7 +71,7 @@ export async function proxy(request: NextRequest) {
     /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webmanifest|webp|woff2?|ttf|xml)$/i.test(pathname) ||
     ["/opengraph-image", "/twitter-image", "/apple-icon", "/icon", "/favicon.ico", "/manifest.json", "/robots.txt", "/sitemap.xml"].includes(pathname);
 
-  if (!isPublicGatePath && !isStaticAsset && process.env.PRELAUNCH_GATE_ENABLED !== "false") {
+  if (!isPublicGatePath && !isStaticAsset && !isPrivatePortalPath && process.env.PRELAUNCH_GATE_ENABLED !== "false") {
     const token = request.cookies.get("tgo_founder_device_access")?.value;
     let validDevice = false;
 
@@ -89,17 +103,6 @@ export async function proxy(request: NextRequest) {
       if (token) response.cookies.delete("tgo_founder_device_access");
       return response;
     }
-  }
-
-  const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
-  const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
-  if (
-    normalizedAdminPath === "/" ||
-    normalizedAdminPath.includes("..") ||
-    normalizedAdminPath.includes("?") ||
-    normalizedAdminPath.includes("#")
-  ) {
-    throw new Error("ADMIN_PATH must be a private path segment.");
   }
 
   // Keep the internal /admin route hidden while rewriting the configured private entry.

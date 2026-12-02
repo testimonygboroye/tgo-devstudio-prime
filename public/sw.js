@@ -1,4 +1,4 @@
-const SW_VERSION = "tgo-offline-v24";
+const SW_VERSION = "tgo-offline-v25";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
@@ -50,17 +50,7 @@ async function handleNavigation(request) {
     }
     return response;
   } catch {
-    // The public homepage is intentionally available offline once visited.
-    if (url.pathname === "/" && !url.search) {
-      const cachedHome = await caches.match("/", { cacheName: APP_CACHE });
-      if (cachedHome) {
-        const headers = new Headers(cachedHome.headers);
-        headers.set("X-TGO-Offline", "1");
-        headers.set("Cache-Control", "no-store");
-        return new Response(cachedHome.body, { status: 200, headers });
-      }
-    }
-    const offline = await caches.match(OFFLINE_URL, { cacheName: APP_CACHE });
+    // Always show the dedicated offline experience; cached public pages remain listed there.\n    const offline = await caches.match(OFFLINE_URL, { cacheName: APP_CACHE });
     if (offline) {
       const headers = new Headers(offline.headers);
       headers.set("X-TGO-Offline", "1");

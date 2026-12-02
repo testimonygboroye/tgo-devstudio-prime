@@ -1,4 +1,5 @@
 "use client";
+type CloudinaryUploadResponse = { secure_url?: string; public_id?: string; error?: { message?: string } };
 import {useEffect,useState} from "react";
 type Item={url:string;publicId:string;kind:"image"|"video";alt:string;durationSeconds:number;videoCutoffSeconds:number;repeatCount:number;order:number;focalX?:number;focalY?:number};
 type Collection={_id:string;key:string;name:string;enabled:boolean;placement:string;items:Item[];approved:boolean;advertiser:string;priority:number;startsAt?:string|null;endsAt?:string|null;destinationUrl?:string;campaignDescription?:string;ctaLabel?:string;campaignType?:string;frequencyCapPerDay?:number;maxPerPageView?:number;deviceTarget?:string;analytics?:Record<string,number>};
@@ -32,7 +33,7 @@ export default function MediaCollectionsClient(){
      xhr.upload.onprogress=(event)=>{if(event.lengthComputable){const overall=Math.min(99,Math.round(((completedBytes+event.loaded)/totalBytes)*100));setUploadProgress({file:file.name,percent:overall,completed:selected.indexOf(file),total:selected.length});}};
      xhr.onerror=()=>reject(new Error("Network interruption while uploading "+file.name+"."));
      xhr.onabort=()=>reject(new Error("Upload cancelled."));
-     xhr.onload=()=>{let data:any={};try{data=JSON.parse(xhr.responseText||"{}")}catch{}if(xhr.status<200||xhr.status>=300||!data.secure_url||!data.public_id){reject(new Error(data.error?.message||"Cloud media upload failed for "+file.name+"."));return;}resolve({secure_url:data.secure_url,public_id:data.public_id});};
+     xhr.onload=()=>{let data:CloudinaryUploadResponse={};try{data=JSON.parse(xhr.responseText||"{}") as CloudinaryUploadResponse}catch{}if(xhr.status<200||xhr.status>=300||!data.secure_url||!data.public_id){reject(new Error(data.error?.message||"Cloud media upload failed for "+file.name+"."));return;}resolve({secure_url:data.secure_url,public_id:data.public_id});};
      const body=new FormData();body.append("file",file);body.append("api_key",String(signed.apiKey));body.append("timestamp",String(signed.timestamp));body.append("folder",String(signed.folder));body.append("signature",String(signed.signature));xhr.send(body);
     });
     const nextItems=[...currentItems,{url:uploaded.secure_url,publicId:uploaded.public_id,kind:resourceType,alt:file.name,durationSeconds:8,videoCutoffSeconds:0,repeatCount:1,order:currentItems.length,focalX:50,focalY:50}];

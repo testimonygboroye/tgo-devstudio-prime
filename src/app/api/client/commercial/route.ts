@@ -29,6 +29,10 @@ import { awardEngagementPoints } from "@/lib/engagement/award";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 
+type PublicAddon = { currency?: string; price?: number; [key: string]: unknown };
+type PublicPackage = { currency?: string; addOns?: PublicAddon[]; [key: string]: unknown };
+type PublicService = { currency?: string; packages?: PublicPackage[]; [key: string]: unknown };
+
 export const dynamic="force-dynamic";
 function fail(message:string,status=400){return NextResponse.json({ok:false,error:message},{status});}
 function validId(value:unknown):value is string{return typeof value==="string"&&Types.ObjectId.isValid(value);}
@@ -70,7 +74,7 @@ export async function GET() {
     CommercialContract.find({clientId:session.user._id,status:{$in:["issued","accepted"]}}).sort({createdAt:-1}).lean(),
   ]);
   const bankTransfer=financeSettings?.bankTransferEnabled?{enabled:true,bankAccounts:Array.isArray(financeSettings.bankAccounts)&&financeSettings.bankAccounts.length?financeSettings.bankAccounts:[{bankName:financeSettings.bankName,accountName:financeSettings.bankAccountName,accountNumber:financeSettings.bankAccountNumber,bankCode:financeSettings.bankCode}],bankName:financeSettings.bankName,accountName:financeSettings.bankAccountName,accountNumber:financeSettings.bankAccountNumber,bankCode:financeSettings.bankCode,instructions:financeSettings.bankTransferInstructions}:{enabled:false,bankAccounts:[]};
-  const publicServices = services.map((service:any) => ({ ...service, currency: "USD", packages: (service.packages || []).filter((pkg:any) => String(pkg.currency || service.currency || "USD").toUpperCase() === "USD").map((pkg:any) => ({ ...pkg, currency: "USD", addOns: (pkg.addOns || []).filter((addon:any) => String(addon.currency || pkg.currency || "USD").toUpperCase() === "USD").map((addon:any) => ({ ...addon, currency: "USD" })) })) }));
+  const publicServices = (services as unknown as PublicService[]).map((service) => ({ ...service, currency: "USD", packages: (service.packages || []).filter((pkg) => String(pkg.currency || service.currency || "USD").toUpperCase() === "USD").map((pkg) => ({ ...pkg, currency: "USD", addOns: (pkg.addOns || []).filter((addon) => String(addon.currency || pkg.currency || "USD").toUpperCase() === "USD").map((addon) => ({ ...addon, currency: "USD" })) })) }));
   return NextResponse.json({ok:true,services:publicServices,orders,projects,milestones,tasks,deliverables,changeRequests,consultations,maintenance,payments,projectReviews,proposals,quotes,contracts,invoices,credits,installmentPlans,bankTransfer,paymentConfigured:Boolean(process.env.PAYSTACK_SECRET_KEY&&financeSettings?.paystackEnabled)},{headers:{"Cache-Control":"private, no-store"}});
 }
 

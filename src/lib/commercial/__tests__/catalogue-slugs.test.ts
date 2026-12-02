@@ -1,4 +1,4 @@
-import { catalogueSlug, serviceCategorySlug, serviceFamilySlug } from "../catalogue-slugs";
+import { catalogueSlug, serviceCategorySlug } from "../catalogue-slugs";
 
 describe("commercial catalogue slug consistency", () => {
   it("normalises labels into stable URL slugs", () => {

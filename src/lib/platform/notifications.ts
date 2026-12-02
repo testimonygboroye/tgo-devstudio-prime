@@ -118,9 +118,9 @@ function describeNotification(input: Omit<CreatePlatformNotificationInput, "reci
   // expose task names, request contents or confidential finance information.
   const copy = NOTIFICATION_COPY[input.category];
   if (copy) return { ...input, ...copy };
-  const generic = /^(?:created|updated|deleted|modified|processed|completed)\s+(?:platform|client|record|item|data|entry)$/i.test(input.title.trim());
+  const generic = /^(?:created|updated|deleted|modified|processed|completed)\s+.+$/i.test(input.title.trim());
   if (!generic) return input;
-  const eventTarget = input.title.trim().replace(/^(?:created|updated|deleted|modified|processed|completed)\\s+/i, "");
+  const eventTarget = input.title.trim().replace(/^(?:created|updated|deleted|modified|processed|completed)\s+/i, "");
   const target = String(input.metadata?.targetType || input.sourceType || eventTarget || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim();
   const moduleName = String(input.metadata?.module || "").replace(/[-_]+/g, " ").trim();
   const verb = /deleted/i.test(input.title) ? "removed" : /created/i.test(input.title) ? "created" : /processed|completed/i.test(input.title) ? "completed" : "updated";

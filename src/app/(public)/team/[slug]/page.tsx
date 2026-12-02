@@ -32,6 +32,8 @@ async function getMember(slug: string) {
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
+  const settings = await getPublicSiteSettings();
+  if (settings?.teamPageEnabled === false) return { title: "Page Not Found | TGO DevStudio Prime", robots: { index: false, follow: false } };
   const locale = await getServerLocale();
   const { slug } = await params;
   const siteUrl = getSiteUrl();

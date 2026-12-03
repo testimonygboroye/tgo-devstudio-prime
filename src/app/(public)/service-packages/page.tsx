@@ -25,10 +25,17 @@ export default async function CommercialServiceCataloguePage() {
     const slug = serviceCategorySlug(service);
     let group = groups.find((item) => item.slug === slug);
     if (!group) {
-      group = { slug, name: String(service.category || "Other services"), services: [] };
+      group = { slug, name: String(service.category || "Other services"), services: [], subcategories: [] };
       groups.push(group);
     }
     group.services.push(service);
+    const subcategoryName = String(service.subcategory || "General services");
+    let subcategory = group.subcategories.find((item) => item.name === subcategoryName);
+    if (!subcategory) {
+      subcategory = { name: subcategoryName, services: [] };
+      group.subcategories.push(subcategory);
+    }
+    subcategory.services.push(service);
     return groups;
   }, []);
 

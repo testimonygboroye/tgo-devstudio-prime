@@ -12,7 +12,6 @@ type CatalogueCategory = { slug: string; name: string; services: CatalogueServic
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getPublicPageContent("services-catalogue");
   return { title: "Service Packages", description: "Explore TGO DevStudio service packages, detailed scopes, deliverables, timelines and transparent pricing.", alternates: { canonical: "/service-packages" } };
 }
 const money = (amount: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);

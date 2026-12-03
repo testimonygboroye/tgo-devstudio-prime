@@ -101,7 +101,7 @@ export default function AdminTopBar() {
       </div>
 
       <div className="flex items-center gap-3">
-        <InstallPortalApp label="Install Admin"/>
+        {isSettings && <InstallPortalApp label="Install Admin"/>}
         <NotificationBell href={adminRoot + "/notifications"} className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--surface-hover)]" />
         <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
           <ArrowLeft size={20} />

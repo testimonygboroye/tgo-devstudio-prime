@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Cloud, Code2, Layers3, LockKeyhole, MessageCircle, MoveUpRight, Sparkles, Workflow } from "lucide-react";
 import NewsletterForm from "@/components/public/NewsletterForm";
-import InstallPortalApp from "@/components/shared/InstallPortalApp";
 import HomepageMediaExperience from "@/components/public/HomepageMediaExperience";
 import styles from "./prelaunch.module.css";
 import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
@@ -83,7 +82,6 @@ export default async function PrelaunchPage() {
               <div className={styles.heroActions}>
                 <a href={String(campaign.primaryButtonHref || "#launch-list")} className={styles.primaryButton}>{campaign.primaryButtonLabel || "Join the launch list"} <ArrowUpRight size={17} /></a>
                 <a href={campaign.secondaryButtonHref || "#capabilities"} className={styles.secondaryButton}>{campaign.secondaryButtonLabel || "Explore what we build"} <ArrowRight size={17} /></a>
-                <InstallPortalApp label="Install TGO app"/>
               </div>
               <div className={styles.launchDate} aria-label="Official launch date"><span>OFFICIAL LAUNCH DATE</span><b>{campaign.launchDateLabel || "01 JANUARY 2027"}</b><i>·</i><span>GLOBAL</span></div>
             </div>

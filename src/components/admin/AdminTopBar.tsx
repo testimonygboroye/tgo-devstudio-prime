@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import HelpSearchPopup from "@/components/shared/HelpSearchPopup";
 import { ArrowLeft } from "lucide-react";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
-import InstallPortalApp from "@/components/shared/InstallPortalApp";
 import { useRouter } from "next/navigation";
 
 const SECTION_LABELS: Record<string, string> = {
@@ -65,43 +64,24 @@ export default function AdminTopBar() {
 
   const sectionKey = adminSegments[0] ?? "";
   const subpageKey = adminSegments[1] ?? "";
-
-  const isSettings = sectionKey === "settings";
-
-  const sectionLabel = isSettings
+  const sectionLabel = sectionKey === "settings"
     ? "Settings"
     : SECTION_LABELS[sectionKey] ?? "";
-
-  const subpageLabel = isSettings
+  const subpageLabel = sectionKey === "settings"
     ? SETTINGS_SUBPAGE_LABELS[subpageKey]
     : undefined;
-
-  const breadcrumb = [
-    "TGO Studio Admin",
-    sectionLabel,
-    subpageLabel,
-  ]
-    .filter(Boolean)
-    .join(" / ");
-
+  const breadcrumb = ["TGO Studio Admin", sectionLabel, subpageLabel].filter(Boolean).join(" / ");
   const heading = subpageLabel || sectionLabel || "Dashboard";
 
   return (
     <div className="mb-8 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         <div className="min-w-0">
-        <p className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">
-          {breadcrumb}
-        </p>
-
-        <h1 className="mt-1 text-2xl font-bold font-display text-[var(--text-primary)]">
-          {heading}
-        </h1>
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">{breadcrumb}</p>
+          <h1 className="mt-1 text-2xl font-bold font-display text-[var(--text-primary)]">{heading}</h1>
         </div>
       </div>
-
       <div className="flex items-center gap-3">
-        {isSettings && <InstallPortalApp label="Install Admin"/>}
         <NotificationBell href={adminRoot + "/notifications"} className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--surface-hover)]" />
         <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
           <ArrowLeft size={20} />

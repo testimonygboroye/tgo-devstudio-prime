@@ -63,7 +63,7 @@ export default async function CommercialServiceCataloguePage() {
         return <Link key={category.slug} href={`/service-packages/category/${category.slug}`} className="group rounded-2xl border border-white/10 bg-gradient-to-br from-white/[.06] to-white/[.02] p-6 transition hover:-translate-y-1 hover:border-cyan-300/40">
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-300"><Layers3/></span>
           <h3 className="mt-5 text-xl font-semibold">{category.name}</h3>
-          <p className="mt-2 text-sm text-slate-400">{category.subcategories.length} subcategories · {category.services.length} service types</p><div className="mt-3 flex flex-wrap gap-1.5">{category.subcategories.map((subcategory) => <span key={subcategory.name} className="rounded-full border border-white/10 px-2 py-1 text-[10px] text-slate-400">{subcategory.name}</span>)}</div>
+          <p className="mt-2 text-sm text-slate-400">{category.subcategories.length} subcategories · {category.services.length} service types</p><div className="mt-4 space-y-3">{category.subcategories.map((subcategory) => <div key={subcategory.name}><p className="text-xs font-semibold uppercase tracking-wide text-cyan-200">{subcategory.name}</p><ul className="mt-1 space-y-1">{subcategory.services.map((service) => <li key={service.slug} className="text-xs text-slate-300">• {service.name}</li>)}</ul></div>)}</div>
           <p className="mt-5 text-sm font-semibold text-white">{priceLabel}</p>
           <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-cyan-300">Explore services <ArrowUpRight size={16}/></span>
         </Link>;

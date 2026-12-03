@@ -11,6 +11,7 @@ export type InstallPromptEvent = Event & {
 
 let deferredPrompt: InstallPromptEvent | null = null;
 let deferredPromptAppKey: string | null = null;
+declare global { interface Window { __tgoDeferredInstallPrompt?: InstallPromptEvent | null } }
 const subscribers = new Set<(event: InstallPromptEvent | null) => void>();
 
 export function getDeferredInstallPrompt() {
@@ -26,6 +27,7 @@ export function subscribeInstallPrompt(callback: (event: InstallPromptEvent | nu
 export function consumeInstallPrompt() {
   deferredPrompt = null;
   deferredPromptAppKey = null;
+  if (typeof window !== "undefined") window.__tgoDeferredInstallPrompt = null;
   subscribers.forEach((callback) => callback(null));
 }
 
@@ -46,10 +48,12 @@ export default function PWAInstallPromptCapture() {
   const appName = appKey === "admin" ? "TGO Admin" : appKey === "client" ? "TGO Client Portal" : appKey === "workforce" ? "TGO Workforce" : "TGO DevStudio";
 
   useEffect(() => {
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      deferredPrompt = event as InstallPromptEvent;
+    const onPrompt = (event?: Event) => {
+      const candidate = event || window.__tgoDeferredInstallPrompt || null;
+      if (!candidate) return;
+      deferredPrompt = candidate as InstallPromptEvent;
       deferredPromptAppKey = appKey;
+      window.__tgoDeferredInstallPrompt = deferredPrompt;
       subscribers.forEach((callback) => callback(deferredPrompt));
       setPromptEvent(deferredPrompt);
     };
@@ -59,10 +63,11 @@ export default function PWAInstallPromptCapture() {
       setVisible(false);
       consumeInstallPrompt();
     };
-    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("tgo-beforeinstallprompt", onPrompt);
+    if (window.__tgoDeferredInstallPrompt) onPrompt();
     window.addEventListener("appinstalled", onInstalled);
     return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("tgo-beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, [appKey]);

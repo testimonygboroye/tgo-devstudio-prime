@@ -121,13 +121,13 @@ function describeNotification(input: Omit<CreatePlatformNotificationInput, "reci
   // expose task names, request contents or confidential finance information.
   const copy = NOTIFICATION_COPY[category];
   if (copy) return { ...normalizedInput, ...copy };
-  const generic = /^(?:created|updated|deleted|modified|processed|completed)\\s+.+$/i.test(normalizedInput.title.trim());
+  const generic = /^(?:created|updated|deleted|modified|processed|completed)\s+.+$/i.test(normalizedInput.title.trim());
   if (!generic) return normalizedInput;
-  const eventTarget = normalizedInput.title.trim().replace(/^(?:created|updated|deleted|modified|processed|completed)\\s+/i, "");
+  const eventTarget = normalizedInput.title.trim().replace(/^(?:created|updated|deleted|modified|processed|completed)\s+/i, "");
   const target = String(normalizedInput.metadata?.targetType || normalizedInput.sourceType || eventTarget || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim();
   const moduleName = String(normalizedInput.metadata?.module || "").replace(/[-_]+/g, " ").trim();
   const verb = /deleted/i.test(normalizedInput.title) ? "removed" : /created/i.test(normalizedInput.title) ? "created" : /processed|completed/i.test(normalizedInput.title) ? "completed" : "updated";
-  if (/^push(?:\\s|$)/i.test(target) || /^push$/i.test(eventTarget)) {
+  if (/^push(?:\s|$)/i.test(target) || /^push$/i.test(eventTarget)) {
     return { ...normalizedInput, title: "Notification delivery settings updated", body: "The notification delivery configuration was changed. Open Notification Settings to review the current device and delivery status." };
   }
   if (target || moduleName) {

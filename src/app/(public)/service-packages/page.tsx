@@ -7,8 +7,8 @@ import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
 import { serviceCategorySlug } from "@/lib/commercial/catalogue-slugs";
 
 type CataloguePackage = { enabled?: boolean; price?: number; currency?: string; billingModel?: string };
-type CatalogueService = { slug: string; name?: string; category?: string; categorySlug?: string; currency?: string; packages?: CataloguePackage[]; updatedAt?: Date };
-type CatalogueCategory = { slug: string; name: string; services: CatalogueService[] };
+type CatalogueService = { slug: string; name?: string; category?: string; categorySlug?: string; subcategory?: string; currency?: string; packages?: CataloguePackage[]; updatedAt?: Date };
+type CatalogueCategory = { slug: string; name: string; services: CatalogueService[]; subcategories: { name: string; services: CatalogueService[] }[] };
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -57,7 +57,7 @@ export default async function CommercialServiceCataloguePage() {
         return <Link key={category.slug} href={`/service-packages/category/${category.slug}`} className="group rounded-2xl border border-white/10 bg-gradient-to-br from-white/[.06] to-white/[.02] p-6 transition hover:-translate-y-1 hover:border-cyan-300/40">
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-300"><Layers3/></span>
           <h3 className="mt-5 text-xl font-semibold">{category.name}</h3>
-          <p className="mt-2 text-sm text-slate-400">{new Set(category.services.map((service) => service.subcategory || "General services")).size} subcategories · {category.services.length} service types</p><div className="mt-3 flex flex-wrap gap-1.5">{Array.from(new Set(category.services.map((service) => service.subcategory || "General services"))).map((subcategory) => <span key={subcategory} className="rounded-full border border-white/10 px-2 py-1 text-[10px] text-slate-400">{subcategory}</span>)}</div>
+          <p className="mt-2 text-sm text-slate-400">{category.subcategories.length} subcategories · {category.services.length} service types</p><div className="mt-3 flex flex-wrap gap-1.5">{category.subcategories.map((subcategory) => <span key={subcategory.name} className="rounded-full border border-white/10 px-2 py-1 text-[10px] text-slate-400">{subcategory.name}</span>)}</div>
           <p className="mt-5 text-sm font-semibold text-white">{priceLabel}</p>
           <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-cyan-300">Explore services <ArrowUpRight size={16}/></span>
         </Link>;

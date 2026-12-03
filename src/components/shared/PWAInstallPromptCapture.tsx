@@ -10,6 +10,7 @@ export type InstallPromptEvent = Event & {
 };
 
 let deferredPrompt: InstallPromptEvent | null = null;
+let deferredPromptAppKey: string | null = null;
 const subscribers = new Set<(event: InstallPromptEvent | null) => void>();
 
 export function getDeferredInstallPrompt() {
@@ -24,6 +25,7 @@ export function subscribeInstallPrompt(callback: (event: InstallPromptEvent | nu
 
 export function consumeInstallPrompt() {
   deferredPrompt = null;
+  deferredPromptAppKey = null;
   subscribers.forEach((callback) => callback(null));
 }
 
@@ -47,6 +49,7 @@ export default function PWAInstallPromptCapture() {
     const onPrompt = (event: Event) => {
       event.preventDefault();
       deferredPrompt = event as InstallPromptEvent;
+      deferredPromptAppKey = appKey;
       subscribers.forEach((callback) => callback(deferredPrompt));
       setPromptEvent(deferredPrompt);
     };
@@ -65,6 +68,10 @@ export default function PWAInstallPromptCapture() {
   }, [appKey]);
 
   useEffect(() => {
+    if (deferredPromptAppKey && deferredPromptAppKey !== appKey) {
+      consumeInstallPrompt();
+      setPromptEvent(null);
+    }
     setVisible(false);
     setInstalled(false);
     if (!promptEvent) return;

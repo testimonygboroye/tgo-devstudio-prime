@@ -99,7 +99,7 @@ export default function SiteHeader({ settings }: { settings?: PublicSiteChromeSe
           </nav>
 
           <div className="flex items-center gap-2">
-            <InstallPortalApp label="Install"/>
+
             <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-300 hover:bg-base-800 sm:hidden"><ArrowLeft size={19} /></button>
             <HelpSearchPopup />
             <Link href={settings?.headerCtaHref || "/contact"} className="hidden sm:inline-flex items-center rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-violet-950/20 transition hover:-translate-y-0.5">{settings?.headerCtaLabel || "Start a project"}</Link>

@@ -5,7 +5,7 @@ import { sanitizePlatformMetadata } from "@/platform/audit/sanitize";
 import User from "@/models/User";
 import Role from "@/models/Role";
 import { sendAdminPush } from "@/lib/push/server";
-import { resolveNotificationCategory } from "./notification-category";
+import { resolveNotificationCategory, resolveNotificationPermissionKey } from "./notification-category";
 
 export interface CreatePlatformNotificationInput {
   recipientId: string | Types.ObjectId;
@@ -61,9 +61,11 @@ const NOTIFICATION_PERMISSION_BY_CATEGORY: Record<string, string> = {
   "refund-processed": "finance",
 };
 
-async function roleRecipients(category: string) {
+type NotificationRecipientContext = Pick<CreatePlatformNotificationInput, "category" | "title" | "sourceType" | "href" | "metadata">;
+
+async function roleRecipients(input: NotificationRecipientContext) {
   await connectToDatabase();
-  const permissionKey = NOTIFICATION_PERMISSION_BY_CATEGORY[resolveNotificationCategory({ category })];
+  const permissionKey = resolveNotificationPermissionKey(input, NOTIFICATION_PERMISSION_BY_CATEGORY);
   const roleFilter: Record<string, unknown> = permissionKey
     ? { $or: [{ isFounderRole: true }, { [`contentPermissions.${permissionKey}.viewAnalytics`]: true }] }
     : { isFounderRole: true };
@@ -209,7 +211,7 @@ export async function notifyAccountType(accountType: "staff" | "client", input: 
 
 /** Explicit founder-facing producer; module viewers are included automatically. */
 export async function notifyFounders(input: Omit<CreatePlatformNotificationInput, "recipientId">) {
-  const recipients = await roleRecipients(input.category);
+  const recipients = await roleRecipients(input);
   return Promise.all(recipients.map((recipient) => notifyUsersDirect(
     [recipient.id],
     recipient.isFounder

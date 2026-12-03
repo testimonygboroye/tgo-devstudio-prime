@@ -1,4 +1,4 @@
-import { normalizeNotificationCategory, resolveNotificationCategory } from "./notification-category";
+import { normalizeNotificationCategory, resolveNotificationCategory, resolveNotificationPermissionKey } from "./notification-category";
 
 describe("notification category normalization", () => {
   it("normalizes underscore and space aliases to the canonical categories", () => {
@@ -35,5 +35,36 @@ describe("notification category normalization", () => {
       title: "Updated client",
       metadata: { module: "clients", targetType: "client" }
     })).toBe("client");
+  });
+});
+
+describe("notification recipient permission routing", () => {
+  const permissions = {
+    "client-project-request": "commercial",
+    "customer-support": "customerSupport",
+  };
+
+  it("routes generic client project-request events to commercial viewers", () => {
+    expect(resolveNotificationPermissionKey({
+      category: "client",
+      title: "Created client",
+      metadata: { module: "client_project_requests" },
+    }, permissions)).toBe("commercial");
+  });
+
+  it("routes generic client support-message events to support viewers", () => {
+    expect(resolveNotificationPermissionKey({
+      category: "client",
+      title: "Updated client",
+      metadata: { targetType: "support_message" },
+    }, permissions)).toBe("customerSupport");
+  });
+
+  it("does not grant a module permission to an unrelated generic client event", () => {
+    expect(resolveNotificationPermissionKey({
+      category: "client",
+      title: "Updated client",
+      metadata: { module: "clients", targetType: "client" },
+    }, permissions)).toBeUndefined();
   });
 });

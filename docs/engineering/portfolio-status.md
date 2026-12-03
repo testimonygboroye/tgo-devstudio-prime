@@ -331,3 +331,51 @@ A report push to Airmark PR #1 triggered one automatic Vercel **Preview** deploy
 - [truvote continuation report](https://github.com/testimonygboroye/truvote-election-platform/blob/ci/truvote-quality-gates-20261127/docs/engineering/continuation-2026-12-02.md) · [continuation log](https://github.com/testimonygboroye/truvote-election-platform/blob/ci/truvote-quality-gates-20261127/docs/engineering/continuation-log.md)
 - [inkorbit continuation report](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/inkorbit-migration-archive-backup-20261202/docs/engineering/continuation-2026-12-02.md) · [continuation log](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/inkorbit-migration-archive-backup-20261202/docs/engineering/continuation-log.md)
 - [camverse continuation report](https://github.com/TGO-DevStudio/camverse/blob/fix/anonymous-review-atomicity-20261129/docs/engineering/continuation-2026-12-02.md) · [continuation log](https://github.com/TGO-DevStudio/camverse/blob/fix/anonymous-review-atomicity-20261129/docs/engineering/continuation-log.md)
+
+## Engineering run — 3 December 2026
+
+**Run timestamp:** 2026-12-03 16:15 Africa/Lagos
+
+### Portfolio summary
+
+| Project | Inspected main | Current review head | Verification | State |
+|---|---|---|---|---|
+| TGO DevStudio Prime | `6e4ee75d` | [`291575937f`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/291575937f44eb69abef63e15ba90750cc97d0a6) | [CI #47137258642](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47137258642) and [Semgrep #47137258638](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47137258638) passed | PR #161 draft/unmerged/undeployed |
+| TGO Flow | `3c5bda54` | [`19511545`](https://github.com/testimonygboroye/tgo-flow/commit/19511545b358690be297746581bd7010abfbf891) | [Quality Gates #46911203009](https://github.com/testimonygboroye/tgo-flow/actions/runs/46911203009) passed backend and frontend | PR #3 draft/unmerged/undeployed |
+| Airmark | `417e81d2` | [`5cf0d944`](https://github.com/testimonygboroye/airmark-app/commit/5cf0d944618fe2bb8ff7aeae0b87f4c95f21612b) | [Build Check #46911911717](https://github.com/testimonygboroye/airmark-app/actions/runs/46911911717) passed backend and frontend | PR #1 unmerged/undeployed; Vercel review branch preview disabled |
+| TruVote | `b74ff515` | [`85eda256`](https://github.com/testimonygboroye/truvote-election-platform/commit/85eda256cd00137d9aff70ccbdb4e715e55989f8) | [Quality Gates #46911195311](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/46911195311) passed backend build and frontend lint/build | PR #1 draft/unmerged/undeployed |
+| TGO Inkorbit | `410e9384` | [`5a4523a5`](https://github.com/testimonygboroye/tgo-inkorbit/commit/5a4523a5b8c95c75eeb9538fa7ac6609511df202) | [Quality Gate #47137861841](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/47137861841) in progress at report time; two earlier test-runtime failures diagnosed and patched | PR #17 stacked/draft/unmerged/undeployed |
+| Camverse | `4cab3a70` | [`1206fe4d`](https://github.com/TGO-DevStudio/camverse/commit/1206fe4dae405b98b5b90eea4a714c2da0e03ee5) | [Camverse CI #46918465531](https://github.com/TGO-DevStudio/camverse/actions/runs/46918465531) passed server/client jobs | PR #4 draft/unmerged/undeployed |
+
+No open GitHub issues were returned for the six active product repositories. The separate `testimonygboroye/supabase` fork was excluded as infrastructure/upstream mirror, not an active product.
+
+### Material changes this run
+
+- **TGO DevStudio Prime:** fixed context loss in founder notification recipient routing. Generic `client` events now retain metadata through permission resolution; tests cover commercial, customer-support and unrelated client-account cases. [PR #161](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/161).
+- **TGO Inkorbit:** retrieved the Master Blueprint and fixed Node test runtime resolution in the existing auth/storage PR #17: declared the Next `server-only` marker and changed three Node-tested modules to relative ESM imports. Latest CI is not yet verified.
+- **TGO Flow, Airmark, TruVote and Camverse:** inspected the current code and CI; no additional reproducible application defect justified speculative edits. Their existing review branches remain under review.
+
+### Inkorbit blocker and data-protection status
+
+Quality Gate #47135473337 first failed because the native Node writing test could not resolve `server-only`. After declaring the dependency, #47137563712 progressed further and exposed a Next alias import unresolved by native Node. The latest head converts those imports to relative ESM paths; #47137861841 was still running at report time. Do not mark PR #17 green until that run completes.
+
+The last inspected main-branch backup run reported that backup was not configured and no MongoDB connection was attempted. PR #11's backup worker remains unmerged. Owner-side configuration still required: `MONGODB_URI`, `MONGODB_BACKUP_URI` and `BACKUP_ENCRYPTION_KEY`, stored only in the intended GitHub Actions environment. No backup/restore success is claimed.
+
+### Release, deployment and security
+
+- No PR was merged and no production deployment was initiated.
+- No production database, migration, ballot, payment, account or user record was modified.
+- Airmark's older READY preview is not production; its current maintenance branch has Vercel preview deployment disabled.
+- Camverse remains blocked from deployment by its blueprint's separate explicit owner-authorization condition.
+- Inkorbit remains on its explicit no-deploy development branch until its own founder approval gate is satisfied.
+- No paid service or dependency purchase was made; the Inkorbit `server-only` marker is a free package.
+
+### Dated continuation reports
+
+- [TGO DevStudio Prime — 3 Dec](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/weekly-release-2026-11-29/docs/engineering/continuation-2026-12-03.md)
+- [TGO Flow — 3 Dec](https://github.com/testimonygboroye/tgo-flow/blob/ci/flow-frontend-quality-gates-20261127/docs/engineering/continuation-2026-12-03.md)
+- [Airmark — 3 Dec](https://github.com/testimonygboroye/airmark-app/blob/fix/backend-jest-tsconfig-rootdir-20261126/docs/engineering/continuation-2026-12-03.md)
+- [TruVote — 3 Dec](https://github.com/testimonygboroye/truvote-election-platform/blob/ci/truvote-quality-gates-20261127/docs/engineering/continuation-2026-12-03.md)
+- [TGO Inkorbit — 3 Dec](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/inkorbit-email-verification-safety-20261203/docs/engineering/continuation-2026-12-03.md)
+- [Camverse — 3 Dec](https://github.com/TGO-DevStudio/camverse/blob/fix/anonymous-review-atomicity-20261129/docs/engineering/continuation-2026-12-03.md)
+

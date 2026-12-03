@@ -383,3 +383,9 @@ The last inspected main-branch backup run reported that backup was not configure
 
 - Daily engineering automation is enabled and continues to perform implementation, review-branch commits, CI verification and reporting only; it does not deploy.
 - The weekly release/deployment automation was found paused and has now been re-enabled. Its Sunday review remains separate from daily work. It may deploy only merged, verified, release-ready changes through existing approved targets. Camverse still requires its separate blueprint-specific owner authorization; the general weekly policy does not bypass that gate.
+
+### Inkorbit CI follow-up — 3 December 2026
+
+The Inkorbit PR #17 run [#47138400995](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/47138400995) reached the writing-trigger integration test: the module-resolution fixes worked and 53/54 tests passed. The remaining failure was that the test needs a MongoDB connection and the workflow had not provisioned one. Added a disposable MongoDB 7 replica-set startup step and job-scoped test URI/database to the quality workflow in [commit 6f723bc](https://github.com/testimonygboroye/tgo-inkorbit/commit/6f723bc76a11dfbc614b262cb8e68a07b5ae41da). Final PR head at this update: [aa664507](https://github.com/testimonygboroye/tgo-inkorbit/commit/aa6645071229001752aa042606acf6970d7afd6c). A new final-head CI result was not yet visible; do not claim green until verified.
+
+The weekly release/deployment automation was found paused and has been re-enabled. Daily engineering remains non-deploying. Camverse's separate blueprint authorization remains a hard gate.

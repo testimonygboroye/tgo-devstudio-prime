@@ -13,9 +13,13 @@ function goToOfflinePage() {
 function installOfflineRequestGuard() {
   if (offlineRequestGuardInstalled || typeof window === "undefined") return;
   offlineRequestGuardInstalled = true;
+  const markUserAction = () => { lastOfflineUserActionAt = Date.now(); };
+  document.addEventListener("click", markUserAction, true);
+  document.addEventListener("keydown", markUserAction, true);
+  document.addEventListener("pointerdown", markUserAction, true);
   const originalFetch = window.fetch.bind(window);
   window.fetch = ((...args: Parameters<typeof fetch>) => originalFetch(...args).catch((error) => {
-    if (!navigator.onLine) goToOfflinePage();
+    if (!navigator.onLine && isRecentUserAction()) goToOfflinePage();
     throw error;
   })) as typeof window.fetch;
   const originalSend = XMLHttpRequest.prototype.send;
@@ -23,13 +27,14 @@ function installOfflineRequestGuard() {
     if (!guardedXhrs.has(this)) {
       guardedXhrs.add(this);
       this.addEventListener("error", () => { if (!navigator.onLine && isRecentUserAction()) goToOfflinePage(); }, { once: true });
-      this.addEventListener("timeout", () => { if (!navigator.onLine) goToOfflinePage(); }, { once: true });
+      this.addEventListener("timeout", () => { if (!navigator.onLine && isRecentUserAction()) goToOfflinePage(); }, { once: true });
     }
     return originalSend.apply(this, args);
   };
   document.addEventListener("submit", (event) => {
     if (!navigator.onLine && event.target instanceof HTMLFormElement) {
       event.preventDefault();
+      markUserAction();
       goToOfflinePage();
     }
   }, true);

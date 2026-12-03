@@ -1,1 +1,2 @@
-export { default, dynamic } from "../../services/catalogue/[slug]/page";
+export const dynamic = "force-dynamic";
+export { default } from "../../services/catalogue/[slug]/page";

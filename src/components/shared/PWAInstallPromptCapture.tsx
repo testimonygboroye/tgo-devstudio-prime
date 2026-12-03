@@ -1,6 +1,8 @@
 "use client";
 
-type InstallPromptEvent = Event & {
+import { useEffect } from "react";
+
+export type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
@@ -18,18 +20,19 @@ export function subscribeInstallPrompt(callback: (event: InstallPromptEvent | nu
   return () => subscribers.delete(callback);
 }
 
-export function PWAInstallPromptCapture() {
-  const React = require("react") as typeof import("react");
-  React.useEffect(() => {
+export function consumeInstallPrompt() {
+  deferredPrompt = null;
+  subscribers.forEach((callback) => callback(null));
+}
+
+export default function PWAInstallPromptCapture() {
+  useEffect(() => {
     const onPrompt = (event: Event) => {
       event.preventDefault();
       deferredPrompt = event as InstallPromptEvent;
       subscribers.forEach((callback) => callback(deferredPrompt));
     };
-    const onInstalled = () => {
-      deferredPrompt = null;
-      subscribers.forEach((callback) => callback(null));
-    };
+    const onInstalled = () => consumeInstallPrompt();
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
@@ -38,9 +41,4 @@ export function PWAInstallPromptCapture() {
     };
   }, []);
   return null;
-}
-
-export function consumeInstallPrompt() {
-  deferredPrompt = null;
-  subscribers.forEach((callback) => callback(null));
 }

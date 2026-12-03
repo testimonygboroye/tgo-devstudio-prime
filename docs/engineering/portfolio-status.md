@@ -379,3 +379,7 @@ The last inspected main-branch backup run reported that backup was not configure
 - [TGO Inkorbit — 3 Dec](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/inkorbit-email-verification-safety-20261203/docs/engineering/continuation-2026-12-03.md)
 - [Camverse — 3 Dec](https://github.com/TGO-DevStudio/camverse/blob/fix/anonymous-review-atomicity-20261129/docs/engineering/continuation-2026-12-03.md)
 
+### Scheduled engineering/release cycles
+
+- Daily engineering automation is enabled and continues to perform implementation, review-branch commits, CI verification and reporting only; it does not deploy.
+- The weekly release/deployment automation was found paused and has now been re-enabled. Its Sunday review remains separate from daily work. It may deploy only merged, verified, release-ready changes through existing approved targets. Camverse still requires its separate blueprint-specific owner authorization; the general weekly policy does not bypass that gate.

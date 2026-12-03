@@ -6,6 +6,7 @@ import SeoSchemas from "@/components/shared/SeoSchemas";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import ServiceWorkerRegistration from "@/components/shared/ServiceWorkerRegistration";
+import PWAInstallPromptCapture from "@/components/shared/PWAInstallPromptCapture";
 import NetworkStatus from "@/components/shared/NetworkStatus";
 import PublicNavigationScrollReset from "@/components/shared/PublicNavigationScrollReset";
 import PlatformToastHost from "@/components/shared/PlatformToastHost";
@@ -218,6 +219,7 @@ export default async function RootLayout({
           <LanguageProvider>
             <SeoSchemas />
             <ServiceWorkerRegistration />
+            <PWAInstallPromptCapture />
             <NetworkStatus />
             <PublicNavigationScrollReset />
             <PlatformToastHost />

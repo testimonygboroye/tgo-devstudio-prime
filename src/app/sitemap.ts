@@ -16,7 +16,8 @@ import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 const STATIC_ROUTES = [
   "",
   "/prelaunch",
-  "/services/catalogue",
+  "/services",
+  "/service-packages",
   "/industries",
   "/engagement-models",
   "/portfolio",
@@ -59,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = visibleStaticRoutes.map((route) => ({
     url: `${siteUrl}${route}`,
     changeFrequency: (route === "" || route === "/blog" || route === "/portfolio" ? "daily" : "monthly") as MetadataRoute.Sitemap[number]["changeFrequency"],
-    priority: route === "" ? 1 : route === "/prelaunch" ? 0.95 : ["/services/catalogue", "/portfolio", "/blog", "/contact", "/industries", "/engagement-models"].includes(route) ? 0.85 : 0.55,
+    priority: route === "" ? 1 : route === "/prelaunch" ? 0.95 : ["/services", "/service-packages", "/portfolio", "/blog", "/contact", "/industries", "/engagement-models"].includes(route) ? 0.85 : 0.55,
   }));
 
   /*
@@ -124,13 +125,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...staticEntries,
 
       ...[...new Map(commercialServices.map((service) => [serviceCategorySlug(service), service])).values()].map((service) => ({
-        url: `${siteUrl}/services/catalogue/category/${serviceCategorySlug(service)}`,
+        url: `${siteUrl}/service-packages/category/${serviceCategorySlug(service)}`,
         lastModified: service.updatedAt || now,
         changeFrequency: "weekly" as const,
         priority: 0.8,
       })),
       ...commercialServices.map((service) => ({
-        url: `${siteUrl}/services/catalogue/${service.slug}`,
+        url: `${siteUrl}/service-packages/${service.slug}`,
         lastModified: service.updatedAt || now,
         changeFrequency: "weekly" as const,
         priority: 0.75,

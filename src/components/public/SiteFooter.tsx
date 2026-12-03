@@ -22,10 +22,10 @@ export default function SiteFooter({ settings }: { settings?: PublicSiteChromeSe
   const fallbackSections = [
     { title: t("nav.about"), links: [
       { label: t("nav.about"), href: "/about" },
-      { label: "Service Catalogue", href: "/services/catalogue" },
+      { label: "Service Catalogue", href: "/services" },
       { label: "Industries", href: "/industries" },
       { label: "Ways to work together", href: "/engagement-models" },
-      { label: "Service packages", href: "/services/catalogue" },
+      { label: "Service packages", href: "/service-packages" },
       { label: t("nav.process"), href: "/process" },
       { label: t("nav.team"), href: "/team" },
       { label: t("nav.stack"), href: "/stack" },
@@ -54,7 +54,7 @@ export default function SiteFooter({ settings }: { settings?: PublicSiteChromeSe
   const footerSections = (settings ? settings.footerSections : fallbackSections).map(section => {
     const normalized = section.links
       .filter(link => !(settings?.teamPageEnabled === false && isTeamPublicHref(link.href)))
-      .map(link => link.href === "/services" ? { ...link, label: "Service Catalogue", href: "/services/catalogue" } : link);
+      .map(link => link.href === "/services/catalogue" ? { ...link, label: "Service packages", href: "/service-packages" } : link);
     return { ...section, links: normalized.filter((link, index) => normalized.findIndex(candidate => candidate.href === link.href) === index) };
   }).filter(section => section.links.length > 0);
   const socialLinks = settings

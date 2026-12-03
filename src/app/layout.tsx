@@ -199,7 +199,7 @@ export default async function RootLayout({
 
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('tgo-theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('tgo-theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();(function(){if(window.__tgoBeforeInstallPromptCapture)return;window.__tgoBeforeInstallPromptCapture=true;window.__tgoDeferredInstallPrompt=null;window.addEventListener('beforeinstallprompt',function(event){event.preventDefault();window.__tgoDeferredInstallPrompt=event;window.dispatchEvent(new Event('tgo-beforeinstallprompt'));});})();`,
           }}
         />
 

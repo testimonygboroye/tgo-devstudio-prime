@@ -1,6 +1,44 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 type ConnectionState = "online" | "offline" | "restored";
+let offlineRequestGuardInstalled = false;
+let lastOfflineUserActionAt = 0;
+const isRecentUserAction = () => Date.now() - lastOfflineUserActionAt < 20_000;
+const guardedXhrs = new WeakSet<XMLHttpRequest>();
+function goToOfflinePage() {
+  if (location.pathname === "/offline.html") return;
+  const requested = location.pathname + location.search + location.hash;
+  location.assign("/offline.html?requested=" + encodeURIComponent(requested));
+}
+function installOfflineRequestGuard() {
+  if (offlineRequestGuardInstalled || typeof window === "undefined") return;
+  offlineRequestGuardInstalled = true;
+  const markUserAction = () => { lastOfflineUserActionAt = Date.now(); };
+  document.addEventListener("click", markUserAction, true);
+  document.addEventListener("keydown", markUserAction, true);
+  document.addEventListener("pointerdown", markUserAction, true);
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = ((...args: Parameters<typeof fetch>) => originalFetch(...args).catch((error) => {
+    if (!navigator.onLine && isRecentUserAction()) goToOfflinePage();
+    throw error;
+  })) as typeof window.fetch;
+  const originalSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function (...args: Parameters<XMLHttpRequest["send"]>) {
+    if (!guardedXhrs.has(this)) {
+      guardedXhrs.add(this);
+      this.addEventListener("error", () => { if (!navigator.onLine && isRecentUserAction()) goToOfflinePage(); }, { once: true });
+      this.addEventListener("timeout", () => { if (!navigator.onLine && isRecentUserAction()) goToOfflinePage(); }, { once: true });
+    }
+    return originalSend.apply(this, args);
+  };
+  document.addEventListener("submit", (event) => {
+    if (!navigator.onLine && event.target instanceof HTMLFormElement) {
+      event.preventDefault();
+      markUserAction();
+      goToOfflinePage();
+    }
+  }, true);
+}
 export default function NetworkStatus() {
   const [state,setState]=useState<ConnectionState>("online");
   const [visible,setVisible]=useState(false);
@@ -26,6 +64,7 @@ export default function NetworkStatus() {
     }catch{/* Wait until a real connection is verified. */}
   },[clearTimers]);
   useEffect(()=>{
+    installOfflineRequestGuard();
     if(!navigator.onLine){wasOffline.current=true;setState("offline");setVisible(true);}
     const handleOffline=()=>{
       clearTimers();wasOffline.current=true;setState("offline");

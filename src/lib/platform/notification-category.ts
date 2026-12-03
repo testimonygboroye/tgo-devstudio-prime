@@ -51,3 +51,10 @@ export function resolveNotificationCategory(input: NotificationCategoryContext):
   }
   return category;
 }
+
+export function resolveNotificationPermissionKey(
+  input: NotificationCategoryContext,
+  permissionByCategory: Record<string, string>,
+): string | undefined {
+  return permissionByCategory[resolveNotificationCategory(input)];
+}

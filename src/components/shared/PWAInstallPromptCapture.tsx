@@ -41,6 +41,7 @@ export default function PWAInstallPromptCapture() {
   const [busy, setBusy] = useState(false);
   const [installed, setInstalled] = useState(false);
   const appKey = getAppKey(pathname || "/");
+  const appName = appKey === "admin" ? "TGO Admin" : appKey === "client" ? "TGO Client Portal" : appKey === "workforce" ? "TGO Workforce" : "TGO DevStudio";
 
   useEffect(() => {
     const onPrompt = (event: Event) => {
@@ -124,7 +125,7 @@ export default function PWAInstallPromptCapture() {
   return (
     <aside
       role="dialog"
-      aria-label="Install TGO DevStudio"
+      aria-label={`Install ${appName}`}
       className="fixed bottom-4 left-1/2 z-[120] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-cyan-300/20 bg-[#0b1430]/95 p-3.5 text-white shadow-[0_16px_50px_rgba(0,0,0,.38)] backdrop-blur-xl"
     >
       <div className="flex items-start gap-3">
@@ -132,7 +133,7 @@ export default function PWAInstallPromptCapture() {
           <Download size={17} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">Install TGO DevStudio</p>
+          <p className="text-sm font-semibold">Install {appName}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-slate-300">Add this app to your device for a quicker, app-like experience.</p>
           <div className="mt-3 flex items-center gap-2">
             <button type="button" onClick={() => void install()} disabled={busy} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-cyan-300 px-3 py-2 text-xs font-bold text-[#071126] transition hover:bg-cyan-200 disabled:opacity-60">

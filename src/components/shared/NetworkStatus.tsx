@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 type ConnectionState = "online" | "offline" | "restored";
 let offlineRequestGuardInstalled = false;
+let lastOfflineUserActionAt = 0;
+const isRecentUserAction = () => Date.now() - lastOfflineUserActionAt < 20_000;
 const guardedXhrs = new WeakSet<XMLHttpRequest>();
 function goToOfflinePage() {
   if (location.pathname === "/offline.html") return;
@@ -20,7 +22,7 @@ function installOfflineRequestGuard() {
   XMLHttpRequest.prototype.send = function (...args: Parameters<XMLHttpRequest["send"]>) {
     if (!guardedXhrs.has(this)) {
       guardedXhrs.add(this);
-      this.addEventListener("error", () => { if (!navigator.onLine) goToOfflinePage(); }, { once: true });
+      this.addEventListener("error", () => { if (!navigator.onLine && isRecentUserAction()) goToOfflinePage(); }, { once: true });
       this.addEventListener("timeout", () => { if (!navigator.onLine) goToOfflinePage(); }, { once: true });
     }
     return originalSend.apply(this, args);

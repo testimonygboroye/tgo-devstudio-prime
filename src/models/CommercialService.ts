@@ -35,6 +35,8 @@ export interface ICommercialService extends Document {
   slug: string;
   category: string;
   categorySlug: string;
+  subcategory: string;
+  subcategorySlug: string;
   summary: string;
   description: string;
   problemSolved: string;
@@ -104,6 +106,8 @@ const D = new Schema<ICommercialService>({
   slug: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 160 },
   category: { type: String, required: true, trim: true, maxlength: 120 },
   categorySlug: { type: String, default: "", lowercase: true, trim: true, maxlength: 160, index: true },
+  subcategory: { type: String, default: "General services", trim: true, maxlength: 120, index: true },
+  subcategorySlug: { type: String, default: "general-services", lowercase: true, trim: true, maxlength: 160, index: true },
   summary: { type: String, required: true, trim: true, maxlength: 500 },
   description: { type: String, required: true, trim: true, maxlength: 20000 },
   problemSolved: { type: String, default: "", maxlength: 3000 },

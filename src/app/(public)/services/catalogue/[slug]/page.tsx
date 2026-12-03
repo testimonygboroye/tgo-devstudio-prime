@@ -17,7 +17,7 @@ export default async function CommercialServiceDetail({params}:Props) {
   const packages=(service.packages||[]).filter((item:any)=>item.enabled!==false&&String(item.currency||service.currency||"USD").toUpperCase()==="USD");
   return <main className="min-h-screen bg-[#080d20] pb-20 text-white">
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <Link href={`/services/catalogue/category/${serviceCategorySlug(service)}`} className="inline-flex items-center gap-2 text-sm text-cyan-300"><ArrowLeft size={16}/> {service.category}</Link>
+      <Link href={`/service-packages/category/${serviceCategorySlug(service)}`} className="inline-flex items-center gap-2 text-sm text-cyan-300"><ArrowLeft size={16}/> {service.category}</Link>
       <header className="mt-8 max-w-4xl"><p className="text-xs font-bold uppercase tracking-[.2em] text-cyan-300">{service.category}</p><h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{service.name}</h1><p className="mt-5 text-lg leading-8 text-slate-300">{service.summary}</p><p className="mt-4 leading-7 text-slate-400">{service.description}</p></header>
       <div className="mt-10 grid gap-5 md:grid-cols-2">
         {service.problemSolved&&<section className="rounded-2xl border border-white/10 bg-white/[.04] p-6"><h2 className="font-semibold">The problem this solves</h2><p className="mt-3 text-sm leading-7 text-slate-300">{service.problemSolved}</p></section>}

@@ -23,7 +23,7 @@ export function normalizeNotificationCategory(value: unknown): string {
   const normalized = String(value || "")
     .trim()
     .toLowerCase()
-    .replace(/[\\s_]+/g, "-")
+    .replace(/[\s_]+/g, "-")
     .replace(/-+/g, "-");
   return CATEGORY_ALIASES[normalized] || normalized;
 }
@@ -41,12 +41,12 @@ export function resolveNotificationCategory(input: NotificationCategoryContext):
   ].map((value) => String(value || "").toLowerCase().replace(/[_-]+/g, " ")).join(" ");
   const href = String(input.href || "").split(/[?#]/, 1)[0].toLowerCase();
 
-  if (/\\b(?:client )?project requests?\\b|\\bproject requests?\\b/.test(context) ||
-      /(?:^|\\/)project-requests?(?:\\/|$)/.test(href)) {
+  if (/\b(?:client )?project requests?\b|\bproject requests?\b/.test(context) ||
+      /(?:^|\/)project-requests?(?:\/|$)/.test(href)) {
     return "client-project-request";
   }
-  if (/\\b(?:client|customer) support messages?\\b|\\bsupport messages?\\b/.test(context) ||
-      /(?:^|\\/)support\\/messages?(?:\\/|$)/.test(href)) {
+  if (/\b(?:client|customer) support messages?\b|\bsupport messages?\b/.test(context) ||
+      /(?:^|\/)support\/messages?(?:\/|$)/.test(href)) {
     return "customer-support";
   }
   return category;

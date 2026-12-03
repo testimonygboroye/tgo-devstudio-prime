@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 type ServiceRecord = { _id: unknown; slug: string; name: string; category?: string; categorySlug?: string; subcategory?: string; summary?: string };
-type Category = { slug: string; name: string; services: ServiceRecord[] };
+type Category = { slug: string; name: string; services: ServiceRecord[]; subcategories: { name: string; services: ServiceRecord[] }[] };
 
 export default async function ServicesPage() {
   await connectToDatabase();
@@ -62,13 +62,20 @@ export default async function ServicesPage() {
                   </div>
                   <Link href={`/service-packages/category/${category.slug}`} className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 px-4 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-300/10">Explore this category <ArrowUpRight size={15}/></Link>
                 </div>
-                <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {Array.from(new Set(category.services.map((service) => service.subcategory || "General services"))).map((subcategory) => <div key={subcategory} className="sm:col-span-2 lg:col-span-3"><h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-cyan-200">{subcategory}</h4><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{category.services.filter((service) => (service.subcategory || "General services") === subcategory).map((service) => (
-                    <Link key={String(service._id)} href={`/service-packages/${service.slug}`} className="rounded-xl border border-white/10 bg-[#0b1228]/70 p-4 transition hover:border-cyan-300/35">
-                      <h4 className="font-semibold">{service.name}</h4>
-                      {service.summary && <p className="mt-2 text-sm leading-6 text-slate-400">{service.summary}</p>}
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">Explore service <ArrowUpRight size={13}/></span>
-                    </Link>
+                <div className="mt-6 space-y-6">
+                  {category.subcategories.map((subcategory) => (
+                    <div key={subcategory.name}>
+                      <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-cyan-200">{subcategory.name}</h4>
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {subcategory.services.map((service) => (
+                          <Link key={String(service._id)} href={`/service-packages/${service.slug}`} className="rounded-xl border border-white/10 bg-[#0b1228]/70 p-4 transition hover:border-cyan-300/35">
+                            <h5 className="font-semibold">{service.name}</h5>
+                            {service.summary && <p className="mt-2 text-sm leading-6 text-slate-400">{service.summary}</p>}
+                            <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">Explore service <ArrowUpRight size={13}/></span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </section>

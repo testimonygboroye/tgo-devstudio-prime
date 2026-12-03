@@ -12,13 +12,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/services" },
 };
 
-type ServiceRecord = { _id: unknown; slug: string; name: string; category?: string; categorySlug?: string; summary?: string };
+type ServiceRecord = { _id: unknown; slug: string; name: string; category?: string; categorySlug?: string; subcategory?: string; summary?: string };
 type Category = { slug: string; name: string; services: ServiceRecord[] };
 
 export default async function ServicesPage() {
   await connectToDatabase();
   const records = await CommercialService.find({ status: "published" })
-    .select("slug name category categorySlug summary")
+    .select("slug name category categorySlug subcategory summary")
     .sort({ category: 1, name: 1 })
     .lean() as unknown as ServiceRecord[];
   const categories = records.reduce<Category[]>((groups, service) => {
@@ -58,12 +58,12 @@ export default async function ServicesPage() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-300"><Layers3 size={20}/></span>
                     <h3 className="mt-4 text-2xl font-bold">{category.name}</h3>
-                    <p className="mt-2 text-sm text-slate-400">{category.services.length} service {category.services.length === 1 ? "type" : "types"} in this category.</p>
+                    <p className="mt-2 text-sm text-slate-400">{new Set(category.services.map((service) => service.subcategory || "General services")).size} subcategories · {category.services.length} service types.</p>
                   </div>
                   <Link href={`/service-packages/category/${category.slug}`} className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 px-4 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-300/10">Explore this category <ArrowUpRight size={15}/></Link>
                 </div>
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {category.services.map((service) => (
+                  {Array.from(new Set(category.services.map((service) => service.subcategory || "General services"))).map((subcategory) => <div key={subcategory} className="sm:col-span-2 lg:col-span-3"><h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-cyan-200">{subcategory}</h4><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{category.services.filter((service) => (service.subcategory || "General services") === subcategory).map((service) => (
                     <Link key={String(service._id)} href={`/service-packages/${service.slug}`} className="rounded-xl border border-white/10 bg-[#0b1228]/70 p-4 transition hover:border-cyan-300/35">
                       <h4 className="font-semibold">{service.name}</h4>
                       {service.summary && <p className="mt-2 text-sm leading-6 text-slate-400">{service.summary}</p>}

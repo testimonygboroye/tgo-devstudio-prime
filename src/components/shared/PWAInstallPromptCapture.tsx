@@ -17,7 +17,7 @@ export function getDeferredInstallPrompt() {
 export function subscribeInstallPrompt(callback: (event: InstallPromptEvent | null) => void) {
   subscribers.add(callback);
   callback(deferredPrompt);
-  return () => subscribers.delete(callback);
+  return () => { subscribers.delete(callback); };
 }
 
 export function consumeInstallPrompt() {

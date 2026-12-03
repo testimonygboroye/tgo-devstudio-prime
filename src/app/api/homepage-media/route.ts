@@ -12,7 +12,7 @@ export async function GET() {
   return NextResponse.json({ status: "ok", settings: settings || {
     enabled: false, countdownEnabled: true, countdownVisible: true, launchDate: null, title: "Something exceptional is coming",
     description: "A new chapter in intelligent digital experiences is almost here.", countdownLabel: "COUNTDOWN", countdownStatusLabel: "LIVE TIMER", countdownYearsLabel:"YEARS",countdownMonthsLabel:"MONTHS",countdownDaysLabel:"DAYS",countdownHoursLabel:"HOURS",countdownMinutesLabel:"MINUTES",countdownSecondsLabel:"SECONDS",
-    videoUrl: "", flyerUrl: "", afterLaunchVideoUrl: "", afterLaunchFlyerUrl: "", videoAudioEnabled: false, flyerDurationMinutes: 0, flyerDurationSeconds: 8,
+    videoUrl: "", flyerUrl: "", afterLaunchVideoUrl: "", afterLaunchFlyerUrl: "", videoAudioEnabled: body.videoAudioEnabled === true, flyerDurationMinutes: 0, flyerDurationSeconds: 8,
     videoSeconds: 0, flyerSeconds: 8, videoDurationHours: 0, videoDurationMinutes: 0, videoDurationSeconds: 0, useVideoDurationOverride: false
   }}, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }

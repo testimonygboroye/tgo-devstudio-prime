@@ -51,15 +51,18 @@ jobs:
             "/api/cron/support-escalation"
             "/api/cron/engagement-expiry"
             "/api/cron/analytics-snapshot"
+            "/api/cron/ai-workforce-bootstrap"
+            "/api/cron/ai-task-execution"
             "/api/cron/ai-workforce"
             "/api/cron/ai-chat-recovery"
           )
-          for endpoint in "${endpoints[@]}"; do
-            echo "::group::${endpoint}"
+          run_endpoint() {
+            local endpoint="$1"
+            echo "::group::\${endpoint}"
             if body=$(curl --fail-with-body --silent --show-error --max-time 60 \
-              --header "Authorization: Bearer ${PLATFORM_AUTOMATION_TOKEN}" \
+              --header "Authorization: Bearer \${PLATFORM_AUTOMATION_TOKEN}" \
               --header "User-Agent: TGO-GitHub-Automation/1.0" \
-              "${base}${endpoint}"); then
+              "\${base}\${endpoint}"); then
               printf '%s\n' "$body"
               if printf '%s' "$body" | jq -e '
                 type == "object"
@@ -68,15 +71,30 @@ jobs:
                 and (.success? != false)
                 and ([.results[]? | select(.status == "failed" or .status == "error")] | length == 0)
               ' >/dev/null; then
-                echo "Completed and response-validated: ${endpoint}"
+                echo "Completed and response-validated: \${endpoint}"
               else
-                echo "::error::Automation endpoint returned an application-level failure: ${endpoint}"
-                failed=1
+                echo "::error::Automation endpoint returned an application-level failure: \${endpoint}"
+                echo "::endgroup::"
+                return 1
               fi
             else
-              echo "::error::Automation endpoint failed: ${endpoint}"
-              failed=1
+              echo "::error::Automation endpoint failed: \${endpoint}"
+              echo "::endgroup::"
+              return 1
             fi
             echo "::endgroup::"
+          }
+
+          # Keep at most five protected requests in flight, matching the former
+          # Worker's bounded batches while leaving headroom for the app runtime.
+          for ((offset=0; offset<\${#endpoints[@]}; offset+=5)); do
+            pids=()
+            for endpoint in "\${endpoints[@]:offset:5}"; do
+              run_endpoint "$endpoint" &
+              pids+=("$!")
+            done
+            for pid in "\${pids[@]}"; do
+              if ! wait "$pid"; then failed=1; fi
+            done
           done
           exit "$failed"

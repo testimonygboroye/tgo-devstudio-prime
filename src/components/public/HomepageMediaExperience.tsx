@@ -42,7 +42,7 @@ export default function HomepageMediaExperience({settings}:Props){
  const setRepeat=useCallback((next:number|((value:number)=>number))=>setRepeatState((currentState)=>({key:mediaKey,value:typeof next==="function"?next(currentState.key===mediaKey?currentState.value:0):next})),[mediaKey]);
  const [imageReadyKey,setImageReadyKey]=useState("");
  const currentReady=current?.kind==="image"?imageReadyKey===mediaKey:Boolean(current);
- const advance=useCallback(async()=>{if(!items.length)return;for(let step=1;step<=items.length;step++){const nextIndex=(index+step)%items.length;const next=items[nextIndex];if(await ensureReady(next)){setIndex(nextIndex);return}}},[items,index,ensureReady]);
+ const advance=useCallback(async()=>{if(!items.length)return;for(let step=1;step<=items.length;step++){const nextIndex=(index+step)%items.length;const next=items[nextIndex];if(await ensureReady(next)){setIndex(nextIndex);return}}},[items,index,ensureReady,setIndex]);
  useEffect(()=>{if(!current||current.kind!=="video"||!sectionRef.current)return;const video=videoRef.current;if(!video)return;const observer=new IntersectionObserver(entries=>{if(entries[0]?.isIntersecting&&entries[0].intersectionRatio>=0.1){void video.play().catch(()=>{})}else video.pause()},{threshold:[0,0.1]});observer.observe(sectionRef.current);return()=>{observer.disconnect();video.pause()}},[current,currentReady]);
  useEffect(()=>{videoFinished.current=false},[current?.url,index,repeat]);
  const finishVideo=useCallback((video?:HTMLVideoElement)=>{if(videoFinished.current)return;videoFinished.current=true;const max=Math.max(1,current?.repeatCount||1);if(repeat+1<max){setRepeat(v=>v+1);if(video){video.currentTime=0;void video.play().catch(advance)}}else advance()},[current,repeat,advance,setRepeat]);

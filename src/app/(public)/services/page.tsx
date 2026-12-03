@@ -25,10 +25,17 @@ export default async function ServicesPage() {
     const slug = serviceCategorySlug(service);
     let category = groups.find((item) => item.slug === slug);
     if (!category) {
-      category = { slug, name: String(service.category || "Other services"), services: [] };
+      category = { slug, name: String(service.category || "Other services"), services: [], subcategories: [] };
       groups.push(category);
     }
     category.services.push(service);
+    const subcategoryName = String(service.subcategory || "General services");
+    let subcategory = category.subcategories.find((item) => item.name === subcategoryName);
+    if (!subcategory) {
+      subcategory = { name: subcategoryName, services: [] };
+      category.subcategories.push(subcategory);
+    }
+    subcategory.services.push(service);
     return groups;
   }, []);
 

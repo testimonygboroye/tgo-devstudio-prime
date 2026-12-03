@@ -8,7 +8,7 @@ const input = "w-full rounded-xl border border-white/10 bg-[#0b1228] px-3 py-2.5
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const blankService = (): Service => ({
-  name: "", slug: "", category: "", categorySlug: "", summary: "", description: "",
+  name: "", slug: "", category: "", categorySlug: "", subcategory: "", subcategorySlug: "", summary: "", description: "",
   problemSolved: "", useCases: [], targetCustomers: [], scope: [], technologies: [],
   process: [], deliverables: [], exclusions: [], estimatedTimeline: "",
   currency: "USD", pricingModel: "fixed", packages: [], status: "draft",
@@ -56,8 +56,8 @@ export default function CommercialCatalogueEditor() {
     try {
       const packages = JSON.parse(packageJson);
       if (!Array.isArray(packages)) throw new Error("Packages must be a JSON array.");
-      if (!selected.category?.trim() || !selected.name?.trim() || !selected.summary?.trim() || !selected.description?.trim()) {
-        throw new Error("Enter the category, service name, summary and full description.");
+      if (!selected.category?.trim() || !selected.subcategory?.trim() || !selected.name?.trim() || !selected.summary?.trim() || !selected.description?.trim()) {
+        throw new Error("Enter the category, subcategory, service name, summary and full description.");
       }
       if (packages.some((pkg: any) => String(pkg.currency || "USD").toUpperCase() !== "USD")) {
         throw new Error("All public service prices must use USD.");
@@ -65,7 +65,7 @@ export default function CommercialCatalogueEditor() {
       const payload = {
         ...selected,
         slug: selected.slug || slugify(selected.name),
-        categorySlug: slugify(selected.category),
+        categorySlug: slugify(selected.category),\n        subcategorySlug: slugify(selected.subcategory || "General services"),
         currency: "USD",
         packages: packages.map((pkg: any) => ({ ...pkg, currency: "USD", addOns: (pkg.addOns || []).map((addon: any) => ({ ...addon, currency: "USD" })) })),
         marketBenchmark: { ...(selected.marketBenchmark || {}), currency: "USD" },
@@ -95,7 +95,7 @@ export default function CommercialCatalogueEditor() {
     {selected ? <div className="space-y-5 rounded-2xl border border-white/10 bg-white/[.035] p-4 sm:p-6">
       <div><h2 className="text-xl font-semibold">{selected._id ? "Edit service type" : "Create service type"}</h2><p className="mt-1 text-xs text-slate-400">The category is the parent. This record is the specific service customers can request.</p></div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-1 text-xs text-slate-400">Category<input className={input} placeholder="e.g. Website Development" value={selected.category || ""} onChange={(e) => update("category", e.target.value)}/></label>
+        <label className="space-y-1 text-xs text-slate-400">Category<input className={input} placeholder="e.g. Website Development" value={selected.category || ""} onChange={(e) => update("category", e.target.value)}/></label>\n        <label className="space-y-1 text-xs text-slate-400">Subcategory<input className={input} placeholder="e.g. Business & Corporate Websites" value={selected.subcategory || ""} onChange={(e) => update("subcategory", e.target.value)}/></label>
         <label className="space-y-1 text-xs text-slate-400">Service type / subcategory<input className={input} placeholder="e.g. Landing Page Website" value={selected.name || ""} onChange={(e) => { update("name", e.target.value); if (!selected._id) update("slug", slugify(e.target.value)); }}/></label>
         <label className="space-y-1 text-xs text-slate-400">URL slug<input className={input} value={selected.slug || ""} onChange={(e) => update("slug", slugify(e.target.value))}/></label>
         <label className="space-y-1 text-xs text-slate-400">Estimated delivery timeline<input className={input} placeholder="e.g. 7–12 business days" value={selected.estimatedTimeline || ""} onChange={(e) => update("estimatedTimeline", e.target.value)}/></label>

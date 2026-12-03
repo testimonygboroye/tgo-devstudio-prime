@@ -49,7 +49,7 @@ export default function PWAInstallPromptCapture() {
 
   useEffect(() => {
     const onPrompt = (event?: Event) => {
-      const candidate = event || window.__tgoDeferredInstallPrompt || null;
+      const candidate = window.__tgoDeferredInstallPrompt || (event?.type === "beforeinstallprompt" ? event : null);
       if (!candidate) return;
       deferredPrompt = candidate as InstallPromptEvent;
       deferredPromptAppKey = appKey;

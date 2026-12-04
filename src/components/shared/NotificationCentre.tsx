@@ -1,7 +1,7 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
-import {Bell,CheckCheck,Inbox,ExternalLink} from "lucide-react";
+import {Bell,CheckCheck,Inbox,ExternalLink,RefreshCw} from "lucide-react";
 type Notice={id:string;category:string;title:string;body:string;href:string|null;actionLabel:string;priority:string;requiresAction:boolean;status:string;readAt:string|null;createdAt:string};
 type Result={notifications:Notice[];unreadCount:number;actionRequiredCount:number;totalCount:number};
 export function NotificationBell({href,className}:{href:string;className?:string}){const[count,setCount]=useState(0);const refresh=useCallback(async()=>{try{const r=await fetch("/api/platform/notifications?limit=1",{cache:"no-store"});if(r.ok){const d=await r.json();setCount(Number(d.badgeCount??d.unreadCount??0));}}catch{}},[]);useEffect(()=>{const t=setTimeout(()=>void refresh(),0);const i=setInterval(()=>void refresh(),15000);window.addEventListener("focus",refresh);return()=>{clearTimeout(t);clearInterval(i);window.removeEventListener("focus",refresh);};},[refresh]);return <Link href={href} aria-label="Notifications" title="Notifications" className={className || "fixed right-4 top-4 z-[120] flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xl"}><Bell size={19}/>{count>0&&<span className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-[var(--bg-surface)] bg-rose-600 px-1 text-[10px] font-bold text-white">{count>99?"99+":count}</span>}</Link>;}

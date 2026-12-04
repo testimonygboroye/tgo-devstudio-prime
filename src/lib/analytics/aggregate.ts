@@ -9,7 +9,7 @@ export interface PublicTrafficAggregate {
   visitorIds: string[];
   uniqueVisitors: number;
   sessions: number;
-  dailyVisitors: Array<{ _id: string; visitors: number }>;
+  dailyVisitors: Array<{ _id: string; visitors: number; views: number }>;
   topPages: Array<{ path: string; views: number; visitors: number }>;
   countries: Array<{ country: string; visitors: number; views: number }>;
   devices: Array<{ device: string; visitors: number; views: number }>;
@@ -37,8 +37,8 @@ export async function getPublicTrafficAggregate(
     PageView.aggregate([
       { $match: match },
       { $project: { visitorId: 1, day: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } } } },
-      { $group: { _id: { day: "$day", visitorId: "$visitorId" } } },
-      { $group: { _id: "$_id.day", visitors: { $sum: 1 } } },
+      { $group: { _id: { day: "$day", visitorId: "$visitorId" }, views: { $sum: 1 } } },
+      { $group: { _id: "$_id.day", visitors: { $sum: 1 }, views: { $sum: "$views" } } },
       { $sort: { _id: 1 } },
     ]),
   ]);

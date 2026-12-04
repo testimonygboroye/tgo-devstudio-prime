@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { JetBrains_Mono } from "next/font/google";
-import "./globals.css";
+import "./globals.css";\nimport "./hero-offline-visual-fixes.css";
 import SeoSchemas from "@/components/shared/SeoSchemas";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";

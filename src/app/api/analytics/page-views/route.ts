@@ -123,7 +123,6 @@ export async function GET(request: NextRequest) {
   const trustedCityPairs = cityPairs.filter((row) => !isLikelyGeoMismatch(row._id.timezone ? String(row._id.timezone) : undefined, row._id.countryCode ? String(row._id.countryCode) : undefined));
 
   const pageViewMatch: Record<string, unknown> = { ...trustedTrafficFilter, ...dateFilter };
-  const sharedTraffic = await getPublicTrafficAggregate(pageViewMatch, { includeBreakdowns: false });
 
   if (host) {
     const matches = recordedHosts.filter((value): value is string => typeof value === "string" && canonicalizeDeploymentHost(value) === host);
@@ -145,6 +144,7 @@ export async function GET(request: NextRequest) {
   if (operatingSystem) {
     pageViewMatch.operatingSystem = operatingSystem;
   }
+  const sharedTraffic = await getPublicTrafficAggregate(pageViewMatch, { includeBreakdowns: false });
 
   const hasPageViewFilters =
     Boolean(
@@ -474,16 +474,18 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const [excludedAutomatedPageViews, excludedInternalPageViews] = await Promise.all([
+  const [excludedAutomatedPageViews, excludedInternalPageViews, suspectedAutomationPageViews] = await Promise.all([
     PageView.countDocuments({
       createdAt: dateFilter.createdAt,
       $or: [
         { userAgent: { $regex: "HeadlessChrome|PhantomJS|Playwright|Puppeteer|bot|crawler|spider|slurp|facebookexternalhit|TelegramBot|Twitterbot|LinkedInBot|Discordbot|Google-InspectionTool", $options: "i" } },
+        { isSuspectedAutomation: true },
         { host: { $regex: "^tgo-devstudio-prime-[a-z0-9]+-testimonygboroye\\.vercel\\.app$", $options: "i" } },
         { referrer: { $regex: "tgo-devstudio-prime-[a-z0-9]+-testimonygboroye\\.vercel\\.app", $options: "i" } },
       ],
     }),
     PageView.countDocuments({ createdAt: dateFilter.createdAt, isInternal: true }),
+    PageView.countDocuments({ createdAt: dateFilter.createdAt, isSuspectedAutomation: true }),
   ]);
 
   return NextResponse.json({
@@ -507,6 +509,7 @@ export async function GET(request: NextRequest) {
     onlineWindowSeconds: 120,
     trafficClassification: {
       excludedAutomatedOrPreviewPageViews: excludedAutomatedPageViews,
+      suspectedAutomationPageViews,
       excludedInternalPageViews,
       singlePageVisitorsForReview: singlePageTraffic[0]?.singlePageVisitors || 0,
       repeatVisitors: singlePageTraffic[0]?.repeatVisitors || 0,

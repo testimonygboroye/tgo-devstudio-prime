@@ -4,6 +4,7 @@ import { captureAnalyticsSnapshot } from "@/lib/push/analyticsSnapshot";
 import PageView from "@/models/PageView";
 import Visitor from "@/models/Visitor";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER, onlineCutoff, getUtcDayRange } from "@/lib/analytics/reporting";
+import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
 import { canonicalizeDeploymentHost, countryName, decodeAnalyticsLabel, formatRegionName, isLikelyGeoMismatch } from "@/lib/analytics/visitor";
 import {
   getAuthenticatedSession,
@@ -143,6 +144,7 @@ export async function GET(request: NextRequest) {
   if (operatingSystem) {
     pageViewMatch.operatingSystem = operatingSystem;
   }
+  const sharedTraffic = await getPublicTrafficAggregate(pageViewMatch, { includeBreakdowns: false });
 
   const hasPageViewFilters =
     Boolean(
@@ -154,7 +156,8 @@ export async function GET(request: NextRequest) {
       deviceType ||
       browser ||
       operatingSystem ||
-      Object.keys(dateFilter).length
+      searchParams.has("from") ||
+      searchParams.has("to")
     );
 
   const visitorListMatch: Record<string, unknown> = { ...pageViewMatch };
@@ -202,63 +205,11 @@ export async function GET(request: NextRequest) {
       .limit(limit)
       .lean(),
 
-    PageView.countDocuments(pageViewMatch),
+    Promise.resolve(sharedTraffic.pageViews),
 
-    PageView.distinct(
-      "visitorId",
-      pageViewMatch
-    ),
+    Promise.resolve(sharedTraffic.visitorIds),
 
-    PageView.aggregate([
-      { $match: pageViewMatch },
-      { $group: { _id: "$visitorId", pageViews: { $sum: 1 } } },
-      {
-        $group: {
-          _id: null,
-          singlePageVisitors: { $sum: { $cond: [{ $eq: ["$pageViews", 1] }, 1, 0] } },
-          repeatVisitors: { $sum: { $cond: [{ $gt: ["$pageViews", 1] }, 1, 0] } },
-        },
-      },
-      { $project: { _id: 0, singlePageVisitors: 1, repeatVisitors: 1 } },
-    ]),
-
-    PageView.aggregate([
-      {
-        $match: pageViewMatch,
-      },
-      {
-        $project: {
-          visitorId: 1,
-          day: {
-            $dateToString: {
-              format: "%Y-%m-%d",
-              date: "$createdAt",
-            },
-          },
-        },
-      },
-      {
-        $group: {
-          _id: {
-            day: "$day",
-            visitorId: "$visitorId",
-          },
-        },
-      },
-      {
-        $group: {
-          _id: "$_id.day",
-          visitors: {
-            $sum: 1,
-          },
-        },
-      },
-      {
-        $sort: {
-          _id: 1,
-        },
-      },
-    ]),
+    Promise.resolve(sharedTraffic.dailyVisitors),
 
     PageView.distinct("host", trustedTrafficFilter),
     PageView.distinct("deploymentProvider", trustedTrafficFilter),
@@ -524,16 +475,18 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const [excludedAutomatedPageViews, excludedInternalPageViews] = await Promise.all([
+  const [excludedAutomatedPageViews, excludedInternalPageViews, suspectedAutomationPageViews] = await Promise.all([
     PageView.countDocuments({
       createdAt: dateFilter.createdAt,
       $or: [
         { userAgent: { $regex: "HeadlessChrome|PhantomJS|Playwright|Puppeteer|bot|crawler|spider|slurp|facebookexternalhit|TelegramBot|Twitterbot|LinkedInBot|Discordbot|Google-InspectionTool", $options: "i" } },
+        { isSuspectedAutomation: true },
         { host: { $regex: "^tgo-devstudio-prime-[a-z0-9]+-testimonygboroye\\.vercel\\.app$", $options: "i" } },
         { referrer: { $regex: "tgo-devstudio-prime-[a-z0-9]+-testimonygboroye\\.vercel\\.app", $options: "i" } },
       ],
     }),
     PageView.countDocuments({ createdAt: dateFilter.createdAt, isInternal: true }),
+    PageView.countDocuments({ createdAt: dateFilter.createdAt, isSuspectedAutomation: true }),
   ]);
 
   return NextResponse.json({
@@ -557,6 +510,7 @@ export async function GET(request: NextRequest) {
     onlineWindowSeconds: 120,
     trafficClassification: {
       excludedAutomatedOrPreviewPageViews: excludedAutomatedPageViews,
+      suspectedAutomationPageViews,
       excludedInternalPageViews,
       singlePageVisitorsForReview: singlePageTraffic[0]?.singlePageVisitors || 0,
       repeatVisitors: singlePageTraffic[0]?.repeatVisitors || 0,

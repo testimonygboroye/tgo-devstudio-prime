@@ -15,6 +15,7 @@ const dateLabel = (value?:string|null) => value ? new Date(value).toLocaleString
 export default function AIAutomationScheduler() {
   const [data,setData] = useState<Data>({agents:[],schedules:[],controls:{automationEnabled:true,reportingEnabled:true,schedulerEnabled:true}});
   const [loading,setLoading] = useState(true);
+  const [refreshing,setRefreshing] = useState(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
@@ -23,6 +24,7 @@ export default function AIAutomationScheduler() {
   const [form,setForm] = useState<{agentId:string;title:string;prompt:string;recurrenceUnit:"seconds"|"minutes"|"hours"|"days"|"weeks"|"months"|"years";recurrenceInterval:number;scheduleTime:string;timezone:string}>({agentId:"",title:"Daily operational review",prompt:"Review the information explicitly provided in this task. Produce a concise report with findings, risks, recommended next steps and decisions that require founder approval. Do not claim to have accessed external systems or live data.",recurrenceUnit:"days",recurrenceInterval:1,scheduleTime:"08:00",timezone:"Africa/Lagos"});
 
   const load = useCallback(async(silent=false) => {
+    setRefreshing(true);
     try {
       const response = await fetch("/api/platform/ai-automation",{cache:"no-store"});
       const json = await response.json();
@@ -30,12 +32,12 @@ export default function AIAutomationScheduler() {
       setData({agents:json.agents||[],schedules:json.schedules||[],controls:json.controls||{automationEnabled:true,reportingEnabled:true,schedulerEnabled:true}});
       setError("");
     } catch(e) { setError(e instanceof Error?e.message:"Could not load AI automation schedules."); }
-    finally { if(!silent) setLoading(false); }
+    finally { if(!silent) setLoading(false); setRefreshing(false); }
   },[]);
 
   useEffect(()=>{
     void load();
-    const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load(true);},5000);
+    const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load(true);},15000);
     const onVisible=()=>{if(document.visibilityState==="visible")void load(true);};
     document.addEventListener("visibilitychange",onVisible);
     return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);};
@@ -143,7 +145,7 @@ export default function AIAutomationScheduler() {
   return <section className="space-y-4 rounded-2xl border border-cyan-400/20 bg-slate-950/50 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.18em] text-cyan-300"><Clock3 size={15}/> Recurring AI employee automation</p><h2 className="mt-1 text-lg font-semibold text-white">Scheduled work and automatic reports</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">Set a recurring text-only assignment for an enabled, readiness-verified employee with an exact tested provider/model. The Cloudflare scheduler polls once per minute; second-based intervals are stored but cannot execute more frequently than that polling cadence. Scheduled runs cannot publish, send messages, spend money, change records or deploy; those actions remain approval-gated.</p></div>
-      <button type="button" onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300"><RefreshCw size={14}/> Refresh</button>
+      <button type="button" onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300"><RefreshCw size={14} className={refreshing?"animate-spin":""}/> Refresh</button>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-400/20 bg-violet-400/5 p-4">
       <div><p className="text-sm font-semibold text-white">Configure every ready AI employee</p><p className="mt-1 text-xs text-slate-400">Creates a role-specific, read-only daily report schedule for each enabled and readiness-verified employee that does not already have one. Existing schedules are preserved.</p></div>
@@ -172,7 +174,7 @@ export default function AIAutomationScheduler() {
         {eligible.length===0&&<p className="text-xs text-amber-200">No AI employees currently meet the operational requirements. Verify the employee's provider/model and readiness first.</p>}
       </form>
       <div className="space-y-3">
-        <h3 className="font-semibold text-white">Current schedules <span className="text-xs font-normal text-slate-500">· auto-refreshes every 5 seconds</span></h3>
+        <h3 className="font-semibold text-white">Current schedules <span className="text-xs font-normal text-slate-500">· auto-refreshes every 15 seconds</span></h3>
         {loading?<p className="text-sm text-slate-400">Loading schedules…</p>:data.schedules.length===0?<p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-400">No recurring schedules configured yet.</p>:data.schedules.map(schedule=>{
           const agent=data.agents.find(a=>a.id===schedule.agentId);
           return <article key={schedule.id} className="rounded-xl border border-white/10 bg-black/20 p-4">

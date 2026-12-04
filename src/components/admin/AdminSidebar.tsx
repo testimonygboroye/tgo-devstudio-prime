@@ -20,6 +20,7 @@ import {
   PlugZap,
   Megaphone,
   Search,
+  Eye,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -36,6 +37,7 @@ const NAV_GROUPS = [
   ]},
   { title: "Founder & Intelligence", items: [
     { label: "Founder Control Centre", hrefSuffix: "/platform", icon: Crown, badgeKey: null },
+    { label: "Visitor Analytics", hrefSuffix: "/analytics", icon: Eye, badgeKey: null },
   ]},
   { title: "AI & Automation", items: [
     { label: "AI Command Centre", hrefSuffix: "/ai-workforce", icon: Bot, badgeKey: null },
@@ -69,8 +71,6 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
   "/executive-intelligence": "/platform",
   "/businesses": "/platform",
   "/business-roles": "/platform",
-  "/analytics": "/platform",
-  "/analytics/conversions": "/platform",
   "/ai-workforce/chatbots": "/ai-workforce",
   "/growth": "/growth-marketing",
   "/seo": "/growth-marketing",
@@ -209,7 +209,7 @@ export default function AdminSidebar({
 
   useEffect(() => {
     const initialLoad = setTimeout(() => { void loadCounts(); }, 0);
-    const interval = setInterval(() => { void loadCounts(); }, 30000);
+    const interval = setInterval(() => { void loadCounts(); }, 15000);
     return () => {
       clearTimeout(initialLoad);
       clearInterval(interval);

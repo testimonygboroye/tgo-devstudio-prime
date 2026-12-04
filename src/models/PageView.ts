@@ -11,6 +11,7 @@ export interface IPageView extends Document {
   eventId?: string;
   visitorId: string;
   isInternal?: boolean;
+  isSuspectedAutomation?: boolean;
   sessionId?: string;
   userAgent: string;
   referrer?: string;
@@ -48,6 +49,7 @@ const PageViewSchema = new Schema<IPageView>(
     eventId: { type: String, sparse: true, unique: true, index: true },
 
     isInternal: { type: Boolean, default: false, index: true },
+    isSuspectedAutomation: { type: Boolean, default: false, index: true },
 
     visitorId: {
       type: String,

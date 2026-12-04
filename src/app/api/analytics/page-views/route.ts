@@ -209,6 +209,19 @@ export async function GET(request: NextRequest) {
 
     Promise.resolve(sharedTraffic.visitorIds),
 
+    PageView.aggregate([
+      { $match: pageViewMatch },
+      { $group: { _id: "$visitorId", pageViews: { $sum: 1 } } },
+      {
+        $group: {
+          _id: null,
+          singlePageVisitors: { $sum: { $cond: [{ $eq: ["$pageViews", 1] }, 1, 0] } },
+          repeatVisitors: { $sum: { $cond: [{ $gt: ["$pageViews", 1] }, 1, 0] } },
+        },
+      },
+      { $project: { _id: 0, singlePageVisitors: 1, repeatVisitors: 1 } },
+    ]),
+
     Promise.resolve(sharedTraffic.dailyVisitors),
 
     PageView.distinct("host", trustedTrafficFilter),

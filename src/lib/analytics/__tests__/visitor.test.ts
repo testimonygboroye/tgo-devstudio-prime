@@ -14,6 +14,17 @@ describe("synthetic analytics profile classification", () => {
     })).toBe(true);
   });
 
+  it("recognizes the short-burst Linux Chrome Google-referrer cohort as suspected automation", () => {
+    expect(isLikelySyntheticBrowserTraffic({
+      userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+      deviceType: "Desktop",
+      timezone: "America/New_York",
+      referrer: "https://www.google.com/",
+      host: "tgo-devstudio-prime.vercel.app",
+      path: "/",
+    })).toBe(true);
+  });
+
   it("does not classify a different browser or device as synthetic", () => {
     expect(isLikelySyntheticBrowserTraffic({
       userAgent: "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/158.0.0.0 Mobile Safari/537.36",

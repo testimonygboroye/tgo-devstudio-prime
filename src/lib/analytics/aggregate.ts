@@ -1,4 +1,5 @@
-import PageView from "@/models/PageView";
+import type { FilterQuery } from "mongoose";
+import PageView, { type IPageView } from "@/models/PageView";
 
 export interface PublicTrafficMatch {
   [key: string]: unknown;
@@ -26,16 +27,17 @@ export async function getPublicTrafficAggregate(
   options: { includeBreakdowns?: boolean } = {},
 ): Promise<PublicTrafficAggregate> {
   const includeBreakdowns = options.includeBreakdowns !== false;
+  const filter = match as FilterQuery<IPageView>;
   const [pageViews, visitorIds, sessionRows, dailyVisitors] = await Promise.all([
-    PageView.countDocuments(match),
-    PageView.distinct("visitorId", match),
+    PageView.countDocuments(filter),
+    PageView.distinct("visitorId", filter),
     PageView.aggregate([
-      { $match: { ...match, sessionId: { $exists: true, $nin: [null, ""] } } },
+      { $match: { ...filter, sessionId: { $exists: true, $nin: [null, ""] } } },
       { $group: { _id: { visitorId: "$visitorId", sessionId: "$sessionId" } } },
       { $count: "count" },
     ]),
     PageView.aggregate([
-      { $match: match },
+      { $match: filter },
       { $project: { visitorId: 1, day: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } } } },
       { $group: { _id: { day: "$day", visitorId: "$visitorId" }, views: { $sum: 1 } } },
       { $group: { _id: "$_id.day", visitors: { $sum: 1 }, views: { $sum: "$views" } } },
@@ -59,27 +61,27 @@ export async function getPublicTrafficAggregate(
 
   const [topPages, countries, devices, sources] = await Promise.all([
     PageView.aggregate([
-      { $match: match },
+      { $match: filter },
       { $group: { _id: "$path", views: { $sum: 1 }, visitors: { $addToSet: "$visitorId" } } },
       { $project: { _id: 0, path: "$_id", views: 1, visitors: { $size: "$visitors" } } },
       { $sort: { views: -1 } },
       { $limit: 10 },
     ]),
     PageView.aggregate([
-      { $match: { ...match, $or: [{ countryCode: { $exists: true, $ne: "" } }, { country: { $exists: true, $ne: "" } }] } },
+      { $match: { ...filter, $or: [{ countryCode: { $exists: true, $ne: "" } }, { country: { $exists: true, $ne: "" } }] } },
       { $group: { _id: { $ifNull: ["$countryCode", "$country"] }, visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } },
       { $project: { _id: 0, country: "$_id", visitors: { $size: "$visitors" }, views: 1 } },
       { $sort: { visitors: -1 } },
       { $limit: 20 },
     ]),
     PageView.aggregate([
-      { $match: { ...match, deviceType: { $exists: true, $ne: "" } } },
+      { $match: { ...filter, deviceType: { $exists: true, $ne: "" } } },
       { $group: { _id: "$deviceType", visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } },
       { $project: { _id: 0, device: "$_id", visitors: { $size: "$visitors" }, views: 1 } },
       { $sort: { visitors: -1 } },
     ]),
     PageView.aggregate([
-      { $match: { ...match, referrer: { $exists: true, $ne: "" } } },
+      { $match: { ...filter, referrer: { $exists: true, $ne: "" } } },
       { $project: { host: { $arrayElemAt: [{ $split: ["$referrer", "/"] }, 2] }, visitorId: 1 } },
       { $match: { host: { $not: /(^|\\.)tgo-devstudio-prime\\.(vercel\\.app|onrender\\.com)$/i } } },
       { $group: { _id: "$host", visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } },

@@ -125,7 +125,7 @@ export function isLikelySyntheticBrowserTraffic(input: {
     const referrer = new URL(input.referrer);
     const currentHost = canonicalizeDeploymentHost(input.host);
     const referrerHost = canonicalizeDeploymentHost(referrer.hostname);
-    const normalizePath = (value: string) => decodeAnalyticsLabel(value.split("?")[0].split("#")[0]).replace(/\\/+$/, "") || "/";
+    const normalizePath = (value: string) => decodeAnalyticsLabel(value.split("?")[0].split("#")[0]).replace(/\/+$/, "") || "/";
 
     const windowsSyntheticCohort =
       input.userAgent === "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36" &&

@@ -1,0 +1,52 @@
+/* TGO homepage hero artwork: keep the CMS image visible throughout the full hero. */
+.home-hero {
+  position: relative !important;
+  isolation: isolate !important;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0A102A 0%, #17143B 55%, #10233E 100%) !important;
+}
+.home-hero-cms-background {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  mix-blend-mode: normal !important;
+  mask-image: none !important;
+  filter: saturate(1.12) contrast(1.08) brightness(1.12) !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  background-attachment: scroll !important;
+  pointer-events: none !important;
+  transform: none !important;
+  transition: none !important;
+  will-change: auto !important;
+}
+.home-hero-cms-background::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background:
+    linear-gradient(90deg, rgba(5, 8, 24, .30) 0%, rgba(5, 8, 24, .16) 48%, rgba(5, 8, 24, .10) 100%),
+    linear-gradient(0deg, rgba(5, 8, 24, .30) 0%, transparent 66%) !important;
+  pointer-events: none !important;
+}
+.home-hero > canvas { z-index: 1 !important; }
+.home-hero::after { z-index: 1; }
+.home-hero-grid { position: relative; z-index: 2 !important; }
+.home-hero-bottom { position: relative; z-index: 2; }
+@media (max-width: 640px) {
+  .home-hero-cms-background {
+    background-position: center center !important;
+    background-size: cover !important;
+    filter: saturate(1.14) contrast(1.08) brightness(1.16) !important;
+  }
+  .home-hero-cms-background::after {
+    background:
+      linear-gradient(180deg, rgba(5, 8, 24, .24) 0%, rgba(5, 8, 24, .14) 48%, rgba(5, 8, 24, .34) 100%) !important;
+  }
+}

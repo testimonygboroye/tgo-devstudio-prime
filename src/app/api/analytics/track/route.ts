@@ -14,6 +14,7 @@ import {
   getVisitorGeo,
   parseUserAgent,
   isLikelyGeoMismatch,
+  isLikelySyntheticBrowserTraffic,
 } from "@/lib/analytics/visitor";
 
 const VISITOR_COOKIE = "tgo_visitor_id";
@@ -179,6 +180,14 @@ export async function POST(request: NextRequest) {
       client.referrer ||
       request.headers.get("referer") ||
       undefined;
+    const isSuspectedAutomation = isLikelySyntheticBrowserTraffic({
+      userAgent,
+      deviceType: parsedUserAgent.deviceType,
+      timezone: client.timezone || geo.timezone,
+      referrer,
+      host: deploymentHost,
+      path,
+    });
 
     const now = new Date();
 
@@ -199,7 +208,7 @@ export async function POST(request: NextRequest) {
       const result = await PageView.updateOne(
         { eventId },
         { $setOnInsert: {
-          eventId, path, visitorId, sessionId, userAgent, referrer, isInternal: Boolean(existingVisitor?.isInternal),
+          eventId, path, visitorId, sessionId, userAgent, referrer, isInternal: Boolean(existingVisitor?.isInternal), isSuspectedAutomation,
           host: deploymentHost, deploymentProvider, language: client.language,
           deviceType: parsedUserAgent.deviceType, browser: parsedUserAgent.browser,
           operatingSystem: parsedUserAgent.operatingSystem, country: geo.country,

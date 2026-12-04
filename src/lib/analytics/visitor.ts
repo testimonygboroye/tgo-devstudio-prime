@@ -98,6 +98,38 @@ export function isLikelyGeoMismatch(timezone?: string, countryCode?: string): bo
   return timezoneGroup !== expectedGroup;
 }
 
+/**
+ * The production database contained a high-volume synthetic cohort with the
+ * same Chrome build, UTC desktop profile and same-page self-referrer pattern.
+ * Preserve raw events, but exclude this known cohort from trusted public totals.
+ */
+export function isLikelySyntheticBrowserTraffic(input: {
+  userAgent: string;
+  deviceType?: string;
+  timezone?: string;
+  referrer?: string;
+  host?: string;
+  path: string;
+}): boolean {
+  if (
+    input.userAgent !== "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36" ||
+    input.deviceType !== "Desktop" ||
+    input.timezone !== "UTC" ||
+    !input.referrer ||
+    !input.host
+  ) return false;
+
+  try {
+    const referrer = new URL(input.referrer);
+    const currentHost = canonicalizeDeploymentHost(input.host);
+    const referrerHost = canonicalizeDeploymentHost(referrer.hostname);
+    const normalizePath = (value: string) => decodeAnalyticsLabel(value.split("?")[0].split("#")[0]).replace(/\/+$/, "") || "/";
+    return Boolean(currentHost && currentHost === referrerHost && normalizePath(referrer.pathname) === normalizePath(input.path));
+  } catch {
+    return false;
+  }
+}
+
 export function canonicalizeDeploymentHost(value?: string): string | undefined {
   const host = value?.trim().toLowerCase().replace("https://", "").replace("http://", "").split("/")[0];
   if (!host) return undefined;
@@ -255,6 +287,23 @@ export function getVisitorGeo(request: NextRequest): VisitorGeo {
       region: vercelRegion ? formatRegionName(decodeAnalyticsLabel(vercelRegion), countryCode) : undefined,
       city: vercelCity,
       timezone: vercelTimezone,
+    };
+  }
+
+  const cloudflareCountry = clean(request.headers.get("cf-ipcountry"), 10)?.toUpperCase();
+  const cloudflareRegion = clean(request.headers.get("cf-region") || request.headers.get("cf-region-code"), 40);
+  const cloudflareCityRaw = clean(request.headers.get("cf-ipcity") || request.headers.get("cf-city"), 120);
+  const cloudflareTimezone = clean(request.headers.get("cf-timezone"), 80);
+
+  // Render proxies inbound traffic through Cloudflare. Use its geolocation
+  // headers when present; do not store the visitor's IP address.
+  if (cloudflareCountry && cloudflareCountry !== "XX") {
+    return {
+      country: countryName(cloudflareCountry),
+      countryCode: cloudflareCountry,
+      region: cloudflareRegion ? formatRegionName(decodeAnalyticsLabel(cloudflareRegion), cloudflareCountry) : undefined,
+      city: cloudflareCityRaw ? decodeAnalyticsLabel(cloudflareCityRaw) : undefined,
+      timezone: cloudflareTimezone,
     };
   }
 

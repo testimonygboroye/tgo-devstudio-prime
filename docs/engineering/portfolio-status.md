@@ -131,3 +131,8 @@ The latest TGO DevStudio Prime portfolio/report head [c47e13784ea7c3193be77aada1
 - TGO Inkorbit PR #21 remains draft and stacked on PR #17. PR #17's parent integration branch compares 3,469 commits ahead and 25 behind main; this must be reconciled before merge. Five Library project files were visible by metadata but their contents could not be read/materialized, so no roadmap expansion was attempted. Backup remains unverified; PR #11 is unmerged and requires the approved worker plus isolated destination/secrets before any backup can operate.
 - Camverse PRs #2/#3/#4 remain draft and unmerged. Blueprint v1.2 requires separate explicit product-owner deployment authorization; none was supplied.
 - No local test suites were run in this connected runtime. All pass/fail results above are from GitHub Actions. No production database, backup, election, payment, user or migration data was modified.
+
+
+## Notification delivery record — 4 December 2026
+
+After publishing the consolidated and per-project reports, the required model-visible parent notification was attempted through the available automation notification action. The action returned HTTP 404 — Action not found before invocation. No parent notification was delivered; this is a tooling blocker, not a project-code failure. GitHub reports and PRs remain directly accessible through the links above.

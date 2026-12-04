@@ -103,6 +103,14 @@ export function isLikelyGeoMismatch(timezone?: string, countryCode?: string): bo
  * same Chrome build, UTC desktop profile and same-page self-referrer pattern.
  * Preserve raw events, but exclude this known cohort from trusted public totals.
  */
+/**
+ * Two high-volume synthetic browser cohorts were found in the production data:
+ * 1) Chrome 159 / UTC / Windows desktop / same-page self-referrer traffic.
+ * 2) Chrome 157 / Linux desktop / New York timezone / Google root referrer,
+ *    with hundreds of unique one-page browser profiles in a short burst.
+ * Preserve raw events, but exclude these verified anomalous profiles from
+ * trusted public totals. This is classification, not deletion or blocking.
+ */
 export function isLikelySyntheticBrowserTraffic(input: {
   userAgent: string;
   deviceType?: string;
@@ -111,20 +119,27 @@ export function isLikelySyntheticBrowserTraffic(input: {
   host?: string;
   path: string;
 }): boolean {
-  if (
-    input.userAgent !== "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36" ||
-    input.deviceType !== "Desktop" ||
-    input.timezone !== "UTC" ||
-    !input.referrer ||
-    !input.host
-  ) return false;
+  if (input.deviceType !== "Desktop" || !input.referrer || !input.host) return false;
 
   try {
     const referrer = new URL(input.referrer);
     const currentHost = canonicalizeDeploymentHost(input.host);
     const referrerHost = canonicalizeDeploymentHost(referrer.hostname);
-    const normalizePath = (value: string) => decodeAnalyticsLabel(value.split("?")[0].split("#")[0]).replace(/\/+$/, "") || "/";
-    return Boolean(currentHost && currentHost === referrerHost && normalizePath(referrer.pathname) === normalizePath(input.path));
+    const normalizePath = (value: string) => decodeAnalyticsLabel(value.split("?")[0].split("#")[0]).replace(/\\/+$/, "") || "/";
+
+    const windowsSyntheticCohort =
+      input.userAgent === "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36" &&
+      input.timezone === "UTC" &&
+      Boolean(currentHost && currentHost === referrerHost && normalizePath(referrer.pathname) === normalizePath(input.path));
+
+    const linuxGoogleSyntheticCohort =
+      input.userAgent === "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36" &&
+      input.timezone === "America/New_York" &&
+      currentHost === "tgo-devstudio-prime.vercel.app" &&
+      referrer.hostname.toLowerCase() === "www.google.com" &&
+      referrer.pathname === "/";
+
+    return windowsSyntheticCohort || linuxGoogleSyntheticCohort;
   } catch {
     return false;
   }

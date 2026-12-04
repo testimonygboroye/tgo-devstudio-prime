@@ -67,6 +67,7 @@ export default function ConversionInsightsPage() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -88,6 +89,7 @@ export default function ConversionInsightsPage() {
       const result = await response.json();
       if (!response.ok || result.status !== "ok") throw new Error(result.message || (response.status === 401 ? "Please sign in to Command Deck to view analytics." : "Analytics could not be loaded."));
       setData(result);
+      setLastUpdatedAt(new Date());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Analytics could not be loaded.");
     } finally {
@@ -96,13 +98,24 @@ export default function ConversionInsightsPage() {
   }, [range, customFrom, customTo]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30000);
+    const onVisible = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [load]);
 
   const summary = data?.summary;
   const isHourly = range === "1h" || range === "24h" || (range === "custom" && data?.daily.some((item) => (item.date || "").includes(":")));
   return <div className="min-w-0 w-full max-w-full space-y-6 overflow-x-hidden text-[var(--text-primary)]">
     <header className="flex min-w-0 flex-col justify-between gap-4 xl:flex-row xl:items-end">
       <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-cyan-400">TGO DevStudio · Command Deck</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Conversion Insights</h1><p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">Shared reporting with Visitor Analytics: the same rolling 30-day UTC window, trusted pageview filter and distinct browser-ID definition. Successful enquiries, subscriptions and confirmed/completed bookings are counted from saved records.</p></div>
-      <button onClick={() => void load()} className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm text-[var(--text-secondary)]" aria-label="Refresh analytics"><RefreshCw size={17} className={loading ? "animate-spin" : ""}/> Refresh</button>
+      <div className="flex flex-wrap items-center gap-3"><span className="text-xs text-[var(--text-muted)]">{lastUpdatedAt ? "Updated " + lastUpdatedAt.toLocaleTimeString() + " · Auto-refreshes every 30 seconds" : "Loading analytics…"}</span><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex min-h-10 w-fit shrink-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-brand-cyan-400/50 hover:text-brand-cyan-300 disabled:cursor-wait disabled:opacity-70" aria-label="Refresh analytics"><RefreshCw size={16} className={loading ? "animate-spin" : ""}/> Refresh</button></div>
     </header>
 
     <section className="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">

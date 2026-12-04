@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { RefreshCw, Eye, Users, Radio, TrendingUp, Trophy } from "lucide-react";
 import { notify } from "@/lib/platform/toast";
 
 interface ViewEntry {
@@ -174,27 +175,27 @@ function StatCard({
   label,
   value,
   detail,
+  icon: Icon,
 }: {
   label: string;
   value: string | number;
   detail?: string;
+  icon: typeof Eye;
 }) {
   return (
-    <div className="rounded-xl border border-base-800 bg-base-900 p-5">
-      <p className="text-2xl font-bold text-neutral-100">
-        {value}
-      </p>
-
-      <p className="mt-1 text-xs font-medium uppercase tracking-wider text-neutral-500">
-        {label}
-      </p>
-
-      {detail && (
-        <p className="mt-2 text-xs text-neutral-600">
-          {detail}
-        </p>
-      )}
-    </div>
+    <article className="group relative min-w-0 overflow-hidden rounded-2xl border border-base-800/90 bg-gradient-to-br from-base-900 via-base-900 to-[#11152b] p-4 shadow-lg shadow-black/10 transition-colors hover:border-violet-500/40 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="break-words text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-500 sm:text-xs">{label}</p>
+          <p className="mt-3 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">{value}</p>
+        </div>
+        <span className="shrink-0 rounded-xl border border-cyan-400/15 bg-cyan-400/10 p-2.5 text-cyan-300">
+          <Icon size={19} strokeWidth={1.8}/>
+        </span>
+      </div>
+      {detail && <p className="mt-3 text-xs leading-relaxed text-neutral-500">{detail}</p>}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent opacity-0 transition-opacity group-hover:opacity-100"/>
+    </article>
   );
 }
 
@@ -261,7 +262,7 @@ export default function AnalyticsClient() {
     const refresh = () => {
       if (document.visibilityState === "visible") setRefreshTick((value) => value + 1);
     };
-    const timer = window.setInterval(refresh, 5000);
+    const timer = window.setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearInterval(timer);
@@ -407,37 +408,43 @@ export default function AnalyticsClient() {
   return (
     <div className="space-y-8">
       <p className="text-xs leading-relaxed text-neutral-500">Unique visitor counts represent browser profiles, not verified individual people. A person using another browser, private browsing, a different domain, or cleared site storage can appear as a separate visitor.</p>
-      <div className="flex justify-end text-xs text-neutral-600" aria-live="polite">
-        {lastUpdatedAt ? `Live data · Updated ${formatDate(lastUpdatedAt.toISOString())} · Refreshes every 5 seconds` : "Loading live analytics…"}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-800/80 bg-base-900/70 px-4 py-3" aria-live="polite">
+        <span className="text-xs text-neutral-500">
+          {lastUpdatedAt ? `Live data · Updated ${formatDate(lastUpdatedAt.toISOString())} · Auto-refreshes every 30 seconds` : "Loading live analytics…"}
+          {isLoading && data ? <span className="ml-2 text-cyan-300">Refreshing</span> : null}
+        </span>
+        <button type="button" onClick={() => setRefreshTick((value) => value + 1)} disabled={isLoading} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-base-700 bg-base-800/70 px-3 py-2 text-xs font-semibold text-neutral-200 transition hover:border-cyan-400/50 hover:text-cyan-200 disabled:cursor-wait disabled:opacity-70" aria-label="Refresh visitor analytics">
+          <RefreshCw size={15} className={isLoading ? "animate-spin" : ""}/> Refresh
+        </button>
       </div>
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+        <StatCard icon={Eye}
           label="Total page views"
-          value={isLoading ? "Updating…" : data?.totalCount ?? 0}
+          value={data?.totalCount ?? "—"}
           detail="Across the selected filters"
         />
 
-        <StatCard
+        <StatCard icon={Users}
           label="Unique visitors"
-          value={isLoading ? "Updating…" : data?.uniqueVisitorCount ?? 0}
+          value={data?.uniqueVisitorCount ?? "—"}
           detail="Distinct first-party browser IDs"
         />
 
-        <StatCard
+        <StatCard icon={Radio}
           label="Online now"
-          value={isLoading ? "Updating…" : data?.onlineVisitorCount ?? 0}
+          value={data?.onlineVisitorCount ?? "—"}
           detail="Active within the last 2 minutes"
         />
 
-        <StatCard
+        <StatCard icon={TrendingUp}
           label="Average daily visitors"
-          value={isLoading ? "Updating…" : data?.averageDailyVisitors ?? 0}
+          value={data?.averageDailyVisitors ?? "—"}
           detail="Average unique visitors per active day"
         />
 
-        <StatCard
+        <StatCard icon={Trophy}
           label="Peak daily visitors"
-          value={isLoading ? "Updating…" : data?.peakDailyVisitors ?? 0}
+          value={data?.peakDailyVisitors ?? "—"}
           detail={
             data?.peakDay
               ? `Peak: ${shortDate(data.peakDay)}`
@@ -450,7 +457,11 @@ export default function AnalyticsClient() {
         {data?.trafficClassification ? ` Excluded in this window: ${data.trafficClassification.excludedAutomatedOrPreviewPageViews.toLocaleString()} automated/preview pageviews and ${data.trafficClassification.excludedInternalPageViews.toLocaleString()} internal pageviews. ${data.trafficClassification.singlePageVisitorsForReview.toLocaleString()} single-page visitor IDs are retained for review (not automatically excluded); ${data.trafficClassification.repeatVisitors.toLocaleString()} visitors recorded repeat pageviews.` : ""}
       </p>
 
-      <section className="rounded-xl border border-base-800 bg-base-900 p-5">
+      {activeFilterCount > 0 && <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-xs leading-relaxed text-amber-200/90">
+        These Visitor Analytics totals are currently filtered by {activeFilterCount} selection{activeFilterCount === 1 ? "" : "s"}. Reset filters to compare the full public-site totals with Conversion Insights.
+      </div>}
+
+      <section className="rounded-2xl border border-base-800/90 bg-base-900/80 p-4 shadow-lg shadow-black/5 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-widest text-neutral-300">
@@ -649,13 +660,13 @@ export default function AnalyticsClient() {
         </div>
       )}
 
-      {isLoading && (
+      {isLoading && !data && (
         <div className="rounded-xl border border-base-800 bg-base-900 p-6 text-sm text-neutral-400">
-          Loading visitor analytics...
+          Loading visitor analytics for the first time…
         </div>
       )}
 
-      {!isLoading && data && (
+      {data && (
         <>
           <section className="rounded-xl border border-base-800 bg-base-900">
             <div className="flex items-center justify-between border-b border-base-800 px-5 py-4">

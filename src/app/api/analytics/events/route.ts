@@ -163,7 +163,7 @@ export async function GET(request: NextRequest) {
     ],
   };
   const [sharedTraffic, eventGroups, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings] = await Promise.all([
-    getPublicTrafficAggregate(match),
+    getPublicTrafficAggregate(match, { bucketFormat }),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, eventName: { $ne: "web_vital" } } }, { $group: { _id: "$eventName", count: { $sum: 1 } } }, { $project: { _id: 0, eventName: "$_id", count: 1 } }, { $sort: { count: -1 } }]),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, visitorId: { $in: trustedVisitorIds }, eventName: "web_vital", metricName: { $exists: true }, metricValue: { $exists: true } } }, { $group: { _id: { metricName: "$metricName", deviceType: "$deviceType" }, samples: { $sum: 1 }, average: { $avg: "$metricValue" }, worst: { $max: "$metricValue" } } }, { $project: { _id: 0, metricName: "$_id.metricName", deviceType: "$_id.deviceType", samples: 1, average: { $round: ["$average", 2] }, worst: { $round: ["$worst", 2] } } }, { $sort: { metricName: 1, deviceType: 1 } }]),
     ContactSubmission.countDocuments({ createdAt: { $gte: start, $lt: end } }),

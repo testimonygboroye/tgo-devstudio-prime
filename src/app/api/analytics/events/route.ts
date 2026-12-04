@@ -199,6 +199,6 @@ export async function GET(request: NextRequest) {
     countries: sharedTraffic.countries.map((item) => ({ ...item, country: countryName(item.country) || item.country })),
     devices: sharedTraffic.devices,
     sources: sharedTraffic.sources,
-    daily: sharedTraffic.dailyVisitors.map((item) => ({ date: item._id, visitors: item.visitors, views: 0 })),
+    daily: sharedTraffic.dailyVisitors.map((item) => ({ date: item._id, visitors: item.visitors, views: item.views })),
   });
 }

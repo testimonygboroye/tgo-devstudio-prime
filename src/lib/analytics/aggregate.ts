@@ -67,8 +67,20 @@ export async function getPublicTrafficAggregate(
       { $limit: 10 },
     ]),
     PageView.aggregate([
-      { $match: { ...filter, $or: [{ countryCode: { $exists: true, $ne: "" } }, { country: { $exists: true, $ne: "" } }] } },
-      { $group: { _id: { $ifNull: ["$countryCode", "$country"] }, visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } },
+      { $match: filter },
+      {
+        $group: {
+          _id: {
+            $cond: [
+              { $ne: [{ $ifNull: ["$countryCode", ""] }, ""] },
+              "$countryCode",
+              { $cond: [{ $ne: [{ $ifNull: ["$country", ""] }, ""] }, "$country", "Unknown / not provided"] },
+            ],
+          },
+          visitors: { $addToSet: "$visitorId" },
+          views: { $sum: 1 },
+        },
+      },
       { $project: { _id: 0, country: "$_id", visitors: { $size: "$visitors" }, views: 1 } },
       { $sort: { visitors: -1 } },
       { $limit: 20 },

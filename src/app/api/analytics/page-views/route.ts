@@ -156,7 +156,8 @@ export async function GET(request: NextRequest) {
       deviceType ||
       browser ||
       operatingSystem ||
-      Object.keys(dateFilter).length
+      searchParams.has("from") ||
+      searchParams.has("to")
     );
 
   const visitorListMatch: Record<string, unknown> = { ...pageViewMatch };

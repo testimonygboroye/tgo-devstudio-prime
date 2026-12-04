@@ -83,7 +83,7 @@ export async function getPublicTrafficAggregate(
     PageView.aggregate([
       { $match: { ...filter, referrer: { $exists: true, $ne: "" } } },
       { $project: { host: { $arrayElemAt: [{ $split: ["$referrer", "/"] }, 2] }, visitorId: 1 } },
-      { $match: { host: { $not: /(^|\\.)tgo-devstudio-prime\\.(vercel\\.app|onrender\\.com)$/i } } },
+      { $match: { host: { $not: /(^|\.)tgo-devstudio-prime\.(vercel\.app|onrender\.com)$/i } } },
       { $group: { _id: "$host", visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } },
       { $project: { _id: 0, source: "$_id", visitors: { $size: "$visitors" }, views: 1 } },
       { $sort: { visitors: -1 } },

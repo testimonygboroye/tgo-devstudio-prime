@@ -24,7 +24,7 @@ export interface PublicTrafficAggregate {
  */
 export async function getPublicTrafficAggregate(
   match: PublicTrafficMatch,
-  options: { includeBreakdowns?: boolean } = {},
+  options: { includeBreakdowns?: boolean; bucketFormat?: string } = {},
 ): Promise<PublicTrafficAggregate> {
   const includeBreakdowns = options.includeBreakdowns !== false;
   const filter = match as FilterQuery<IPageView>;
@@ -38,7 +38,7 @@ export async function getPublicTrafficAggregate(
     ]),
     PageView.aggregate([
       { $match: filter },
-      { $project: { visitorId: 1, day: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } } } },
+      { $project: { visitorId: 1, day: { $dateToString: { format: options.bucketFormat || "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } } } },
       { $group: { _id: { day: "$day", visitorId: "$visitorId" }, views: { $sum: 1 } } },
       { $group: { _id: "$_id.day", visitors: { $sum: 1 }, views: { $sum: "$views" } } },
       { $sort: { _id: 1 } },

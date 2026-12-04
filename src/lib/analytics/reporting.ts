@@ -9,6 +9,7 @@ export const TRUSTED_ANALYTICS_TRAFFIC_FILTER: Record<string, unknown> = {
   isInternal: { $ne: true },
   $nor: [
     { userAgent: { $regex: ANALYTICS_BOT_USER_AGENT_PATTERN, $options: "i" } },
+    { isSuspectedAutomation: true },
     { referrer: { $regex: "tgo-devstudio-prime-[a-z0-9]+-testimonygboroye\\.vercel\\.app", $options: "i" } },
     { host: { $regex: "^tgo-devstudio-prime-[a-z0-9]+-testimonygboroye\\.vercel\\.app$", $options: "i" } },
   ],

@@ -180,7 +180,7 @@ function StatCard({
   label: string;
   value: string | number;
   detail?: string;
-  icon: typeof Eye;
+  icon?: typeof Eye;
 }) {
   return (
     <article className="group relative min-w-0 overflow-hidden rounded-2xl border border-base-800/90 bg-gradient-to-br from-base-900 via-base-900 to-[#11152b] p-4 shadow-lg shadow-black/10 transition-colors hover:border-violet-500/40 sm:p-5">
@@ -189,9 +189,9 @@ function StatCard({
           <p className="break-words text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-500 sm:text-xs">{label}</p>
           <p className="mt-3 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">{value}</p>
         </div>
-        <span className="shrink-0 rounded-xl border border-cyan-400/15 bg-cyan-400/10 p-2.5 text-cyan-300">
+        {Icon ? <span className="shrink-0 rounded-xl border border-cyan-400/15 bg-cyan-400/10 p-2.5 text-cyan-300">
           <Icon size={19} strokeWidth={1.8}/>
-        </span>
+        </span> : null}
       </div>
       {detail && <p className="mt-3 text-xs leading-relaxed text-neutral-500">{detail}</p>}
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent opacity-0 transition-opacity group-hover:opacity-100"/>

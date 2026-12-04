@@ -11,6 +11,7 @@ import ContactSubmission from "@/models/ContactSubmission";
 import NewsletterSubscriber from "@/models/NewsletterSubscriber";
 import ConsultationBooking from "@/models/ConsultationBooking";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER, getDefaultAnalyticsRange, getUtcDayRange } from "@/lib/analytics/reporting";
+import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
 
 export const dynamic = "force-dynamic";
 
@@ -161,19 +162,8 @@ export async function GET(request: NextRequest) {
       { visitorId: { $in: trustedVisitorIds } },
     ],
   };
-  const [pageViews, visitorIds, sessionGroups, topPages, countries, devices, sources, daily, eventGroups, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings] = await Promise.all([
-    PageView.countDocuments(match),
-    PageView.distinct("visitorId", match),
-    PageView.aggregate([
-      { $match: { ...match, sessionId: { $exists: true, $nin: [null, ""] } } },
-      { $group: { _id: { visitorId: "$visitorId", sessionId: "$sessionId" } } },
-      { $count: "count" },
-    ]),
-    PageView.aggregate([{ $match: match }, { $group: { _id: "$path", views: { $sum: 1 }, visitors: { $addToSet: "$visitorId" } } }, { $project: { _id: 0, path: "$_id", views: 1, visitors: { $size: "$visitors" } } }, { $sort: { views: -1 } }, { $limit: 10 }]),
-    PageView.aggregate([{ $match: { ...match, $or: [{ countryCode: { $exists: true, $ne: "" } }, { country: { $exists: true, $ne: "" } }] } }, { $group: { _id: { $ifNull: ["$countryCode", "$country"] }, visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } }, { $project: { _id: 0, country: "$_id", visitors: { $size: "$visitors" }, views: 1 } }, { $sort: { visitors: -1 } }, { $limit: 10 }]),
-    PageView.aggregate([{ $match: { ...match, deviceType: { $exists: true, $ne: "" } } }, { $group: { _id: "$deviceType", visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } }, { $project: { _id: 0, device: "$_id", visitors: { $size: "$visitors" }, views: 1 } }, { $sort: { visitors: -1 } }]),
-    PageView.aggregate([{ $match: { ...match, referrer: { $exists: true, $ne: "" } } }, { $project: { host: { $arrayElemAt: [{ $split: ["$referrer", "/"] }, 2] }, visitorId: 1 } }, { $match: { host: { $not: /(^|\\.)tgo-devstudio-prime\\.(vercel\\.app|onrender\\.com)$/i } } }, { $group: { _id: "$host", visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } }, { $project: { _id: 0, source: "$_id", visitors: { $size: "$visitors" }, views: 1 } }, { $sort: { visitors: -1 } }, { $limit: 10 }]),
-    PageView.aggregate([{ $match: match }, { $group: { _id: { $dateToString: { format: bucketFormat, date: "$createdAt" } }, views: { $sum: 1 }, visitors: { $addToSet: "$visitorId" } } }, { $project: { _id: 0, date: "$_id", views: 1, visitors: { $size: "$visitors" } } }, { $sort: { date: 1 } }]),
+  const [sharedTraffic, eventGroups, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings] = await Promise.all([
+    getPublicTrafficAggregate(match),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, eventName: { $ne: "web_vital" } } }, { $group: { _id: "$eventName", count: { $sum: 1 } } }, { $project: { _id: 0, eventName: "$_id", count: 1 } }, { $sort: { count: -1 } }]),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, visitorId: { $in: trustedVisitorIds }, eventName: "web_vital", metricName: { $exists: true }, metricValue: { $exists: true } } }, { $group: { _id: { metricName: "$metricName", deviceType: "$deviceType" }, samples: { $sum: 1 }, average: { $avg: "$metricValue" }, worst: { $max: "$metricValue" } } }, { $project: { _id: 0, metricName: "$_id.metricName", deviceType: "$_id.deviceType", samples: 1, average: { $round: ["$average", 2] }, worst: { $round: ["$worst", 2] } } }, { $sort: { metricName: 1, deviceType: 1 } }]),
     ContactSubmission.countDocuments({ createdAt: { $gte: start, $lt: end } }),
@@ -194,10 +184,10 @@ export async function GET(request: NextRequest) {
     since: start.toISOString(),
     until: end.toISOString(),
     summary: {
-      visitors: visitorIds.length,
-      pageViews,
-      sessions: sessionGroups[0]?.count || 0,
-      pagesPerVisitor: visitorIds.length ? Number((pageViews / visitorIds.length).toFixed(2)) : 0,
+      visitors: sharedTraffic.uniqueVisitors,
+      pageViews: sharedTraffic.pageViews,
+      sessions: sharedTraffic.sessions,
+      pagesPerVisitor: sharedTraffic.uniqueVisitors ? Number((sharedTraffic.pageViews / sharedTraffic.uniqueVisitors).toFixed(2)) : 0,
       contactSubmissions,
       newsletterSubscriptions,
       completedBookings,
@@ -205,10 +195,10 @@ export async function GET(request: NextRequest) {
     },
     events: eventGroups,
     webVitals,
-    topPages,
-    countries: countries.map((item: { country: string }) => ({ ...item, country: countryName(item.country) || item.country })),
-    devices,
-    sources,
-    daily,
+    topPages: sharedTraffic.topPages,
+    countries: sharedTraffic.countries.map((item) => ({ ...item, country: countryName(item.country) || item.country })),
+    devices: sharedTraffic.devices,
+    sources: sharedTraffic.sources,
+    daily: sharedTraffic.dailyVisitors.map((item) => ({ date: item._id, visitors: item.visitors, views: 0 })),
   });
 }

@@ -4,6 +4,7 @@ import { captureAnalyticsSnapshot } from "@/lib/push/analyticsSnapshot";
 import PageView from "@/models/PageView";
 import Visitor from "@/models/Visitor";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER, onlineCutoff, getUtcDayRange } from "@/lib/analytics/reporting";
+import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
 import { canonicalizeDeploymentHost, countryName, decodeAnalyticsLabel, formatRegionName, isLikelyGeoMismatch } from "@/lib/analytics/visitor";
 import {
   getAuthenticatedSession,
@@ -122,6 +123,7 @@ export async function GET(request: NextRequest) {
   const trustedCityPairs = cityPairs.filter((row) => !isLikelyGeoMismatch(row._id.timezone ? String(row._id.timezone) : undefined, row._id.countryCode ? String(row._id.countryCode) : undefined));
 
   const pageViewMatch: Record<string, unknown> = { ...trustedTrafficFilter, ...dateFilter };
+  const sharedTraffic = await getPublicTrafficAggregate(pageViewMatch, { includeBreakdowns: false });
 
   if (host) {
     const matches = recordedHosts.filter((value): value is string => typeof value === "string" && canonicalizeDeploymentHost(value) === host);
@@ -202,63 +204,11 @@ export async function GET(request: NextRequest) {
       .limit(limit)
       .lean(),
 
-    PageView.countDocuments(pageViewMatch),
+    Promise.resolve(sharedTraffic.pageViews),
 
-    PageView.distinct(
-      "visitorId",
-      pageViewMatch
-    ),
+    Promise.resolve(sharedTraffic.visitorIds),
 
-    PageView.aggregate([
-      { $match: pageViewMatch },
-      { $group: { _id: "$visitorId", pageViews: { $sum: 1 } } },
-      {
-        $group: {
-          _id: null,
-          singlePageVisitors: { $sum: { $cond: [{ $eq: ["$pageViews", 1] }, 1, 0] } },
-          repeatVisitors: { $sum: { $cond: [{ $gt: ["$pageViews", 1] }, 1, 0] } },
-        },
-      },
-      { $project: { _id: 0, singlePageVisitors: 1, repeatVisitors: 1 } },
-    ]),
-
-    PageView.aggregate([
-      {
-        $match: pageViewMatch,
-      },
-      {
-        $project: {
-          visitorId: 1,
-          day: {
-            $dateToString: {
-              format: "%Y-%m-%d",
-              date: "$createdAt",
-            },
-          },
-        },
-      },
-      {
-        $group: {
-          _id: {
-            day: "$day",
-            visitorId: "$visitorId",
-          },
-        },
-      },
-      {
-        $group: {
-          _id: "$_id.day",
-          visitors: {
-            $sum: 1,
-          },
-        },
-      },
-      {
-        $sort: {
-          _id: 1,
-        },
-      },
-    ]),
+    Promise.resolve(sharedTraffic.dailyVisitors),
 
     PageView.distinct("host", trustedTrafficFilter),
     PageView.distinct("deploymentProvider", trustedTrafficFilter),

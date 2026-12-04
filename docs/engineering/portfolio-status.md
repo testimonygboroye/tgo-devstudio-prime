@@ -84,3 +84,22 @@ Latest-head runs [#47361908384](https://github.com/testimonygboroye/tgo-inkorbit
 ## Notification
 
 The required parent notification will be attempted after this report is published; its result will be recorded in the continuation log and this portfolio report.
+
+
+## Latest follow-up — 4 December 2026, 16:18 Africa/Lagos
+
+| Project | Current review head | Latest verification | Release state |
+|---|---|---|---|
+| TGO DevStudio Prime | [PR #161](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/161) · 1cf4d9bd | [CI #47362569528](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47362569528) and [Semgrep #47362569422](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47362569422) passed | 11 ahead / 9 behind main; draft, unmerged, undeployed. PR #155 is 160 behind and PR #156 is 130 behind. |
+| TGO Flow | [PR #1](https://github.com/testimonygboroye/tgo-flow/pull/1) · 6d4ff113 | [Backend Tests #47362444244](https://github.com/testimonygboroye/tgo-flow/actions/runs/47362444244) passed | Open, non-draft, unmerged, undeployed. |
+| Airmark | [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4) · de536b90 | [Build Check #47365021820](https://github.com/testimonygboroye/airmark-app/actions/runs/47365021820) passed backend build, test typecheck, unit tests and frontend build | Draft, stacked on PR #1, unmerged, undeployed; Vercel preview disabled on review branch. |
+| TruVote | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1) · a4b22ffa | [Quality Gates #47362455932](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/47362455932) passed | Draft, unmerged, undeployed. |
+| TGO Inkorbit | [PR #21](https://github.com/testimonygboroye/tgo-inkorbit/pull/21) · 6b0eb74d | [Quality Gate #47363916591](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/47363916591) passed all configured tests and production build | Draft, stacked on PR #17, unmerged, undeployed; parent integration branch has major divergence from main; backup not operational. |
+| Camverse | [PR #4](https://github.com/TGO-DevStudio/camverse/pull/4) · ab2a428c | [Camverse CI #47362475694](https://github.com/TGO-DevStudio/camverse/actions/runs/47362475694) passed; PR #2 and #3 CI also passed | Draft, unmerged, undeployed; separate explicit blueprint deployment authorization remains required. |
+
+### Changes and blockers this follow-up
+
+- Airmark added active-membership checks to public WebRTC operator routing and authenticated camera-ready/stopped broadcasts, with regression tests; latest-head CI passed.
+- TGO Inkorbit corrected three production-build failures on PR #21: malformed literal newline, flashcard stylesheet path and missing notification delivery-policy module. Latest-head CI passed. Its PR is stacked on PR #17; PR #17's integration branch compares 3,469 commits ahead and 25 behind main, so branch ancestry/integration must be resolved before merge. Five Inkorbit Library project files were visible in metadata, but file reads and raw-byte materialization failed; no roadmap expansion was authorized.
+- No production deployment or PR merge occurred. Airmark and Inkorbit checks ran in disposable CI environments only; no production data, backup, election, payment or user records were modified.
+- No local test suites were run in this connected runtime; all pass/fail statements above refer to GitHub Actions.

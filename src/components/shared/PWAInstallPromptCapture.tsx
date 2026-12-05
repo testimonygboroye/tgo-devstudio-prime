@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Check, Download, X } from "lucide-react";
+import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 
 export type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -14,9 +14,7 @@ let deferredPromptAppKey: string | null = null;
 declare global { interface Window { __tgoDeferredInstallPrompt?: InstallPromptEvent | null } }
 const subscribers = new Set<(event: InstallPromptEvent | null) => void>();
 
-export function getDeferredInstallPrompt() {
-  return deferredPrompt;
-}
+export function getDeferredInstallPrompt() { return deferredPrompt; }
 
 export function subscribeInstallPrompt(callback: (event: InstallPromptEvent | null) => void) {
   subscribers.add(callback);
@@ -34,15 +32,22 @@ export function consumeInstallPrompt() {
 function getAppKey(pathname: string) {
   if (/\/(client)(\/|$)/.test(pathname)) return "client";
   if (/\/(workforce)(\/|$)/.test(pathname)) return "workforce";
-  if (/\/(admin|control-panel|studio-admin)(\/|$)/.test(pathname)) return "admin";
+  if (/\/(admin|control-panel|studio-admin|command-deck)(\/|$)/.test(pathname)) return "admin";
   return "public";
+}
+
+function isStandalone() {
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
 export default function PWAInstallPromptCapture() {
   const pathname = usePathname();
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [installing, setInstalling] = useState(false);
   const [installed, setInstalled] = useState(false);
   const appKey = getAppKey(pathname || "/");
   const appName = appKey === "admin" ? "TGO Admin" : appKey === "client" ? "TGO Client Portal" : appKey === "workforce" ? "TGO Workforce" : "TGO DevStudio";
@@ -58,8 +63,9 @@ export default function PWAInstallPromptCapture() {
       setPromptEvent(deferredPrompt);
     };
     const onInstalled = () => {
-      try { window.localStorage.setItem(`tgo-pwa-${appKey}-installed`, "1"); } catch {}
       setInstalled(true);
+      setInstalling(false);
+      setConfirmationOpen(false);
       setVisible(false);
       consumeInstallPrompt();
     };
@@ -78,18 +84,8 @@ export default function PWAInstallPromptCapture() {
       setPromptEvent(null);
     }
     setVisible(false);
-    setInstalled(false);
-    if (!promptEvent) return;
-    const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    let alreadyInstalled = isStandalone;
-    try {
-      alreadyInstalled = alreadyInstalled || window.localStorage.getItem(`tgo-pwa-${appKey}-installed`) === "1";
-    } catch {}
-    if (alreadyInstalled) {
-      setInstalled(true);
-      return;
-    }
+    setInstalled(isStandalone());
+    if (!promptEvent || isStandalone()) return;
     if (/\/(login|signup|forgot-password|reset-password)(\/|$)/.test(pathname || "")) return;
     const storageKey = `tgo-pwa-${appKey}-remind-after`;
     let remindAfter = 0;
@@ -97,24 +93,41 @@ export default function PWAInstallPromptCapture() {
     if (Date.now() < remindAfter) return;
     const delay = window.setTimeout(() => {
       setVisible(true);
-      try {
-        window.localStorage.setItem(storageKey, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-      } catch {}
+      try { window.localStorage.setItem(storageKey, String(Date.now() + 7 * 24 * 60 * 60 * 1000)); } catch {}
     }, 5000);
     return () => window.clearTimeout(delay);
   }, [appKey, pathname, promptEvent]);
 
-  async function install() {
+  useEffect(() => {
+    if (!installing) return;
+    const timer = window.setInterval(() => {
+      if (isStandalone()) {
+        setInstalled(true);
+        setInstalling(false);
+        setVisible(false);
+      }
+    }, 1200);
+    return () => window.clearInterval(timer);
+  }, [installing]);
+
+  async function continueInstall() {
     if (!promptEvent || busy) return;
     setBusy(true);
+    setConfirmationOpen(false);
+    setInstalling(true);
     try {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
       if (choice.outcome === "accepted") {
-        try { window.localStorage.setItem(`tgo-pwa-${appKey}-installed`, "1"); } catch {}
-        setInstalled(true);
+        // Acceptance means the browser accepted the request, not that installation finished.
+        // Only appinstalled (or standalone display mode) may switch the UI to Installed.
+        setInstalling(true);
         setVisible(false);
+      } else {
+        setInstalling(false);
       }
+    } catch {
+      setInstalling(false);
     } finally {
       consumeInstallPrompt();
       setPromptEvent(null);
@@ -125,39 +138,65 @@ export default function PWAInstallPromptCapture() {
   function dismiss() {
     setVisible(false);
     try {
-      window.localStorage.setItem(
-        `tgo-pwa-${appKey}-remind-after`,
-        String(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      );
+      window.localStorage.setItem(`tgo-pwa-${appKey}-remind-after`, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
     } catch {}
   }
 
-  if (!visible || installed || !promptEvent) return null;
-
   return (
-    <aside
-      role="dialog"
-      aria-label={`Install ${appName}`}
-      className="fixed bottom-4 left-1/2 z-[120] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-cyan-300/20 bg-[#0b1430]/95 p-3.5 text-white shadow-[0_16px_50px_rgba(0,0,0,.38)] backdrop-blur-xl"
-    >
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-200">
-          <Download size={17} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">Install {appName}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-300">Add this app to your device for a quicker, app-like experience.</p>
-          <div className="mt-3 flex items-center gap-2">
-            <button type="button" onClick={() => void install()} disabled={busy} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-cyan-300 px-3 py-2 text-xs font-bold text-[#071126] transition hover:bg-cyan-200 disabled:opacity-60">
-              {busy ? "Opening…" : <><Check size={14}/> Install app</>}
-            </button>
-            <button type="button" onClick={dismiss} className="min-h-9 rounded-lg px-3 py-2 text-xs font-medium text-slate-300 hover:bg-white/5">Not now</button>
+    <>
+      {visible && !installed && !installing && promptEvent && (
+        <aside role="dialog" aria-label={`Install ${appName}`} className="fixed bottom-4 left-1/2 z-[120] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-cyan-300/20 bg-[#0b1430]/95 p-3.5 text-white shadow-[0_16px_50px_rgba(0,0,0,.38)] backdrop-blur-xl">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-200"><Download size={18}/></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">Install {appName}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-300">A more focused, app-like way to access your TGO workspace.</p>
+              <div className="mt-3 flex items-center gap-2">
+                <button type="button" onClick={() => setConfirmationOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-cyan-300 px-3 py-2 text-xs font-bold text-[#071126] hover:bg-cyan-200"><Check size={14}/> Install app</button>
+                <button type="button" onClick={dismiss} className="min-h-9 rounded-lg px-3 py-2 text-xs font-medium text-slate-300 hover:bg-white/5">Not now</button>
+              </div>
+            </div>
+            <button type="button" onClick={dismiss} aria-label="Close install reminder" className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"><X size={15}/></button>
           </div>
+        </aside>
+      )}
+
+      {installing && !installed && (
+        <div role="status" className="fixed bottom-4 left-1/2 z-[120] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-3 rounded-2xl border border-cyan-300/20 bg-[#0b1430]/95 p-4 text-white shadow-2xl backdrop-blur-xl">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-200"><Download size={18}/></span>
+          <span><strong className="block text-sm">Finishing installation…</strong><span className="mt-0.5 block text-xs text-slate-300">Your device is completing setup. We’ll confirm once the app is actually installed.</span></span>
         </div>
-        <button type="button" onClick={dismiss} aria-label="Close install reminder" className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white">
-          <X size={15}/>
-        </button>
-      </div>
-    </aside>
+      )}
+
+      {installed && (
+        <div role="status" className="fixed bottom-4 left-1/2 z-[120] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-emerald-300/25 bg-[#0b1430]/95 px-4 py-3 text-sm font-semibold text-emerald-200 shadow-xl"><Check size={16}/> {appName} installed</div>
+      )}
+
+      {confirmationOpen && promptEvent && !installed && (
+        <div className="fixed inset-0 z-[220] flex items-center justify-center bg-[#030817]/75 px-4 py-6 backdrop-blur-md" onMouseDown={(e) => { if (e.target === e.currentTarget) setConfirmationOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="tgo-install-title" className="w-full max-w-md overflow-hidden rounded-[26px] border border-cyan-200/20 bg-[#0b1430] text-white shadow-[0_30px_100px_rgba(0,0,0,.65)]">
+            <div className="relative overflow-hidden border-b border-white/10 bg-gradient-to-br from-violet-600/25 via-[#101d43] to-cyan-500/10 px-6 pb-6 pt-7">
+              <div className="absolute -right-12 -top-16 h-48 w-48 rounded-full bg-cyan-300/10 blur-3xl"/>
+              <div className="relative flex items-start justify-between gap-4">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-200/20 bg-[#0a102a] text-cyan-200 shadow-lg"><Smartphone size={27}/></div>
+                <button type="button" onClick={() => setConfirmationOpen(false)} aria-label="Close installation details" className="rounded-full border border-white/10 p-2 text-slate-300 hover:bg-white/10"><X size={17}/></button>
+              </div>
+              <p className="relative mt-5 text-[10px] font-bold tracking-[.22em] text-cyan-200">TGO DEVSTUDIO · DEVICE EXPERIENCE</p>
+              <h2 id="tgo-install-title" className="relative mt-2 text-2xl font-semibold tracking-tight">Make {appName} part of your device.</h2>
+              <p className="relative mt-2 text-sm leading-6 text-slate-300">Install the official TGO experience for quicker access and a clean, dedicated app window.</p>
+            </div>
+            <div className="space-y-3 px-6 py-5">
+              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] p-3"><Sparkles size={17} className="shrink-0 text-violet-300"/><span className="text-sm text-slate-200">A focused experience with less browser clutter.</span></div>
+              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] p-3"><ShieldCheck size={17} className="shrink-0 text-cyan-200"/><span className="text-sm text-slate-200">Your existing account and device access rules stay in place.</span></div>
+              <p className="text-xs leading-5 text-slate-400">The browser or operating system must display its final installation confirmation. That system prompt is controlled by your device and cannot be re-skinned by a website.</p>
+            </div>
+            <div className="flex flex-col gap-2 border-t border-white/10 px-6 py-5 sm:flex-row">
+              <button type="button" onClick={() => void continueInstall()} disabled={busy} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-[#071126] hover:bg-cyan-200 disabled:opacity-60">{busy ? "Opening device installer…" : "Continue to install"} <Download size={16}/></button>
+              <button type="button" onClick={() => setConfirmationOpen(false)} className="min-h-12 rounded-xl border border-white/15 px-5 text-sm font-semibold text-slate-300 hover:bg-white/5">Not now</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
   );
 }

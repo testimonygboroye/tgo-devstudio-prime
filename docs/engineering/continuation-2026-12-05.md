@@ -68,7 +68,7 @@ This is not evidence of a source build failure or proof of a payment charge. Ver
 - Inspected the current PWA install capture, portal install button, service worker, manifest and offline page after the recent PWA-related main commits.
 - Found that `appinstalled` persisted a per-portal `confirmed-installed` marker indefinitely. If the PWA is later removed and the browser offers `beforeinstallprompt` again, the stale marker could keep the UI showing `Installed` and suppress the new install offer.
 - Opened test-backed maintenance [PR #165](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/165), head [`c58d44e`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/c58d44ebd5f767048edddb296556267bce05eadc). It clears the marker when a fresh browser offer arrives (unless the page is already standalone), synchronizes the global and portal install controls, and adds pure state-resolution tests.
-- PR #165 CI [#47533032409](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47533032409) and Semgrep [#47533032348](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47533032348) were still running at report update. No pass is claimed yet. PR #165 is draft, unmerged and undeployed.
+- PR #165 CI [#47533032409](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47533032409) and Semgrep [#47533032348](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47533032348) subsequently passed. PR #165 is draft, unmerged and undeployed.
 
 
 ## Final PWA and redirect PR verification

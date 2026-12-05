@@ -91,6 +91,17 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
+  const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
+  if (
+    normalizedAdminPath === "/" ||
+    normalizedAdminPath.includes("..") ||
+    normalizedAdminPath.includes("?") ||
+    normalizedAdminPath.includes("#")
+  ) {
+    throw new Error("ADMIN_PATH must be a private path segment.");
+  }
+
   // Keep the internal /admin route hidden while rewriting the configured private entry.
   if (pathname === `/${INTERNAL_ADMIN_SEGMENT}` || pathname.startsWith(`/${INTERNAL_ADMIN_SEGMENT}/`)) {
     return new NextResponse(null, { status: 404 });

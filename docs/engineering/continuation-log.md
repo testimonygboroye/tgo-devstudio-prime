@@ -17,3 +17,6 @@
 - Final clarification: PR #165 CI #47533032409 and Semgrep #47533032348 passed; the earlier in-progress note above was superseded by this result.
 
 - Latest PR #164 final head f63fcce passed CI #47533826210 and Semgrep #47533826256. PR #165 PWA reinstall-state fix passed CI #47533032409 and Semgrep #47533032348. Vercel production remains disabled; PR checks skip main-only live deployment probes.
+
+- Portfolio status refreshed: TGO Flow PR #3 passed isolated quality gates #47533566706; Inkorbit latest report head passed #47533938203; Camverse PR #5 role-scope tests passed #47533738723. TGO DevStudio PR #164 source/workflow head passed, with latest docs-only CI/Semgrep still running; Camverse PR #4 latest docs-head CI remains running.
+- Weekly Release & Deployment automation verified active; next run is 2026-12-06 around 15:00 Africa/Lagos. No deployment was performed in this daily run.

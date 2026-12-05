@@ -80,3 +80,25 @@ This is not evidence of a source build failure or proof of a payment charge. Ver
 ## Latest final-head checks
 - [PR #164](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/164) current report head [`f63fcce9`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/f63fcce9380a397bf17c9d7babc4752e4a9aab85) passed CI [#47533826210](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47533826210) and Semgrep [#47533826256](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47533826256). The live Render/Vercel checks are intentionally skipped on PR events; the main-only Vercel domain remains disabled.
 - [PR #165](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/165) PWA reinstall-state fix remains green on [CI #47533032409](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47533032409) and [Semgrep #47533032348](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47533032348).
+
+## Follow-up — 5 December 2026, 16:07 Africa/Lagos
+
+Rechecked current main, the two new maintenance PRs, the notification PR, CI runs and the deployment smoke-test state. No application source file was changed in this follow-up; the work was verification, PR evidence updates and portfolio reporting.
+
+### Branches and review state
+- Main: 365f40c5878abcbc11b16934428325f69733a835.
+- PR #164 branch fix/verify-vercel-render-redirect-20261205: 22 commits ahead, 0 behind main; head aa29ca2408d0b4c97c47fcfca7f269f842178d18; draft, open, unmerged, undeployed.
+- PR #165 branch fix/pwa-reinstall-state-20261205: 4 commits ahead, 0 behind main; head c58d44ebd5f767048edddb296556267bce05eadc; draft, open, unmerged, undeployed.
+- PR #161 notification work: head 069f8101114e8b1badfbae3bb7d27597a670e2a3; 17 commits ahead and 23 behind current main, so refresh/revalidation is required before merge review.
+
+### Verification
+- PR #164 CI #47534198494 passed unit tests, targeted ESLint, TypeScript and production build. Semgrep #47534198467 passed. PR-only live deployment/browser steps were skipped.
+- PR #165 CI #47533032409 passed unit tests, targeted ESLint, TypeScript and production build. Semgrep #47533032348 passed.
+- PR #161 CI #47366975174 and Semgrep #47366975184 passed on its report-updated head, but those results do not validate the current main base after 23 commits of divergence.
+- Main CI #47518040996 passed the Render prelaunch smoke check but the Vercel compatibility check received HTTP 402 with DEPLOYMENT_DISABLED. The current Vercel project is disabled; the source build itself passed.
+
+### Security, privacy and release state
+No credentials, production data, migrations or deployment configuration were changed. No merge or production deployment was initiated. The Vercel 402 is an account/project availability blocker, not evidence of a code-build failure or a reason to purchase a paid plan.
+
+### Next actions
+Refresh PR #161 against current main and re-run checks. The owner must decide whether to keep the Vercel compatibility domain and re-enable the project only if a no-cost/self-service path exists; otherwise keep Render as the canonical live destination and document Vercel as unavailable.

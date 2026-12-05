@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
+import { resolvePwaInstalledState } from "@/lib/pwa/install-state";
 
 export type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -53,12 +54,22 @@ export default function PWAInstallPromptCapture() {
   const appName = appKey === "admin" ? "TGO Admin" : appKey === "client" ? "TGO Client Portal" : appKey === "workforce" ? "TGO Workforce" : "TGO DevStudio";
 
   useEffect(() => {
-    try { setInstalled(isStandalone() || window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"); } catch { setInstalled(isStandalone()); }
+    const standalone = isStandalone();
+    let persistedInstalled = false;
+    try { persistedInstalled = window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"; } catch {}
+    setInstalled(resolvePwaInstalledState(standalone, persistedInstalled));
     const onPrompt = (event?: Event) => {
       const candidate = window.__tgoDeferredInstallPrompt || (event?.type === "beforeinstallprompt" ? event : null);
       if (!candidate) return;
       deferredPrompt = candidate as InstallPromptEvent;
       deferredPromptAppKey = appKey;
+      // A fresh browser install offer means a previously installed PWA was
+      // removed (or is no longer considered installed). Clear the stale marker.
+      const standalone = isStandalone();
+      if (!standalone) {
+        try { window.localStorage.removeItem(`tgo-pwa-${appKey}-confirmed-installed`); } catch {}
+      }
+      setInstalled(resolvePwaInstalledState(standalone, false, true));
       window.__tgoDeferredInstallPrompt = deferredPrompt;
       subscribers.forEach((callback) => callback(deferredPrompt));
       setPromptEvent(deferredPrompt);

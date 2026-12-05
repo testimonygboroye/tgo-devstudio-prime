@@ -1,0 +1,9 @@
+# Engineering continuation log
+
+## 2026-12-05
+- Inspected main `365f40c5878abcbc11b16934428325f69733a835`, README, root package scripts, architecture docs, recent commits, open PRs/issues, CI workflow, `vercel.json` routing and read-only Vercel deployment state.
+- Found main CI [#47518040996](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47518040996) passed install, unit tests, targeted lint, production build and Render prelaunch smoke, but Vercel production check failed with HTTP 402 and `x-vercel-error: DEPLOYMENT_DISABLED`. Vercel project API reports `live:false`; latest recorded production deployment is READY on older SHA `6e4ee75d322f967b76f4cbb5d12ebb6e2da750fa`.
+- Added CI-only redirect contract verification and redirect-following E2E probes in [PR #164](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/164), commit [`89edd9a`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/89edd9a332cc345c62b5571e2703afe4b802dd07). PR CI [#47532171810](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47532171810) and Semgrep [#47532171819](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47532171819) passed.
+- PR #161 remains stale/non-mergeable against current main despite its earlier checks. No code was merged or deployed; no production data changed.
+- Owner action: inspect the Vercel project deployment-disabled notice and re-enable/unpause if available. Do not assume this is a payment issue or buy a plan.
+- [Dated report](continuation-2026-12-05.md).

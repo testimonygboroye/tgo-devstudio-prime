@@ -13,3 +13,5 @@
 - Additional PWA review found stale persisted `confirmed-installed` state could suppress a fresh browser reinstall offer after app removal. Opened [PR #165](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/165), commit [`c58d44e`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/c58d44ebd5f767048edddb296556267bce05eadc), with a shared installed-state resolver and regression tests. CI #47533032409 and Semgrep #47533032348 were in progress; no merge/deployment.
 
 - Final PR #164 head 699c180 passed CI #47533148773 and Semgrep #47533148610. PR #165 PWA reinstall-state fix head c58d44e passed CI #47533032409 and Semgrep #47533032348. Both remain unmerged/undeployed; Vercel production remains disabled (`DEPLOYMENT_DISABLED`).
+
+- Final clarification: PR #165 CI #47533032409 and Semgrep #47533032348 passed; the earlier in-progress note above was superseded by this result.

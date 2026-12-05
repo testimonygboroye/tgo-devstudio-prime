@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import jwt from "jsonwebtoken";
-import {timingSafeEqual} from "node:crypto";
+import {timingSafeEqual, createHash} from "node:crypto";
 import {connectToDatabase} from "@/lib/db";
 import User from "@/models/User";
 import Role from "@/models/Role";
@@ -18,7 +18,16 @@ export async function POST(req:NextRequest){
  let authorised=false;
  // The shared private key is only a website gate credential; it never creates an admin/client session.
  const configuredKey=process.env.PRELAUNCH_ACCESS_KEY||"";
- if(accessKey&&configuredKey&&safeEqual(accessKey,configuredKey))authorised=true;
+ if(accessKey){
+  await connectToDatabase();
+  const activeControl=await PrelaunchControl.findOne().select("+accessKeyHash").lean();
+  const activeHash=typeof activeControl?.accessKeyHash==="string"?activeControl.accessKeyHash:"";
+  // Once the Founder rotates the key, the stored hash supersedes the bootstrap environment key.
+  if(activeHash){
+   const suppliedHash=createHash("sha256").update(accessKey).digest("hex");
+   if(safeEqual(suppliedHash,activeHash))authorised=true;
+  }else if(configuredKey&&safeEqual(accessKey,configuredKey))authorised=true;
+ }
  // Alternatively, verify only against the account assigned the Founder role.
  if(!authorised&&founderPassword&&founderPassword.length<=256){
   await connectToDatabase();

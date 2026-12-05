@@ -9,3 +9,5 @@
 - [Dated report](continuation-2026-12-05.md).
 
 - Final report-head `8e0541421b8d622572916c4e76b2a100b1ebb42d` passed CI [#47532480409](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47532480409) and Semgrep [#47532480375](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47532480375). Main-only live Vercel check remains blocked by `DEPLOYMENT_DISABLED`.
+
+- Additional PWA review found stale persisted `confirmed-installed` state could suppress a fresh browser reinstall offer after app removal. Opened [PR #165](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/165), commit [`c58d44e`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/c58d44ebd5f767048edddb296556267bce05eadc), with a shared installed-state resolver and regression tests. CI #47533032409 and Semgrep #47533032348 were in progress; no merge/deployment.

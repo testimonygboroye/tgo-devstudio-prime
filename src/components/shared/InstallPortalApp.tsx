@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 import { consumeInstallPrompt, subscribeInstallPrompt, type InstallPromptEvent } from "@/components/shared/PWAInstallPromptCapture";
 
@@ -10,6 +11,8 @@ function isStandalone() {
 }
 
 export default function InstallPortalApp({ label = "Install app" }: { label?: string }) {
+  const pathname = usePathname();
+  const appKey = /\\/(client)(\\/|$)/.test(pathname || "") ? "client" : /\\/(workforce)(\\/|$)/.test(pathname || "") ? "workforce" : /\\/(admin|command-deck)(\\/|$)/.test(pathname || "") ? "admin" : "public";
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -17,9 +20,10 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
-    setInstalled(isStandalone());
+    try { setInstalled(isStandalone() || window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"); } catch { setInstalled(isStandalone()); }
     const unsubscribe = subscribeInstallPrompt(setPromptEvent);
     const onInstalled = () => {
+      try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);
       setInstalling(false);
       setConfirmOpen(false);
@@ -30,7 +34,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
       unsubscribe();
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, []);
+  }, [appKey]);
 
   useEffect(() => {
     if (!installing) return;

@@ -57,3 +57,8 @@ This is not evidence of a source build failure or proof of a payment charge. Ver
 2. On the separate weekly release cycle, deploy only the merged current-main redirect after checking the Vercel target and rollback path.
 3. Refresh stale PR #161 and revalidate its checks.
 4. Keep daily changes on review branches and do not treat a green CI-only PR as a production release.
+
+
+## Final report-head verification
+- After publishing the report/log/portfolio, the final branch head `8e0541421b8d622572916c4e76b2a100b1ebb42d` passed CI [#47532480409](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47532480409) and Semgrep [#47532480375](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47532480375).
+- This PR check does not execute the main-only live deployment probes. The main-branch Vercel domain remains independently blocked by HTTP 402 `DEPLOYMENT_DISABLED` until Vercel is re-enabled.

@@ -53,6 +53,7 @@ export default function PWAInstallPromptCapture() {
   const appName = appKey === "admin" ? "TGO Admin" : appKey === "client" ? "TGO Client Portal" : appKey === "workforce" ? "TGO Workforce" : "TGO DevStudio";
 
   useEffect(() => {
+    try { setInstalled(isStandalone() || window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"); } catch { setInstalled(isStandalone()); }
     const onPrompt = (event?: Event) => {
       const candidate = window.__tgoDeferredInstallPrompt || (event?.type === "beforeinstallprompt" ? event : null);
       if (!candidate) return;
@@ -63,6 +64,7 @@ export default function PWAInstallPromptCapture() {
       setPromptEvent(deferredPrompt);
     };
     const onInstalled = () => {
+      try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);
       setInstalling(false);
       setConfirmationOpen(false);
@@ -84,7 +86,6 @@ export default function PWAInstallPromptCapture() {
       setPromptEvent(null);
     }
     setVisible(false);
-    setInstalled(isStandalone());
     if (!promptEvent || isStandalone()) return;
     if (/\/(login|signup|forgot-password|reset-password)(\/|$)/.test(pathname || "")) return;
     const storageKey = `tgo-pwa-${appKey}-remind-after`;

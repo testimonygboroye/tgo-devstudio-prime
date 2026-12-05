@@ -94,3 +94,8 @@ Next: inspect full npm audit advisories for Airmark and TGO Flow; refresh TGO De
 ### Airmark final security-head verification — 5 December 2026
 
 The Airmark WebRTC scope change received one additional regression layer after the initial passing run: a pure guard now verifies that a temporary public socket is bound to the exact event and team, with tests rejecting mismatched IDs and authenticated sockets. Final code head [eb7f0f6](https://github.com/testimonygboroye/airmark-app/commit/eb7f0f639045289f0133739e696493fb91299788) passed [Build Check #47535695229](https://github.com/testimonygboroye/airmark-app/actions/runs/47535695229). The updated Airmark continuation report and log are on its PR #4 branch; the PR remains draft/open/unmerged/undeployed.
+
+### Run delivery and latest check status — 5 December 2026
+
+- The latest documentation-only DevStudio PR #164 head is 88bfa0fdfa4c61c28b5e4e94b30b9430da395608. Its CI #47535827833 and Semgrep #47535827847 were still in progress at report time; the earlier code-head CI/Semgrep runs passed.
+- The required model-visible parent notification was attempted after report publication, but the notification action returned HTTP 404 — Action not found — before invocation. No parent notification was delivered. This is an automation action availability blocker, not a successful notification.

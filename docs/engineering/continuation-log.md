@@ -15,3 +15,5 @@
 - Final PR #164 head 699c180 passed CI #47533148773 and Semgrep #47533148610. PR #165 PWA reinstall-state fix head c58d44e passed CI #47533032409 and Semgrep #47533032348. Both remain unmerged/undeployed; Vercel production remains disabled (`DEPLOYMENT_DISABLED`).
 
 - Final clarification: PR #165 CI #47533032409 and Semgrep #47533032348 passed; the earlier in-progress note above was superseded by this result.
+
+- Latest PR #164 final head f63fcce passed CI #47533826210 and Semgrep #47533826256. PR #165 PWA reinstall-state fix passed CI #47533032409 and Semgrep #47533032348. Vercel production remains disabled; PR checks skip main-only live deployment probes.

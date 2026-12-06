@@ -171,3 +171,13 @@ The connected GitHub account exposed seven repositories. Six are active user-own
 5. Continue TruVote authorization/election-integrity checks and Camverse Phase 0/1 security work.
 
 **Notification delivery:** attempted after report publication; the parent-notification action returned HTTP 404 — Action not found — before invocation. No model-visible parent notification was delivered. This is an automation action-availability blocker, not a successful delivery.
+
+## Report publication commits — 6 December 2026
+
+- Portfolio report final update: [`5fdf85169f8caf08e1856d5f17f8fd3a2a71c0ff`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/5fdf85169f8caf08e1856d5f17f8fd3a2a71c0ff).
+- TGO DevStudio Prime continuation log: [`5fdf85169f8caf08e1856d5f17f8fd3a2a71c0ff`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/5fdf85169f8caf08e1856d5f17f8fd3a2a71c0ff).
+- TGO Flow continuation log: [`ff4eef5ea82e2cb41289802d8d18cda6446f342a`](https://github.com/testimonygboroye/tgo-flow/commit/ff4eef5ea82e2cb41289802d8d18cda6446f342a).
+- Airmark continuation log: [`a47d5777915056f196b48d9a32265178367845ad`](https://github.com/testimonygboroye/airmark-app/commit/a47d5777915056f196b48d9a32265178367845ad).
+- TruVote continuation log: [`9e2e3c39cd90392b5fe44b7d28a37c5a667c89ef`](https://github.com/testimonygboroye/truvote-election-platform/commit/9e2e3c39cd90392b5fe44b7d28a37c5a667c89ef).
+- TGO Inkorbit continuation log: [`ce321b1646ef34d6fe165b4eee5d2d4fb2a7bd87`](https://github.com/testimonygboroye/tgo-inkorbit/commit/ce321b1646ef34d6fe165b4eee5d2d4fb2a7bd87).
+- Camverse continuation log: [`fb14266c63e1750923cc5fe99acefd83788ba7da`](https://github.com/TGO-DevStudio/camverse/commit/fb14266c63e1750923cc5fe99acefd83788ba7da).

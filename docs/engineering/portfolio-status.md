@@ -170,4 +170,4 @@ The connected GitHub account exposed seven repositories. Six are active user-own
 4. Refresh TGO DevStudio Prime PR #161 against current main.
 5. Continue TruVote authorization/election-integrity checks and Camverse Phase 0/1 security work.
 
-**Notification delivery:** pending parent notification attempt after report publication; update this status with the result.
+**Notification delivery:** attempted after report publication; the parent-notification action returned HTTP 404 — Action not found — before invocation. No model-visible parent notification was delivered. This is an automation action-availability blocker, not a successful delivery.

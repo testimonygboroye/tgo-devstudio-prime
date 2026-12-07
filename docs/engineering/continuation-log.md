@@ -54,3 +54,28 @@ Maintenance-only. Inspected README, repository structure, docs/architecture inve
 - PR #161 remains open and should be refreshed against current main before merge review; do not merge a stale/diverged branch.
 - PRs #164 and #165 are committed, open/draft, unmerged and undeployed. No production data or environment settings were changed.
 - No daily deployment was performed. Next: refresh PR #161, verify the actual Render deployment commit during the weekly release review, and keep Vercel deployment disabled unless the platform becomes available without a paid change.
+
+
+## 7 December 2026 — portfolio maintenance run
+
+### Repository and branch
+- Main: `365f40c5878abcbc11b16934428325f69733a835` — [commit](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/365f40c5878abcbc11b16934428325f69733a835).
+- Review branch: `fix/verify-vercel-render-redirect-20261205`, prior head `b9a3a05ad51962844253a7268774442a1980ea3d` — [PR #164](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/164).
+- Open issues: none returned by the repository issue search. Open PRs reviewed, including #161, #164, #165, #155 and #156.
+
+### Work and user-visible result
+- No application source change was justified this run. The current PWA reinstall-state, notification-copy and Vercel redirect work remains in its existing review PRs.
+- Reviewed the current main CI failure and the exact PR-head checks. No deployment or production setting was changed.
+
+### Tests and build
+- PR #164 CI [run 47661956422](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47661956422): passed.
+- PR #164 Semgrep [run 47661956444](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47661956444): passed.
+- Main CI [run 47518040996](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47518040996): unit tests, lint, TypeScript/production build and Render prelaunch smoke passed; Vercel readiness failed with HTTP 402 / `DEPLOYMENT_DISABLED`. Browser steps were skipped after that failure.
+- Repository validation commands documented in README: `npm test -- --runInBand`, `npm run lint`, `npm run build`; browser suite `npm run test:e2e` is deployment-gated.
+
+### Security, release and next actions
+- No secrets, permissions, tenant boundaries, user data or production settings changed.
+- PR #164 is open/draft, committed, unmerged and undeployed. Main's current deployment commit was not independently confirmed in this run.
+- Blocker: Vercel project remains disabled; no paid plan or account change was attempted. Keep Render as the intended live target and verify its actual deployed commit in the weekly release review.
+- Next: refresh stale PR #161 against current main, then continue targeted PWA/notification regression checks.
+- Consolidated run report: [portfolio-status-2026-12-07.md](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/verify-vercel-render-redirect-20261205/docs/engineering/portfolio-status-2026-12-07.md).

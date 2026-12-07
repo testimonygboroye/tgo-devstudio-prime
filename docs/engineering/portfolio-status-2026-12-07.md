@@ -156,3 +156,19 @@ The continuation-log commits triggered fresh PR checks. The latest observed resu
 | Camverse | [Camverse CI #47840818144](https://github.com/TGO-DevStudio/camverse/actions/runs/47840818144) | Passed — server build/lint/Jest and client build/lint |
 
 These checks validate the review-branch heads after their continuation-log updates. They do not imply that any PR was merged or deployed.
+
+
+## Review branch heads and per-repository continuation logs
+
+The following are the review-branch heads after this run's report/log commits. These are committed review artifacts, not production releases.
+
+| Project | Review branch head | Per-repository continuation log |
+|---|---|---|
+| TGO DevStudio Prime | [851b8ca0218c88abe17a061bbf6d935f922f2672](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/851b8ca0218c88abe17a061bbf6d935f922f2672) | [continuation-log.md](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/verify-vercel-render-redirect-20261205/docs/engineering/continuation-log.md) |
+| TGO Flow | [dc6be2e7c840a14e3bc6c5e71f9e461b47702502](https://github.com/testimonygboroye/tgo-flow/commit/dc6be2e7c840a14e3bc6c5e71f9e461b47702502) | [continuation-log.md](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-20261127/docs/engineering/continuation-log.md) |
+| Airmark | [37c436f6c11f17edc4dc3c06bcee5ff31c7864f6](https://github.com/testimonygboroye/airmark-app/commit/37c436f6c11f17edc4dc3c06bcee5ff31c7864f6) | [continuation-log.md](https://github.com/testimonygboroye/airmark-app/blob/fix/airmark-public-socket-event-isolation-20261204-qa/docs/engineering/continuation-log.md) |
+| TruVote | [a61cbecf12241a019513fd1cc424978672486426](https://github.com/testimonygboroye/truvote-election-platform/commit/a61cbecf12241a019513fd1cc424978672486426) | [continuation-log.md](https://github.com/testimonygboroye/truvote-election-platform/blob/ci/truvote-quality-gates-20261127/docs/engineering/continuation-log.md) |
+| TGO Inkorbit | [7f89e693e6457fcfe01a2b60e7a4451da20ca628](https://github.com/testimonygboroye/tgo-inkorbit/commit/7f89e693e6457fcfe01a2b60e7a4451da20ca628) | [continuation-log.md](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/inkorbit-writing-mongo-ci-integration-20261206/docs/engineering/continuation-log.md) |
+| Camverse | [1c32b03f6d887625c945aa5fb818588f68c3199a](https://github.com/TGO-DevStudio/camverse/commit/1c32b03f6d887625c945aa5fb818588f68c3199a) | [continuation-log.md](https://github.com/TGO-DevStudio/camverse/blob/fix/camverse-create-launcher-20261207/docs/engineering/continuation-log.md) |
+
+The latest Prime report-only commit is [851b8ca](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/851b8ca0218c88abe17a061bbf6d935f922f2672). The previous code/report head's CI [#47840941392](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47840941392) passed; Semgrep [#47840941380](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47840941380) was still running at the last status read. The final report-only commit changed documentation only and was not treated as an application-code validation run.

@@ -172,3 +172,10 @@ The following are the review-branch heads after this run's report/log commits. T
 | Camverse | [1c32b03f6d887625c945aa5fb818588f68c3199a](https://github.com/TGO-DevStudio/camverse/commit/1c32b03f6d887625c945aa5fb818588f68c3199a) | [continuation-log.md](https://github.com/TGO-DevStudio/camverse/blob/fix/camverse-create-launcher-20261207/docs/engineering/continuation-log.md) |
 
 The prior Prime report-only commit [851b8ca](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/851b8ca0218c88abe17a061bbf6d935f922f2672) is part of PR #164; the current branch tip is visible in the PR. The previous code/report head's CI [#47840941392](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47840941392) passed; Semgrep [#47840941380](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47840941380) was still running at the last status read. The final report-only commit changed documentation only and was not treated as an application-code validation run.
+
+
+## Parent notification attempt
+
+- After the reports and review branches were published, the model-visible parent notification action was attempted with the portfolio summary, direct report/commit/PR links and blockers.
+- The action returned **HTTP 404 — Action not found** before invocation. No parent notification was delivered. The failure is recorded here; the GitHub report and PR links remain available.
+- No alternate notification action was exposed by the connected automation tools in this run. The notification integration needs to be restored before a later run can deliver the requested parent notification.

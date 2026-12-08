@@ -109,4 +109,4 @@ No additional active user-owned product repository was identified in the connect
 
 ## Notification delivery
 
-The model-visible parent notification will be attempted after this report is published; the final result will be appended in a follow-up report commit.
+The model-visible parent notification was attempted after publication but returned HTTP 404 `Action not found` before invocation. No parent notification was delivered. The failure is recorded here; all direct report, commit and PR links remain available above.

@@ -79,3 +79,13 @@ Maintenance-only. Inspected README, repository structure, docs/architecture inve
 - Blocker: Vercel project remains disabled; no paid plan or account change was attempted. Keep Render as the intended live target and verify its actual deployed commit in the weekly release review.
 - Next: refresh stale PR #161 against current main, then continue targeted PWA/notification regression checks.
 - Consolidated run report: [portfolio-status-2026-12-07.md](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/verify-vercel-render-redirect-20261205/docs/engineering/portfolio-status-2026-12-07.md).
+
+
+## 8 December 2026 — portfolio maintenance run
+
+- Reviewed README, package scripts, recent commits, open PRs/issues, CI and current PWA/redirect implementation. Main is `365f40c5878abcbc11b16934428325f69733a835`.
+- Fixed inconsistent PWA app-key detection in [PR #165](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/165): `getPwaAppKey` is now shared by the prompt capture and Settings install card; route tests cover admin/control-panel/studio-admin/command-deck, client, workforce and public paths. Head: [b8f74771](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/b8f747713e91d08c7813b49086f59e1fb646f670).
+- PR #165 CI [#48085992141](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48085992141) and Semgrep [#48085992127](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48085992127) were in progress at report time. PR #164 CI [#47841705420](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47841705420) and Semgrep [#47841705444](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47841705444) passed.
+- Vercel remains blocked by HTTP 402 `DEPLOYMENT_DISABLED`; no paid plan change or deployment was attempted. Render keepalive [#48014185486](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48014185486) passed, but the live deployment commit was not independently verified.
+- PRs #164/#165 remain committed, unmerged and undeployed. PR #161 needs refresh against current main. No secrets, auth, tenant controls or user data changed.
+- Detailed report: [continuation-2026-12-08.md](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/verify-vercel-render-redirect-20261205/docs/engineering/continuation-2026-12-08.md).

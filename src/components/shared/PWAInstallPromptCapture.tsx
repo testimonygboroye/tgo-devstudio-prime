@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
-import { resolvePwaInstalledState } from "@/lib/pwa/install-state";
+import { getPwaAppKey, resolvePwaInstalledState } from "@/lib/pwa/install-state";
 
 export type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -30,13 +30,6 @@ export function consumeInstallPrompt() {
   subscribers.forEach((callback) => callback(null));
 }
 
-function getAppKey(pathname: string) {
-  if (/\/(client)(\/|$)/.test(pathname)) return "client";
-  if (/\/(workforce)(\/|$)/.test(pathname)) return "workforce";
-  if (/\/(admin|control-panel|studio-admin|command-deck)(\/|$)/.test(pathname)) return "admin";
-  return "public";
-}
-
 function isStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -50,7 +43,7 @@ export default function PWAInstallPromptCapture() {
   const [busy, setBusy] = useState(false);
   const [installing, setInstalling] = useState(false);
   const [installed, setInstalled] = useState(false);
-  const appKey = getAppKey(pathname || "/");
+  const appKey = getPwaAppKey(pathname || "/");
   const appName = appKey === "admin" ? "TGO Admin" : appKey === "client" ? "TGO Client Portal" : appKey === "workforce" ? "TGO Workforce" : "TGO DevStudio";
 
   useEffect(() => {

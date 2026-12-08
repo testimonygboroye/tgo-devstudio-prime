@@ -29,8 +29,8 @@ The global prompt capture classified `/control-panel` and `/studio-admin` as the
 
 ## Verification
 
-- PR #165 CI [#48085992141](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48085992141): **in progress** at report time; no final pass is claimed.
-- PR #165 Semgrep [#48085992127](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48085992127): **in progress**.
+- PR #165 CI [#48085992141](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48085992141): **passed** on head b8f74771.
+- PR #165 Semgrep [#48085992127](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48085992127): **passed**.
 - PR #164 CI [#47841705420](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47841705420): passed.
 - PR #164 Semgrep [#47841705444](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/47841705444): passed.
 - Scheduled Render keepalive [#48014185486](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48014185486): passed.

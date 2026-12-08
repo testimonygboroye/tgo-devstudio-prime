@@ -1,4 +1,4 @@
-import { resolvePwaInstalledState } from "../pwa/install-state";
+import { getPwaAppKey, resolvePwaInstalledState } from "../pwa/install-state";
 
 describe("PWA installed-state recovery", () => {
   it("recognizes an app running in standalone display mode", () => {
@@ -15,5 +15,23 @@ describe("PWA installed-state recovery", () => {
 
   it("does not report installed when neither standalone mode nor a marker exists", () => {
     expect(resolvePwaInstalledState(false, false)).toBe(false);
+  });
+});
+
+describe("PWA portal app-key detection", () => {
+  it.each([
+    ["/", "public"],
+    ["/about", "public"],
+    ["/admin", "admin"],
+    ["/admin/settings", "admin"],
+    ["/control-panel", "admin"],
+    ["/studio-admin/users", "admin"],
+    ["/command-deck", "admin"],
+    ["/client", "client"],
+    ["/client/projects", "client"],
+    ["/workforce", "workforce"],
+    ["/workforce/tasks", "workforce"],
+  ])("classifies %s as %s", (pathname, expected) => {
+    expect(getPwaAppKey(pathname)).toBe(expected);
   });
 });

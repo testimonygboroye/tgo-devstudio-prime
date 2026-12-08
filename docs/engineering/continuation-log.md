@@ -89,3 +89,8 @@ Maintenance-only. Inspected README, repository structure, docs/architecture inve
 - Vercel remains blocked by HTTP 402 `DEPLOYMENT_DISABLED`; no paid plan change or deployment was attempted. Render keepalive [#48014185486](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48014185486) passed, but the live deployment commit was not independently verified.
 - PRs #164/#165 remain committed, unmerged and undeployed. PR #161 needs refresh against current main. No secrets, auth, tenant controls or user data changed.
 - Detailed report: [continuation-2026-12-08.md](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/verify-vercel-render-redirect-20261205/docs/engineering/continuation-2026-12-08.md).
+
+
+## 8 December 2026 — notification delivery result
+
+- Attempted the required model-visible parent notification after publishing the portfolio report. The notification action returned HTTP 404 `Action not found` before invocation; no notification was delivered. The result is recorded in [portfolio-status-2026-12-08.md](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/verify-vercel-render-redirect-20261205/docs/engineering/portfolio-status-2026-12-08.md).

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 import { consumeInstallPrompt, subscribeInstallPrompt, type InstallPromptEvent } from "@/components/shared/PWAInstallPromptCapture";
-import { resolvePwaInstalledState } from "@/lib/pwa/install-state";
+import { getPwaAppKey, resolvePwaInstalledState } from "@/lib/pwa/install-state";
 
 function isStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches ||
@@ -13,8 +13,7 @@ function isStandalone() {
 
 export default function InstallPortalApp({ label = "Install app" }: { label?: string }) {
   const pathname = usePathname();
-  const segments = (pathname || "").split("/");
-  const appKey = segments.includes("client") ? "client" : segments.includes("workforce") ? "workforce" : segments.some((part) => ["admin", "command-deck"].includes(part)) ? "admin" : "public";
+  const appKey = getPwaAppKey(pathname || "/");
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);

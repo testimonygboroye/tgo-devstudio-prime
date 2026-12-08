@@ -94,3 +94,9 @@ Maintenance-only. Inspected README, repository structure, docs/architecture inve
 ## 8 December 2026 — notification delivery result
 
 - Attempted the required model-visible parent notification after publishing the portfolio report. The notification action returned HTTP 404 `Action not found` before invocation; no notification was delivered. The result is recorded in [portfolio-status-2026-12-08.md](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/verify-vercel-render-redirect-20261205/docs/engineering/portfolio-status-2026-12-08.md).
+
+
+## 8 December 2026 — PWA quality checks passed
+
+- PWA reinstall/app-key PR #165 head [b8f74771](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/b8f747713e91d08c7813b49086f59e1fb646f670) passed CI [#48085992141](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48085992141) and Semgrep [#48085992127](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48085992127). The shared route mapping and added tests are verified.
+- Updated detailed report: [continuation-2026-12-08.md](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/verify-vercel-render-redirect-20261205/docs/engineering/continuation-2026-12-08.md).

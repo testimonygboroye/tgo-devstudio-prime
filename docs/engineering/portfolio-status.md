@@ -197,3 +197,8 @@ The continuation-log/report commits also triggered repository checks. Latest obs
 ## 7 December 2026
 
 The current consolidated run report is [portfolio-status-2026-12-07.md](./portfolio-status-2026-12-07.md). It records the six repositories checked, Camverse Create launcher fix (PR #6), current CI results, per-project blockers and deployment status. No PR was merged and no deployment was performed.
+
+
+## 8 December 2026
+
+The latest consolidated cross-project report is [portfolio-status-2026-12-08.md](./portfolio-status-2026-12-08.md). It records the six active repositories checked, the TGO DevStudio Prime PWA app-key fix (PR #165), TGO Inkorbit backup diagnostics and MongoDB CI repair (PR #28), Camverse active-school moderation guard (PR #8), all per-project CI results, unresolved dependency/backup/branch-ancestry blockers, and release status. All code remains on review branches; no PR was merged and no production deployment was performed.

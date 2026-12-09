@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 import { consumeInstallPrompt, subscribeInstallPrompt, type InstallPromptEvent } from "@/components/shared/PWAInstallPromptCapture";
+import { getPwaAppKey, resolvePwaInstalledState } from "@/lib/pwa/install-state";
 
 function isStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches ||
@@ -12,8 +13,7 @@ function isStandalone() {
 
 export default function InstallPortalApp({ label = "Install app" }: { label?: string }) {
   const pathname = usePathname();
-  const segments = (pathname || "").split("/");
-  const appKey = segments.includes("client") ? "client" : segments.includes("workforce") ? "workforce" : segments.some((part) => ["admin", "command-deck"].includes(part)) ? "admin" : "public";
+  const appKey = getPwaAppKey(pathname || "/");
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,8 +21,20 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
-    try { setInstalled(isStandalone() || window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"); } catch { setInstalled(isStandalone()); }
-    const unsubscribe = subscribeInstallPrompt(setPromptEvent);
+    const standalone = isStandalone();
+    let persistedInstalled = false;
+    try { persistedInstalled = window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"; } catch {}
+    setInstalled(resolvePwaInstalledState(standalone, persistedInstalled));
+    const unsubscribe = subscribeInstallPrompt((event) => {
+      if (event) {
+        const isCurrentlyStandalone = isStandalone();
+        if (!isCurrentlyStandalone) {
+          try { window.localStorage.removeItem(`tgo-pwa-${appKey}-confirmed-installed`); } catch {}
+        }
+        setInstalled(resolvePwaInstalledState(isCurrentlyStandalone, false, true));
+      }
+      setPromptEvent(event);
+    }, appKey);
     const onInstalled = () => {
       try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);

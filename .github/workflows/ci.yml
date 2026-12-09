@@ -285,21 +285,35 @@ jobs:
           echo "The merged prelaunch release did not become live within ten minutes."
           exit 1
 
-      - name: Wait for the Vercel prelaunch release to become live
+      - name: Verify the Vercel compatibility redirect to Render
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           BASE_URL="https://tgo-devstudio-prime.vercel.app"
-          for attempt in $(seq 1 60); do
-            if curl --silent --show-error --fail "$BASE_URL/prelaunch" | grep -q "Engineer what"; then
-              echo "The merged prelaunch release is live at $BASE_URL."
-              exit 0
-            fi
-            echo "Waiting for the Vercel production deployment ($attempt/60)..."
-            sleep 10
-          done
-          echo "The Vercel prelaunch deployment did not become live within ten minutes."
-          exit 1
+          TARGET_PREFIX="https://tgo-devstudio-prime.onrender.com/prelaunch"
+          RESPONSE="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}|%{redirect_url}' --max-time 20 "$BASE_URL/prelaunch")"
+          STATUS="${RESPONSE%%|*}"
+          LOCATION="${RESPONSE#*|}"
+
+          case "$STATUS" in
+            301|302|307|308) ;;
+            402)
+              echo "::error::Vercel returned HTTP 402. Its deployment/account access is blocking the compatibility redirect; restore Vercel project availability before treating the Vercel URL as live."
+              exit 1
+              ;;
+            *)
+              echo "::error::Expected a Vercel redirect to Render, received HTTP $STATUS (Location: $LOCATION)."
+              exit 1
+              ;;
+          esac
+
+          case "$LOCATION" in
+            "$TARGET_PREFIX"*) echo "Vercel correctly redirects /prelaunch to $LOCATION." ;;
+            *)
+              echo "::error::Vercel redirected to an unexpected destination: $LOCATION."
+              exit 1
+              ;;
+          esac
 
       - name: Install Playwright runner
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
@@ -313,7 +327,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: |
           set -euo pipefail
-          if curl --silent --show-error --fail "$BASE_URL/faq/who-is-behind-tgo-devstudio" | grep -q "Who is behind TGO DevStudio?"; then
+          if curl --location --silent --show-error --fail "$BASE_URL/faq/who-is-behind-tgo-devstudio" | grep -q "Who is behind TGO DevStudio?"; then
             npx playwright test
           else
             echo "The public site is in prelaunch mode; running the prelaunch-specific smoke suite."
@@ -326,7 +340,7 @@ jobs:
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
-          if curl --silent --show-error --fail "$BASE_URL/faq/who-is-behind-tgo-devstudio" | grep -q "Who is behind TGO DevStudio?"; then
+          if curl --location --silent --show-error --fail "$BASE_URL/faq/who-is-behind-tgo-devstudio" | grep -q "Who is behind TGO DevStudio?"; then
             npx playwright test
           else
             echo "The public site is in prelaunch mode; running the prelaunch-specific smoke suite."

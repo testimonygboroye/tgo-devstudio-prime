@@ -22,6 +22,18 @@ Only Airmark received a new application-code fix this run. Other repositories re
 | [TGO Inkorbit](https://github.com/testimonygboroye/tgo-inkorbit) | [410e9384](https://github.com/testimonygboroye/tgo-inkorbit/commit/410e9384d77e90591b0787d9574d70bc99beb24d) | `fix/inkorbit-backup-verification-diagnostics-20261208`; latest report/log commit [5c892f79](https://github.com/testimonygboroye/tgo-inkorbit/commit/5c892f79fbfc6fc363a58a05033e06a7f9d3323b). | PR #28 Quality Gate [#48086567452](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48086567452) and migration check [#48086567454](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48086567454) passed. Foundation mirror [#48242816753](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48242816753) failed at backup verification after snapshot. Cloudflare Runtime Spike [#48242819409](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48242819409) failed. | [PR #28](https://github.com/testimonygboroye/tgo-inkorbit/pull/28) remains open/draft/unmerged/undeployed. No authoritative Inkorbit blueprint was found in Library or main/foundation repo trees, so no roadmap development was added. Existing feature PRs #2/#32 are not approved against a verified source of truth. |
 | [Camverse](https://github.com/TGO-DevStudio/camverse) | [4cab3a70](https://github.com/TGO-DevStudio/camverse/commit/4cab3a701363524134292bf119c5658884ee53ba) | `fix/camverse-moderation-active-school-guard-v2-20261208`; latest report/log commit [4f7b3b16](https://github.com/TGO-DevStudio/camverse/commit/4f7b3b16cc13841ada7e9d736863b8bfaf957154). | Camverse CI [#48087546612](https://github.com/TGO-DevStudio/camverse/actions/runs/48087546612) passed server build/lint/Jest and client build/lint. | [PR #8](https://github.com/TGO-DevStudio/camverse/pull/8) remains draft/open/unmerged/undeployed. Blueprint v1.2 is available and followed; deployment remains separately gated by explicit product-owner authorization. |
 
+## New implementation — TGO DevStudio Prime and Airmark
+
+### TGO DevStudio Prime — independent PWA install-prompt isolation
+
+A second defect was found in PR #165: a deferred browser prompt captured on one portal could be re-labelled for another portal after route navigation, allowing the wrong app's install card to display it and clearing the wrong installed-state marker.
+
+PR #165 now persists the originating app key, rejects/consumes stale prompts when the app scope changes, filters Settings subscribers by their app key, and allows only a fresh browser offer to bind to the current app. Regression tests cover same-app binding, cross-app rejection, stale-route rejection and fresh-offer rebinding.
+
+Files: `src/components/shared/PWAInstallPromptCapture.tsx`, `src/components/shared/InstallPortalApp.tsx`, `src/lib/pwa/install-state.ts`, `src/lib/__tests__/pwa-install-state.test.ts`.
+
+Commit [77b1f05e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/77b1f05e5369900b172b091ac951a7ca3cb4e180). CI [#48324916042](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324916042) and Semgrep [#48324915989](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324915989) were queued at report time; no pass is claimed for this latest commit.
+
 ## New implementation — Airmark
 
 A real privacy defect was fixed on PR #4.
@@ -96,3 +108,8 @@ Next priorities:
 5. Reconcile Inkorbit branch ancestry and obtain its authoritative blueprint before roadmap work.
 6. Recheck Vercel project availability before the weekly release review.
 7. Continue Camverse Phase 0 authorization/audit tests; do not deploy without the blueprint's separate explicit authorization.
+
+
+## Latest PWA verification state — 9 December 2026
+
+- PR #165 latest head [77b1f05e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/77b1f05e5369900b172b091ac951a7ca3cb4e180) contains the cross-app deferred-prompt isolation fix. CI [#48324916042](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324916042) and Semgrep [#48324915989](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324915989) were queued at the time of this update. The prior app-key recovery commit passed its earlier CI/Semgrep runs; the new commit remains pending.

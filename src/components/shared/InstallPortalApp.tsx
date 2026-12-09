@@ -34,7 +34,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
         setInstalled(resolvePwaInstalledState(isCurrentlyStandalone, false, true));
       }
       setPromptEvent(event);
-    });
+    }, appKey);
     const onInstalled = () => {
       try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);

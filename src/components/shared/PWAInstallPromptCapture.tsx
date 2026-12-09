@@ -29,7 +29,8 @@ export function getDeferredInstallPrompt() { return deferredPrompt; }
 function getPromptForApp(appKey?: PwaAppKey): InstallPromptEvent | null {
   if (!deferredPrompt) return null;
   if (!appKey) return deferredPrompt;
-  const promptAppKey = deferredPromptAppKey ?? window.__tgoDeferredInstallPromptAppKey ?? null;
+  const windowPromptAppKey = typeof window !== "undefined" ? window.__tgoDeferredInstallPromptAppKey ?? null : null;
+  const promptAppKey = deferredPromptAppKey ?? windowPromptAppKey;
   return isInstallPromptForApp(promptAppKey, appKey) ? deferredPrompt : null;
 }
 
@@ -83,7 +84,13 @@ export default function PWAInstallPromptCapture() {
       if (!candidate) return;
       const isFreshOffer = event?.type === "tgo-beforeinstallprompt" || event?.type === "beforeinstallprompt";
       const existingPromptAppKey = window.__tgoDeferredInstallPromptAppKey ?? deferredPromptAppKey;
-      if (!canAdoptInstallPrompt(existingPromptAppKey ?? null, appKey, isFreshOffer)) return;
+      if (!canAdoptInstallPrompt(existingPromptAppKey ?? null, appKey, isFreshOffer)) {
+        if (existingPromptAppKey && existingPromptAppKey !== appKey) {
+          consumeInstallPrompt();
+          setPromptEvent(null);
+        }
+        return;
+      }
       deferredPrompt = candidate as InstallPromptEvent;
       deferredPromptAppKey = appKey;
       window.__tgoDeferredInstallPromptAppKey = appKey;

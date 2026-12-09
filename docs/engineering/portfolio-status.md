@@ -1,3 +1,12 @@
+# Engineering portfolio status — 9 December 2026
+
+**Latest consolidated report:** [portfolio-status-2026-12-09.md](./portfolio-status-2026-12-09.md)  
+**Run policy:** daily implementation and review only; no merges or production deployments. Camverse remains separately gated by its blueprint.
+
+The 9 December report covers all six active product repositories, one new Airmark privacy fix, current CI results, per-project reports/logs, backup and dependency blockers, and exact release status.
+
+---
+
 # Engineering portfolio status — 2026-12-05
 
 **Run time:** 5 December 2026, 15:40 Africa/Lagos  

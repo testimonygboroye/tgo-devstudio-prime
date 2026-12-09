@@ -113,3 +113,13 @@ Maintenance-only. Inspected README, repository structure, docs/architecture inve
 - Found a route-change bug in PR #165: the global deferred install prompt could be reassigned from the app that captured it to another portal when `PWAInstallPromptCapture` re-mounted on a new route. The Settings subscriber also accepted any app's prompt.
 - PR #165 now stores the prompt's originating app key, rejects/consumes stale prompts on app-scope change, filters subscribers by app key, and allows a fresh browser offer to bind to the current app. Added pure regression tests. Commit [77b1f05e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/77b1f05e5369900b172b091ac951a7ca3cb4e180).
 - CI [#48324916042](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324916042) and Semgrep [#48324915989](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324915989) were queued at report time; no pass is claimed. [Dated report](continuation-2026-12-09.md).
+
+
+## Documentation-head CI and notification follow-up — 9 December 2026
+
+- TGO Flow report/log head passed Quality Gates [#48324265184](https://github.com/testimonygboroye/tgo-flow/actions/runs/48324265184).
+- Airmark report/log head passed Build Check [#48324284713](https://github.com/testimonygboroye/airmark-app/actions/runs/48324284713); TruVote report/log head passed Quality Gates [#48324288795](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/48324288795).
+- TGO Inkorbit report/log head passed Quality Gate [#48324278772](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48324278772) and MongoDB migration branch verification [#48324278636](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48324278636).
+- Camverse report/log head passed CI [#48324292659](https://github.com/TGO-DevStudio/camverse/actions/runs/48324292659).
+- Prime portfolio report branch CI [#48324451308](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324451308) and Semgrep [#48324451210](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324451210) passed. Prime PWA PR #165 latest Semgrep [#48324915989](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324915989) passed; latest CI [#48324916042](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324916042) remained in progress at the latest check, so no final pass is claimed.
+- The required model-visible parent notification was attempted after report publication but returned HTTP 404 `Action not found` before invocation. No parent notification was delivered. The failure is recorded here; direct report, commit and PR links remain available.

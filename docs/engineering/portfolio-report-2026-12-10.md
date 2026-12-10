@@ -162,3 +162,8 @@ The connected GitHub account returned seven repositories. Six active user-owned 
 - Prime PR #166's earlier report head passed CI/Semgrep [#48567273181](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48567273181) / [#48567273214](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48567273214). Later report/index-only commits triggered fresh CI/Semgrep runs [#48571059411](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48571059411), [#48571271857](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48571271857), [#48571059322](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48571059322) and [#48571272085](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48571272085); the newest run set was still pending/in progress at last check.
 
 All changes remain committed but unmerged. No production deployment occurred.
+
+
+## Notification delivery record — 10 December 2026
+
+After the reports and continuation logs were pushed, the required model-visible parent notification was attempted through the connected automation notification action. The action returned HTTP 404, `Action not found`, before invocation. No parent notification was delivered. The attempt and failure are recorded here; the GitHub reports and PRs remain accessible directly. This is an automation integration blocker, not a code or CI failure.

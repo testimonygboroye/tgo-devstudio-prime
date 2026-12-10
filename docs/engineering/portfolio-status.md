@@ -38,3 +38,6 @@ All changes remain review-branch commits; no PR merged and no production deploym
 - Camverse PR #10 [CI passed](https://github.com/TGO-DevStudio/camverse/actions/runs/48570381031); PR #9's report/audit-register run [#48570713764](https://github.com/TGO-DevStudio/camverse/actions/runs/48570713764) passed, with a subsequent report-only rerun still in progress.
 - Inkorbit PR #36 code head [passed](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48568668491); latest report-head quality runs are still in progress. Live backup integrity remains unresolved.
 - Prime report-only latest CI/Semgrep refresh is pending/in progress; earlier report head passed both.
+
+
+Notification delivery for run 11 was attempted after publication but failed before invocation with HTTP 404 `Action not found`; no parent notification was delivered. See the consolidated report for the delivery record.

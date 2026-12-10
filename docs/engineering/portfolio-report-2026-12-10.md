@@ -108,4 +108,4 @@ The per-repository report branches are published as separate review PRs:
 
 ## Parent notification attempt
 
-The required model-visible parent notification was attempted twice through the connected automation notification action. Both attempts failed before invocation with HTTP 404, `Action not found`. No parent notification was delivered. The report and PR links above remain directly accessible; this failure is recorded rather than represented as successful delivery.
+The required model-visible parent notification was attempted three times through the connected automation notification action. All three attempts failed before invocation with HTTP 404, `Action not found`. No parent notification was delivered. The report and PR links above remain directly accessible; this failure is recorded rather than represented as successful delivery.

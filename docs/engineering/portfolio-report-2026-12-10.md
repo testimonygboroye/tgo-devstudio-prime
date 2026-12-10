@@ -109,3 +109,46 @@ The per-repository report branches are published as separate review PRs:
 ## Parent notification attempt
 
 The required model-visible parent notification was attempted three times through the connected automation notification action. All three attempts failed before invocation with HTTP 404, `Action not found`. No parent notification was delivered. The report and PR links above remain directly accessible; this failure is recorded rather than represented as successful delivery.
+
+
+## Run 11 addendum — 10 December 2026, 15:33 Africa/Lagos
+
+### Repository discovery
+
+The connected GitHub account returned seven repositories. Six active user-owned products were included: TGO DevStudio Prime, TGO Flow, Airmark, TruVote, TGO Inkorbit and Camverse. `testimonygboroye/supabase` was excluded after the GitHub repository API confirmed it is a fork of `supabase/supabase` (upstream/vendor mirror), not an active standalone product repository.
+
+### New implementation in this run
+
+- **Airmark — [PR #6](https://github.com/testimonygboroye/airmark-app/pull/6), branch `fix/airmark-reproducible-ci-20261210`.** Commit [`cb0d4557`](https://github.com/testimonygboroye/airmark-app/commit/cb0d45576f94886d224b5a0f81ce3c3602735f5f). Changed only `.github/workflows/build-check.yml`: switched backend/frontend to lockfile-based `npm ci`, enabled npm cache keyed to each lockfile, and allowed the credential-free build check on stacked PR targets. First run [#48570088017](https://github.com/testimonygboroye/airmark-app/actions/runs/48570088017) passed frontend build and backend production build but exposed the existing TS6059 test-root mismatch on main. The follow-up TypeScript command now explicitly sets `--rootDir .`; rerun [#48570861153](https://github.com/testimonygboroye/airmark-app/actions/runs/48570861153) was still in progress at report time. No application runtime code or secrets changed.
+- **Camverse — [PR #10](https://github.com/TGO-DevStudio/camverse/pull/10), branch `fix/camverse-workbox-production-mode-20261210`.** Commit [`f0921598`](https://github.com/TGO-DevStudio/camverse/commit/f09215985ce8582976b2a55aa94389a6dd3be746) removes the explicit Workbox development-mode override from the production PWA build. Camverse CI [#48570381031](https://github.com/TGO-DevStudio/camverse/actions/runs/48570381031) passed. Manifest, auto-update registration, API navigation fallback denylist and routes are unchanged.
+- **Camverse Phase 0 audit register:** [`phase-0-audit-register-2026-12-10.md`](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-10/docs/engineering/phase-0-audit-register-2026-12-10.md) was added on the existing report branch. It inventories 409 tracked paths, 26 API router files, 57 client pages, 27 controllers, 7 services, 36 models, 17 permission names, env variable names, providers, cron/background jobs, Socket.IO and PWA status. It distinguishes source evidence from runtime verification.
+
+### Repository status and exact main baselines
+
+| Product | Inspected `main` | Review status and latest evidence |
+|---|---|---|
+| TGO DevStudio Prime | [`365f40c5`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/365f40c5878abcbc11b16934428325f69733a835) | PR #165 PWA install-state fix remains open; CI [#48324916042](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324916042) and Semgrep [#48324915989](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48324915989) passed. Report PR #166 latest CI [#48567273181](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48567273181) and Semgrep [#48567273214](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48567273214) passed. |
+| TGO Flow | [`3c5bda54`](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | PR #2 isolated CI passed [#48324265184](https://github.com/testimonygboroye/tgo-flow/actions/runs/48324265184). PR #4's earlier main-based run [#48565315211](https://github.com/testimonygboroye/tgo-flow/actions/runs/48565315211) failed on external Brevo runner-IP rejection; retargeting to PR #2's isolated branch did not trigger a new run because of the workflow's main-only base filter. PR #2/#3 still require reconciliation. |
+| Airmark | [`417e81d2`](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | PR #4 public socket/WebRTC checks passed [#48324284713](https://github.com/testimonygboroye/airmark-app/actions/runs/48324284713). PR #6 CI rerun [#48570861153](https://github.com/testimonygboroye/airmark-app/actions/runs/48570861153) was pending; earlier run failed only at the pre-existing test tsconfig root mismatch after both builds passed. |
+| TruVote | [`b74ff515`](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | PR #1 quality gate [#48324288795](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/48324288795) passed backend build/5 tests and frontend lint/build. PR #2 is report-only and has no independent CI because the workflow remains on PR #1's branch. |
+| TGO Inkorbit | [`5a60fbe0`](https://github.com/testimonygboroye/tgo-inkorbit/commit/5a60fbe0d43a6fb124f7302986a7228734a9f855) | PR #36 versioned backup work passed Quality Gate [#48568668491](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48568668491) and migration verification [#48568656439](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48568656439). Live backup remains inconsistent (latest marker and canonical records disagree; backup GridFS metadata is empty). No authoritative Inkorbit blueprint was found in Library or default repository tree, so maintenance-only. |
+| Camverse | [`4cab3a70`](https://github.com/TGO-DevStudio/camverse/commit/4cab3a701363524134292bf119c5658884ee53ba) | Blueprint v1.2 governs work. PR #10 CI passed [#48570381031](https://github.com/TGO-DevStudio/camverse/actions/runs/48570381031); PR #8 active-school moderation CI passed [#48324292659](https://github.com/TGO-DevStudio/camverse/actions/runs/48324292659). PR #9's latest report-branch run [#48570713764](https://github.com/TGO-DevStudio/camverse/actions/runs/48570713764) was still running. Separate deployment authorization remains outstanding. |
+
+### State and blockers
+
+- No uncommitted changes were created in the repositories through these GitHub commits.
+- All new code/documentation changes are committed on review branches and remain unmerged; no production deployment occurred.
+- No production database, election data, customer data, credentials, payment settings or deployment configuration was changed.
+- Highest-priority blocker remains Inkorbit backup integrity: the existing live backup is not a verified restore point. Do not promote or rely on it until a successful versioned snapshot, full file verification and isolated restore drill are evidenced.
+- Airmark PR #6 requires its post-correction CI result; the test root issue also exists on main until the separate backend Jest tsconfig fix PR is integrated.
+- TGO Flow PR #2/#3 need a single reconciled test-workflow branch. TruVote PR #2 has no independent workflow run. Prime's Vercel redirect remains blocked by the existing HTTP 402 / deployment-disabled state.
+- Camverse Phase 0 still requires route-by-route authorization and resource-ownership coverage, runtime PWA/socket/cron verification, and review of PR #4/#8. Camverse was not deployed because its blueprint requires separate explicit owner authorization.
+
+### Next actions
+
+1. Confirm Airmark PR #6's rerun and keep the test-root fix aligned with PR #1.
+2. Reconcile TGO Flow's stacked quality-gate PRs without exposing production email/database secrets to CI.
+3. Continue Inkorbit backup diagnosis in a non-production/isolated environment; do not touch production data or promote incomplete backups.
+4. Continue Camverse Phase 0 security tests from the audit register; do not expand features outside the blueprint dependency order.
+5. Continue conservative maintenance on Prime and TruVote; no redesign or new modules.
+6. No daily deployment. Weekly release review remains separate and must verify merged status, full checks, migrations, secrets, target and rollback before any deployment.

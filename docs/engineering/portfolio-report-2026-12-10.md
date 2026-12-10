@@ -93,3 +93,19 @@ No PR merged; no daily production deployment; no destructive migration, producti
 ## Overall release state
 
 All code and documentation changes are committed to review branches. No application PR was merged and no production deployment occurred. Inkorbit PR #35 is the only new application-code PR from this run; other project changes are report-only branches.
+
+
+## Documentation PRs and their CI
+
+The per-repository report branches are published as separate review PRs:
+
+- Prime [#166](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/166): quality [#48565304027](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48565304027) and Semgrep [#48565304180](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48565304180) passed; redirect/header/pages checks were neutral.
+- Flow [#4](https://github.com/testimonygboroye/tgo-flow/pull/4): initial main-based run [#48565315211](https://github.com/testimonygboroye/tgo-flow/actions/runs/48565315211) failed because the main workflow used external secret-backed MongoDB/Brevo; Brevo rejected the GitHub runner IP and 6/24 workspace tests failed. The docs-only PR was retargeted to PR #2's isolated-CI branch. No new run was triggered because the workflow filters PRs to base `main`; PR #2's own isolated CI passed.
+- Airmark [#5](https://github.com/testimonygboroye/airmark-app/pull/5): initial main-based run [#48565325812](https://github.com/testimonygboroye/airmark-app/actions/runs/48565325812) failed on existing TS6059 errors because `backend/tsconfig.jest.json` included tests outside `rootDir: src`. The docs-only PR was retargeted to PR #1's rootDir-fix branch; no fresh check was observed after retargeting.
+- TruVote [#2](https://github.com/testimonygboroye/truvote-election-platform/pull/2): no independent CI run; its quality workflow is still on PR #1's branch and is not present on main. PR #1's passing quality run remains the application verification.
+- Inkorbit [#35](https://github.com/testimonygboroye/tgo-inkorbit/pull/35): latest report-bearing head [6e31f4fd](https://github.com/testimonygboroye/tgo-inkorbit/commit/6e31f4fdb3f4447b6bb0471308f6cb8fbd09a26d) passed the verify jobs [#48564736810](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48564736810) and [#48564741276](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48564741276).
+- Camverse [#9](https://github.com/TGO-DevStudio/camverse/pull/9): report-branch CI [#48565345882](https://github.com/TGO-DevStudio/camverse/actions/runs/48565345882) passed on the preceding report head; latest report-only commits were added afterward.
+
+## Parent notification attempt
+
+The required model-visible parent notification was attempted twice through the connected automation notification action. Both attempts failed before invocation with HTTP 404, `Action not found`. No parent notification was delivered. The report and PR links above remain directly accessible; this failure is recorded rather than represented as successful delivery.

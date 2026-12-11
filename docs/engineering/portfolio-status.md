@@ -95,7 +95,7 @@ Documentation PRs #7 in Flow and Airmark were closed after their main-based chec
 
 | Repository | Report PR | Verification status |
 |---|---|---|
-| TGO DevStudio Prime | [#167](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/167) | CI [48807905946](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48807905946) and Semgrep [48807905773](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48807905773) in progress at last poll. |
+| TGO DevStudio Prime | [#167](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/167) | Latest report-branch head [648a6ea](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/648a6ea887d136cf095a7baf6d82e347f9409625); Semgrep [48808088213](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48808088213) in progress and CI still queued/not returned at last poll. |
 | TGO Flow | [#8](https://github.com/testimonygboroye/tgo-flow/pull/8) | Stacked on the code PR branch; no separate workflow run observed. Underlying code PR #6 CI [48806833994](https://github.com/testimonygboroye/tgo-flow/actions/runs/48806833994) passed. |
 | Airmark | [#8](https://github.com/testimonygboroye/airmark-app/pull/8) | Build Check [48807872734](https://github.com/testimonygboroye/airmark-app/actions/runs/48807872734) passed. |
 | TruVote | [#3](https://github.com/testimonygboroye/truvote-election-platform/pull/3) | No separate workflow run observed for the documentation branch; code PR #1 CI [48324288795](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/48324288795) passed. |

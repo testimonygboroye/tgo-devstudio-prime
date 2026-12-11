@@ -53,6 +53,10 @@ No open GitHub issues were returned for these six repositories during this run.
 - No deployment was performed.
 - Camverse remains deployment-blocked until its blueprint's separate explicit user authorization is satisfied.
 
+## Notification delivery record
+
+A model-visible parent notification was attempted after publishing the reports and code PRs. The notification endpoint returned HTTP 404 `Action not found` before accepting the payload; delivery was not confirmed. No alternate notification endpoint was available in this run.
+
 ## Blockers requiring owner action
 
 1. **Inkorbit backup:** configure GitHub repository Actions secrets `MONGODB_URI`, `MONGODB_BACKUP_URI` and `BACKUP_ENCRYPTION_KEY` through Settings → Secrets and variables → Actions. Do not send the values in chat. Then verify the next run actually performs snapshot, integrity verification and isolated restore drill.

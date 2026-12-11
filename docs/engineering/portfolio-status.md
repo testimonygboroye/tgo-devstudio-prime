@@ -74,13 +74,13 @@ No open GitHub issues were returned for these six repositories during this run.
 4. Triage Airmark advisories with package and reachability evidence.
 5. Continue conservative Prime and TruVote maintenance.
 
-## Documentation review branches and exact heads
+## Documentation review branches and report commits
 
-| Repository | Report branch | Head commit | PR |
+| Repository | Report branch | Report-file commit | PR |
 |---|---|---|---|
-| TGO DevStudio Prime | `docs/engineering-status-2026-12-11` | [6b604890e0adc23fd61f02833bee4bc48e9ccdf2](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b604890e0adc23fd61f02833bee4bc48e9ccdf2) | [#167](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/167) |
-| TGO Flow | `docs/engineering-status-2026-12-11` | [29bb6ce0fb4a38a0ed7515235ef4b8fb7b03849a](https://github.com/testimonygboroye/tgo-flow/commit/29bb6ce0fb4a38a0ed7515235ef4b8fb7b03849a) | [#7](https://github.com/testimonygboroye/tgo-flow/pull/7) |
-| Airmark | `docs/engineering-status-2026-12-11` | [b059c2b1ee1fea189677c80605ba265dd4769915](https://github.com/testimonygboroye/airmark-app/commit/b059c2b1ee1fea189677c80605ba265dd4769915) | [#7](https://github.com/testimonygboroye/airmark-app/pull/7) |
-| TruVote | `docs/engineering-status-2026-12-11` | [1369b08564b31641665407ebba4548220287f955](https://github.com/testimonygboroye/truvote-election-platform/commit/1369b08564b31641665407ebba4548220287f955) | [#3](https://github.com/testimonygboroye/truvote-election-platform/pull/3) |
-| TGO Inkorbit | `docs/engineering-status-2026-12-11` | [9dbf2cfec29f6bbfc3fd6cf8ece46124b7a32df2](https://github.com/testimonygboroye/tgo-inkorbit/commit/9dbf2cfec29f6bbfc3fd6cf8ece46124b7a32df2) | [#39](https://github.com/testimonygboroye/tgo-inkorbit/pull/39) |
-| Camverse | `docs/engineering-status-2026-12-11` | [bd8b2a1b279ae690820bcde98147898ae61d48fe](https://github.com/TGO-DevStudio/camverse/commit/bd8b2a1b279ae690820bcde98147898ae61d48fe) | [#16](https://github.com/TGO-DevStudio/camverse/pull/16) |
+| TGO DevStudio Prime | `docs/engineering-status-2026-12-11` | [3d13c9f1bba0ae84f4068d65d989a0a130bb7770](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/3d13c9f1bba0ae84f4068d65d989a0a130bb7770) | [#167](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/167) |
+| TGO Flow | `docs/engineering-status-2026-12-11` | [d0e1e7b19e6549ee1f78e151a7e7a65971aa4621](https://github.com/testimonygboroye/tgo-flow/commit/d0e1e7b19e6549ee1f78e151a7e7a65971aa4621) | [#7](https://github.com/testimonygboroye/tgo-flow/pull/7) |
+| Airmark | `docs/engineering-status-2026-12-11` | [243bea0028510fa11cf57605677eccc7d9246b32](https://github.com/testimonygboroye/airmark-app/commit/243bea0028510fa11cf57605677eccc7d9246b32) | [#7](https://github.com/testimonygboroye/airmark-app/pull/7) |
+| TruVote | `docs/engineering-status-2026-12-11` | [aa25b9ca80b99cf09aa011fd8e8c0ef23785f3d1](https://github.com/testimonygboroye/truvote-election-platform/commit/aa25b9ca80b99cf09aa011fd8e8c0ef23785f3d1) | [#3](https://github.com/testimonygboroye/truvote-election-platform/pull/3) |
+| TGO Inkorbit | `docs/engineering-status-2026-12-11` | [665b6a84e7d02ac31c674b10568b4d0c81f9b2d5](https://github.com/testimonygboroye/tgo-inkorbit/commit/665b6a84e7d02ac31c674b10568b4d0c81f9b2d5) | [#39](https://github.com/testimonygboroye/tgo-inkorbit/pull/39) |
+| Camverse | `docs/engineering-status-2026-12-11` | [7833394e638294fb4a331dd298317be7c6176d6a](https://github.com/TGO-DevStudio/camverse/commit/7833394e638294fb4a331dd298317be7c6176d6a) | [#16](https://github.com/TGO-DevStudio/camverse/pull/16) |

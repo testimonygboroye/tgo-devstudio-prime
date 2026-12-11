@@ -88,7 +88,7 @@ Documentation PRs #7 in Flow and Airmark were closed after their main-based chec
 | TGO Flow | `docs/engineering-status-2026-12-11-stack` | [5e42b296f229131d5991e5741714c2aeb743e026](https://github.com/testimonygboroye/tgo-flow/commit/5e42b296f229131d5991e5741714c2aeb743e026) | [#8](https://github.com/testimonygboroye/tgo-flow/pull/8) |
 | Airmark | `docs/engineering-status-2026-12-11-stack` | [285f5fa265d6991f21a32258271ff423c4dea39b](https://github.com/testimonygboroye/airmark-app/commit/285f5fa265d6991f21a32258271ff423c4dea39b) | [#8](https://github.com/testimonygboroye/airmark-app/pull/8) |
 | TruVote | `docs/engineering-status-2026-12-11` | [aa25b9ca80b99cf09aa011fd8e8c0ef23785f3d1](https://github.com/testimonygboroye/truvote-election-platform/commit/aa25b9ca80b99cf09aa011fd8e8c0ef23785f3d1) | [#3](https://github.com/testimonygboroye/truvote-election-platform/pull/3) |
-| TGO Inkorbit | `docs/engineering-status-2026-12-11-stack` | [d484e11fa9bf57b50ae0074a61b0089d0543abca](https://github.com/testimonygboroye/tgo-inkorbit/commit/d484e11fa9bf57b50ae0074a61b0089d0543abca) | [#40](https://github.com/testimonygboroye/tgo-inkorbit/pull/40) |
+| TGO Inkorbit | `docs/engineering-status-2026-12-11-stack` | [3c2abdf333d8b48a676a9887690e1b3b1d1d5983](https://github.com/testimonygboroye/tgo-inkorbit/commit/3c2abdf333d8b48a676a9887690e1b3b1d1d5983) | [#40](https://github.com/testimonygboroye/tgo-inkorbit/pull/40) |
 | Camverse | `docs/engineering-status-2026-12-11` | [7833394e638294fb4a331dd298317be7c6176d6a](https://github.com/TGO-DevStudio/camverse/commit/7833394e638294fb4a331dd298317be7c6176d6a) | [#16](https://github.com/TGO-DevStudio/camverse/pull/16) |
 
 ## Documentation PR verification

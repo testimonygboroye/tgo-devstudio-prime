@@ -46,6 +46,7 @@ No open GitHub issues were returned for these six repositories during this run.
 ## Security, data and release checks
 
 - No credentials or secret values were exposed or committed.
+- Heuristic diff scan of code PRs Flow #6, Airmark #6, Inkorbit #38 and Camverse #15 found no private-key, high-confidence token, database-URI or literal-secret patterns. This is a targeted diff check, not a substitute for each repository's full secret-scanning history.
 - No production database, election data, financial records, tenant data, or backup store was modified.
 - No migration or snapshot promotion was run.
 - No pull request was merged.

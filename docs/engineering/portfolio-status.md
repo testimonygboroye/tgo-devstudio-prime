@@ -32,7 +32,7 @@ No open GitHub issues were returned for these six repositories during this run.
 - Corrected 13 duplicate cover-template IDs, same-tier duplicate labels and stale 201-entry test expectations.
 - Updated the validation test to preserve the historical string-ID export.
 - Latest PR #38 head passes the full Quality Gate, including `npm run verify:build`.
-- Backup workflow [48778642791](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48778642791) reported success only because the mirror step was skipped; no database connection, snapshot or restore verification occurred.
+- Backup workflow [48778642791](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48778642791) reported success only because the mirror step was skipped; no database connection, snapshot or restore verification occurred. The first documentation PR #39 against legacy main was closed after the root package/lockfile check failed; its Cloudflare preview job stopped before credentials or deployment. The replacement report PR #40 is stacked on the verified feature branch.
 
 ### Other repositories
 
@@ -63,7 +63,7 @@ No open GitHub issues were returned for these six repositories during this run.
 - [TGO Flow report](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11/docs/engineering/runs/2026-12-11.md) · [continuation](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11/docs/engineering/continuation.md)
 - [Airmark report](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-11/docs/engineering/runs/2026-12-11.md) · [continuation](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-11/docs/engineering/continuation.md)
 - [TruVote report](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-11/docs/engineering/runs/2026-12-11.md) · [continuation](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-11/docs/engineering/continuation.md)
-- [TGO Inkorbit report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11/docs/engineering/runs/2026-12-11.md) · [continuation](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11/docs/engineering/continuation.md)
+- [TGO Inkorbit report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/runs/2026-12-11.md) · [continuation](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/continuation.md)
 - [Camverse report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-11/docs/engineering/runs/2026-12-11.md) · [continuation](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-11/docs/engineering/continuation.md)
 
 ## Next run priorities
@@ -82,5 +82,5 @@ No open GitHub issues were returned for these six repositories during this run.
 | TGO Flow | `docs/engineering-status-2026-12-11` | [d0e1e7b19e6549ee1f78e151a7e7a65971aa4621](https://github.com/testimonygboroye/tgo-flow/commit/d0e1e7b19e6549ee1f78e151a7e7a65971aa4621) | [#7](https://github.com/testimonygboroye/tgo-flow/pull/7) |
 | Airmark | `docs/engineering-status-2026-12-11` | [243bea0028510fa11cf57605677eccc7d9246b32](https://github.com/testimonygboroye/airmark-app/commit/243bea0028510fa11cf57605677eccc7d9246b32) | [#7](https://github.com/testimonygboroye/airmark-app/pull/7) |
 | TruVote | `docs/engineering-status-2026-12-11` | [aa25b9ca80b99cf09aa011fd8e8c0ef23785f3d1](https://github.com/testimonygboroye/truvote-election-platform/commit/aa25b9ca80b99cf09aa011fd8e8c0ef23785f3d1) | [#3](https://github.com/testimonygboroye/truvote-election-platform/pull/3) |
-| TGO Inkorbit | `docs/engineering-status-2026-12-11` | [665b6a84e7d02ac31c674b10568b4d0c81f9b2d5](https://github.com/testimonygboroye/tgo-inkorbit/commit/665b6a84e7d02ac31c674b10568b4d0c81f9b2d5) | [#39](https://github.com/testimonygboroye/tgo-inkorbit/pull/39) |
+| TGO Inkorbit | `docs/engineering-status-2026-12-11-stack` | [d484e11fa9bf57b50ae0074a61b0089d0543abca](https://github.com/testimonygboroye/tgo-inkorbit/commit/d484e11fa9bf57b50ae0074a61b0089d0543abca) | [#40](https://github.com/testimonygboroye/tgo-inkorbit/pull/40) |
 | Camverse | `docs/engineering-status-2026-12-11` | [7833394e638294fb4a331dd298317be7c6176d6a](https://github.com/TGO-DevStudio/camverse/commit/7833394e638294fb4a331dd298317be7c6176d6a) | [#16](https://github.com/TGO-DevStudio/camverse/pull/16) |

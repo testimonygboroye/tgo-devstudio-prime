@@ -4,6 +4,8 @@
 **Portfolio baseline:** six active user-owned product repositories; upstream/vendor mirrors excluded.  
 **Daily policy:** implement, test, review and publish PRs only. No merges or deployments.
 
+Repository discovery returned seven accessible repositories. The six products in this portfolio were inspected; `testimonygboroye/supabase` was excluded because GitHub confirms it is a fork of `supabase/supabase` (upstream/vendor mirror).
+
 ## Portfolio status
 
 | Project | Main baseline | Code/review status | Latest verification | Release state |

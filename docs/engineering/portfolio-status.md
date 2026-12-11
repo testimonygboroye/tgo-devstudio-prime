@@ -88,3 +88,14 @@ Documentation PRs #7 in Flow and Airmark were closed after their main-based chec
 | TruVote | `docs/engineering-status-2026-12-11` | [aa25b9ca80b99cf09aa011fd8e8c0ef23785f3d1](https://github.com/testimonygboroye/truvote-election-platform/commit/aa25b9ca80b99cf09aa011fd8e8c0ef23785f3d1) | [#3](https://github.com/testimonygboroye/truvote-election-platform/pull/3) |
 | TGO Inkorbit | `docs/engineering-status-2026-12-11-stack` | [d484e11fa9bf57b50ae0074a61b0089d0543abca](https://github.com/testimonygboroye/tgo-inkorbit/commit/d484e11fa9bf57b50ae0074a61b0089d0543abca) | [#40](https://github.com/testimonygboroye/tgo-inkorbit/pull/40) |
 | Camverse | `docs/engineering-status-2026-12-11` | [7833394e638294fb4a331dd298317be7c6176d6a](https://github.com/TGO-DevStudio/camverse/commit/7833394e638294fb4a331dd298317be7c6176d6a) | [#16](https://github.com/TGO-DevStudio/camverse/pull/16) |
+
+## Documentation PR verification
+
+| Repository | Report PR | Verification status |
+|---|---|---|
+| TGO DevStudio Prime | [#167](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/167) | CI [48807905946](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48807905946) and Semgrep [48807905773](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48807905773) in progress at last poll. |
+| TGO Flow | [#8](https://github.com/testimonygboroye/tgo-flow/pull/8) | Stacked on the code PR branch; no separate workflow run observed. Underlying code PR #6 CI [48806833994](https://github.com/testimonygboroye/tgo-flow/actions/runs/48806833994) passed. |
+| Airmark | [#8](https://github.com/testimonygboroye/airmark-app/pull/8) | Build Check [48807872734](https://github.com/testimonygboroye/airmark-app/actions/runs/48807872734) passed. |
+| TruVote | [#3](https://github.com/testimonygboroye/truvote-election-platform/pull/3) | No separate workflow run observed for the documentation branch; code PR #1 CI [48324288795](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/48324288795) passed. |
+| TGO Inkorbit | [#40](https://github.com/testimonygboroye/tgo-inkorbit/pull/40) | Quality Gate [48807680920](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48807680920) passed. |
+| Camverse | [#16](https://github.com/TGO-DevStudio/camverse/pull/16) | Camverse CI [48807391910](https://github.com/TGO-DevStudio/camverse/actions/runs/48807391910) passed. |

@@ -73,3 +73,14 @@ No open GitHub issues were returned for these six repositories during this run.
 3. Add Camverse marketplace replica-set integration coverage and close the stock/order crash window.
 4. Triage Airmark advisories with package and reachability evidence.
 5. Continue conservative Prime and TruVote maintenance.
+
+## Documentation review branches and exact heads
+
+| Repository | Report branch | Head commit | PR |
+|---|---|---|---|
+| TGO DevStudio Prime | `docs/engineering-status-2026-12-11` | [6b604890e0adc23fd61f02833bee4bc48e9ccdf2](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b604890e0adc23fd61f02833bee4bc48e9ccdf2) | [#167](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/167) |
+| TGO Flow | `docs/engineering-status-2026-12-11` | [29bb6ce0fb4a38a0ed7515235ef4b8fb7b03849a](https://github.com/testimonygboroye/tgo-flow/commit/29bb6ce0fb4a38a0ed7515235ef4b8fb7b03849a) | [#7](https://github.com/testimonygboroye/tgo-flow/pull/7) |
+| Airmark | `docs/engineering-status-2026-12-11` | [b059c2b1ee1fea189677c80605ba265dd4769915](https://github.com/testimonygboroye/airmark-app/commit/b059c2b1ee1fea189677c80605ba265dd4769915) | [#7](https://github.com/testimonygboroye/airmark-app/pull/7) |
+| TruVote | `docs/engineering-status-2026-12-11` | [1369b08564b31641665407ebba4548220287f955](https://github.com/testimonygboroye/truvote-election-platform/commit/1369b08564b31641665407ebba4548220287f955) | [#3](https://github.com/testimonygboroye/truvote-election-platform/pull/3) |
+| TGO Inkorbit | `docs/engineering-status-2026-12-11` | [9dbf2cfec29f6bbfc3fd6cf8ece46124b7a32df2](https://github.com/testimonygboroye/tgo-inkorbit/commit/9dbf2cfec29f6bbfc3fd6cf8ece46124b7a32df2) | [#39](https://github.com/testimonygboroye/tgo-inkorbit/pull/39) |
+| Camverse | `docs/engineering-status-2026-12-11` | [bd8b2a1b279ae690820bcde98147898ae61d48fe](https://github.com/TGO-DevStudio/camverse/commit/bd8b2a1b279ae690820bcde98147898ae61d48fe) | [#16](https://github.com/TGO-DevStudio/camverse/pull/16) |

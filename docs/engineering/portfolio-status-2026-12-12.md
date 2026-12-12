@@ -1,0 +1,87 @@
+# Cross-Project Engineering Portfolio — 12 December 2026
+
+**Run time:** 2026-12-12 15:27 Africa/Lagos (UTC+1)  
+**Portfolio:** six active user-owned product repositories.  
+**Daily policy:** implementation, fixes, tests and reviewable PRs only; no merges or deployments.
+
+## Repository discovery and scope
+
+GitHub discovery returned seven accessible repositories. The six active products below were inspected. `testimonygboroye/supabase` was excluded because GitHub confirms it is a fork of `supabase/supabase` (upstream/vendor mirror).
+
+Camverse and TGO Inkorbit project blueprints were retrieved from the user's Library and used as their source of truth. The remaining four repositories received maintenance/quality work only. No speculative product modules or pages were added.
+
+## Portfolio status
+
+| Project | Main baseline | Code/review status | Latest verification | Release classification |
+|---|---|---|---|---|
+| TGO DevStudio Prime | [365f40c](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/365f40c5878abcbc11b16934428325f69733a835) | [PR #168](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/168), head [5ff8a0e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/5ff8a0e04d1c3122d35e221c093f9833aa951099) | [CI 48986335770 passed](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48986335770); [Semgrep 48986335747 passed](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/48986335747) | Committed / unmerged / undeployed |
+| TGO Flow | [3c5bda5](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | [PR #6](https://github.com/testimonygboroye/tgo-flow/pull/6), head [7c834a5](https://github.com/testimonygboroye/tgo-flow/commit/7c834a52b8ccf309bce2b403725d5003189b9591) | [Backend Tests 48806833994 passed](https://github.com/testimonygboroye/tgo-flow/actions/runs/48806833994) | Committed / unmerged / undeployed |
+| Airmark | [417e81d](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | [PR #6](https://github.com/testimonygboroye/airmark-app/pull/6) CI fix; [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4) WebRTC security | [Build Check 48570861153 passed](https://github.com/testimonygboroye/airmark-app/actions/runs/48570861153); [48324284713 passed](https://github.com/testimonygboroye/airmark-app/actions/runs/48324284713) | Committed / unmerged / undeployed |
+| TruVote | [b74ff51](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1) quality gates | [Quality Gates 48324288795 passed](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/48324288795) | Committed / unmerged / undeployed |
+| TGO Inkorbit | [5a60fbe](https://github.com/testimonygboroye/tgo-inkorbit/commit/5a60fbe0d43a6fb124f7302986a7228734a9f855) | [PR #41](https://github.com/testimonygboroye/tgo-inkorbit/pull/41) CI correction, [PR #36](https://github.com/testimonygboroye/tgo-inkorbit/pull/36) fail-closed backup, [PR #42](https://github.com/testimonygboroye/tgo-inkorbit/pull/42) Writing Studio phase 2 | Prior heads passed; latest report/CI heads [629d158](https://github.com/testimonygboroye/tgo-inkorbit/commit/629d158238f6f9e98a691b338e24b0f4e837048c) and [abbc3ce](https://github.com/testimonygboroye/tgo-inkorbit/commit/abbc3ce88dcf4f73811031a65ebf07b7d36ce784) were queued/in progress | Committed / unmerged / undeployed |
+| Camverse | [5b1d655](https://github.com/TGO-DevStudio/camverse/commit/5b1d655bbb0f17e791dbe4b8886cab1f39d1e243) | [PR #17](https://github.com/TGO-DevStudio/camverse/pull/17) marketplace transaction fix; [PR #18](https://github.com/TGO-DevStudio/camverse/pull/18) report | Latest CI [48986524769](https://github.com/TGO-DevStudio/camverse/actions/runs/48986524769) and [48986530174](https://github.com/TGO-DevStudio/camverse/actions/runs/48986530174) queued/in progress | Committed / unmerged / undeployed; blueprint deployment authorization not satisfied |
+
+No open GitHub issues were returned for the six inspected repositories during this run.
+
+## Work completed this run
+
+### TGO DevStudio Prime — workspace approval permission consistency
+Found that the approval queue's GET `canDecide` hint allowed managers, explicit `documents.approve` members and assigned reviewers, while PATCH authorization rejected some of those same users. Added a shared policy helper, used it in GET and PATCH, and added five regression cases. [PR #168](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/168).
+
+### TGO Flow — review only
+Revalidated PR #6's isolation of `sendInviteEmail` from integration tests; real database/invite/membership behavior remains exercised. Identified separate-write risk in invite acceptance and sequential multi-collection workspace deletion; no transaction change was made without replica-set regression tests.
+
+### Airmark — review only
+Revalidated the reproducible CI fix in PR #6 and the existing public WebRTC event/team/operator isolation in PR #4. No additional defect justified a source change. A fresh package-level dependency audit remains necessary; historical counts are not treated as current.
+
+### TruVote — review only
+Revalidated authentication and role/permission boundaries and the quality-gate PR. The inspected main tree contains auth/roles and election dashboard UI but no backend ballot-casting, vote-storage, tally or election-lifecycle paths. This is recorded as a product-completeness blocker, not filled with speculative code.
+
+### TGO Inkorbit — backup and CI reliability
+- Made the Writing Studio foundation Quality Gate branch-aware: package-less foundation branches run Node syntax/tests; package-backed branches start an isolated MongoDB replica set and run foundation/independent/RPC checks plus `npm run verify:build`. Reduced workflow permissions to read-only and removed masked/nonexistent checks. Latest commit [629d158](https://github.com/testimonygboroye/tgo-inkorbit/commit/629d158238f6f9e98a691b338e24b0f4e837048c); new CI [48986664291](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48986664291) was queued at report time.
+- Made PR #36's encrypted backup workflow fail closed when required secrets are missing; it exits before database access and never logs secret values. Latest commit [abbc3ce](https://github.com/testimonygboroye/tgo-inkorbit/commit/abbc3ce88dcf4f73811031a65ebf07b7d36ce784).
+- Scheduled default-branch run [48938675632](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48938675632) was green only because the credential check set `ready=false` and all mirror steps were skipped. No database connection, snapshot, verification, restore or promotion occurred. The existing marker is not a current verified recovery point.
+- PR #42 Writing Studio phase-2 branch passed Quality Gate [48914622580](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/48914622580); no new feature expansion was added this run.
+
+### Camverse — marketplace data integrity
+Found a crash window between stock decrement and order insert, plus separate cancellation/restock writes. PR #17 puts both write pairs in MongoDB transactions, guards stock restoration against exceeding the existing ceiling, sends notifications after commit, and adds session-boundary tests. Latest code head [466f121](https://github.com/TGO-DevStudio/camverse/commit/466f12162ba1d601ba0d09f7638c4a69afb2332f) is awaiting final CI. Real replica-set integration and concurrent-order tests remain outstanding.
+
+## Security, privacy and data checks
+
+- No credentials or secret values were added to code, reports or logs.
+- No production database, election data, marketplace order, voter record, financial ledger or user content was changed.
+- No destructive migration, backup promotion or restore was run.
+- No auth, role, permission, tenant isolation or validation control was weakened.
+- No pull request was merged.
+- No deployment was performed during this daily run.
+- Camverse remains subject to its blueprint's separate explicit deployment authorization requirement.
+
+## Release classification
+
+- **Uncommitted:** none reported on the review branches.
+- **Committed but unmerged:** Prime #168; Flow #6; Airmark #4/#6; TruVote #1; Inkorbit #36/#41/#42; Camverse #17.
+- **Merged into main:** Camverse marketplace foundation PR #15 is present in the current main history; production deployment status was not verified in this run.
+- **Undeployed / deployment not verified:** all new review branches. No deployment was attempted.
+- **Deployed:** no new deployment verified or performed.
+
+## Blockers and owner actions
+
+1. **Inkorbit backup:** after reviewing/merging the replacement PR #36 workflow, configure GitHub repository Settings → Secrets and variables → Actions with `MONGODB_URI`, `MONGODB_BACKUP_URI`, and `BACKUP_ENCRYPTION_KEY`. Never send values in chat. Then run a controlled snapshot, verification and isolated restore drill; do not promote a snapshot or alter production data without the separate approved recovery procedure.
+2. **Prime:** the previously observed Vercel HTTP 402/deployment-disabled condition still blocks production redirect smoke verification. No paid plan was purchased.
+3. **Airmark:** obtain a fresh package-level dependency audit and remediate only compatible, reachable vulnerabilities.
+4. **Flow:** add replica-set tests for concurrent invite acceptance and workspace cascade consistency before transactional changes.
+5. **TruVote:** the inspected main tree lacks backend ballot/vote/tally lifecycle paths; keep maintenance-only scope and do not claim election execution is complete.
+6. **Camverse:** wait for PR #17 CI and add real replica-set concurrency/rollback tests. Do not deploy without the blueprint's separate explicit user authorization.
+
+## Per-repository reports and continuation logs
+
+- Prime: [12 Dec report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-11/docs/engineering/runs/2026-12-12.md) · [continuation](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-11/docs/engineering/continuation.md) · [PR #168](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/168)
+- Flow: [12 Dec report](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/runs/2026-12-12.md) · [continuation](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/continuation.md) · [PR #6](https://github.com/testimonygboroye/tgo-flow/pull/6)
+- Airmark: [12 Dec report](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/runs/2026-12-12.md) · [continuation](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/continuation.md) · [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4) · [PR #6](https://github.com/testimonygboroye/airmark-app/pull/6)
+- TruVote: [12 Dec report](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-11/docs/engineering/runs/2026-12-12.md) · [continuation](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-11/docs/engineering/continuation.md) · [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1)
+- Inkorbit: [12 Dec report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/runs/2026-12-12.md) · [continuation](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/continuation.md) · [PR #36](https://github.com/testimonygboroye/tgo-inkorbit/pull/36) · [PR #41](https://github.com/testimonygboroye/tgo-inkorbit/pull/41) · [PR #42](https://github.com/testimonygboroye/tgo-inkorbit/pull/42)
+- Camverse: [12 Dec report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-12/docs/engineering/runs/2026-12-12.md) · [continuation](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-12/docs/engineering/continuation.md) · [PR #17](https://github.com/TGO-DevStudio/camverse/pull/17) · [PR #18](https://github.com/TGO-DevStudio/camverse/pull/18)
+
+## Previous portfolio report
+
+[11 December 2026 portfolio report](portfolio-status-2026-12-11.md).

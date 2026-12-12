@@ -82,6 +82,10 @@ Found a crash window between stock decrement and order insert, plus separate can
 - Inkorbit: [12 Dec report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/runs/2026-12-12.md) · [continuation](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/continuation.md) · [PR #36](https://github.com/testimonygboroye/tgo-inkorbit/pull/36) · [PR #41](https://github.com/testimonygboroye/tgo-inkorbit/pull/41) · [PR #42](https://github.com/testimonygboroye/tgo-inkorbit/pull/42)
 - Camverse: [12 Dec report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-12/docs/engineering/runs/2026-12-12.md) · [continuation](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-12/docs/engineering/continuation.md) · [PR #17](https://github.com/TGO-DevStudio/camverse/pull/17) · [PR #18](https://github.com/TGO-DevStudio/camverse/pull/18)
 
+## Parent notification attempt
+
+After publishing the reports, a model-visible parent notification was attempted. The notification endpoint returned HTTP 404, `Action not found`, before accepting the request. **Delivery was not confirmed**, and no phone push is claimed. This is recorded as a notification-service blocker for the next run.
+
 ## Previous portfolio report
 
 [11 December 2026 portfolio report](portfolio-status-2026-12-11.md).

@@ -89,3 +89,41 @@ After publishing the reports, a model-visible parent notification was attempted.
 ## Previous portfolio report
 
 [11 December 2026 portfolio report](portfolio-status-2026-12-11.md).
+
+
+## 2026-12-13 — latest portfolio run
+
+**Run time:** 2026-12-13 15:04 Africa/Lagos (UTC+1). Six active products were inspected. Seven accessible repositories were discovered; the Supabase repository was excluded as an upstream fork.
+
+### Implementation and CI
+
+- **TGO Flow:** fixed the concurrent invitation-acceptance race. Membership creation and invite state transition now commit in one MongoDB transaction; duplicate races return HTTP 409. Added a real concurrent-acceptance regression test. [PR #6](https://github.com/testimonygboroye/tgo-flow/pull/6), head [f54833d](https://github.com/testimonygboroye/tgo-flow/commit/f54833d6485babab4a4f2c28ab82cc17af17240c); [CI 49119861218 passed](https://github.com/testimonygboroye/tgo-flow/actions/runs/49119861218).
+- **Camverse:** added real replica-set marketplace transaction tests and CI setup for concurrent final-unit orders, successful cancellation/restoration and rollback on unsafe restoration. [PR #17](https://github.com/TGO-DevStudio/camverse/pull/17), head [df53587](https://github.com/TGO-DevStudio/camverse/commit/df53587a32328e55953bda5c609aecd01a38c6db); [CI 49119495151 passed](https://github.com/TGO-DevStudio/camverse/actions/runs/49119495151).
+- **Prime:** no new source change; [PR #168](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/168) remains the approval-permission correction; CI and Semgrep passed.
+- **Airmark:** no new source change; existing [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4) WebRTC isolation and [PR #6](https://github.com/testimonygboroye/airmark-app/pull/6) CI corrections retain passing Build Check evidence. Vercel preview/deployment remains externally blocked.
+- **TruVote:** no new source change; [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1) quality gates passed. Backend ballot-casting, vote storage, tally and election lifecycle remain unverified/absent in the inspected main tree.
+- **Inkorbit:** no new product feature this run. Blueprint v1.0 was retrieved and followed. Main scheduled backup [49094129617](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/49094129617) was green but skipped setup/install/mirror; no backup or restore occurred. Replacement [PR #36](https://github.com/testimonygboroye/tgo-inkorbit/pull/36) is unmerged and requires three Actions secrets after integration.
+
+### Reports and continuation logs
+
+- Prime: [13 Dec report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-11/docs/engineering/runs/2026-12-13.md) · [continuation](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-11/docs/engineering/continuation.md)
+- Flow: [13 Dec report](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/runs/2026-12-13.md) · [continuation](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/continuation.md)
+- Airmark: [13 Dec report](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/runs/2026-12-13.md) · [continuation](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/continuation.md)
+- TruVote: [13 Dec report](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-11/docs/engineering/runs/2026-12-13.md) · [continuation](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-11/docs/engineering/continuation.md)
+- Inkorbit: [13 Dec report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/runs/2026-12-13.md) · [continuation](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/continuation.md)
+- Camverse: [13 Dec report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-12/docs/engineering/runs/2026-12-13.md) · [continuation](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-12/docs/engineering/continuation.md)
+
+### Release status and blockers
+
+All new code and report changes are committed on review branches. No PR was merged, no production deployment was performed, and no production data or credentials were changed.
+
+1. Review Flow PR #6; its latest CI passed.
+2. Review Camverse PR #17; it remains draft and requires owner acceptance and production transaction-topology verification. The blueprint still prohibits deployment without separate explicit authorization.
+3. Review Inkorbit backup dependency chain #35/#36; after integration configure `MONGODB_URI`, `MONGODB_BACKUP_URI`, `BACKUP_ENCRYPTION_KEY` in repository Actions settings and prove a real isolated restore.
+4. Investigate the 37 dependency advisories reported by Flow CI (25 moderate, 7 high, 5 critical) using a fresh package-level audit.
+5. Re-run Airmark dependency audit and resolve the Vercel account blocker.
+6. Continue TruVote auth/tenant-boundary maintenance without inventing ballot lifecycle modules.
+
+### Notification
+
+A model-visible parent notification is attempted after the reports are published. Delivery result is recorded separately in the run conversation; a repository report alone is not treated as a phone notification.

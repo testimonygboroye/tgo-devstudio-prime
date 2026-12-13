@@ -36,3 +36,5 @@ Review active PR diffs and stale branch bases, verify PWA and redirect behavior 
 
 
 - Parent notification attempted after 13 Dec reports were published; notification action returned HTTP 404, `Action not found`, before accepting the payload. Delivery not confirmed; no phone push is claimed. Recorded in the master portfolio report.
+
+- Additional status check: Prime PR #168 reports Netlify deploy-preview success at [deploy-preview-168](https://deploy-preview-168--tgodevstudioprime.netlify.app). This is a preview only; no production deployment was initiated. The separate Vercel production/redirect blocker remains unresolved.

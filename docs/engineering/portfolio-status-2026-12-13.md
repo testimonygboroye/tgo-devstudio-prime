@@ -67,6 +67,10 @@ Added three real replica-set tests for concurrent final-unit orders, successful 
 - [Inkorbit report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/runs/2026-12-13.md) · [continuation](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/continuation.md)
 - [Camverse report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-12/docs/engineering/runs/2026-12-13.md) · [continuation](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-12/docs/engineering/continuation.md)
 
+## Notification delivery
+
+A model-visible parent notification was attempted after report publication. The notification action returned HTTP 404, `Action not found`, before accepting the payload. Delivery is not confirmed; no phone push is claimed.
+
 ## Next run priorities
 
 1. Recheck Flow PR #6 and triage dependency advisories.

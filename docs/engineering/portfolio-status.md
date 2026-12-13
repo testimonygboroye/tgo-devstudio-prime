@@ -127,3 +127,6 @@ All new code and report changes are committed on review branches. No PR was merg
 ### Notification
 
 A model-visible parent notification is attempted after the reports are published. Delivery result is recorded separately in the run conversation; a repository report alone is not treated as a phone notification.
+
+
+**Dated report:** [Portfolio status — 13 December 2026](portfolio-status-2026-12-13.md).

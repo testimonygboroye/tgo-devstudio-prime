@@ -41,7 +41,7 @@ Added three real replica-set tests for concurrent final-unit orders, successful 
 
 ## Critical blockers
 
-- **Inkorbit backup:** main scheduled workflow [49094129617](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/49094129617) was green while setup/install/mirror steps were skipped. No database operation or recovery point was produced. The old workflow's four legacy Atlas/Supabase secret names are absent; do not configure those obsolete credentials. PR #36 replaces the legacy workflow with a MongoDB-only path but is unmerged. Owner must review the stacked PR chain, then configure the three MongoDB backup secrets and complete an isolated restore drill.
+- **Inkorbit backup:** main scheduled workflow [49094129617](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/49094129617) was green while setup/install/mirror steps were skipped. No database operation or recovery point was produced. The old workflow's four legacy Atlas/Supabase secret names are absent; do not configure those obsolete credentials. Backup PR chain is #2 → #35 → #36; Writing Studio chain is #37 → #38 → #40 → #42, with #41 independent on main. Review dependencies before merge; then configure the three MongoDB backup secrets and complete an isolated restore drill.
 - **Flow dependencies:** CI reported 37 advisories (25 moderate, 7 high, 5 critical) during the install step. No force upgrades were applied; fresh package-level audit and compatibility review are required.
 - **Airmark:** Vercel preview/deployment remains blocked at account level; Build Check is separate and passing. Fresh dependency audit is still required.
 - **Prime:** Vercel deployment/redirect smoke verification remains blocked by the account's HTTP 402/deployment restriction.

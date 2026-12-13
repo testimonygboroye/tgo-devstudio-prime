@@ -130,3 +130,10 @@ A model-visible parent notification was attempted after report publication. The 
 
 
 **Dated report:** [Portfolio status — 13 December 2026](portfolio-status-2026-12-13.md).
+
+
+### Additional dependency/CI verification — 2026-12-13
+
+- Airmark PR #1's parent Build Check [47360887063](https://github.com/testimonygboroye/airmark-app/actions/runs/47360887063) passed. PR #4 remains stacked on #1; PR #6 is an independent main-based CI fix.
+- Inkorbit PR #2 (foundation) and PR #37 (Writing Studio parent) have no pull-request workflow runs recorded for their current heads. Child checks exist for #35, #38, #41 and #42, but parent CI must be established/reviewed before those stacks are release-ready.
+- Inkorbit backup PR dependency order: #2 → #35 → #36. Writing Studio order: #37 → #38 → #40 → #42; PR #41 is independent on main.

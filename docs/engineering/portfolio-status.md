@@ -137,3 +137,17 @@ A model-visible parent notification was attempted after report publication. The 
 - Airmark PR #1's parent Build Check [47360887063](https://github.com/testimonygboroye/airmark-app/actions/runs/47360887063) passed. PR #4 remains stacked on #1; PR #6 is an independent main-based CI fix.
 - Inkorbit PR #2 (foundation) and PR #37 (Writing Studio parent) have no pull-request workflow runs recorded for their current heads. Child checks exist for #35, #38, #41 and #42, but parent CI must be established/reviewed before those stacks are release-ready.
 - Inkorbit backup PR dependency order: #2 → #35 → #36. Writing Studio order: #37 → #38 → #40 → #42; PR #41 is independent on main.
+
+
+## Open PR inventory checked
+
+| Repository | Open PRs | Important dependency notes |
+|---|---:|---|
+| TGO DevStudio Prime | 28 | Current approval fix #168; older maintenance/phase PRs remain open and were not merged. Prime stays maintenance-only. |
+| TGO Flow | 6 | #8 report is stacked on #6; #4 docs is stacked on #2; #1 and #3 target main. |
+| Airmark | 5 | #4/#5 depend on #1; #8 report is stacked on independent main-based #6. |
+| TruVote | 3 | #1 quality gates and #2/#3 documentation, all main-based. |
+| TGO Inkorbit | 19 | Backup #2 → #35 → #36; Writing Studio #37 → #38 → #40 → #42; #41 independent. Parent #2/#37 have no PR workflow run recorded. |
+| Camverse | 15 | Academic stack #3 → #12 → #13 → #14; moderation #4 → #8; #17 marketplace and #18 report are main-based. |
+
+All open PRs were inventoried. Only the Flow #6 and Camverse #17 branches were changed this run; no PR was merged.

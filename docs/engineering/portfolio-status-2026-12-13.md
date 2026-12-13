@@ -77,3 +77,17 @@ A model-visible parent notification was attempted after report publication. The 
 2. Review Inkorbit backup PR chain and restore verification prerequisites.
 3. Continue Airmark security audit and TruVote auth/tenant-boundary maintenance.
 4. Add Camverse failure-injection coverage; do not deploy without the blueprint's separate authorization.
+
+
+## Open PR inventory checked
+
+| Repository | Open PRs | Important dependency notes |
+|---|---:|---|
+| TGO DevStudio Prime | 28 | Current approval fix #168; older maintenance/phase PRs remain open and were not merged. Prime stays maintenance-only. |
+| TGO Flow | 6 | #8 report is stacked on #6; #4 docs is stacked on #2; #1 and #3 target main. |
+| Airmark | 5 | #4/#5 depend on #1; #8 report is stacked on independent main-based #6. |
+| TruVote | 3 | #1 quality gates and #2/#3 documentation, all main-based. |
+| TGO Inkorbit | 19 | Backup #2 → #35 → #36; Writing Studio #37 → #38 → #40 → #42; #41 independent. Parent #2/#37 have no PR workflow run recorded. |
+| Camverse | 15 | Academic stack #3 → #12 → #13 → #14; moderation #4 → #8; #17 marketplace and #18 report are main-based. |
+
+All open PRs were inventoried. Only the Flow #6 and Camverse #17 branches were changed this run; no PR was merged.

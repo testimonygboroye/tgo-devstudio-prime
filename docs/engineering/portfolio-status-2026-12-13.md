@@ -30,14 +30,14 @@ Changed:
 - `server/src/services/workspace.service.ts`
 - `server/src/tests/workspace.test.ts`
 
-The previous sequence could create a membership and then fail before marking the invite accepted; concurrent requests could surface a duplicate-key 500. The new transaction rechecks pending/expiry/email/membership and commits the membership plus accepted status together. Duplicate races map to HTTP 409. CI run [49119861218](https://github.com/testimonygboroye/tgo-flow/actions/runs/49119861218) passed `npm install --include=dev`, `npm test` and `npm run build`.
+The previous sequence could create a membership and then fail before marking the invite accepted; concurrent requests could surface a duplicate-key 500. The new transaction rechecks pending/expiry/email/membership and commits the membership plus accepted status together. Duplicate races map to HTTP 409. CI run [49119861218](https://github.com/testimonygboroye/tgo-flow/actions/runs/49119861218) passed 3 Jest suites / 25 tests, then `npm run build`.
 
 ### Camverse
 Changed:
 - `server/src/modules/marketplace/marketplace.transaction.integration.test.ts`
 - `.github/workflows/ci.yml`
 
-Added three real replica-set tests for concurrent final-unit orders, successful cancellation/restoration and rollback on unsafe restoration. CI starts and cleans an ephemeral MongoDB 7 replica set. [CI 49119495151](https://github.com/TGO-DevStudio/camverse/actions/runs/49119495151) passed server build/lint/Jest and client build/lint.
+Added three real replica-set tests for concurrent final-unit orders, successful cancellation/restoration and rollback on unsafe restoration. CI starts and cleans an ephemeral MongoDB 7 replica set. [CI 49119495151](https://github.com/TGO-DevStudio/camverse/actions/runs/49119495151) passed server build/lint, 27 Jest suites / 123 tests (including the replica-set suite), and client build/lint.
 
 ## Critical blockers
 

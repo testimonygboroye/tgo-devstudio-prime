@@ -38,3 +38,7 @@
 - No production data changes without explicit approval.
 - Camverse deployment requires its separate explicit product-owner authorization.
 - Do not mark any feature or phase complete without end-to-end acceptance evidence.
+
+
+## Notification delivery
+A model-visible parent notification was attempted after this report was published. The notification action returned HTTP 404 — Action not found before accepting the payload. Delivery is unconfirmed; no phone push is claimed.

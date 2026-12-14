@@ -29,7 +29,7 @@
 
 ### TGO Flow
 - Branch: `fix/flow-workspace-create-atomicity-main-20261214`
-- Latest code commit: [91e1784](https://github.com/testimonygboroye/tgo-flow/commit/91e1784dee4bc9754b1d41389b90092311f2c91b)
+- Latest code commit: [7d5e419](https://github.com/testimonygboroye/tgo-flow/commit/7d5e419bd91fd165027fea5507be024f8755b99f)
 - Files: `server/src/services/workspace.service.ts`, `server/src/tests/workspace.test.ts`.
 - Workspace and owner membership now commit together. A failed membership insert must roll back the workspace insert.
 - PR #10 is open and draft. CI was in progress; do not describe this fix as verified until the workflow passes.

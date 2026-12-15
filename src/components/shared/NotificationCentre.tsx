@@ -71,7 +71,7 @@ const FILTERS = [
 function categoryLabel(category: string) {
   const acronyms: Record<string, string> = {
     ai: "AI", api: "API", seo: "SEO", sms: "SMS", pwa: "PWA", two: "2",
-    whatsapp: "WhatsApp", paystack: "Paystack", push: "Push", 2fa: "2FA",
+    whatsapp: "WhatsApp", paystack: "Paystack", push: "Push", "2fa": "2FA",
   };
   const words = category
     .replace(/[._-]+/g, " ")

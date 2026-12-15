@@ -74,7 +74,7 @@ export default function AdminTopBar() {
   const heading = subpageLabel || sectionLabel || "Dashboard";
 
   return (
-    <div className="mb-8 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="tgo-admin-topbar mb-8 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         <div className="min-w-0">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">{breadcrumb}</p>

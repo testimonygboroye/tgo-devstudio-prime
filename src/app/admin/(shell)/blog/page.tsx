@@ -1,11 +1,9 @@
-import Link from "next/link";
 import { connectToDatabase } from "@/lib/db";
+import AdminRecordList from "@/components/admin/AdminRecordList";
 import BlogPost from "@/models/BlogPost";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { guardCanView } from "@/lib/auth/pageGuards";
 import { getAdminBasePath } from "@/lib/adminPath";
-import AdminSearchBar from "@/components/admin/AdminSearchBar";
-import AdminPagination from "@/components/admin/AdminPagination";
 
 const PAGE_SIZE = 10;
 
@@ -43,57 +41,29 @@ export default async function BlogListPage({ searchParams }: PageProps) {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-neutral-400">Content</p>
-          <h1 className="mt-1 text-3xl font-bold brand-gradient-text">Blog</h1>
-        </div>
-        <Link
-          href={`${basePath}/blog/new`}
-          className="rounded-md brand-gradient-bg px-4 py-2 text-sm font-semibold text-base-950"
-        >
-          New Post
-        </Link>
-      </div>
-
-      <div className="mt-6">
-        <AdminSearchBar placeholder="Search by title..." defaultValue={q} basePath={`${basePath}/blog`} />
-        {q && <p className="mt-2 text-xs text-neutral-500">Showing results for "{q}"</p>}
-      </div>
-
-      <div className="mt-6 space-y-3">
-        {posts.length === 0 && (
-          <p className="text-neutral-400">{q ? `No posts match "${q}".` : "No blog posts yet."}</p>
-        )}
-        {posts.map((post) => (
-          <Link
-            key={post._id.toString()}
-            href={`${basePath}/blog/${post._id.toString()}`}
-            className="block rounded-lg border border-base-800 bg-base-900 p-4 hover:border-brand-cyan-400"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-neutral-100">{post.title}</span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs ${
-                  post.publishStatus === "published"
-                    ? "bg-brand-cyan-400/20 text-brand-cyan-300"
-                    : post.publishStatus === "scheduled"
-                    ? "bg-brand-violet-600/20 text-brand-violet-500"
-                    : "bg-neutral-600/30 text-neutral-400"
-                }`}
-              >
-                {post.publishStatus === "scheduled" && post.scheduledFor
-                  ? `scheduled: ${new Date(post.scheduledFor).toLocaleString()}`
-                  : post.publishStatus}
-              </span>
-            </div>
-            <p className="mt-1 text-sm text-neutral-400">{post.excerpt}</p>
-          </Link>
-        ))}
-      </div>
-
-      <AdminPagination currentPage={currentPage} totalPages={totalPages} buildHref={buildHref} />
-    </div>
+    <AdminRecordList
+      eyebrow="CONTENT LIBRARY"
+      title="Blog"
+      description="Manage editorial publishing, scheduled releases and the articles representing TGO DevStudio."
+      createHref={`${basePath}/blog/new`}
+      createLabel="New article"
+      searchPlaceholder="Search articles by title…"
+      searchValue={q}
+      basePath={`${basePath}/blog`}
+      currentPage={currentPage}
+      totalPages={totalPages}
+      totalCount={totalCount}
+      records={posts.map((post) => ({
+      id: post._id.toString(),
+      title: post.title,
+      description: post.excerpt,
+      status: post.publishStatus === "scheduled" && post.scheduledFor ? `Scheduled · ${new Date(post.scheduledFor).toLocaleString()}` : post.publishStatus,
+      detail: post.tags?.length ? post.tags.join(" · ") : "No tags assigned",
+      href: `${basePath}/blog/${post._id.toString()}`,
+    }))}
+      emptyTitle="Your editorial library is ready"
+      emptyDescription="Create the first article to begin building the publication library."
+      buildHref={buildHref}
+    />
   );
 }

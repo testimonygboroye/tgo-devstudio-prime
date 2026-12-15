@@ -6,7 +6,7 @@ import { Gauge, Save, RotateCcw } from "lucide-react";
 type Portal = "public" | "admin" | "client" | "workforce";
 type Durations = { topDurationMs: number; bottomDurationMs: number };
 
-const DEFAULTS: Durations = { topDurationMs: 900, bottomDurationMs: 900 };
+const DEFAULTS: Durations = { topDurationMs: 200, bottomDurationMs: 200 };
 
 function speedLabel(duration: number) {
   if (duration <= 450) return "Very fast";
@@ -135,7 +135,7 @@ export default function ScrollNavigationSettings({
               id={`scroll-speed-${portal}-${field}`}
               type="range"
               min={150}
-              max={6000}
+              max={600}
               step={50}
               value={values[field]}
               disabled={loading || saving}
@@ -145,7 +145,7 @@ export default function ScrollNavigationSettings({
             />
             <div id={`scroll-speed-help-${portal}-${field}`} className="mt-2 flex justify-between text-[10px] text-[var(--text-muted)]">
               <span>Faster · 0.15s</span>
-              <span>Slower · 6.00s</span>
+              <span>Slower · 0.60s</span>
             </div>
           </div>
         ))}

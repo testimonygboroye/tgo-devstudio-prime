@@ -2829,3 +2829,111 @@ main > section[class*="-intro"]:first-of-type p {
 .tgo-admin-shell :is(a,button,[role="button"])[class*="bg-gradient"]{
   background-color:#5947a5!important;
 }
+
+
+/* TGO ADMIN — restrained editorial design system.
+   Scoped to the administration shell; public and client experiences remain untouched. */
+.tgo-admin-shell {
+  --admin-radius: 1rem;
+  --admin-accent: #8b78d8;
+  --admin-accent-soft: rgba(139,120,216,.11);
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+.tgo-admin-shell .brand-gradient-text {
+  background: none !important;
+  color: var(--text-primary) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.tgo-admin-shell .surface-card,
+.tgo-admin-shell .surface-card:hover {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--admin-radius);
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+}
+.tgo-admin-shell .surface-card::before,
+.tgo-admin-shell .surface-card-inner::after,
+.tgo-admin-shell .ambient-glow::before {
+  content: none !important;
+  display: none !important;
+}
+.tgo-admin-shell .surface-card-inner {
+  background: var(--bg-surface) !important;
+  border-radius: calc(var(--admin-radius) - 1px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.tgo-admin-shell a,
+.tgo-admin-shell button {
+  -webkit-tap-highlight-color: transparent;
+}
+.tgo-admin-shell a:focus-visible,
+.tgo-admin-shell button:focus-visible,
+.tgo-admin-shell input:focus-visible,
+.tgo-admin-shell select:focus-visible,
+.tgo-admin-shell textarea:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 3px;
+}
+.tgo-admin-shell [class*="shadow-"] {
+  --tw-shadow: 0 0 #0000 !important;
+  box-shadow: none !important;
+}
+.tgo-admin-shell [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.tgo-admin-shell .admin-page-header {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.25rem;
+  background: var(--bg-surface);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+.tgo-admin-shell .admin-panel {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: var(--bg-surface);
+}
+.tgo-admin-shell .admin-metric {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: .9rem;
+  background: var(--bg-surface);
+  padding: 1rem 1.125rem;
+}
+.tgo-admin-shell .admin-eyebrow {
+  color: var(--text-muted);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.tgo-admin-shell .admin-page-title {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 650;
+  letter-spacing: -.045em;
+  line-height: 1.08;
+}
+.tgo-admin-shell .admin-page-description {
+  max-width: 54rem;
+  color: var(--text-secondary);
+  font-size: .875rem;
+  line-height: 1.75;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tgo-admin-shell *,
+  .tgo-admin-shell *::before,
+  .tgo-admin-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

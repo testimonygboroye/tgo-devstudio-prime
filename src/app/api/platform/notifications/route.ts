@@ -25,6 +25,57 @@ const NOTIFICATION_CATEGORY_CATALOG = [
   "role-change-request",
 ] as const;
 
+type NotificationAggregateCount = {
+  totalCount?: number;
+  unreadCount?: number;
+  actionRequiredCount?: number;
+  badgeCount?: number;
+  pendingCount?: number;
+  resolvedCount?: number;
+};
+
+type NotificationCategoryAggregate = NotificationAggregateCount & {
+  category?: string;
+  _id?: string;
+};
+
+type PlatformNotificationAggregateItem = {
+  _id: Types.ObjectId;
+  category: string;
+  title: string;
+  body: string;
+  href?: string | null;
+  actionLabel?: string;
+  priority?: string;
+  requiresAction?: boolean;
+  status?: string;
+  readAt?: Date | string | null;
+  resolvedAt?: Date | string | null;
+  createdAt: Date | string;
+};
+
+type LegacyMessageAggregateItem = {
+  _id: Types.ObjectId;
+  type?: string;
+  title: string;
+  body: string;
+  status: "new" | "read" | "unread" | "archived";
+  createdAt: Date | string;
+  updatedAt?: Date | string;
+};
+
+type NotificationFacetData = {
+  items: PlatformNotificationAggregateItem[];
+  counts: NotificationAggregateCount[];
+  categories: NotificationCategoryAggregate[];
+};
+
+type LegacyMessageFacetData = {
+  items: LegacyMessageAggregateItem[];
+  counts: NotificationAggregateCount[];
+  categories: NotificationCategoryAggregate[];
+};
+
 async function sessionAuth() {
   const session = await getServerSession();
   if (!session) {
@@ -247,8 +298,8 @@ export async function GET(request: NextRequest) {
     ]),
   ]);
 
-  const platformData = platformAggregate[0] || { items: [], counts: [], categories: [] };
-  const legacyData = legacyAggregate[0] || { items: [], counts: [], categories: [] };
+  const platformData = (platformAggregate[0] || { items: [], counts: [], categories: [] }) as NotificationFacetData;
+  const legacyData = (legacyAggregate[0] || { items: [], counts: [], categories: [] }) as LegacyMessageFacetData;
   const platformCounts = platformData.counts[0] || {};
   const legacyCounts = legacyData.counts[0] || {};
   const items = platformData.items || [];

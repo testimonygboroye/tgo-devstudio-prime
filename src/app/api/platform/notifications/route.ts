@@ -76,6 +76,10 @@ type LegacyMessageFacetData = {
   categories: NotificationCategoryAggregate[];
 };
 
+function toIso(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
 async function sessionAuth() {
   const session = await getServerSession();
   if (!session) {
@@ -355,15 +359,15 @@ export async function GET(request: NextRequest) {
     priority: item.priority || "normal",
     requiresAction: Boolean(item.requiresAction),
     status: item.status || "open",
-    readAt: item.readAt ? new Date(item.readAt).toISOString() : null,
-    resolvedAt: item.resolvedAt ? new Date(item.resolvedAt).toISOString() : null,
-    createdAt: new Date(item.createdAt).toISOString(),
+    readAt: item.readAt ? toIso(item.readAt) : null,
+    resolvedAt: item.resolvedAt ? toIso(item.resolvedAt) : null,
+    createdAt: toIso(item.createdAt),
   }));
   const legacyItems = legacyMessages.map((item) => {
     const isRoleChangeRequest = item.type === "roleChangeRequest";
     const isResolved = item.status === "archived";
     const isUnread = item.status === "new" || item.status === "unread";
-    const messageTimestamp = new Date(item.updatedAt || item.createdAt).toISOString();
+    const messageTimestamp = toIso(item.updatedAt || item.createdAt);
     return {
       id: "message:" + String(item._id),
       category: isRoleChangeRequest ? "role-change-request" : "admin-message",

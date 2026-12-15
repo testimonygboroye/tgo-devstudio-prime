@@ -2805,3 +2805,7 @@ main > section[class*="-intro"]:first-of-type p {
 .tgo-admin-shell [style*="filter:"]{
   filter:none!important;
 }
+
+.tgo-admin-shell [hidden]{
+  display:none!important;
+}

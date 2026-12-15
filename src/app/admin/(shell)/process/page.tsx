@@ -6,13 +6,20 @@ import ProcessStep from "@/models/ProcessStep";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { guardCanView } from "@/lib/auth/pageGuards";
 
-interface PageProps { searchParams: Promise<{ q?: string }> }
+interface PageProps {
+  searchParams: Promise<{ q?: string }>;
+}
 
 export default async function ProcessListPage({ searchParams }: PageProps) {
   const session = await getServerSession();
   guardCanView(session!, "processSteps");
+
+  const { q = "" } = await searchParams;
+  const safeQuery = escapeAdminSearch(q.trim());
+  const filter = safeQuery ? { $or: [{ title: { $regex: safeQuery, $options: "i" } }, { description: { $regex: safeQuery, $options: "i" } }] } : {};
+
   await connectToDatabase();
-  const steps = await ProcessStep.find().sort({ displayOrder: 1 }).lean();
+  const steps = await ProcessStep.find(filter).sort({ displayOrder: 1 }).lean();
   const basePath = getAdminBasePath();
 
   return (
@@ -28,7 +35,7 @@ export default async function ProcessListPage({ searchParams }: PageProps) {
       currentPage={1}
       totalPages={1}
       totalCount={steps.length}
-      records={steps.map((step) => ({id:step._id.toString(),title:`${String(step.displayOrder + 1).padStart(2,"0")} · ${step.title}`,description:step.description,status:step.publishStatus,detail:`Display order ${step.displayOrder}`,href:`${basePath}/process/${step._id.toString()}`}))} · ${step.title}`,description:step.description,status:step.publishStatus,detail:`Display order ${step.displayOrder}`,href:`${basePath}/process/${step._id.toString()}`}))}
+      records={steps.map((step) => ({ id: step._id.toString(), title: `${String(step.displayOrder + 1).padStart(2, "0")} · ${step.title}`, description: step.description, status: step.publishStatus, detail: `Display order ${step.displayOrder}`, href: `${basePath}/process/${step._id.toString()}` }))}
       emptyTitle="No delivery stages configured"
       emptyDescription="Create the first stage in your delivery framework."
       buildHref={() => `${basePath}/process${q ? `?q=${encodeURIComponent(q)}` : ""}`}

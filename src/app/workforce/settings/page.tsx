@@ -32,7 +32,7 @@ export default async function WorkforceSettingsPage() {
       <ScrollNavigationSettings
         portal="workforce" canEdit={false}
         title="Workforce portal scroll speed"
-        description="Set the Back to Top and Go to Bottom movement speeds independently for the workforce portal."
+        description="View the current Back to Top and Go to Bottom speeds used across the workforce portal. The founder manages these shared settings."
       />
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
         <div className="mb-4">

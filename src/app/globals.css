@@ -1941,3 +1941,25 @@ main > section[class*="-intro"]:first-of-type p {
 .tgo-admin-shell .btn-premium-primary:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(74,54,166,.25),inset 0 1px rgba(255,255,255,.18)}
 @media(max-width:767px){.tgo-admin-shell #admin-scroll-area{padding:16px 13px 28px!important}.tgo-admin-topbar{min-height:70px;margin-bottom:22px!important;padding-bottom:16px!important}.tgo-admin-topbar h1{font-size:23px!important}.tgo-admin-shell .surface-card,.tgo-admin-shell article.rounded-2xl,.tgo-admin-shell section.rounded-2xl{border-radius:11px!important}.tgo-admin-shell :is(th,td){padding:11px 12px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.tgo-admin-shell *,.tgo-admin-shell *::before,.tgo-admin-shell *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+
+/* Notification intelligence — matching the signature workspace visual language. */
+.tgo-notification-centre{color:var(--admin-text,#f3f5fb);font-kerning:normal}
+.tgo-notification-centre>header{border-color:var(--admin-line,rgba(166,181,214,.13))!important;padding-bottom:25px!important}
+.tgo-notification-centre>header h1{font-family:var(--font-display);font-size:clamp(27px,3vw,38px);font-weight:720;letter-spacing:-.05em}
+.tgo-notification-centre>header>div>p:first-child{font-size:9px!important;letter-spacing:.19em!important;font-weight:750!important;color:#a99aff!important}
+.tgo-notification-centre>section[aria-label="Notification overview"]>article{border-color:var(--admin-line,rgba(166,181,214,.13))!important;border-radius:13px!important;background:linear-gradient(145deg,#141e32,#10182a)!important;box-shadow:0 12px 28px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.025)}
+.tgo-notification-centre>section[aria-label="Notification overview"]>article p:first-child{font-size:10px;letter-spacing:.045em}
+.tgo-notification-centre>section[aria-label="Notification overview"]>article p:nth-child(2){font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.045em}
+.tgo-notification-centre>section[aria-labelledby="activity-breakdown"]>div:first-child{margin-bottom:16px}
+.tgo-notification-centre>section[aria-labelledby="activity-breakdown"] h2,.tgo-notification-centre>section>div h2{font-family:var(--font-display);font-size:17px;font-weight:700;letter-spacing:-.025em}
+.tgo-notification-centre>section[aria-labelledby="activity-breakdown"] button{border-radius:11px!important;border-color:var(--admin-line)!important;background:linear-gradient(145deg,#141e32,#10182a)!important;box-shadow:0 8px 22px rgba(0,0,0,.10);transition:border-color .18s ease,background-color .18s ease!important}
+.tgo-notification-centre>section[aria-labelledby="activity-breakdown"] button[aria-pressed=true]{border-color:rgba(138,114,245,.48)!important;background:linear-gradient(145deg,rgba(105,82,207,.20),rgba(16,24,42,.98))!important}
+.tgo-notification-centre>section.overflow-hidden{border-color:var(--admin-line)!important;border-radius:13px!important;background:#10182a!important;box-shadow:0 14px 34px rgba(0,0,0,.15)}
+.tgo-notification-centre>section.overflow-hidden>div:first-child{border-color:var(--admin-line)!important;background:rgba(255,255,255,.012)}
+.tgo-notification-centre article.flex{padding:19px 21px!important}
+.tgo-notification-centre article.flex:hover{background:rgba(255,255,255,.025)!important}
+.tgo-notification-centre article.flex h3{font-size:13px;font-weight:680;letter-spacing:-.01em}
+.tgo-notification-centre article.flex p{font-size:12px;line-height:1.7}
+.tgo-notification-centre :is(button,a):focus-visible{outline:2px solid #9b8aff;outline-offset:3px}
+@media(max-width:640px){.tgo-notification-centre article.flex{padding:15px!important}.tgo-notification-centre>section[aria-label="Notification overview"]>article p:nth-child(2){font-size:26px}}

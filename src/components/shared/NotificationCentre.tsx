@@ -255,7 +255,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
         </div>
       </header>
 
-      <section aria-label="Notification overview" className="mb-7 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <section aria-label="Notification overview" className="mb-7 grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
         <article className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
           <p className="text-xs font-medium text-[var(--text-muted)]">Total notifications</p>
           <p className="mt-2 text-3xl font-bold text-[var(--text-primary)]">{data.totalCount}</p>
@@ -271,10 +271,20 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
           <p className="mt-2 text-3xl font-bold text-amber-400">{data.actionRequiredCount}</p>
           <p className="mt-1 text-[11px] text-[var(--text-muted)]">Remains active until resolved</p>
         </article>
+        <article className="rounded-2xl border border-amber-400/20 bg-amber-400/[.04] p-4 sm:p-5">
+          <p className="text-xs font-medium text-[var(--text-muted)]">Needs attention</p>
+          <p className="mt-2 text-3xl font-bold text-amber-300">{data.badgeCount}</p>
+          <p className="mt-1 text-[11px] text-[var(--text-muted)]">Unread or unresolved actions</p>
+        </article>
         <article className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[.04] p-4 sm:p-5">
           <p className="text-xs font-medium text-[var(--text-muted)]">Read</p>
           <p className="mt-2 text-3xl font-bold text-emerald-400">{data.readCount}</p>
           <p className="mt-1 text-[11px] text-[var(--text-muted)]">Seen notifications</p>
+        </article>
+        <article className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <p className="text-xs font-medium text-[var(--text-muted)]">Resolved</p>
+          <p className="mt-2 text-3xl font-bold text-[var(--text-primary)]">{data.resolvedCount}</p>
+          <p className="mt-1 text-[11px] text-[var(--text-muted)]">Completed action items</p>
         </article>
       </section>
 

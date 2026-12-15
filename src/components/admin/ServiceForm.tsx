@@ -73,7 +73,7 @@ export default function ServiceForm({ mode, serviceId, initialData }: ServiceFor
       formData.append("file", file);
       formData.append("folder", "services");
       const response = await fetch("/api/media/upload", { method: "POST", body: formData });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
       if (!response.ok) {
         setError(data.message || "Cover image upload failed.");
         return;
@@ -110,7 +110,7 @@ export default function ServiceForm({ mode, serviceId, initialData }: ServiceFor
           translations,
         }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save service.");
@@ -134,7 +134,7 @@ export default function ServiceForm({ mode, serviceId, initialData }: ServiceFor
     setIsDeleting(true);
     setError("");
     const res = await fetch(`/api/services/${serviceId}`, { method: "DELETE" });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(data.message || "Failed to delete service.");
       setIsDeleting(false);

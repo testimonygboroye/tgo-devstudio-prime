@@ -10,7 +10,6 @@ import AdminTopBar from "@/components/admin/AdminTopBar";
 import BackToTopButton from "@/components/shared/BackToTopButton";
 import AIChatWidget from "@/components/shared/AIChatWidget";
 import { migrateLegalPages } from "@/lib/migrateLegalPages";
-import "./admin-premium.css";
 
 export default async function AdminShellLayout({children}:{children:React.ReactNode}) {
   const session=await getServerSession();

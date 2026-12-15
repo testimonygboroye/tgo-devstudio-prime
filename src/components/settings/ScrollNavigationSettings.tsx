@@ -48,8 +48,8 @@ export default function ScrollNavigationSettings({
         if (!active) return;
         const current = result.scrollNavigation?.[portal] || DEFAULTS;
         const next = {
-          topDurationMs: Number(current.topDurationMs) || DEFAULTS.topDurationMs,
-          bottomDurationMs: Number(current.bottomDurationMs) || DEFAULTS.bottomDurationMs,
+          topDurationMs: Math.min(600, Math.max(150, Number(current.topDurationMs) || DEFAULTS.topDurationMs)),
+          bottomDurationMs: Math.min(600, Math.max(150, Number(current.bottomDurationMs) || DEFAULTS.bottomDurationMs)),
         };
         setValues(next);
         setSavedValues(next);

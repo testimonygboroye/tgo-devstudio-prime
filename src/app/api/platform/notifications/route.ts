@@ -141,17 +141,18 @@ export async function GET(request: NextRequest) {
     ]),
   ]);
 
-  const categorySummaryMap = new Map(
-    categoryRows.map((row) => [
-      String(row.category),
-      {
-        totalCount: Number(row.totalCount || 0),
-        unreadCount: Number(row.unreadCount || 0),
-        actionRequiredCount: Number(row.actionRequiredCount || 0),
-        pendingCount: Number(row.pendingCount || 0),
-      },
-    ]),
-  );
+  const categorySummaryMap = new Map<
+    string,
+    { totalCount: number; unreadCount: number; actionRequiredCount: number; pendingCount: number }
+  >();
+  for (const row of categoryRows) {
+    categorySummaryMap.set(String(row.category), {
+      totalCount: Number(row.totalCount || 0),
+      unreadCount: Number(row.unreadCount || 0),
+      actionRequiredCount: Number(row.actionRequiredCount || 0),
+      pendingCount: Number(row.pendingCount || 0),
+    });
+  }
   const categorySummaries = [...new Set([
     ...NOTIFICATION_CATEGORY_CATALOG,
     ...categoryRows.map((row) => String(row.category)),

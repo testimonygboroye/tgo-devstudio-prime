@@ -7,7 +7,6 @@ import { getServerSession } from "@/lib/auth/serverSession";
 import { getAdminBasePath } from "@/lib/adminPath";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminTopBar from "@/components/admin/AdminTopBar";
-import BackToTopButton from "@/components/shared/BackToTopButton";
 import AIChatWidget from "@/components/shared/AIChatWidget";
 import { migrateLegalPages } from "@/lib/migrateLegalPages";
 
@@ -32,7 +31,6 @@ export default async function AdminShellLayout({children}:{children:React.ReactN
     <div id="admin-scroll-area" className="ml-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-6 md:px-10 md:py-8">
       <AdminTopBar/>
       {children}
-      <BackToTopButton scrollContainerId="admin-scroll-area" position="right"/>
     </div>
     <AIChatWidget scope="admin" adminBasePath={basePath}/>
   </div>;

@@ -7,6 +7,27 @@ type Portal = "public" | "admin" | "client" | "workforce";
 type Durations = { topDurationMs: number; bottomDurationMs: number };
 
 const DEFAULTS: Durations = { topDurationMs: 700, bottomDurationMs: 700 };
+type SettingsSnapshot = { scrollNavigation?: Partial<Record<Portal, Partial<Durations>>> };
+let settingsSnapshot: SettingsSnapshot | null = null;
+let settingsSnapshotAt = 0;
+let settingsRequest: Promise<SettingsSnapshot> | null = null;
+
+function loadSettingsSnapshot(): Promise<SettingsSnapshot> {
+  if (settingsSnapshot && Date.now() - settingsSnapshotAt < 30_000) {
+    return Promise.resolve(settingsSnapshot);
+  }
+  if (settingsRequest) return settingsRequest;
+  settingsRequest = fetch("/api/platform/experience-settings", { cache: "no-store" })
+    .then(async (response) => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not load scroll settings.");
+      settingsSnapshot = result as SettingsSnapshot;
+      settingsSnapshotAt = Date.now();
+      return settingsSnapshot;
+    })
+    .finally(() => { settingsRequest = null; });
+  return settingsRequest;
+}
 
 function speedLabel(duration: number) {
   if (duration <= 300) return "Very fast";
@@ -40,12 +61,7 @@ export default function ScrollNavigationSettings({
 
   useEffect(() => {
     let active = true;
-    fetch("/api/platform/experience-settings", { cache: "no-store" })
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not load scroll settings.");
-        return result;
-      })
+    loadSettingsSnapshot()
       .then((result) => {
         if (!active) return;
         const current = result.scrollNavigation?.[portal] || DEFAULTS;
@@ -88,6 +104,11 @@ export default function ScrollNavigationSettings({
       const saved = result.settings as Durations;
       setValues(saved);
       setSavedValues(saved);
+      settingsSnapshot = {
+        ...(settingsSnapshot || {}),
+        scrollNavigation: { ...(settingsSnapshot?.scrollNavigation || {}), [portal]: saved },
+      };
+      settingsSnapshotAt = Date.now();
       window.dispatchEvent(new CustomEvent("tgo:scroll-settings-updated", { detail: { portal, settings: saved } }));
       setMessage("Your site-specific scroll speeds have been saved.");
     } catch (cause) {

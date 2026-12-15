@@ -18,9 +18,10 @@ PR #170 now:
 - Preserves the old optional `BackToTopButton` props contract because public/admin layouts still pass `position` and `scrollContainerId`; the legacy component returns null so the global controls remain the single UI.
 
 Files changed on the implementation branch:
-- `src/components/shared/GlobalScrollControls.tsx`
-- `src/components/shared/GlobalScrollControls.test.tsx`
-- `src/components/shared/BackToTopButton.tsx`
+- `src/app/layout.tsx` — mounts the single global control host.
+- `src/components/shared/GlobalScrollControls.tsx` — nested/window scroll handling and fallback suppression.
+- `src/components/shared/GlobalScrollControls.test.tsx` — regression coverage.
+- `src/components/shared/BackToTopButton.tsx` — preserves legacy optional props while avoiding duplicate controls.
 
 Two CI failures were diagnosed and corrected before the passing run:
 1. Test isolation initially retained `window.scrollY` between cases; commit [`801900a4`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/801900a4f395f8daaf32f33284064a6f51c49da7) resets it.

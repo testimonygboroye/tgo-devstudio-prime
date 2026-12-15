@@ -1,93 +1,78 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import HelpSearchPopup from "@/components/shared/HelpSearchPopup";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
-import { useRouter } from "next/navigation";
 
 const SECTION_LABELS: Record<string, string> = {
-  dashboard: "Dashboard",
-  platform: "Founder Control Centre",
-  security: "Security & 2FA",
-  invites: "Invites",
-  users: "Users & Roles",
-  roles: "Manage Roles",
-  "audit-log": "Audit Log",
-  analytics: "Visitor Analytics",
-  messages: "Messages",
-  "home-settings": "Homepage Settings",
-  availability: "Availability Status",
-  media: "Media Library",
-  "case-studies": "Case Studies",
-  services: "Services",
-  process: "Process",
-  team: "Team",
-  blog: "Blog",
-  careers: "Careers",
-  applications: "Applications",
-  contact: "Contact",
-  newsletter: "Newsletter",
-  "faq-items": "FAQ",
-  reviews: "Reviews & Feedback",
-  pages: "Site Pages",
-  help: "Help & Guide",
-  "help-articles": "Manage Articles",
-  "book-a-call": "Book a Call Settings",
-  "stack-items": "Stack Items",
-  settings: "Settings",
+  dashboard: "Dashboard", platform: "Founder Control Centre", security: "Security & 2FA",
+  invites: "Invitations", users: "Users & access", roles: "Roles & permissions",
+  "audit-log": "Audit log", analytics: "Visitor analytics", messages: "Messages",
+  "home-settings": "Homepage settings", availability: "Availability", media: "Media library",
+  "case-studies": "Case studies", services: "Services", process: "Our process", team: "Team",
+  blog: "Editorial & blog", careers: "Careers", applications: "Applications", contact: "Contact",
+  newsletter: "Newsletter", "faq-items": "Frequently asked questions", reviews: "Reviews & feedback",
+  pages: "Site pages", help: "Help & guide", "help-articles": "Help articles",
+  "book-a-call": "Consultation settings", "stack-items": "Technology stack", settings: "Settings",
+  "ai-workforce": "AI workforce", "growth-marketing": "Growth & marketing",
+  "sales-client-relations": "Sales & client relations", communications: "Communications",
+  "people-operations": "People & operations", finance: "Finance & payments",
+  integrations: "Integration centre", prelaunch: "Prelaunch control", "content-studio": "Content studio",
+  "commercial-catalogue": "Commercial catalogue", seo: "Search visibility", support: "Support",
+  workforce: "Workforce", clients: "Clients", businesses: "Business ecosystem",
+  "executive-intelligence": "Executive intelligence", "privacy-requests": "Privacy requests",
+  operations: "Operations", workspaces: "Workspaces", "public-pages": "Public pages",
+  "media-collections": "Media collections", engagement: "Engagement",
 };
 
 const SETTINGS_SUBPAGE_LABELS: Record<string, string> = {
-  theme: "Theme Settings",
-  language: "Language Settings",
-  languages: "Language Settings",
-  notifications: "Notification Settings",
+  theme: "Theme settings", language: "Language settings", languages: "Language settings",
+  notifications: "Notification settings",
 };
+
+function titleCaseSegment(value: string) {
+  return value.replace(/[-_]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
 
 export default function AdminTopBar() {
   const pathname = usePathname();
   const router = useRouter();
   const segments = pathname.split("/").filter(Boolean);
-
-  // Supports both /admin/... and a configured custom admin base path.
-  const adminIndex = segments.findIndex(
-    (segment) =>
-      segment === "admin" ||
-      segment === "control-panel" ||
-      segment === "studio-admin"
-  );
-
-  const adminSegments =
-    adminIndex >= 0 ? segments.slice(adminIndex + 1) : segments.slice(1);
+  const adminIndex = segments.findIndex((segment) => ["admin", "control-panel", "studio-admin"].includes(segment));
+  const adminSegments = adminIndex >= 0 ? segments.slice(adminIndex + 1) : segments.slice(1);
   const adminRoot = "/" + segments.slice(0, adminIndex >= 0 ? adminIndex + 1 : 1).join("/");
-
   const sectionKey = adminSegments[0] ?? "";
   const subpageKey = adminSegments[1] ?? "";
-  const sectionLabel = sectionKey === "settings"
-    ? "Settings"
-    : SECTION_LABELS[sectionKey] ?? "";
+  const sectionLabel = SECTION_LABELS[sectionKey] || (sectionKey ? titleCaseSegment(sectionKey) : "Dashboard");
   const subpageLabel = sectionKey === "settings"
     ? SETTINGS_SUBPAGE_LABELS[subpageKey]
-    : undefined;
-  const breadcrumb = ["TGO Studio Admin", sectionLabel, subpageLabel].filter(Boolean).join(" / ");
-  const heading = subpageLabel || sectionLabel || "Dashboard";
+    : subpageKey && !/^\[[^\]]+\]$/.test(subpageKey) ? titleCaseSegment(subpageKey) : undefined;
+  const heading = subpageLabel || sectionLabel;
+  const crumbs = ["TGO DevStudio", sectionLabel, subpageLabel].filter(Boolean);
 
   return (
-    <div className="tgo-admin-topbar mb-8 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
+    <header className="tgo-admin-topbar mb-8 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">{breadcrumb}</p>
-          <h1 className="mt-1 text-2xl font-bold font-display text-[var(--text-primary)]">{heading}</h1>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5">
+            {crumbs.map((crumb, index) => (
+              <span key={`${crumb}-${index}`} className="inline-flex items-center gap-1.5">
+                {index > 0 && <ChevronRight size={11} aria-hidden="true" className="text-[var(--text-muted)]" />}
+                <span className={index === crumbs.length - 1 ? "text-[var(--text-secondary)]" : "text-[var(--text-muted)]"}>{crumb}</span>
+              </span>
+            ))}
+          </nav>
+          <h1 className="mt-2 font-display text-2xl font-semibold tracking-[-.04em] text-[var(--text-primary)]">{heading}</h1>
         </div>
       </div>
-      <div className="flex items-center gap-3">
-        <NotificationBell href={adminRoot + "/notifications"} className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--surface-hover)]" />
-        <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
-          <ArrowLeft size={20} />
+      <div className="flex shrink-0 items-center gap-2.5">
+        <NotificationBell href={adminRoot + "/notifications"} className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]" />
+        <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) router.back(); else router.push(adminRoot + "/dashboard"); }} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]">
+          <ArrowLeft size={17} />
         </button>
         <HelpSearchPopup />
       </div>
-    </div>
+    </header>
   );
 }

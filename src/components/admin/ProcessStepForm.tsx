@@ -45,7 +45,7 @@ export default function ProcessStepForm({ mode, stepId, initialData }: ProcessSt
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, description, displayOrder, publishStatus, featured }),
       });
-      const data = await response.json().catch(() => ({})).catch(() => ({}));
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save process step.");

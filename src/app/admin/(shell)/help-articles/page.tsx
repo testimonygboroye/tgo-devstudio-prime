@@ -1,11 +1,14 @@
 import AdminRecordList from "@/components/admin/AdminRecordList";
 import { getAdminBasePath } from "@/lib/adminPath";
 import { connectToDatabase } from "@/lib/db";
+import { escapeAdminSearch } from "@/lib/adminSearch";
 import HelpArticle from "@/models/HelpArticle";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { guardCanView } from "@/lib/auth/pageGuards";
 
-export default async function HelpArticlesListPage() {
+interface PageProps { searchParams: Promise<{ q?: string }> }
+
+export default async function HelpArticlesListPage({ searchParams }: PageProps) {
   const session = await getServerSession();
   guardCanView(session!, "helpArticles");
   await connectToDatabase();
@@ -20,7 +23,7 @@ export default async function HelpArticlesListPage() {
       createHref={`${basePath}/help-articles/new`}
       createLabel="New article"
       searchPlaceholder="Search help articles…"
-      searchValue=""
+      searchValue={q}
       basePath={`${basePath}/help-articles`}
       currentPage={1}
       totalPages={1}
@@ -28,7 +31,7 @@ export default async function HelpArticlesListPage() {
       records={articles.map((article) => ({id:article._id.toString(),title:article.title,description:article.category,status:article.visibility,detail:article.requiredContentType || "Available to configured audience",href:`${basePath}/help-articles/${article._id.toString()}`}))}/help-articles/${article._id.toString()}`}))}
       emptyTitle="No help articles created"
       emptyDescription="Publish the first guidance article for your support library."
-      buildHref={() => `${basePath}/help-articles`}
+      buildHref={() => `${basePath}/help-articles${q ? `?q=${encodeURIComponent(q)}` : ""}`}
     />
   );
 }

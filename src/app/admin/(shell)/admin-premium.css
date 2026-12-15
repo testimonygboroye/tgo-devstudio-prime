@@ -303,3 +303,34 @@
   min-width: 0;
   margin-inline: auto;
 }
+
+
+[data-tgo-admin-root] .text-neutral-300,
+[data-tgo-admin-root] .text-slate-300,
+[data-tgo-admin-root] .text-zinc-300 {
+  color: #B6C1DA;
+}
+
+[data-tgo-admin-root] .text-neutral-200,
+[data-tgo-admin-root] .text-slate-200,
+[data-tgo-admin-root] .text-zinc-200 {
+  color: #DCE3F3;
+}
+
+[data-tgo-admin-root] .bg-neutral-900,
+[data-tgo-admin-root] .bg-slate-900,
+[data-tgo-admin-root] .bg-zinc-900 {
+  background-color: #111A35;
+}
+
+[data-tgo-admin-root] .bg-neutral-800,
+[data-tgo-admin-root] .bg-slate-800,
+[data-tgo-admin-root] .bg-zinc-800 {
+  background-color: #172342;
+}
+
+[data-tgo-admin-root] .border-neutral-700,
+[data-tgo-admin-root] .border-slate-700,
+[data-tgo-admin-root] .border-zinc-700 {
+  border-color: rgba(151, 171, 220, 0.2);
+}

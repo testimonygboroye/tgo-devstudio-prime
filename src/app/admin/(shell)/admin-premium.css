@@ -267,3 +267,31 @@
 [data-tgo-admin-root] .border-zinc-800 {
   border-color: rgba(151, 171, 220, 0.16);
 }
+
+
+/* Keep the admin brand treatment restrained and consistent across modules. */
+[data-tgo-admin-root] .brand-gradient-text {
+  background: none;
+  color: #B9A5FF;
+  -webkit-text-fill-color: currentColor;
+}
+
+[data-tgo-admin-root] .brand-gradient-bg,
+[data-tgo-admin-root] .btn-premium-primary,
+[data-tgo-admin-root] a[class*="from-violet-600"][class*="to-cyan-500"],
+[data-tgo-admin-root] button[class*="from-violet-600"][class*="to-cyan-500"] {
+  background-image: linear-gradient(135deg, #5B2EE8 0%, #6C3CE9 100%);
+}
+
+[data-tgo-admin-root] .btn-premium-primary {
+  box-shadow: 0 8px 22px rgba(91, 46, 232, 0.22);
+}
+
+[data-tgo-admin-root] .ambient-glow::before {
+  opacity: 0.38;
+  filter: blur(54px);
+}
+
+[data-tgo-admin-root] .surface-card:hover {
+  transform: translateY(-2px);
+}

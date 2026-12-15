@@ -1,11 +1,9 @@
-import Link from "next/link";
 import { connectToDatabase } from "@/lib/db";
+import AdminRecordList from "@/components/admin/AdminRecordList";
 import Project from "@/models/Project";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { guardCanView } from "@/lib/auth/pageGuards";
 import { getAdminBasePath } from "@/lib/adminPath";
-import AdminSearchBar from "@/components/admin/AdminSearchBar";
-import AdminPagination from "@/components/admin/AdminPagination";
 
 const PAGE_SIZE = 10;
 
@@ -43,55 +41,29 @@ export default async function CaseStudiesListPage({ searchParams }: PageProps) {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-neutral-400">Content</p>
-          <h1 className="mt-1 text-3xl font-bold brand-gradient-text">Case Studies</h1>
-        </div>
-        <Link
-          href={`${basePath}/case-studies/new`}
-          className="rounded-md brand-gradient-bg px-4 py-2 text-sm font-semibold text-base-950"
-        >
-          New Case Study
-        </Link>
-      </div>
-
-      <div className="mt-6">
-        <AdminSearchBar placeholder="Search by title..." defaultValue={q} basePath={`${basePath}/case-studies`} />
-        {q && <p className="mt-2 text-xs text-neutral-500">Showing results for "{q}"</p>}
-      </div>
-
-      <div className="mt-6 space-y-3">
-        {projects.length === 0 && (
-          <p className="text-neutral-400">
-            {q ? `No case studies match "${q}".` : "No case studies yet. Create your first one."}
-          </p>
-        )}
-        {projects.map((project) => (
-          <Link
-            key={project._id.toString()}
-            href={`${basePath}/case-studies/${project._id.toString()}`}
-            className="block rounded-lg border border-base-800 bg-base-900 p-4 hover:border-brand-cyan-400"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-neutral-100">{project.title}</span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs ${
-                  project.publishStatus === "published"
-                    ? "bg-brand-cyan-400/20 text-brand-cyan-300"
-                    : "bg-neutral-600/30 text-neutral-400"
-                }`}
-              >
-                {project.publishStatus}
-              </span>
-            </div>
-            <p className="mt-1 text-sm text-neutral-400">{project.summary}</p>
-          </Link>
-        ))}
-      </div>
-
-      <AdminPagination currentPage={currentPage} totalPages={totalPages} buildHref={buildHref} />
-    </div>
+    <AdminRecordList
+      eyebrow="PORTFOLIO & PROOF"
+      title="Case Studies"
+      description="Present project outcomes, delivery stories and measurable client impact."
+      createHref={`${basePath}/case-studies/new`}
+      createLabel="New case study"
+      searchPlaceholder="Search case studies by title…"
+      searchValue={q}
+      basePath={`${basePath}/case-studies`}
+      currentPage={currentPage}
+      totalPages={totalPages}
+      totalCount={totalCount}
+      records={projects.map((project) => ({
+      id: project._id.toString(),
+      title: project.title,
+      description: project.summary,
+      status: project.publishStatus,
+      detail: [project.status, ...(project.tags || [])].filter(Boolean).join(" · "),
+      href: `${basePath}/case-studies/${project._id.toString()}`,
+    }))}
+      emptyTitle="Your case-study library is empty"
+      emptyDescription="Document a completed project to create your first case study."
+      buildHref={buildHref}
+    />
   );
 }

@@ -1963,3 +1963,50 @@ main > section[class*="-intro"]:first-of-type p {
 .tgo-notification-centre article.flex p{font-size:12px;line-height:1.7}
 .tgo-notification-centre :is(button,a):focus-visible{outline:2px solid #9b8aff;outline-offset:3px}
 @media(max-width:640px){.tgo-notification-centre article.flex{padding:15px!important}.tgo-notification-centre>section[aria-label="Notification overview"]>article p:nth-child(2){font-size:26px}}
+
+
+/* ADMIN NO-GLOW POLICY — remove bloom, blur and neon utility treatments from legacy pages. */
+.tgo-admin-shell .blur,
+.tgo-admin-shell [class*="blur-"]{display:none!important}
+.tgo-admin-shell [class*="shadow-brand"],
+.tgo-admin-shell [class*="shadow-cyan"],
+.tgo-admin-shell [class*="shadow-violet"],
+.tgo-admin-shell [class*="drop-shadow"]{box-shadow:none!important;filter:none!important;text-shadow:none!important}
+.tgo-admin-shell .brand-gradient-bg{background:#5947a5!important;background-image:none!important;box-shadow:none!important}
+.tgo-admin-shell .brand-gradient-text{-webkit-text-fill-color:currentColor!important;background:none!important;color:var(--text-primary)!important;text-shadow:none!important}
+.tgo-admin-shell :is(.ring-brand-cyan-400,.ring-brand-violet-500,.focus\:ring-brand-cyan-400\/20){--tw-ring-shadow:0 0 #0000!important;box-shadow:none!important}
+.tgo-admin-shell :is(button,a):hover{filter:none!important}
+.tgo-admin-dashboard>section:first-child{background:linear-gradient(135deg,#151f34 0%,#111a2c 58%,#171d35 100%)!important}
+.tgo-admin-dashboard .btn-premium-primary{background:#6551b8!important;background-image:none!important;box-shadow:none!important}
+.tgo-admin-dashboard .btn-premium-primary:hover{background:#7562c5!important;box-shadow:none!important;transform:translateY(-1px)}
+.tgo-admin-dashboard .tgo-dashboard-shortcut{box-shadow:none!important}
+.tgo-department-hub>header{background:linear-gradient(135deg,#151f34,#111a2c 70%,#171d35)!important}
+.tgo-department-card{box-shadow:none!important}
+.tgo-department-card:hover{box-shadow:none!important;transform:none!important}
+.tgo-locale-panel{box-shadow:none!important}
+.tgo-locale-panel button[aria-pressed=true]{box-shadow:inset 0 -2px var(--accent-primary)}
+.tgo-admin-pagination{box-shadow:none!important}
+.tgo-admin-search input{padding-top:11px;padding-bottom:11px}
+.tgo-admin-shell form>.rounded-xl,
+.tgo-admin-shell form>.rounded-2xl,
+.tgo-admin-shell form>div.rounded-xl,
+.tgo-admin-shell form>div.rounded-2xl{
+  border-color:var(--admin-line)!important;
+  border-radius:13px!important;
+  background:linear-gradient(145deg,#141e32,#10182a)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell form :is(label,legend){color:#c1cadb}
+.tgo-admin-shell form :is(input[type=checkbox],input[type=radio]){accent-color:#8a72f5}
+.tgo-admin-shell form :is(button[type=submit],button[type=button]){transition:background-color .16s ease,border-color .16s ease,color .16s ease}
+.tgo-admin-shell .text-brand-cyan-300,
+.tgo-admin-shell .text-brand-cyan-400{color:#a9a0e8!important}
+.tgo-admin-shell .bg-brand-cyan-400\/10,
+.tgo-admin-shell .bg-brand-violet-600\/10,
+.tgo-admin-shell .bg-brand-violet-600\/15{background-color:rgba(138,114,245,.09)!important}
+.tgo-admin-shell .border-brand-cyan-400\/20,
+.tgo-admin-shell .border-brand-violet-600\/20{border-color:var(--admin-line-strong)!important}
+@media(prefers-reduced-motion:reduce){
+ .tgo-admin-shell *, .tgo-admin-shell *::before, .tgo-admin-shell *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}

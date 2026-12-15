@@ -64,13 +64,8 @@ export async function GET(request: NextRequest) {
 
   if (state === "unread") legacyFilter.status = { $in: ["new", "unread"] };
   else if (state === "read") legacyFilter.status = "read";
-  else if (state === "action") {
-    if (category !== "all" && category !== "role-change-request") legacyFilter._id = { $exists: false };
-    else {
-      legacyFilter.type = "roleChangeRequest";
-      legacyFilter.status = { $ne: "archived" };
-    }
-  } else if (state === "resolved") legacyFilter.status = "archived";
+  else if (state === "action") legacyFilter.status = { $ne: "archived" };
+  else if (state === "resolved") legacyFilter.status = "archived";
 
   // Two faceted aggregations keep the shared 15-second header refresh light on
   // MongoDB: each source returns its list, global counts and category counts
@@ -194,7 +189,7 @@ export async function GET(request: NextRequest) {
                 actionRequiredCount: {
                   $sum: {
                     $cond: [
-                      { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
+                      { $ne: ["$status", "archived"] },
                       1,
                       0,
                     ],
@@ -203,12 +198,7 @@ export async function GET(request: NextRequest) {
                 badgeCount: {
                   $sum: {
                     $cond: [
-                      {
-                        $or: [
-                          { $in: ["$status", ["new", "unread"]] },
-                          { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
-                        ],
-                      },
+                      { $ne: ["$status", "archived"] },
                       1,
                       0,
                     ],
@@ -229,7 +219,7 @@ export async function GET(request: NextRequest) {
                 actionRequiredCount: {
                   $sum: {
                     $cond: [
-                      { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
+                      { $ne: ["$status", "archived"] },
                       1,
                       0,
                     ],
@@ -241,7 +231,7 @@ export async function GET(request: NextRequest) {
                       {
                         $or: [
                           { $in: ["$status", ["new", "unread"]] },
-                          { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
+                          { $ne: ["$status", "archived"] },
                         ],
                       },
                       1,
@@ -331,7 +321,7 @@ export async function GET(request: NextRequest) {
       href: getAdminBasePath() + "/messages",
       actionLabel: "Open message",
       priority: isRoleChangeRequest ? "high" : "normal",
-      requiresAction: isRoleChangeRequest,
+      requiresAction: true,
       status: isResolved ? "resolved" : "open",
       readAt: isUnread ? null : messageTimestamp,
       resolvedAt: isResolved ? messageTimestamp : null,

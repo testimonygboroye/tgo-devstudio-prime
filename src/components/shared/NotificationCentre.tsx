@@ -217,6 +217,14 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
     }
   }
 
+  const showFullCategoryCatalog = !homeHref.startsWith("/client") && !homeHref.startsWith("/workforce");
+  const visibleCategorySummaries = useMemo(
+    () => showFullCategoryCatalog
+      ? data.categorySummaries
+      : data.categorySummaries.filter((summary) => summary.totalCount > 0),
+    [data.categorySummaries, showFullCategoryCatalog],
+  );
+
   const filteredItems = useMemo(() => {
     const term = query.trim().toLowerCase();
     if (!term) return data.notifications;
@@ -278,13 +286,13 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
             <h2 className="text-lg font-bold text-[var(--text-primary)]">Activity breakdown</h2>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">Pending counts are grouped by the exact activity type, not combined into one generic category.</p>
           </div>
-          <span className="text-xs text-[var(--text-muted)]">{data.categorySummaries.length} activity types</span>
+          <span className="text-xs text-[var(--text-muted)]">{visibleCategorySummaries.length} activity types</span>
         </div>
-        {data.categorySummaries.length === 0 ? (
+        {visibleCategorySummaries.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-muted)]">Activity counts will appear here when notifications are generated.</div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {data.categorySummaries.map((summary) => {
+            {visibleCategorySummaries.map((summary) => {
               const selected = category === summary.category;
               return (
                 <button

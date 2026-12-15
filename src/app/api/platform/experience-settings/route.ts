@@ -10,14 +10,14 @@ export const dynamic = "force-dynamic";
 
 const PORTALS = new Set<ScrollPortal>(["public", "admin", "client", "workforce"]);
 const MIN_DURATION_MS = 150;
-const MAX_DURATION_MS = 600;
+const MAX_DURATION_MS = 5000;
 
 export async function GET() {
   await connectToDatabase();
   const saved = await PlatformExperienceSettings.findOne({ key: "global" }).lean();
   const settings = saved?.scrollNavigation || DEFAULT_PORTAL_SCROLL_SETTINGS;
   const response = NextResponse.json({ scrollNavigation: settings });
-  response.headers.set("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
+  response.headers.set("Cache-Control", "public, max-age=10, stale-while-revalidate=30");
   return response;
 }
 

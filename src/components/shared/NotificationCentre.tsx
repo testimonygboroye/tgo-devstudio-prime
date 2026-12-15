@@ -47,6 +47,8 @@ type Result = {
   badgeCount: number;
   totalCount: number;
   categoryCounts: CategoryCount[];
+  hasMore: boolean;
+  nextCursor: string | null;
 };
 
 const EMPTY_RESULT: Result = {
@@ -58,6 +60,8 @@ const EMPTY_RESULT: Result = {
   badgeCount: 0,
   totalCount: 0,
   categoryCounts: [],
+  hasMore: false,
+  nextCursor: null,
 };
 
 const FILTERS = [
@@ -165,7 +169,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
   const requestSequence = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (cursor?: string, append = false) => {
     const requestId = ++requestSequence.current;
     activeRequest.current?.abort();
     const controller = new AbortController();
@@ -174,6 +178,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
     try {
       const params = new URLSearchParams({ limit: "100", state });
       if (category !== "all") params.set("category", category);
+      if (cursor) params.set("cursor", cursor);
       const response = await fetch("/api/platform/notifications?" + params.toString(), {
         cache: "no-store",
         signal: controller.signal,
@@ -181,10 +186,17 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not load notifications.");
       if (requestId !== requestSequence.current) return;
-      setData({
-        ...EMPTY_RESULT,
-        ...result,
-        categoryCounts: Array.isArray(result.categoryCounts) ? result.categoryCounts : [],
+      setData((current) => {
+        const incoming = Array.isArray(result.notifications) ? result.notifications : [];
+        const notifications = append
+          ? [...current.notifications, ...incoming.filter((item: Notice) => !current.notifications.some((existing) => existing.id === item.id))]
+          : incoming;
+        return {
+          ...EMPTY_RESULT,
+          ...result,
+          notifications,
+          categoryCounts: Array.isArray(result.categoryCounts) ? result.categoryCounts : [],
+        };
       });
       setError("");
     } catch (cause) {
@@ -547,6 +559,22 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
             ))}
           </div>
         )}
+        <div className="flex flex-col gap-3 border-t border-[var(--border-subtle)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <p className="text-xs text-[var(--text-muted)]" aria-live="polite">
+            Showing {data.notifications.length.toLocaleString("en")} of {data.totalCount.toLocaleString("en")} notifications
+            {category !== "all" ? ` in ${categoryLabel(category)}` : ""}
+          </p>
+          {data.hasMore && data.nextCursor && (
+            <button
+              type="button"
+              onClick={() => void load(data.nextCursor || undefined, true)}
+              disabled={refreshing}
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[#8f7ce0]/40 hover:bg-[var(--surface-hover)] disabled:cursor-wait disabled:opacity-50"
+            >
+              {refreshing ? "Loading…" : "Load older notifications"}
+            </button>
+          )}
+        </div>
       </section>
     </main>
   );

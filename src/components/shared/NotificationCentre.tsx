@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Bell,
@@ -162,17 +162,25 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const requestSequence = useRef(0);
+  const activeRequest = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
+    const requestId = ++requestSequence.current;
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setRefreshing(true);
     try {
       const params = new URLSearchParams({ limit: "100", state });
       if (category !== "all") params.set("category", category);
       const response = await fetch("/api/platform/notifications?" + params.toString(), {
         cache: "no-store",
+        signal: controller.signal,
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not load notifications.");
+      if (requestId !== requestSequence.current) return;
       setData({
         ...EMPTY_RESULT,
         ...result,
@@ -180,9 +188,13 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
       });
       setError("");
     } catch (cause) {
+      if (controller.signal.aborted || requestId !== requestSequence.current) return;
       setError(cause instanceof Error ? cause.message : "Could not load notifications.");
     } finally {
-      setRefreshing(false);
+      if (requestId === requestSequence.current) {
+        setRefreshing(false);
+        activeRequest.current = null;
+      }
     }
   }, [state, category]);
 
@@ -199,6 +211,8 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
       window.clearTimeout(initialTimer);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
+      activeRequest.current?.abort();
+      activeRequest.current = null;
     };
   }, [load]);
 

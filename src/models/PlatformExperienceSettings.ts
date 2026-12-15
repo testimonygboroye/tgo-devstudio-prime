@@ -5,10 +5,10 @@ export type ScrollDurations = { topDurationMs: number; bottomDurationMs: number 
 export type PortalScrollSettings = Record<ScrollPortal, ScrollDurations>;
 
 export const DEFAULT_PORTAL_SCROLL_SETTINGS: PortalScrollSettings = {
-  public: { topDurationMs: 900, bottomDurationMs: 900 },
-  admin: { topDurationMs: 900, bottomDurationMs: 900 },
-  client: { topDurationMs: 900, bottomDurationMs: 900 },
-  workforce: { topDurationMs: 900, bottomDurationMs: 900 },
+  public: { topDurationMs: 200, bottomDurationMs: 200 },
+  admin: { topDurationMs: 200, bottomDurationMs: 200 },
+  client: { topDurationMs: 200, bottomDurationMs: 200 },
+  workforce: { topDurationMs: 200, bottomDurationMs: 200 },
 };
 
 export interface IPlatformExperienceSettings extends Document {
@@ -20,8 +20,8 @@ export interface IPlatformExperienceSettings extends Document {
 
 const durationSchema = new Schema(
   {
-    topDurationMs: { type: Number, min: 150, max: 6000, default: 900 },
-    bottomDurationMs: { type: Number, min: 150, max: 6000, default: 900 },
+    topDurationMs: { type: Number, min: 150, max: 600, default: 200 },
+    bottomDurationMs: { type: Number, min: 150, max: 600, default: 200 },
   },
   { _id: false },
 );

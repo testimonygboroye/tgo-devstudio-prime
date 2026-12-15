@@ -11,7 +11,6 @@ export default async function StackItemsListPage() {
   await connectToDatabase();
   const items = await StackItem.find().sort({ category: 1, displayOrder: 1 }).lean();
   const basePath = getAdminBasePath();
-  const basePath = getAdminBasePath();
 
   return (
     <AdminRecordList
@@ -26,7 +25,7 @@ export default async function StackItemsListPage() {
       currentPage={1}
       totalPages={1}
       totalCount={items.length}
-      records={items.map((item) => ({id:item._id.toString(),title:item.title,description:item.description,status:item.publishStatus,detail:item.category,href:`${basePath}/stack-items/${item._id.toString()}`}))}
+      records={items.map((item) => ({id:item._id.toString(),title:item.title,description:item.description,status:item.publishStatus,detail:item.category,href:`${basePath}/stack-items/${item._id.toString()}`}))}/stack-items/${item._id.toString()}`}))}
       emptyTitle="No technology entries yet"
       emptyDescription="Add the first technology to your engineering stack."
       buildHref={() => `${basePath}/stack-items`}

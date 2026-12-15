@@ -26,7 +26,7 @@ export default async function AdminShellLayout({children}:{children:React.ReactN
     const redirectParam=currentPath?"?redirect="+encodeURIComponent(currentPath):"";
     redirect(basePath+"/login"+redirectParam);
   }
-  return <div className="flex h-dvh overflow-hidden bg-[var(--bg-page)]">
+  return <div className="tgo-admin-shell flex h-dvh overflow-hidden bg-[var(--bg-page)]">
     <AdminSidebar userName={session.user.name} userEmail={session.user.email} roleName={session.role.name} basePath={basePath} isFounder={session.role.isFounderRole===true}/>
     <div id="admin-scroll-area" className="ml-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-6 md:px-10 md:py-8">
       <AdminTopBar/>

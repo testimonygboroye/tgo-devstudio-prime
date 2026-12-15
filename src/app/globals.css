@@ -2775,3 +2775,16 @@ main > section[class*="-intro"]:first-of-type p {
 .tgo-admin-shell :is([class*="linear-gradient"],[class*="radial-gradient"],[class*="conic-gradient"]){
   background-image:none!important;
 }
+
+/* Remove bespoke shadow utilities too, not only Tailwind's standard presets. */
+.tgo-admin-shell :is([class*="shadow-"],[class*="drop-shadow"]){
+  box-shadow:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+}
+.tgo-admin-shell :is(a,button,[role="button"],input,select,textarea){
+  transition-duration:100ms!important;
+}
+.tgo-admin-shell :is(.tgo-department-card,.tgo-record-row){
+  transition-duration:100ms!important;
+}

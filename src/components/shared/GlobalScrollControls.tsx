@@ -86,14 +86,14 @@ export default function GlobalScrollControls() {
     const scroller = activeScroller.current;
     if (scroller?.isConnected) {
       scroller.scrollTo({
-        top: edge === "top" ? 0 : scroller.scrollHeight,
+        top: edge === "top" ? 0 : scroller.scrollHeight - scroller.clientHeight,
         behavior: "smooth",
       });
       return;
     }
 
     window.scrollTo({
-      top: edge === "top" ? 0 : document.documentElement.scrollHeight,
+      top: edge === "top" ? 0 : document.documentElement.scrollHeight - window.innerHeight,
       behavior: "smooth",
     });
   };

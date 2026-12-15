@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -22,6 +22,14 @@ import {
   Search,
   Eye,
 } from "lucide-react";
+
+const subscribeToDesktop = (callback: () => void) => {
+  const mediaQuery = window.matchMedia("(min-width: 768px)");
+  mediaQuery.addEventListener("change", callback);
+  return () => mediaQuery.removeEventListener("change", callback);
+};
+const getDesktopSnapshot = () => window.matchMedia("(min-width: 768px)").matches;
+const getDesktopServerSnapshot = () => false;
 
 interface AdminSidebarProps {
   userName: string;
@@ -195,17 +203,17 @@ export default function AdminSidebar({
   basePath,
   isFounder,
 }: AdminSidebarProps) {
-  const [isCollapsed, setIsCollapsed] = useState(true);
+  const isDesktop = useSyncExternalStore(subscribeToDesktop, getDesktopSnapshot, getDesktopServerSnapshot);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const setMobileOpen = useCallback((open: boolean) => setIsMobileOpen(open), []);
-  useEffect(() => { if (window.matchMedia("(min-width: 768px)").matches) setIsCollapsed(false); }, []);
   const drawerRef = useRef<HTMLElement>(null);
   const backdropRef = useRef<HTMLButtonElement>(null);
   useSwipeSidebar(isMobileOpen, setMobileOpen, "left", drawerRef, backdropRef, { maxWidth: 304, railWidth: 64, mobileBreakpoint: 768 });
   const [counts, setCounts] = useState<Record<string, number>>({});
   const pathname = usePathname();
   const router = useRouter();
-  const collapsed = isCollapsed && !isMobileOpen;
+  const collapsed = !isMobileOpen && (!isDesktop || isCollapsed);
 
   const basePathSegment = basePath;
   const resolveNavHref = (item: { hrefSuffix: string }) => `${basePathSegment}${item.hrefSuffix}`;

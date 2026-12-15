@@ -66,7 +66,7 @@ export default function TeamMemberForm({ mode, memberId, initialData }: TeamMemb
       formData.append("folder", "team");
 
       const response = await fetch("/api/media/upload", { method: "POST", body: formData });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Photo upload failed.");
@@ -107,7 +107,7 @@ export default function TeamMemberForm({ mode, memberId, initialData }: TeamMemb
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save team member.");
@@ -137,7 +137,7 @@ export default function TeamMemberForm({ mode, memberId, initialData }: TeamMemb
 
     try {
       const response = await fetch(`/api/team/${memberId}`, { method: "DELETE" });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to delete team member.");

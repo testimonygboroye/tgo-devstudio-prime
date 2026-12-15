@@ -14,20 +14,20 @@ export default async function AnalyticsPage() {
   }
 
   return (
-    <div>
-      <p className="font-mono text-xs uppercase tracking-widest text-neutral-400">Admin</p>
-      <h1 className="mt-1 text-3xl font-bold brand-gradient-text">Visitor Analytics</h1>
-      <p className="mt-2 text-sm text-neutral-400">
+    <main className="mx-auto max-w-[1440px] space-y-6 pb-10">
+      <header className="admin-page-header">
+      <p className="admin-eyebrow">Intelligence · Public website</p>
+      <h1 className="admin-page-title mt-3">Visitor analytics</h1>
+      <p className="admin-page-description mt-3">
         Public site traffic — page views, devices, referrers and live visitor presence. Defaults to a rolling 30-day UTC report. Visible only to the Founder.
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
-        <Link href={`${getAdminBasePath()}/analytics/conversions`} className="inline-flex items-center gap-2 rounded-xl border border-brand-cyan-400/30 bg-brand-cyan-400/10 px-4 py-2.5 text-sm font-semibold text-brand-cyan-300 transition-colors hover:bg-brand-cyan-400/15">
+        <Link href={`${getAdminBasePath()}/analytics/conversions`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">
           Open Conversion Insights <span aria-hidden="true">→</span>
         </Link>
       </div>
-      <div className="mt-8">
-        <AnalyticsClient />
-      </div>
-    </div>
+      </header>
+      <section className="admin-panel p-4 sm:p-6"><AnalyticsClient /></section>
+    </main>
   );
 }

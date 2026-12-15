@@ -82,7 +82,7 @@ export default function CaseStudyForm({ mode, projectId, initialData }: CaseStud
         method: "POST",
         body: formData,
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Image upload failed.");
@@ -156,7 +156,7 @@ export default function CaseStudyForm({ mode, projectId, initialData }: CaseStud
           body: JSON.stringify(payload),
         }
       );
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save case study.");
@@ -181,7 +181,7 @@ export default function CaseStudyForm({ mode, projectId, initialData }: CaseStud
 
     try {
       const response = await fetch(`/api/projects/${projectId}`, { method: "DELETE" });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to delete case study.");

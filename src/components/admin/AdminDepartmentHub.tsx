@@ -107,6 +107,7 @@ export default function AdminDepartmentHub({
           <button type="button" onClick={() => setQuery("")} className="mt-4 rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]">Clear search</button>
         </div>
       ) : (
+      <>
       {visibleSections.map((section, sectionIndex) => (
         <section key={section.title} className="space-y-4">
           <div className="flex items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-3">
@@ -140,6 +141,7 @@ export default function AdminDepartmentHub({
           </div>
         </section>
       ))}
+      </>
       )}
     </main>
   );

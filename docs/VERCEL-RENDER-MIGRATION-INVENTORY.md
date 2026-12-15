@@ -10,10 +10,10 @@
 | Framework / runtime | nextjs; Node 24.x | Node runtime |
 | Production domains | tgo-devstudio-prime.vercel.app, tgo-devstudio-prime-testimonygboroye.vercel.app | https://tgo-devstudio-prime.onrender.com |
 | Source repository | testimonygboroye/tgo-devstudio-prime | https://github.com/testimonygboroye/tgo-devstudio-prime |
-| Branch | Project-connected branch not returned in this read | main |
+| Branch | main (latest production deployments) | main |
 | Build command | Vercel-managed Next.js build | npm install; npm run build |
 | Start command | Vercel-managed | npm start |
-| Plan / region | Account plan not included in project metadata | free; frankfurt |
+| Plan / region | Hobby team plan | free; frankfurt |
 | Automatic deploys | Project metadata reports live=false | yes; previews off |
 | Latest Vercel production deployment | READY (dpl_GHDpojNqYJSLqigtRao1WChofjBY; 2026-12-03T12:18:58.285Z) | — |
 
@@ -97,14 +97,14 @@ The sample file is not a complete source of truth for the live deployment config
 
 ## Account/team-wide impact
 
-The authenticated Vercel user currently has one team, **testimonygboroye's projects** (`team_8gLEOPDY55G05Kl69vyruKh3`). A user-scope project listing returned exactly two projects in that team:
+The authenticated Vercel user currently has one **Hobby** team, **testimonygboroye's projects** (`team_8gLEOPDY55G05Kl69vyruKh3`). A user-scope project listing returned exactly two projects in that team:
 
 | Project | Project ID | Domains | Latest deployment |
 |---|---|---|---|
 | `tgo-devstudio-prime` | `prj_ZIe8oQRJKT28Bxs9M6UW7kNkZqE0` | `tgo-devstudio-prime.vercel.app`, `tgo-devstudio-prime-testimonygboroye.vercel.app` | READY |
 | `airmark-app` | `prj_qoudaKrGVSFt1ffuMupAot8a6g0L` | `airmark-app.vercel.app`, `airmark-app-testimonygboroye.vercel.app`, `airmark-app-git-main-testimonygboroye.vercel.app` | READY |
 
-No custom domains were returned by the Vercel team/user domain listing. The projects rely on their `.vercel.app` domains.
+No custom domains were returned by the Vercel team/user domain listing. The TGO project has one verified project alias, `tgo-devstudio-prime.vercel.app`; deployment-specific URLs are also generated under `.vercel.app`.
 
 **Important:** deleting the whole Vercel team/account rather than only the TGO project would also affect `airmark-app`. Airmark is a separate Vercel-hosted project and needs its own preservation/migration decision before any account-wide deletion.
 

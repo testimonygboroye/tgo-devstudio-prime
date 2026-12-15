@@ -75,6 +75,18 @@ const FILTERS = [
 ];
 
 function categoryLabel(category: string) {
+  const namedCategories: Record<string, string> = {
+    "ai-task-completed": "AI automation completed",
+    "ai-task-failed": "AI automation needs attention",
+    "ai-approval": "AI work awaiting approval",
+    "ai-provider-failure": "AI provider issues",
+    "team-message": "Team member messages",
+    "team-messages": "Team member messages",
+    "workforce-message": "Team member messages",
+    "internal-message": "Internal team messages",
+    workforce: "Workforce activity",
+  };
+  if (namedCategories[category.toLowerCase()]) return namedCategories[category.toLowerCase()];
   const acronyms: Record<string, string> = {
     ai: "AI", api: "API", seo: "SEO", sms: "SMS", pwa: "PWA", two: "2",
     whatsapp: "WhatsApp", paystack: "Paystack", push: "Push", "2fa": "2FA",

@@ -30,7 +30,7 @@ export default async function WorkforceSettingsPage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">Configure the navigation experience and installable workforce workspace on this device.</p>
       </header>
       <ScrollNavigationSettings
-        portal="workforce"
+        portal="workforce" canEdit={false}
         title="Workforce portal scroll speed"
         description="Set the Back to Top and Go to Bottom movement speeds independently for the workforce portal."
       />

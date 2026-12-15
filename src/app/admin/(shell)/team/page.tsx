@@ -4,6 +4,7 @@ import TeamMember from "@/models/TeamMember";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { guardCanView } from "@/lib/auth/pageGuards";
 import { getAdminBasePath } from "@/lib/adminPath";
+import { escapeAdminSearch } from "@/lib/adminSearch";
 
 const PAGE_SIZE = 10;
 
@@ -20,8 +21,9 @@ export default async function TeamListPage({ searchParams }: PageProps) {
   const currentPage = Math.max(1, parseInt(pageParam || "1", 10) || 1);
   const basePath = getAdminBasePath();
 
-  const filter = q
-    ? { $or: [{ name: { $regex: q, $options: "i" } }, { jobTitle: { $regex: q, $options: "i" } }] }
+  const safeQuery = escapeAdminSearch(q.trim());
+  const filter = safeQuery
+    ? { $or: [{ name: { $regex: safeQuery, $options: "i" } }, { jobTitle: { $regex: safeQuery, $options: "i" } }] }
     : {};
 
   const [teamMembers, totalCount] = await Promise.all([

@@ -16,7 +16,9 @@ const AI_PRIVACY_SECTION = `<h2>AI assistants and automated support</h2>
 <p>These three chat assistants are designed for read-only explanations and guidance. They are not given business-operation tools and cannot change project, payment, account or workforce records. Separate internal AI workforce features, if enabled, are governed by their own role permissions, activity logging and human-approval requirements.</p>
 <p>Conversation history is stored in the platform so you can return to previous questions. Public conversations are associated with a browser session; client and staff conversations are associated with the authenticated account. You can clear the active conversation using the assistant's clear-history control. Backups or security records may remain for limited recovery, audit or legal purposes. Do not enter passwords, API keys, access tokens, full card details or unnecessary sensitive information into an AI conversation.</p>\n<p>Privacy-rights and deletion requests are stored with a reference number, contact details, the service or account identifier supplied by the requester, request description, verification notes and resolution status so the request can be reviewed and tracked. We verify identity before disclosing or deleting personal information and may retain records where required or permitted by law.</p>`;
 
-export async function migrateLegalPages(updatedBy: Types.ObjectId | string) {
+let migrationPromise: Promise<{ migrated: number }> | null = null;
+
+async function performLegalPageMigration(updatedBy: Types.ObjectId | string) {
   const existing = await PageContent.find({ type: { $in: LEGAL_TYPES } })
     .select("type contentVersion")
     .lean();
@@ -71,4 +73,21 @@ export async function migrateLegalPages(updatedBy: Types.ObjectId | string) {
   }
 
   return { migrated: staleTypes.length + (privacyUpdated ? 1 : 0) };
+}
+
+
+/**
+ * Run the legal-content migration once per warm server process.
+ * Admin layouts execute on every navigation; without this guard each request
+ * repeats several MongoDB reads and writes before the page can render.
+ * Failed runs clear the cached promise so a later request can retry safely.
+ */
+export function migrateLegalPages(updatedBy: Types.ObjectId | string) {
+  if (!migrationPromise) {
+    migrationPromise = performLegalPageMigration(updatedBy).catch((error) => {
+      migrationPromise = null;
+      throw error;
+    });
+  }
+  return migrationPromise;
 }

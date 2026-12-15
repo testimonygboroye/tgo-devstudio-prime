@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Star, Home } from "lucide-react";
@@ -35,26 +35,36 @@ export default function ReviewsListClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const requestSequence = useRef(0);
   const [error, setError] = useState("");
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const loadReviews = useCallback(async () => {
+    const requestId = ++requestSequence.current;
     setIsLoading(true);
     setError("");
     const params = new URLSearchParams();
     if (statusFilter) params.set("status", statusFilter);
 
-    const res = await fetch(`/api/reviews?${params.toString()}`);
-    const data = await res.json();
+    try {
+      const response = await fetch(`/api/reviews?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (requestId !== requestSequence.current) return;
 
-    if (data.status !== "ok") {
-      setError(data.message || "Failed to load reviews.");
-      setIsLoading(false);
-      return;
+      if (!response.ok || data.status !== "ok") {
+        setError(data.message || "Failed to load reviews.");
+        return;
+      }
+
+      setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+      
+    } catch {
+      if (requestId === requestSequence.current) setError("Failed to load reviews.");
+    } finally {
+      if (requestId === requestSequence.current) setIsLoading(false);
     }
-
-    setReviews(data.reviews);
-    setIsLoading(false);
   }, [statusFilter]);
 
   useEffect(() => {

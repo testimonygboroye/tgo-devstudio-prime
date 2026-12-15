@@ -35,6 +35,52 @@ export async function GET(request: NextRequest) {
     recipientId: auth.session.user._id,
     status: { $ne: "dismissed" },
   };
+  if (params.get("summary") === "1") {
+    const [summary] = await PlatformNotification.aggregate([
+      { $match: baseFilter },
+      {
+        $group: {
+          _id: null,
+          totalCount: { $sum: 1 },
+          unreadCount: {
+            $sum: { $cond: [{ $eq: [{ $type: "$readAt" }, "missing"] }, 1, 0] },
+          },
+          actionRequiredCount: {
+            $sum: {
+              $cond: [
+                { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
+                1,
+                0,
+              ],
+            },
+          },
+          badgeCount: {
+            $sum: {
+              $cond: [
+                {
+                  $or: [
+                    { $eq: [{ $type: "$readAt" }, "missing"] },
+                    { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ]);
+    const response = NextResponse.json({
+      totalCount: Number(summary?.totalCount || 0),
+      unreadCount: Number(summary?.unreadCount || 0),
+      actionRequiredCount: Number(summary?.actionRequiredCount || 0),
+      badgeCount: Number(summary?.badgeCount || 0),
+    });
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    return response;
+  }
+
   const filter: Record<string, unknown> = { ...baseFilter };
 
   if (state === "unread") filter.readAt = { $exists: false };

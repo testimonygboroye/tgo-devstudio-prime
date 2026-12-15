@@ -41,7 +41,7 @@ export default function FaqItemForm({ mode, itemId, initialData }: FaqItemFormPr
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question, answer, category, displayOrder, publishStatus }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save FAQ item.");

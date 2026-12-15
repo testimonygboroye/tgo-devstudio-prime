@@ -99,19 +99,25 @@ export default function ReviewsListClient() {
     const key = action === "setFeatured" ? "featured" : "featuredOnHomepage";
     setTogglingId(review._id + action);
 
-    const res = await fetch(`/api/reviews/${review._id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, [key]: !review[key] }),
-    });
-    const data = await res.json();
+    try {
+      const response = await fetch(`/api/reviews/${review._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, [key]: !review[key] }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.status !== "ok") {
+        throw new Error(data.message || "Could not update this review.");
+      }
 
-    if (data.status === "ok") {
       setReviews((prev) =>
-        prev.map((r) => (r._id === review._id ? { ...r, [key]: data.review[key] } : r))
+        prev.map((item) => (item._id === review._id ? { ...item, [key]: data.review[key] } : item))
       );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update this review.");
+    } finally {
+      setTogglingId(null);
     }
-    setTogglingId(null);
   }
 
   return (

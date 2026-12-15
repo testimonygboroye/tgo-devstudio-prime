@@ -21,6 +21,10 @@ function dispatchWindowScroll(scrollY: number) {
 beforeEach(() => {
   jest.useFakeTimers();
   mockedUsePathname.mockReturnValue("/");
+  Object.defineProperty(window, "scrollY", {
+    configurable: true,
+    value: 0,
+  });
   Object.defineProperty(window, "innerHeight", {
     configurable: true,
     value: 800,

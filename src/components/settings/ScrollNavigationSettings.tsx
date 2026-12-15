@@ -6,13 +6,13 @@ import { Gauge, Save, RotateCcw } from "lucide-react";
 type Portal = "public" | "admin" | "client" | "workforce";
 type Durations = { topDurationMs: number; bottomDurationMs: number };
 
-const DEFAULTS: Durations = { topDurationMs: 200, bottomDurationMs: 200 };
+const DEFAULTS: Durations = { topDurationMs: 700, bottomDurationMs: 700 };
 
 function speedLabel(duration: number) {
-  if (duration <= 450) return "Very fast";
-  if (duration <= 850) return "Fast";
-  if (duration <= 1500) return "Balanced";
-  if (duration <= 2800) return "Slow";
+  if (duration <= 300) return "Very fast";
+  if (duration <= 650) return "Fast";
+  if (duration <= 1300) return "Balanced";
+  if (duration <= 2600) return "Slow";
   return "Very slow";
 }
 
@@ -48,8 +48,8 @@ export default function ScrollNavigationSettings({
         if (!active) return;
         const current = result.scrollNavigation?.[portal] || DEFAULTS;
         const next = {
-          topDurationMs: Math.min(600, Math.max(150, Number(current.topDurationMs) || DEFAULTS.topDurationMs)),
-          bottomDurationMs: Math.min(600, Math.max(150, Number(current.bottomDurationMs) || DEFAULTS.bottomDurationMs)),
+          topDurationMs: Math.min(5000, Math.max(150, Number(current.topDurationMs) || DEFAULTS.topDurationMs)),
+          bottomDurationMs: Math.min(5000, Math.max(150, Number(current.bottomDurationMs) || DEFAULTS.bottomDurationMs)),
         };
         setValues(next);
         setSavedValues(next);
@@ -83,8 +83,11 @@ export default function ScrollNavigationSettings({
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not save scroll settings.");
-      setSavedValues(values);
-      setMessage("Your site-wide scroll speeds have been saved.");
+      const saved = result.settings as Durations;
+      setValues(saved);
+      setSavedValues(saved);
+      window.dispatchEvent(new CustomEvent("tgo:scroll-settings-updated", { detail: { portal, settings: saved } }));
+      setMessage("Your site-specific scroll speeds have been saved.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save scroll settings.");
     } finally {
@@ -135,7 +138,7 @@ export default function ScrollNavigationSettings({
               id={`scroll-speed-${portal}-${field}`}
               type="range"
               min={150}
-              max={600}
+              max={5000}
               step={50}
               value={values[field]}
               disabled={loading || saving}
@@ -145,7 +148,7 @@ export default function ScrollNavigationSettings({
             />
             <div id={`scroll-speed-help-${portal}-${field}`} className="mt-2 flex justify-between text-[10px] text-[var(--text-muted)]">
               <span>Faster · 0.15s</span>
-              <span>Slower · 0.60s</span>
+              <span>Slower · 5.00s</span>
             </div>
           </div>
         ))}

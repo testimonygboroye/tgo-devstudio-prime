@@ -295,3 +295,11 @@
 [data-tgo-admin-root] .surface-card:hover {
   transform: translateY(-2px);
 }
+
+
+[data-tgo-admin-content] {
+  width: 100%;
+  max-width: 1600px;
+  min-width: 0;
+  margin-inline: auto;
+}

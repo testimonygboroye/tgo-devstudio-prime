@@ -567,7 +567,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
         )}
         <div className="flex flex-col gap-3 border-t border-[var(--border-subtle)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <p className="text-xs text-[var(--text-muted)]" aria-live="polite">
-            Showing {data.notifications.length.toLocaleString("en")} of {data.filteredCount.toLocaleString("en")} matching notifications
+            Loaded {data.notifications.length.toLocaleString("en")} of {data.filteredCount.toLocaleString("en")} notifications
             {category !== "all" ? ` in ${categoryLabel(category)}` : ""}
           </p>
           {data.hasMore && data.nextCursor && (

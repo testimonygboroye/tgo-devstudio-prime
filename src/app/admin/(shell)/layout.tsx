@@ -10,15 +10,32 @@ import AdminTopBar from "@/components/admin/AdminTopBar";
 import AIChatWidget from "@/components/shared/AIChatWidget";
 import { migrateLegalPages } from "@/lib/migrateLegalPages";
 
+const internalVisitorChecks = new Map<string, Promise<void>>();
+
 export default async function AdminShellLayout({children}:{children:React.ReactNode}) {
   const session=await getServerSession();
   const basePath=getAdminBasePath();
   if(session?.role?.isFounderRole){await connectToDatabase();await migrateLegalPages(session.user._id);}
   const visitorId=(await cookies()).get("tgo_visitor_id")?.value;
-  if(session?.role?.isFounderRole&&visitorId&&/^[a-zA-Z0-9-]{12,80}$/.test(visitorId)){
-    await connectToDatabase();
-    const marked=await Visitor.updateOne({visitorId,isInternal:{$ne:true}},{$set:{isInternal:true}});
-    if(marked.modifiedCount>0)await PageView.updateMany({visitorId},{$set:{isInternal:true}});
+  if (session?.role?.isFounderRole && visitorId && /^[a-zA-Z0-9-]{12,80}$/.test(visitorId)) {
+    let check = internalVisitorChecks.get(visitorId);
+    if (!check) {
+      check = (async () => {
+        await connectToDatabase();
+        const marked = await Visitor.updateOne(
+          { visitorId, isInternal: { $ne: true } },
+          { $set: { isInternal: true } },
+        );
+        if (marked.modifiedCount > 0) {
+          await PageView.updateMany({ visitorId }, { $set: { isInternal: true } });
+        }
+      })().catch((error) => {
+        internalVisitorChecks.delete(visitorId);
+        throw error;
+      });
+      internalVisitorChecks.set(visitorId, check);
+    }
+    await check;
   }
   if(!session){
     const headersList=await headers();

@@ -7,7 +7,37 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 type Portal = "public" | "admin" | "client" | "workforce";
 type PortalDurations = { topDurationMs: number; bottomDurationMs: number };
 
-const DEFAULT_DURATIONS: PortalDurations = { topDurationMs: 900, bottomDurationMs: 900 };
+const DEFAULT_DURATIONS: PortalDurations = { topDurationMs: 200, bottomDurationMs: 200 };
+const SETTINGS_CACHE_TTL_MS = 60_000;
+const settingsCache = new Map<Portal, { value: PortalDurations; expiresAt: number }>();
+const settingsRequests = new Map<Portal, Promise<PortalDurations>>();
+
+function loadPortalSettings(portal: Portal): Promise<PortalDurations> {
+  const cached = settingsCache.get(portal);
+  if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.value);
+
+  const pending = settingsRequests.get(portal);
+  if (pending) return pending;
+
+  const request = fetch("/api/platform/experience-settings")
+    .then((response) => {
+      if (!response.ok) throw new Error("Settings unavailable");
+      return response.json();
+    })
+    .then((result) => {
+      const saved = result.scrollNavigation?.[portal];
+      const value = {
+        topDurationMs: Math.min(600, Math.max(150, Number(saved?.topDurationMs) || DEFAULT_DURATIONS.topDurationMs)),
+        bottomDurationMs: Math.min(600, Math.max(150, Number(saved?.bottomDurationMs) || DEFAULT_DURATIONS.bottomDurationMs)),
+      };
+      settingsCache.set(portal, { value, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS });
+      return value;
+    })
+    .finally(() => settingsRequests.delete(portal));
+
+  settingsRequests.set(portal, request);
+  return request;
+}
 const FALLBACK_PATHS = new Set(["/offline", "/offline.html", "/504", "/500", "/error"]);
 
 function isFallbackView(pathname: string) {
@@ -50,7 +80,7 @@ function animateScroll(
   const distance = destination - start;
 
   if (Math.abs(distance) < 1) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || durationMs <= 150) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || durationMs <= 220) {
     if (element) element.scrollTop = destination;
     else window.scrollTo({ top: destination, behavior: "auto" });
     return;
@@ -90,15 +120,11 @@ export default function GlobalScrollControls() {
     let active = true;
     const portal = portalForPath(pathname);
 
-    fetch("/api/platform/experience-settings", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Settings unavailable"))))
-      .then((result) => {
-        if (!active) return;
-        const saved = result.scrollNavigation?.[portal];
-        setDurations({
-          topDurationMs: Number(saved?.topDurationMs) || DEFAULT_DURATIONS.topDurationMs,
-          bottomDurationMs: Number(saved?.bottomDurationMs) || DEFAULT_DURATIONS.bottomDurationMs,
-        });
+    const cached = settingsCache.get(portal);
+    if (cached) setDurations(cached.value);
+    loadPortalSettings(portal)
+      .then((value) => {
+        if (active) setDurations(value);
       })
       .catch(() => {
         if (active) setDurations(DEFAULT_DURATIONS);
@@ -179,16 +205,16 @@ export default function GlobalScrollControls() {
   return (
     <div
       data-tgo-global-scroll-controls
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] z-[90] flex justify-center"
+      className="tgo-global-scroll-controls pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] z-[90] flex justify-center"
       aria-label="Page scroll controls"
     >
-      <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/10 bg-[#0A102A]/90 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,.32)] backdrop-blur-xl">
+      <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/15 bg-[#10182a] p-1.5">
         <button
           type="button"
           onClick={() => scrollToEdge("top")}
           aria-label="Back to top"
           title="Back to top"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-cyan-200 transition hover:border-cyan-300/50 hover:bg-white/[0.12] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.045] text-[#c5baf5] transition-colors duration-100 hover:border-[#8f7ce0]/45 hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8aff]"
         >
           <ArrowUp size={20} strokeWidth={2.2} />
         </button>

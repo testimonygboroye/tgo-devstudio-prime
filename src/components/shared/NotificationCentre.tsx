@@ -150,7 +150,6 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {

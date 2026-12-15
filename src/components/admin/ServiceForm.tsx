@@ -127,21 +127,27 @@ export default function ServiceForm({ mode, serviceId, initialData }: ServiceFor
   }
 
   async function handleDelete() {
+    if (!serviceId) return;
     if (confirmText !== "DELETE") {
       setError("You must type DELETE exactly to confirm.");
       return;
     }
     setIsDeleting(true);
     setError("");
-    const res = await fetch(`/api/services/${serviceId}`, { method: "DELETE" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.message || "Failed to delete service.");
+    try {
+      const response = await fetch(`/api/services/${serviceId}`, { method: "DELETE" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data.message || "Failed to delete service.");
+        return;
+      }
+      router.refresh();
+      setSavedMessage("Deleted successfully.");
+    } catch {
+      setError("Could not delete the service. Please try again.");
+    } finally {
       setIsDeleting(false);
-      return;
     }
-    router.refresh();
-    setSavedMessage("Saved successfully.");
   }
 
   const isRtl = RTL_LOCALES.includes(currentLocale);

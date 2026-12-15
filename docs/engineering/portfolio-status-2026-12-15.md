@@ -87,4 +87,4 @@ All six projects received dated continuation reports. Flow, Airmark, TruVote and
 
 ## Notification and timestamp
 
-The model-visible parent notification is attempted after this report is committed. Its delivery result will be recorded in the rolling portfolio report after the host response.
+A model-visible parent notification was attempted after this report was committed. The notification action returned HTTP 404 — Action not found before invocation; no notification was accepted and delivery is unconfirmed. No phone push is claimed.

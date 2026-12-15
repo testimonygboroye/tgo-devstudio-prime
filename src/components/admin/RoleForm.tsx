@@ -83,7 +83,7 @@ export default function RoleForm({ mode, roleId, initialData }: RoleFormProps) {
           contentPermissions: permissions,
         }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save role.");

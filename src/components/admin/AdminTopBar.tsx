@@ -102,14 +102,13 @@ export default function AdminTopBar() {
     ? SETTINGS_SUBPAGE_LABELS[subpageKey]
     : (adminSegments[1] ? humanize(adminSegments[1]) : undefined);
   const breadcrumb = ["TGO Studio Admin", sectionLabel, subpageLabel].filter(Boolean).join(" / ");
-  const heading = subpageLabel || sectionLabel || "Dashboard";
 
   return (
     <div data-tgo-admin-topbar className="mb-8 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         <div className="min-w-0">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">{breadcrumb}</p>
-          <h1 className="mt-1 text-2xl font-bold font-display text-[var(--text-primary)]">{heading}</h1>
+          <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">Workspace controls and platform operations</p>
         </div>
       </div>
       <div className="flex items-center gap-3">

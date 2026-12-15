@@ -2788,3 +2788,20 @@ main > section[class*="-intro"]:first-of-type p {
 .tgo-admin-shell :is(.tgo-department-card,.tgo-record-row){
   transition-duration:100ms!important;
 }
+
+/* Inline presentation from older admin modules is normalised as well. */
+.tgo-admin-shell [style*="gradient"]{
+  background-image:none!important;
+}
+.tgo-admin-shell [style*="shadow"]{
+  box-shadow:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+}
+.tgo-admin-shell [style*="backdrop-filter"]{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell [style*="filter:"]{
+  filter:none!important;
+}

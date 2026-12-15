@@ -138,7 +138,7 @@ export default function BlogPostForm({ mode, postId, initialData }: BlogPostForm
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save blog post.");
@@ -163,7 +163,7 @@ export default function BlogPostForm({ mode, postId, initialData }: BlogPostForm
 
     try {
       const response = await fetch(`/api/blog/${postId}`, { method: "DELETE" });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to delete blog post.");

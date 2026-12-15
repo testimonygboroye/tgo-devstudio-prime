@@ -2080,3 +2080,18 @@ main > section[class*="-intro"]:first-of-type p {
     animation:none!important;
   }
 }
+
+
+/* Shared portal scroll controls use a quiet, solid finish with no glow or blur. */
+.tgo-global-scroll-controls,
+.tgo-global-scroll-controls *{
+  box-shadow:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-global-scroll-controls button{
+  transition-duration:100ms!important;
+  animation:none!important;
+}

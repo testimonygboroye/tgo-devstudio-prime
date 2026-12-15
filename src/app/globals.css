@@ -2421,3 +2421,87 @@ main > section[class*="-intro"]:first-of-type p {
  .tgo-admin-shell .tgo-record-open{grid-column:3;grid-row:1}
  .tgo-admin-shell .tgo-record-footer{align-items:stretch;flex-direction:column}
 }
+
+
+/* Admin form finishing system and rich-editor readiness. */
+.tgo-admin-shell form>div.flex.items-center.gap-3,
+.tgo-admin-shell form>div.flex.flex-wrap.items-center.gap-3{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+  padding-top:16px;
+  border-top:1px solid var(--admin-line);
+}
+.tgo-admin-shell form button[type="submit"],
+.tgo-admin-shell form button.btn-premium-primary{
+  min-height:44px;
+  padding:0 20px;
+  border:1px solid rgba(191,177,255,.3)!important;
+  background:#5947a5!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+.tgo-admin-shell form button[type="submit"]:hover,
+.tgo-admin-shell form button.btn-premium-primary:hover{
+  background:#6654b4!important;
+}
+.tgo-admin-shell form button[type="button"]:not(.tgo-danger-action){
+  box-shadow:none!important;
+}
+.tgo-admin-shell form .text-red-400,
+.tgo-admin-shell form .text-red-500{
+  color:#e6a2a2!important;
+}
+.tgo-admin-shell form .text-emerald-400{
+  color:#9bcab6!important;
+}
+.tgo-admin-shell form .animate-pulse{
+  animation:none!important;
+}
+.tgo-admin-shell .tgo-rich-editor-initialising{
+  display:flex;
+  min-height:360px;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  border:1px solid var(--admin-line);
+  border-radius:12px;
+  background:var(--admin-panel);
+  color:var(--admin-muted);
+  font-size:12px;
+}
+.tgo-admin-shell .tgo-rich-editor-initialising-line{
+  width:min(240px,60%);
+  height:3px;
+  border-radius:2px;
+  background:linear-gradient(90deg,#5947a5 0 38%,#26334b 38% 100%);
+}
+.tgo-admin-shell .tiptap,
+.tgo-admin-shell .ProseMirror{
+  caret-color:#c6b9f6;
+}
+.tgo-admin-shell .ProseMirror:focus{
+  outline:none!important;
+}
+.tgo-admin-shell .tiptap table{
+  display:table;
+  width:100%;
+}
+.tgo-admin-shell .ProseMirror th,
+.tgo-admin-shell .ProseMirror td{
+  min-width:90px;
+  padding:8px;
+  border:1px solid var(--admin-line-strong);
+}
+.tgo-admin-shell .ProseMirror th{
+  background:#18243a;
+  color:#e8eaf0;
+}
+.tgo-admin-shell .ProseMirror code{
+  border-radius:4px;
+  background:#1a2540;
+  padding:2px 5px;
+  color:#d4cafa;
+}

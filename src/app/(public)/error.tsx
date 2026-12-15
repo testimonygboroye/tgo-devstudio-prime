@@ -18,7 +18,7 @@ export default function PublicError({error,reset}:{error:Error&{digest?:string};
     return()=>controller.abort();
   },[error]);
   return(
-    <main className="public-error-state">
+    <main data-tgo-fallback="true" className="public-error-state">
       <img src="/images/illustrations/error-recovery.svg" alt="" aria-hidden="true" className="public-error-illustration"/>
       <div className="public-error-mark"><AlertTriangle size={27}/><span/></div>
       <span className="eyebrow-label">{copy.errorEyebrow}</span>

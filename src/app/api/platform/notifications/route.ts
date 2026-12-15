@@ -30,6 +30,22 @@ export async function GET(request: NextRequest) {
     : 30;
   const state = params.get("state") || "all";
   const category = params.get("category")?.trim().slice(0, 80);
+  const rawCursor = params.get("cursor");
+  let cursorFilter: Record<string, unknown> | null = null;
+  if (rawCursor) {
+    const separator = rawCursor.lastIndexOf("|");
+    const cursorDate = separator > 0 ? new Date(rawCursor.slice(0, separator)) : new Date(NaN);
+    const cursorId = separator > 0 ? rawCursor.slice(separator + 1) : "";
+    if (!Number.isFinite(cursorDate.getTime()) || !Types.ObjectId.isValid(cursorId)) {
+      return NextResponse.json({ error: "Invalid notification page cursor." }, { status: 400 });
+    }
+    cursorFilter = {
+      $or: [
+        { createdAt: { $lt: cursorDate } },
+        { createdAt: cursorDate, _id: { $lt: new Types.ObjectId(cursorId) } },
+      ],
+    };
+  }
 
   const baseFilter: Record<string, unknown> = {
     recipientId: auth.session.user._id,
@@ -91,12 +107,13 @@ export async function GET(request: NextRequest) {
   }
   if (state === "resolved") filter.status = "resolved";
   if (category) filter.category = category;
+  if (cursorFilter) Object.assign(filter, cursorFilter);
 
   const [items, unreadCount, readCount, actionRequiredCount, resolvedCount, badgeCount, totalCount, categoryCounts] =
     await Promise.all([
       PlatformNotification.find(filter)
-        .sort({ createdAt: -1 })
-        .limit(limit)
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(limit + 1)
         .select("category title body href actionLabel priority requiresAction status readAt resolvedAt createdAt")
         .lean(),
       PlatformNotification.countDocuments({
@@ -169,8 +186,15 @@ export async function GET(request: NextRequest) {
       ]),
     ]);
 
+  const hasMore = items.length > limit;
+  const pageItems = hasMore ? items.slice(0, limit) : items;
+  const lastItem = pageItems[pageItems.length - 1];
+  const nextCursor = hasMore && lastItem
+    ? `${lastItem.createdAt.toISOString()}|${String(lastItem._id)}`
+    : null;
+
   const response = NextResponse.json({
-    notifications: items.map((item) => ({
+    notifications: pageItems.map((item) => ({
       id: String(item._id),
       category: item.category,
       title: item.title,
@@ -190,6 +214,8 @@ export async function GET(request: NextRequest) {
     resolvedCount,
     badgeCount,
     totalCount,
+    hasMore,
+    nextCursor,
     categoryCounts: categoryCounts.map((item) => ({
       category: String(item._id || "other"),
       total: Number(item.total || 0),

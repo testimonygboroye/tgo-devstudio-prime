@@ -18,22 +18,29 @@ export default async function CaseStudiesListPage({ searchParams }: PageProps) {
   await connectToDatabase();
 
   const { q = "", page: pageParam } = await searchParams;
-  const currentPage = Math.max(1, parseInt(pageParam || "1", 10) || 1);
+  const requestedPage = Math.max(1, Number.parseInt(pageParam || "1", 10) || 1);
   const basePath = getAdminBasePath();
 
   const safeQuery = escapeAdminSearch(q.trim());
   const filter = safeQuery ? { title: { $regex: safeQuery, $options: "i" } } : {};
 
-  const [projects, totalCount] = await Promise.all([
+  const [totalCount, initialRecords] = await Promise.all([
+    Project.countDocuments(filter),
     Project.find(filter)
       .sort({ createdAt: -1 })
-      .skip((currentPage - 1) * PAGE_SIZE)
+      .skip((requestedPage - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE)
       .lean(),
-    Project.countDocuments(filter),
   ]);
-
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const projects = currentPage === requestedPage
+    ? initialRecords
+    : await Project.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((currentPage - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+        .lean();
 
   function buildHref(page: number) {
     const params = new URLSearchParams();

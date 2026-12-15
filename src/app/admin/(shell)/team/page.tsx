@@ -18,7 +18,7 @@ export default async function TeamListPage({ searchParams }: PageProps) {
   await connectToDatabase();
 
   const { q = "", page: pageParam } = await searchParams;
-  const currentPage = Math.max(1, parseInt(pageParam || "1", 10) || 1);
+  const requestedPage = Math.max(1, Number.parseInt(pageParam || "1", 10) || 1);
   const basePath = getAdminBasePath();
 
   const safeQuery = escapeAdminSearch(q.trim());
@@ -26,16 +26,23 @@ export default async function TeamListPage({ searchParams }: PageProps) {
     ? { $or: [{ name: { $regex: safeQuery, $options: "i" } }, { jobTitle: { $regex: safeQuery, $options: "i" } }] }
     : {};
 
-  const [teamMembers, totalCount] = await Promise.all([
+  const [totalCount, initialRecords] = await Promise.all([
+    TeamMember.countDocuments(filter),
     TeamMember.find(filter)
       .sort({ displayOrder: 1, createdAt: 1 })
-      .skip((currentPage - 1) * PAGE_SIZE)
+      .skip((requestedPage - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE)
       .lean(),
-    TeamMember.countDocuments(filter),
   ]);
-
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const teamMembers = currentPage === requestedPage
+    ? initialRecords
+    : await TeamMember.find(filter)
+        .sort({ displayOrder: 1, createdAt: 1 })
+        .skip((currentPage - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+        .lean();
 
   function buildHref(page: number) {
     const params = new URLSearchParams();

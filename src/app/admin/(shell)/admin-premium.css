@@ -1,0 +1,208 @@
+/* TGO DevStudio Admin — unified premium interface layer.
+   Scoped to the admin shell so the rest of the platform can be upgraded
+   deliberately without changing client/workforce/public experiences yet. */
+
+[data-tgo-admin-shell] {
+  --bg-page: #0A102A;
+  --bg-surface: #111A35;
+  --bg-surface-2: #172342;
+  --surface-hover: #202F52;
+  --border-subtle: rgba(151, 171, 220, 0.16);
+  --text-primary: #F4F6FF;
+  --text-secondary: #B6C1DA;
+  --text-muted: #8492B2;
+  --admin-purple: #6C3CE9;
+  --admin-purple-strong: #5B2EE8;
+  --admin-cyan: #2EC5F0;
+  --admin-cyan-soft: #22D3EE;
+  color: var(--text-primary);
+  color-scheme: dark;
+  background: var(--bg-page);
+}
+
+[data-tgo-admin-shell] #admin-scroll-area {
+  min-width: 0;
+  background:
+    radial-gradient(ellipse 70% 32% at 50% 0%, rgba(91, 46, 232, 0.09), transparent 70%),
+    linear-gradient(180deg, #0D1733 0%, #0A102A 42%, #0A102A 100%);
+  scrollbar-color: #35466D transparent;
+}
+
+[data-tgo-admin-sidebar] {
+  background: #0D1731 !important;
+  border-color: rgba(151, 171, 220, 0.15) !important;
+  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.16) !important;
+}
+
+[data-tgo-admin-sidebar] nav {
+  scrollbar-width: thin;
+  scrollbar-color: #35466D transparent;
+}
+
+[data-tgo-admin-sidebar] nav summary {
+  min-height: 40px;
+  letter-spacing: 0.11em;
+}
+
+[data-tgo-admin-sidebar] nav a {
+  min-height: 42px;
+  border: 1px solid transparent;
+}
+
+[data-tgo-admin-sidebar] nav a:hover {
+  border-color: rgba(46, 197, 240, 0.16);
+}
+
+[data-tgo-admin-sidebar] nav a[aria-current="page"],
+[data-tgo-admin-sidebar] nav a.bg-gradient-to-r {
+  box-shadow: 0 8px 20px rgba(91, 46, 232, 0.18);
+}
+
+[data-tgo-admin-topbar] {
+  min-height: 66px;
+  align-items: center;
+  border-color: var(--border-subtle) !important;
+}
+
+[data-tgo-admin-topbar] h1 {
+  color: var(--text-primary);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+[data-tgo-admin-topbar] p {
+  letter-spacing: 0.09em;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area h1 {
+  color: var(--text-primary);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area h2 {
+  color: var(--text-primary);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area h3,
+[data-tgo-admin-shell] #admin-scroll-area h4 {
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area .surface-card {
+  background: linear-gradient(155deg, #141F3D 0%, #111A35 100%);
+  border: 1px solid rgba(151, 171, 220, 0.16);
+  border-radius: 18px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
+  isolation: auto;
+  transform: none;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area .surface-card::before,
+[data-tgo-admin-shell] #admin-scroll-area .surface-card::after {
+  display: none;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area .surface-card:hover {
+  border-color: rgba(46, 197, 240, 0.32);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.22);
+  transform: translateY(-2px);
+}
+
+[data-tgo-admin-shell] #admin-scroll-area input:not([type="checkbox"]):not([type="radio"]),
+[data-tgo-admin-shell] #admin-scroll-area select,
+[data-tgo-admin-shell] #admin-scroll-area textarea {
+  border-color: rgba(151, 171, 220, 0.2);
+  background-color: #0D1731;
+  color: var(--text-primary);
+}
+
+[data-tgo-admin-shell] #admin-scroll-area input::placeholder,
+[data-tgo-admin-shell] #admin-scroll-area textarea::placeholder {
+  color: #8492B2;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area input:focus,
+[data-tgo-admin-shell] #admin-scroll-area select:focus,
+[data-tgo-admin-shell] #admin-scroll-area textarea:focus {
+  outline: 2px solid rgba(46, 197, 240, 0.45);
+  outline-offset: 1px;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area th {
+  color: #B6C1DA;
+  background: #172342;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area td,
+[data-tgo-admin-shell] #admin-scroll-area th {
+  border-color: rgba(151, 171, 220, 0.14);
+}
+
+[data-tgo-admin-shell] #admin-scroll-area .text-neutral-400,
+[data-tgo-admin-shell] #admin-scroll-area .text-slate-400 {
+  color: #B6C1DA;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area .text-neutral-500,
+[data-tgo-admin-shell] #admin-scroll-area .text-slate-500 {
+  color: #8492B2;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area .border-neutral-800,
+[data-tgo-admin-shell] #admin-scroll-area .border-slate-800 {
+  border-color: rgba(151, 171, 220, 0.16);
+}
+
+[data-tgo-admin-shell] #admin-scroll-area .bg-neutral-950,
+[data-tgo-admin-shell] #admin-scroll-area .bg-slate-950 {
+  background-color: #0A102A;
+}
+
+[data-tgo-admin-shell] #admin-scroll-area button:focus-visible,
+[data-tgo-admin-shell] #admin-scroll-area a:focus-visible {
+  outline: 2px solid var(--admin-cyan);
+  outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  [data-tgo-admin-shell] #admin-scroll-area {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 1.25rem;
+  }
+
+  [data-tgo-admin-topbar] {
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+  }
+
+  [data-tgo-admin-shell] #admin-scroll-area h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tgo-admin-shell] *,
+  [data-tgo-admin-shell] *::before,
+  [data-tgo-admin-shell] *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

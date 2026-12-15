@@ -81,4 +81,4 @@ Seven repositories are accessible. `testimonygboroye/supabase` was excluded beca
 - Daily engineering runs remain implementation/test/report only; release review belongs to the separate weekly cycle.
 
 ### Notification delivery
-A model-visible parent notification will be attempted after this portfolio report is committed. The final delivery result will be recorded in the next report update if the notification service returns a result.
+A model-visible parent notification was attempted after this portfolio report was committed. The notification action returned HTTP 404 — Action not found before invocation; no notification was accepted and delivery is unconfirmed. No phone push is claimed.

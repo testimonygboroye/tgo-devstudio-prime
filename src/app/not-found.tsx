@@ -9,7 +9,7 @@ export default async function NotFound() {
   const settings = await getPublicSiteSettings().catch(() => null);
   const copy = settings || PUBLIC_SITE_SETTINGS_DEFAULTS;
   return (
-    <main className="tgo-not-found min-h-[100svh] w-full overflow-hidden px-5 py-12 sm:px-8">
+    <main data-tgo-fallback="true" className="tgo-not-found min-h-[100svh] w-full overflow-hidden px-5 py-12 sm:px-8">
       <div className="mx-auto flex min-h-[calc(100svh-6rem)] w-full max-w-3xl flex-col items-center justify-center text-center">
         <div className="relative mb-9 flex h-36 w-36 items-center justify-center rounded-full border border-violet-400/30 bg-violet-500/[.06] sm:h-44 sm:w-44">
           <div className="absolute inset-3 rounded-full border border-dashed border-cyan-300/25" />

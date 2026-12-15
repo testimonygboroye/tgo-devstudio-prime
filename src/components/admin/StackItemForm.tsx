@@ -41,7 +41,7 @@ export default function StackItemForm({ mode, itemId, initialData }: StackItemFo
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ category, title, description, displayOrder, publishStatus }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save stack item.");

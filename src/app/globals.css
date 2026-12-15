@@ -2762,3 +2762,16 @@ main > section[class*="-intro"]:first-of-type p {
     transition-duration:.01ms!important;
   }
 }
+
+/* Breadcrumb context is intentionally not a second page-level heading. */
+.tgo-admin-shell .tgo-admin-topbar .tgo-admin-context-title{
+  margin:7px 0 0!important;
+  color:var(--admin-ink)!important;
+  font-size:clamp(1.15rem,1.8vw,1.55rem)!important;
+  font-weight:650!important;
+  line-height:1.2!important;
+  letter-spacing:-.035em!important;
+}
+.tgo-admin-shell :is([class*="linear-gradient"],[class*="radial-gradient"],[class*="conic-gradient"]){
+  background-image:none!important;
+}

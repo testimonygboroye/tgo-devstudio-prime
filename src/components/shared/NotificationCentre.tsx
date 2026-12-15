@@ -124,6 +124,8 @@ export function NotificationBell({
   }, []);
 
   useEffect(() => {
+    const onNotificationsUpdated = () => void refresh();
+    window.addEventListener("tgo:notifications-updated", onNotificationsUpdated);
     const timer = setTimeout(() => void refresh(), 0);
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
@@ -137,6 +139,7 @@ export function NotificationBell({
       clearTimeout(timer);
       clearInterval(interval);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("tgo:notifications-updated", onNotificationsUpdated);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [refresh]);
@@ -239,6 +242,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Update failed.");
+      window.dispatchEvent(new Event("tgo:notifications-updated"));
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Update failed.");

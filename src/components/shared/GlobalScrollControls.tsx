@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowDown, ArrowUp } from "lucide-react";
 
@@ -37,7 +37,7 @@ function animateScroll(
   scroller: HTMLElement | null,
   edge: "top" | "bottom",
   durationMs: number,
-  frameRef: React.MutableRefObject<number | null>,
+  frameRef: MutableRefObject<number | null>,
 ) {
   if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
 
@@ -174,7 +174,7 @@ export default function GlobalScrollControls() {
     );
   };
 
-  if (!visible || isFallbackView(pathname)) return null;
+  if (!visible) return null;
 
   return (
     <div

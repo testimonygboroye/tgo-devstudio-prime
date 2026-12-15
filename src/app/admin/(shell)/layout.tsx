@@ -31,7 +31,7 @@ export default async function AdminShellLayout({children}:{children:React.ReactN
     <AdminSidebar userName={session.user.name} userEmail={session.user.email} roleName={session.role.name} basePath={basePath} isFounder={session.role.isFounderRole===true}/>
     <div id="admin-scroll-area" className="ml-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-6 md:px-10 md:py-8">
       <AdminTopBar/>
-      {children}
+      <div data-tgo-admin-content>{children}</div>
       <BackToTopButton scrollContainerId="admin-scroll-area" position="right"/>
     </div>
     <AIChatWidget scope="admin" adminBasePath={basePath}/>

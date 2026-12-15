@@ -76,34 +76,34 @@ export default async function FounderControlCentrePage() {
 
   return (
     <div className="space-y-7 pb-10">
-      <section className="relative overflow-hidden rounded-3xl border border-violet-400/20 bg-[radial-gradient(circle_at_85%_10%,rgba(46,197,240,0.18),transparent_30%),linear-gradient(125deg,#111735_0%,#17133a_52%,#101b35_100%)] p-6 shadow-2xl shadow-violet-950/20 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
+      <section className="admin-page-header">
+        
         <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-3xl">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-200">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />
+            <div className="admin-eyebrow mb-4 inline-flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Founder command environment
             </div>
-            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Business Control Centre</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
+            <h2 className="admin-page-title">Business Control Centre</h2>
+            <p className="mt-3 max-w-2xl admin-page-description mt-3">
               One operational view of identity, governance, platform activity and the business systems being brought online across TGO DevStudio.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href={`${basePath}/users`} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-100">
+              <Link href={`${basePath}/users`} className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--text-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--bg-page)] transition-colors hover:opacity-90">
                 Manage people <ArrowUpRight size={16} />
               </Link>
-              <Link href={`${basePath}/audit-log`} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">
+              <Link href={`${basePath}/audit-log`} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-white/10">
                 Review activity <Activity size={16} />
               </Link>
             </div>
           </div>
           <div className="grid min-w-[230px] grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur">
-              <p className="text-xs text-slate-400">Platform runtime</p>
+            <div className="admin-metric">
+              <p className="text-xs text-[var(--text-muted)]">Platform runtime</p>
               <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-white">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" /> Connected
               </p>
-              <p className="mt-1 text-[11px] text-slate-400">Database session active</p>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">Database session active</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur">
               <p className="text-xs text-slate-400">Environment</p>

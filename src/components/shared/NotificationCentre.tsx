@@ -94,7 +94,7 @@ export function NotificationBell({
 
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch("/api/platform/notifications?limit=1", {
+      const response = await fetch("/api/platform/notifications?summary=1", {
         cache: "no-store",
       });
       if (response.ok) {
@@ -108,12 +108,19 @@ export function NotificationBell({
 
   useEffect(() => {
     const timer = setTimeout(() => void refresh(), 0);
-    const interval = setInterval(() => void refresh(), 15000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 30000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", refresh);
     return () => {
       clearTimeout(timer);
       clearInterval(interval);
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [refresh]);
 
@@ -173,7 +180,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
     void load();
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") void load();
-    }, 15000);
+    }, 45000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void load();
     };
@@ -212,7 +219,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
     <main className="tgo-notification-centre mx-auto min-h-screen w-full max-w-7xl px-4 pb-20 pt-4 sm:px-6 lg:px-8">
       <header className="mb-7 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[.18em] text-cyan-400">
+          <p className="text-xs font-semibold uppercase tracking-[.18em] text-[#b9adef]">
             Activity and operational intelligence
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
@@ -223,7 +230,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
             complete an outstanding task; action-required notifications remain active until resolved.
           </p>
           <p className="mt-2 text-xs text-[var(--text-muted)]">
-            Automatically refreshes every 15 seconds while this page is visible.
+            Refreshes quietly while this page is active.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -231,7 +238,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
             type="button"
             onClick={() => void load()}
             disabled={refreshing}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-cyan-400/40 disabled:opacity-60"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#8f7ce0]/40 disabled:opacity-60"
           >
             <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
             Refresh
@@ -282,7 +289,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
             <button
               type="button"
               onClick={() => setCategory("all")}
-              className="text-xs font-semibold text-cyan-300 hover:text-cyan-200"
+              className="text-xs font-semibold text-[#b9adef] hover:text-[#d0c8f5]"
             >
               Clear category filter
             </button>
@@ -304,8 +311,8 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
                   onClick={() => setCategory(selected ? "all" : item.category)}
                   className={`rounded-2xl border p-4 text-left transition sm:p-5 ${
                     selected
-                      ? "border-cyan-400/60 bg-cyan-400/[.08] shadow-lg shadow-cyan-950/10"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-cyan-400/30 hover:bg-[var(--bg-surface-2)]"
+                      ? "border-[#8f7ce0]/55 bg-[#5947a5]/[.12] shadow-none"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[#8f7ce0]/30 hover:bg-[var(--bg-surface-2)]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">

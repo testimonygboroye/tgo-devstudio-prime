@@ -120,8 +120,6 @@ export default function GlobalScrollControls() {
     let active = true;
     const portal = portalForPath(pathname);
 
-    const cached = settingsCache.get(portal);
-    if (cached) setDurations(cached.value);
     loadPortalSettings(portal)
       .then((value) => {
         if (active) setDurations(value);
@@ -138,7 +136,7 @@ export default function GlobalScrollControls() {
   useEffect(() => {
     let previousWindowY = window.scrollY;
     activeScroller.current = null;
-    setVisible(false);
+    const resetFrame = window.requestAnimationFrame(() => setVisible(false));
 
     const hide = () => {
       setVisible(false);

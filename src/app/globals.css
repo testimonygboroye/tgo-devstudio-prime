@@ -2377,3 +2377,47 @@ main > section[class*="-intro"]:first-of-type p {
     grid-template-columns:1fr!important;
   }
 }
+
+
+/* Editorial record workspace shared by blog, careers, team and case studies. */
+.tgo-admin-shell .tgo-record-workspace{max-width:1320px;margin:0 auto;padding-top:8px}
+.tgo-admin-shell .tgo-record-header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:12px 0 24px;border-bottom:1px solid var(--admin-line)}
+.tgo-admin-shell .tgo-record-eyebrow{margin:0 0 10px;color:#a99be7;font-size:10px;font-weight:750;letter-spacing:.18em;text-transform:uppercase}
+.tgo-admin-shell .tgo-record-header h1{margin:0}
+.tgo-admin-shell .tgo-record-create{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:9px;padding:0 17px;border:1px solid rgba(191,177,255,.32);border-radius:9px;background:#5947a5;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;transition:background-color 100ms ease,border-color 100ms ease}
+.tgo-admin-shell .tgo-record-create:hover{background:#6654b4;border-color:rgba(210,201,255,.55)}
+.tgo-admin-shell .tgo-record-toolbar{display:flex;align-items:center;gap:18px;padding:18px 0 8px}
+.tgo-admin-shell .tgo-record-count{display:flex;align-items:baseline;gap:7px;white-space:nowrap;color:var(--admin-muted);font-size:11px}
+.tgo-admin-shell .tgo-record-count-value{color:var(--admin-ink);font-family:ui-monospace,monospace;font-size:18px;font-weight:700;letter-spacing:-.04em}
+.tgo-admin-shell .tgo-record-list{overflow:hidden;border:1px solid var(--admin-line);border-radius:13px;background:var(--admin-panel)}
+.tgo-admin-shell .tgo-record-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto 22px;align-items:center;gap:15px;min-height:86px;padding:15px 18px;border-bottom:1px solid rgba(191,199,219,.09);transition:background-color 100ms ease}
+.tgo-admin-shell .tgo-record-row:last-child{border-bottom:0}
+.tgo-admin-shell .tgo-record-row:hover{background:#17233a}
+.tgo-admin-shell .tgo-record-index{color:#6f7b91;font-family:ui-monospace,monospace;font-size:10px;font-weight:650}
+.tgo-admin-shell .tgo-record-copy{display:flex;min-width:0;flex-direction:column;gap:4px}
+.tgo-admin-shell .tgo-record-name{overflow:hidden;color:#edf0f6;font-size:14px;font-weight:650;letter-spacing:-.012em;text-overflow:ellipsis;white-space:nowrap}
+.tgo-admin-shell .tgo-record-description{display:-webkit-box;overflow:hidden;color:#9ba7bb;font-size:12px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.tgo-admin-shell .tgo-record-detail{overflow:hidden;color:#75839b;font-size:10px;letter-spacing:.025em;text-overflow:ellipsis;white-space:nowrap}
+.tgo-admin-shell .tgo-record-status{display:inline-flex;align-items:center;justify-content:center;min-height:25px;padding:0 9px;border:1px solid var(--admin-line);border-radius:999px;background:#172033;color:#b4bfd0;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.tgo-admin-shell .tgo-record-status.is-positive{border-color:rgba(87,166,133,.22);background:rgba(49,126,96,.12);color:#9bcab6}
+.tgo-admin-shell .tgo-record-status.is-progress{border-color:rgba(155,138,232,.25);background:rgba(111,86,190,.13);color:#c5b8f3}
+.tgo-admin-shell .tgo-record-status.is-negative{border-color:rgba(201,111,111,.22);background:rgba(151,62,62,.12);color:#e2a6a6}
+.tgo-admin-shell .tgo-record-open{display:flex;color:#77849b;transition:color 100ms ease}
+.tgo-admin-shell .tgo-record-row:hover .tgo-record-open{color:#c7bbf4}
+.tgo-admin-shell .tgo-record-empty{display:flex;min-height:290px;flex-direction:column;align-items:center;justify-content:center;padding:32px;border:1px dashed var(--admin-line-strong);border-radius:13px;background:rgba(255,255,255,.012);text-align:center}
+.tgo-admin-shell .tgo-record-empty-icon{display:grid;width:46px;height:46px;place-items:center;border:1px solid var(--admin-line);border-radius:12px;background:#131e32;color:#b7a9ee}
+.tgo-admin-shell .tgo-record-empty h2{margin:17px 0 5px;font-size:15px}
+.tgo-admin-shell .tgo-record-empty p{max-width:390px;color:var(--admin-muted);font-size:12px}
+.tgo-admin-shell .tgo-record-empty>a{margin-top:16px;color:#c2b5f1;font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.tgo-admin-shell .tgo-record-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:4px}
+.tgo-admin-shell .tgo-record-footer>p{color:var(--admin-muted);font-size:11px}
+.tgo-admin-shell .tgo-record-footer .tgo-admin-pagination{margin-top:0;flex:1}
+@media(max-width:640px){
+ .tgo-admin-shell .tgo-record-header{align-items:flex-start;flex-direction:column}
+ .tgo-admin-shell .tgo-record-toolbar{align-items:stretch;flex-direction:column;gap:9px}
+ .tgo-admin-shell .tgo-record-count{justify-content:flex-end}
+ .tgo-admin-shell .tgo-record-row{grid-template-columns:24px minmax(0,1fr) 18px;gap:10px;padding:13px 12px}
+ .tgo-admin-shell .tgo-record-status{grid-column:2;justify-self:start;grid-row:2}
+ .tgo-admin-shell .tgo-record-open{grid-column:3;grid-row:1}
+ .tgo-admin-shell .tgo-record-footer{align-items:stretch;flex-direction:column}
+}

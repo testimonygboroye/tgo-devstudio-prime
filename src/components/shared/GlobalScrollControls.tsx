@@ -166,19 +166,17 @@ export default function GlobalScrollControls() {
         return;
       }
 
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        target !== document.documentElement &&
-        target !== document.body
-      ) {
-        if (target.scrollHeight > target.clientHeight + 1) activeScroller.current = target;
-      } else {
-        activeScroller.current = null;
-      }
+      // The admin shell owns its own page scroller. Other portals use the
+      // document viewport. Never bind the controls to a nested table/sidebar
+      // scroller: the arrows must always navigate the whole page.
+      const adminScroller = portalForPath(pathname) === "admin"
+        ? document.getElementById("admin-scroll-area")
+        : null;
+      activeScroller.current = adminScroller && adminScroller.scrollHeight > adminScroller.clientHeight + 1
+        ? adminScroller
+        : null;
 
       const currentWindowY = window.scrollY;
-      if (!activeScroller.current && currentWindowY === previousWindowY) return;
       previousWindowY = currentWindowY;
 
       setVisible(true);

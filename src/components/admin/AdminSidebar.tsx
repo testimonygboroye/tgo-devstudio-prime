@@ -208,11 +208,19 @@ export default function AdminSidebar({
   }, []);
 
   useEffect(() => {
-    const initialLoad = setTimeout(() => { void loadCounts(); }, 0);
-    const interval = setInterval(() => { void loadCounts(); }, 15000);
+    void loadCounts();
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") void loadCounts();
+    }, 60000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void loadCounts();
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
-      clearTimeout(initialLoad);
       clearInterval(interval);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [loadCounts]);
 
@@ -229,12 +237,12 @@ export default function AdminSidebar({
       <div className="relative z-20 h-full w-16 shrink-0 md:w-auto">
       <button ref={backdropRef} type="button" aria-label="Close admin navigation" onClick={() => setIsMobileOpen(false)} className={`fixed inset-0 z-[60] bg-black/60 transition-opacity duration-150 md:hidden ${isMobileOpen ? "opacity-100" : "pointer-events-none opacity-0"}`} />
       <aside ref={drawerRef}
-        className={`tgo-admin-sidebar fixed inset-y-0 left-0 z-[70] flex h-dvh w-16 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl transition-[width] duration-200 ease-out md:static md:z-auto md:h-full md:shrink-0 md:shadow-none ${isMobileOpen ? "w-[min(19rem,86vw)]" : "w-16"} ${collapsed ? "md:w-20" : "md:w-72"}`}
+        className={`tgo-admin-sidebar fixed inset-y-0 left-0 z-[70] flex h-dvh w-16 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-150 ease-out md:static md:z-auto md:h-full md:shrink-0 ${isMobileOpen ? "w-[min(19rem,86vw)]" : "w-16"} ${collapsed ? "md:w-20" : "md:w-72"}`}
       >
       <div className="tgo-admin-brand flex flex-shrink-0 items-center justify-between px-5 py-5 border-b border-[var(--border-subtle)]">
         {!collapsed && (
           <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg brand-gradient-bg flex items-center justify-center font-bold text-white text-xs">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-[#5947a5] text-xs font-bold text-white">
               T
             </div>
             <span className="font-mono text-xs uppercase tracking-widest text-[var(--text-secondary)] font-semibold">
@@ -270,8 +278,8 @@ export default function AdminSidebar({
                   const Icon = item.icon;
                   const count = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
                   return (
-                    <Link key={item.hrefSuffix} href={href} aria-current={isActive ? "page" : undefined} prefetch={false} onClick={() => setIsMobileOpen(false)} onPointerEnter={() => router.prefetch(href)} onFocus={() => router.prefetch(href)} title={group.title} aria-label={`${group.title} — open ${item.label}`}
-                      className={`group relative mx-auto mb-1 flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 ${isActive ? "brand-gradient-bg text-white shadow-lg shadow-brand-violet-600/25" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-brand-cyan-300"}`}>
+                    <Link key={item.hrefSuffix} href={href} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)} title={group.title} aria-label={`${group.title} — open ${item.label}`}
+                      className={`group relative mx-auto mb-1 flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 ${isActive ? "border border-[#8f7ce0]/35 bg-[#5947a5] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-brand-cyan-300"}`}>
                       <Icon size={19}/>
                       {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">{count > 9 ? "9+" : count}</span>}
                       <span className="pointer-events-none absolute left-full z-[90] ml-3 hidden whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] shadow-xl group-hover:block group-focus-visible:block">{item.label}</span>
@@ -295,9 +303,9 @@ export default function AdminSidebar({
                   const Icon = item.icon;
                   const count = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
                   return (
-                    <Link key={item.hrefSuffix} href={href} aria-current={isActive ? "page" : undefined} prefetch={false} onClick={() => setIsMobileOpen(false)} onPointerEnter={() => router.prefetch(href)} onFocus={() => router.prefetch(href)} onTouchStart={() => router.prefetch(href)} title={item.label}
-                      className={`group relative flex items-center gap-3.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-75 ${isActive ? "brand-gradient-bg text-white shadow-md shadow-brand-violet-600/20" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
-                      <span className="relative flex-shrink-0 flex items-center justify-center"><Icon size={18} className={isActive ? "text-white" : "text-brand-cyan-400 group-hover:scale-110 transition-transform"}/>
+                    <Link key={item.hrefSuffix} href={href} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)} title={item.label}
+                      className={`group relative flex items-center gap-3.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-75 ${isActive ? "border border-[#8f7ce0]/35 bg-[#5947a5] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
+                      <span className="relative flex-shrink-0 flex items-center justify-center"><Icon size={18} className={isActive ? "text-white" : "text-[var(--text-muted)]"}/>
                         {count > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white shadow-sm">{count > 9 ? "9+" : count}</span>}
                       </span>
                       <span className="truncate">{item.label}</span>
@@ -322,8 +330,8 @@ export default function AdminSidebar({
               {userEmail}
             </p>
 
-            <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-brand-cyan-400/10 px-2.5 py-0.5 text-xs font-medium text-brand-cyan-400 border border-brand-cyan-400/20">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan-400 animate-pulse" />
+            <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/[.045] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               {roleName}
             </div>
           </div>

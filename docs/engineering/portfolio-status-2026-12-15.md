@@ -16,7 +16,7 @@ All six projects received dated continuation reports. Flow, Airmark, TruVote and
 
 ### TGO DevStudio Prime
 - [PR #170](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/170), branch `feat/global-scroll-navigation-controls`, head [`0845cf4bac1351e3b1d816b09438b5e4aca62f96`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/0845cf4bac1351e3b1d816b09438b5e4aca62f96).
-- Files: `GlobalScrollControls.tsx`, `GlobalScrollControls.test.tsx`, `BackToTopButton.tsx`.
+- Files: `src/app/layout.tsx` (single global mount), `GlobalScrollControls.tsx`, `GlobalScrollControls.test.tsx`, and `BackToTopButton.tsx` (legacy props compatibility).
 - User-visible result: global scroll controls do not appear over public route error states; nested scrollers and legacy layouts remain compatible.
 - [CI #49567535592](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/49567535592): `npm test` passed 40 suites / 158 tests; lint, TypeScript and Next production build passed.
 - [Semgrep #49567535715](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/49567535715): passed.

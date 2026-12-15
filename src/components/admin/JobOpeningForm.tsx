@@ -68,7 +68,7 @@ export default function JobOpeningForm({ mode, jobId, initialData }: JobOpeningF
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save job opening.");
@@ -94,7 +94,7 @@ export default function JobOpeningForm({ mode, jobId, initialData }: JobOpeningF
 
     try {
       const response = await fetch(`/api/careers/${jobId}`, { method: "DELETE" });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to delete job opening.");

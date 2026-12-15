@@ -68,12 +68,9 @@ export default function ReviewsListClient() {
   }, [statusFilter]);
 
   useEffect(() => {
-    loadReviews();
+    const timer = window.setTimeout(() => { void loadReviews(); }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadReviews]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [statusFilter, searchQuery]);
 
   const filteredReviews = useMemo(() => {
     if (!searchQuery.trim()) return reviews;
@@ -129,13 +126,13 @@ export default function ReviewsListClient() {
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => { setCurrentPage(1); setSearchQuery(e.target.value); }}
           placeholder="Search by name or content..."
           className="w-full max-w-xs rounded-md border border-base-800 bg-base-900 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-brand-cyan-400"
         />
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => { setCurrentPage(1); setStatusFilter(e.target.value); }}
           className="rounded-md border border-base-800 bg-base-900 px-3 py-2 text-sm text-neutral-100"
         >
           <option value="">All statuses</option>
@@ -146,7 +143,7 @@ export default function ReviewsListClient() {
       </div>
 
       {searchQuery && (
-        <p className="mt-2 text-xs text-neutral-500">Showing results for "{searchQuery}"</p>
+        <p className="mt-2 text-xs text-neutral-500">Showing results for “{searchQuery}”</p>
       )}
 
       {error && <p className="mt-4 text-sm text-red-400">{error}</p>}

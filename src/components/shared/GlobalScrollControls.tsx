@@ -4,13 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowDown, ArrowUp } from "lucide-react";
 
-const FALLBACK_PATHS = new Set([
-  "/offline",
-  "/offline.html",
-  "/504",
-  "/500",
-  "/error",
-]);
+type Portal = "public" | "admin" | "client" | "workforce";
+type PortalDurations = { topDurationMs: number; bottomDurationMs: number };
+
+const DEFAULT_DURATIONS: PortalDurations = { topDurationMs: 900, bottomDurationMs: 900 };
+const FALLBACK_PATHS = new Set(["/offline", "/offline.html", "/504", "/500", "/error"]);
 
 function isFallbackView(pathname: string) {
   return (
@@ -24,19 +22,96 @@ function isFallbackView(pathname: string) {
   );
 }
 
+function portalForPath(pathname: string): Portal {
+  if (pathname === "/client" || pathname.startsWith("/client/")) return "client";
+  if (pathname === "/workforce" || pathname.startsWith("/workforce/")) return "workforce";
+  if (
+    ["/admin", "/control-panel", "/studio-admin", "/command-deck"].some(
+      (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
+    )
+  ) return "admin";
+  return "public";
+}
+
+function animateScroll(
+  scroller: HTMLElement | null,
+  edge: "top" | "bottom",
+  durationMs: number,
+  frameRef: React.MutableRefObject<number | null>,
+) {
+  if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+
+  const element = scroller?.isConnected ? scroller : null;
+  const start = element ? element.scrollTop : window.scrollY;
+  const max = element
+    ? Math.max(0, element.scrollHeight - element.clientHeight)
+    : Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const destination = edge === "top" ? 0 : max;
+  const distance = destination - start;
+
+  if (Math.abs(distance) < 1) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || durationMs <= 150) {
+    if (element) element.scrollTop = destination;
+    else window.scrollTo({ top: destination, behavior: "auto" });
+    return;
+  }
+
+  const startedAt = performance.now();
+  const tick = (now: number) => {
+    const progress = Math.min(1, (now - startedAt) / durationMs);
+    const eased = progress < 0.5
+      ? 4 * progress * progress * progress
+      : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+    const position = start + distance * eased;
+
+    if (element) element.scrollTop = position;
+    else window.scrollTo({ top: position, behavior: "auto" });
+
+    if (progress < 1) frameRef.current = requestAnimationFrame(tick);
+    else frameRef.current = null;
+  };
+
+  frameRef.current = requestAnimationFrame(tick);
+}
+
 /**
- * Site-wide scroll navigation. It is deliberately activity-driven: neither
- * button is visible until a real scroll event occurs, and both hide 2s after
- * the most recent scroll event.
+ * Shared scroll controls for all four TGO portals. Both controls are only
+ * rendered after genuine scroll activity and hide after two idle seconds.
  */
 export default function GlobalScrollControls() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
+  const [durations, setDurations] = useState<PortalDurations>(DEFAULT_DURATIONS);
   const activeScroller = useRef<HTMLElement | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animationFrame = useRef<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const portal = portalForPath(pathname);
+
+    fetch("/api/platform/experience-settings", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Settings unavailable"))))
+      .then((result) => {
+        if (!active) return;
+        const saved = result.scrollNavigation?.[portal];
+        setDurations({
+          topDurationMs: Number(saved?.topDurationMs) || DEFAULT_DURATIONS.topDurationMs,
+          bottomDurationMs: Number(saved?.bottomDurationMs) || DEFAULT_DURATIONS.bottomDurationMs,
+        });
+      })
+      .catch(() => {
+        if (active) setDurations(DEFAULT_DURATIONS);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     let previousWindowY = window.scrollY;
+    activeScroller.current = null;
 
     const hide = () => {
       setVisible(false);
@@ -51,10 +126,12 @@ export default function GlobalScrollControls() {
       }
 
       const target = event.target;
-      if (target instanceof HTMLElement && target !== document.documentElement && target !== document.body) {
-        if (target.scrollHeight > target.clientHeight + 1) {
-          activeScroller.current = target;
-        }
+      if (
+        target instanceof HTMLElement &&
+        target !== document.documentElement &&
+        target !== document.body
+      ) {
+        if (target.scrollHeight > target.clientHeight + 1) activeScroller.current = target;
       } else {
         activeScroller.current = null;
       }
@@ -72,33 +149,32 @@ export default function GlobalScrollControls() {
       if (isFallbackView(pathname)) hide();
     });
 
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "data-tgo-fallback"] });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "data-tgo-fallback"],
+    });
     window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
 
     return () => {
       window.removeEventListener("scroll", handleScroll, true);
       observer.disconnect();
       if (hideTimer.current) clearTimeout(hideTimer.current);
+      if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
     };
   }, [pathname]);
 
   const scrollToEdge = (edge: "top" | "bottom") => {
-    const scroller = activeScroller.current;
-    if (scroller?.isConnected) {
-      scroller.scrollTo({
-        top: edge === "top" ? 0 : scroller.scrollHeight - scroller.clientHeight,
-        behavior: "smooth",
-      });
-      return;
-    }
-
-    window.scrollTo({
-      top: edge === "top" ? 0 : document.documentElement.scrollHeight - window.innerHeight,
-      behavior: "smooth",
-    });
+    animateScroll(
+      activeScroller.current,
+      edge,
+      edge === "top" ? durations.topDurationMs : durations.bottomDurationMs,
+      animationFrame,
+    );
   };
 
-  if (!visible) return null;
+  if (!visible || isFallbackView(pathname)) return null;
 
   return (
     <div

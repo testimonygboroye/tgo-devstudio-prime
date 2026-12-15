@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -49,7 +49,7 @@ const NAV_GROUPS = [
     { label: "Sales & Client Relations", hrefSuffix: "/sales-client-relations", icon: Contact, badgeKey: null },
   ]},
   { title: "Communications & Support", items: [
-    { label: "Communications & Support", hrefSuffix: "/communications", icon: MessageSquare, badgeKey: "messages" },
+    { label: "Communications & Support", hrefSuffix: "/communications", icon: MessageSquare, badgeKey: null },
   ]},
   { title: "People & Operations", items: [
     { label: "People & Operations", hrefSuffix: "/people-operations", icon: Network, badgeKey: null },
@@ -147,7 +147,6 @@ export default function AdminSidebar({
   const drawerRef = useRef<HTMLElement>(null);
   const backdropRef = useRef<HTMLButtonElement>(null);
   useSwipeSidebar(isMobileOpen, setMobileOpen, "left", drawerRef, backdropRef, { maxWidth: 304, railWidth: 64, mobileBreakpoint: 768 });
-  const [counts, setCounts] = useState<Record<string, number>>({});
   const pathname = usePathname();
   const router = useRouter();
   const collapsed = isCollapsed && !isMobileOpen;
@@ -178,26 +177,6 @@ export default function AdminSidebar({
     .sort((a, b) => b.length - a.length)[0];
   const activeHref = directActiveHref || (aliasRoute ? `${basePathSegment}${NAV_ROUTE_ALIASES[aliasRoute]}` : "");
 
-  const loadCounts = useCallback(async () => {
-    try {
-      const [countsRes, messagesRes] = await Promise.all([
-        fetch("/api/admin/notification-counts"),
-        fetch("/api/messages/unread-count"),
-      ]);
-
-      const countsData = await countsRes.json();
-      const messagesData = await messagesRes.json();
-
-      setCounts((prev) => ({
-        ...prev,
-        ...(countsData.status === "ok" ? countsData.counts : {}),
-        ...(messagesData.status === "ok" ? { messages: messagesData.count } : {}),
-      }));
-    } catch {
-      // Silently ignore — badges just won't update this cycle.
-    }
-  }, []);
-
   useEffect(() => {
     const toggle = () => {
       if (window.matchMedia("(max-width: 767px)").matches) setIsMobileOpen(open => !open);
@@ -206,23 +185,6 @@ export default function AdminSidebar({
     window.addEventListener("tgo:admin-sidebar-toggle", toggle);
     return () => window.removeEventListener("tgo:admin-sidebar-toggle", toggle);
   }, []);
-
-  useEffect(() => {
-    void loadCounts();
-    const interval = setInterval(() => {
-      if (document.visibilityState === "visible") void loadCounts();
-    }, 60000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void loadCounts();
-    };
-    window.addEventListener("focus", onVisible);
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", onVisible);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [loadCounts]);
 
   async function handleLogout() {
     const confirmed = window.confirm("Are you sure you want to log out?");
@@ -264,24 +226,22 @@ export default function AdminSidebar({
       </div>
 
       <nav aria-label="Admin navigation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-1">
-        {!collapsed && <label className="tgo-admin-nav-search mb-3 flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2.5 text-[var(--text-muted)] focus-within:border-brand-cyan-400"><Search size={16} className="shrink-0"/><input type="search" value={navQuery} onChange={(event) => setNavQuery(event.target.value)} placeholder="Find an admin page..." aria-label="Find an admin page" className="min-w-0 w-full bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"/>{navQuery && <button type="button" onClick={() => setNavQuery("")} aria-label="Clear navigation search" className="text-xs text-brand-cyan-300">Clear</button>}</label>}
+        {!collapsed && <label className="tgo-admin-nav-search mb-3 flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2.5 text-[var(--text-muted)] focus-within:border-[#8f7ce0]/60"><Search size={16} className="shrink-0"/><input type="search" value={navQuery} onChange={(event) => setNavQuery(event.target.value)} placeholder="Find an admin page..." aria-label="Find an admin page" className="min-w-0 w-full bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"/>{navQuery && <button type="button" onClick={() => setNavQuery("")} aria-label="Clear navigation search" className="text-xs text-brand-cyan-300">Clear</button>}</label>}
         {collapsed ? (
           <div className="flex flex-col gap-2">
             {visibleGroups.map((group) => (
               <div key={group.title} className="border-b border-[var(--border-subtle)]/70 pb-2 last:border-0">
                 <div className="mb-1 flex justify-center" title={group.title}>
-                  <span className="h-px w-7 rounded-full bg-brand-cyan-400/30"/>
+                  <span className="h-px w-7 rounded-full bg-[#8f7ce0]/35"/>
                 </div>
                 {group.items.slice(0, 1).map((item) => {
                   const href = resolveNavHref(item);
                   const isActive = group.items.some((groupItem) => resolveNavHref(groupItem) === activeHref);
                   const Icon = item.icon;
-                  const count = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
                   return (
                     <Link key={item.hrefSuffix} href={href} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)} title={group.title} aria-label={`${group.title} — open ${item.label}`}
-                      className={`group relative mx-auto mb-1 flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 ${isActive ? "border border-[#8f7ce0]/35 bg-[#5947a5] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-brand-cyan-300"}`}>
+                      className={`group relative mx-auto mb-1 flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 ${isActive ? "border border-[#8f7ce0]/35 bg-[#5947a5] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[#c5baf5]"}`}>
                       <Icon size={19}/>
-                      {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">{count > 9 ? "9+" : count}</span>}
                       <span className="pointer-events-none absolute left-full z-[90] ml-3 hidden whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] shadow-xl group-hover:block group-focus-visible:block">{item.label}</span>
                     </Link>
                   );
@@ -301,8 +261,7 @@ export default function AdminSidebar({
                   const href = resolveNavHref(item);
                   const isActive = href === activeHref;
                   const Icon = item.icon;
-                  const count = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
-                  return (
+                      return (
                     <Link key={item.hrefSuffix} href={href} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)} title={item.label}
                       className={`group relative flex items-center gap-3.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-75 ${isActive ? "border border-[#8f7ce0]/35 bg-[#5947a5] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
                       <span className="relative flex-shrink-0 flex items-center justify-center"><Icon size={18} className={isActive ? "text-white" : "text-[var(--text-muted)]"}/>

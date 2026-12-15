@@ -1877,3 +1877,67 @@ main > section[class*="-intro"]:first-of-type p {
     white-space: nowrap;
   }
 }
+
+
+/* TGO DEVSTUDIO — SIGNATURE ADMIN EXPERIENCE
+   Quiet luxury, editorial hierarchy, precision surfaces and deliberate motion. */
+.tgo-admin-shell {
+  --admin-ink:#0a1020;--admin-panel:#10182a;--admin-panel-raised:#151f34;
+  --admin-line:rgba(166,181,214,.13);--admin-line-strong:rgba(166,181,214,.22);
+  --admin-text:#f3f5fb;--admin-muted:#a1abc1;--admin-dim:#737f99;
+  --admin-violet:#8a72f5;--admin-cyan:#68cde8;
+  color:var(--admin-text);background:var(--admin-ink);
+  font-kerning:normal;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;
+}
+.tgo-admin-shell #admin-scroll-area{background:linear-gradient(180deg,rgba(21,31,52,.34),transparent 260px),var(--admin-ink);scrollbar-width:thin;scrollbar-color:rgba(138,114,245,.34) transparent}
+.tgo-admin-shell #admin-scroll-area>*{max-width:1680px}
+.tgo-admin-sidebar{background:linear-gradient(180deg,#10182a 0%,#0d1526 100%)!important;border-right:1px solid var(--admin-line)!important;box-shadow:12px 0 40px rgba(0,0,0,.12)!important}
+.tgo-admin-brand{min-height:82px;padding:18px 20px!important;border-bottom-color:var(--admin-line)!important}
+.tgo-admin-brand>div:first-child{gap:12px!important}
+.tgo-admin-brand>div:first-child>div{width:34px!important;height:34px!important;border:1px solid rgba(188,173,255,.34);border-radius:11px!important;background:linear-gradient(145deg,#7659e8,#4432a7)!important;box-shadow:0 5px 18px rgba(91,46,232,.2),inset 0 1px rgba(255,255,255,.22);font-family:var(--font-display);font-size:14px!important}
+.tgo-admin-brand span{color:#f1f2f8!important;font-family:var(--font-display)!important;font-size:13px!important;font-weight:700!important;letter-spacing:.055em!important}
+.tgo-admin-sidebar nav{padding:18px 12px 22px!important;scrollbar-width:thin;scrollbar-color:rgba(138,114,245,.22) transparent}
+.tgo-admin-sidebar nav details{margin-bottom:7px!important}
+.tgo-admin-sidebar nav details>summary{min-height:38px;padding:9px 11px!important;border:1px solid transparent;border-radius:9px!important;color:#8995ae!important;font-size:10px!important;font-weight:750!important;letter-spacing:.13em!important}
+.tgo-admin-sidebar nav details>summary:hover{color:#dce2f2!important;background:rgba(255,255,255,.035)!important}
+.tgo-admin-sidebar nav details[open]>summary{color:#c7c0f5!important}
+.tgo-admin-sidebar nav details>div{margin-top:4px!important;padding-left:4px}
+.tgo-admin-sidebar nav a{min-height:42px;padding:10px 12px!important;border:1px solid transparent;border-radius:9px!important;color:#aeb8cc!important;font-size:12.5px!important;font-weight:540!important;letter-spacing:.005em;transition:color .18s ease,background-color .18s ease,border-color .18s ease!important}
+.tgo-admin-sidebar nav a svg{color:#8290ad!important;transition:color .18s ease!important}
+.tgo-admin-sidebar nav a[aria-current="page"],.tgo-admin-sidebar nav a.brand-gradient-bg{color:#fff!important;border-color:rgba(138,114,245,.28)!important;background:linear-gradient(90deg,rgba(105,82,207,.20),rgba(105,82,207,.07))!important;box-shadow:inset 2px 0 #9b87ff!important}
+.tgo-admin-sidebar nav a[aria-current="page"] svg,.tgo-admin-sidebar nav a.brand-gradient-bg svg{color:#c4b8ff!important}
+.tgo-admin-sidebar nav a:not([aria-current="page"]):not(.brand-gradient-bg):hover{color:#f2f4fa!important;background:rgba(255,255,255,.045)!important;border-color:rgba(166,181,214,.09)!important}
+.tgo-admin-sidebar nav a:not([aria-current="page"]):hover svg{color:#a99aff!important}
+.tgo-admin-nav-search{min-height:43px;border-color:var(--admin-line)!important;border-radius:10px!important;background:rgba(4,10,22,.42)!important}
+.tgo-admin-nav-search:focus-within{border-color:rgba(138,114,245,.55)!important;box-shadow:0 0 0 3px rgba(138,114,245,.09)}
+.tgo-admin-profile{padding:17px!important;border-top-color:var(--admin-line)!important;background:rgba(4,10,22,.22)!important}
+.tgo-admin-profile p:first-child{color:#f1f3f9!important;font-size:12px!important;font-weight:650!important}
+.tgo-admin-profile p:nth-child(2){color:#8995ad!important;font-size:10.5px!important}
+.tgo-admin-profile button{min-height:41px;border-color:var(--admin-line)!important;border-radius:9px!important;background:rgba(255,255,255,.025)!important;font-size:12px!important}
+.tgo-admin-topbar{min-height:86px;margin-bottom:30px!important;padding:4px 0 21px!important;border-bottom-color:var(--admin-line)!important}
+.tgo-admin-topbar p{color:#8490aa!important;font-size:9px!important;font-weight:700!important;letter-spacing:.19em!important}
+.tgo-admin-topbar h1{margin-top:8px!important;color:#f5f6fb!important;font-size:clamp(23px,2vw,29px)!important;font-weight:690!important;letter-spacing:-.045em!important;line-height:1.12!important}
+.tgo-admin-topbar button,.tgo-admin-topbar a{border-color:var(--admin-line)!important;border-radius:10px!important;background:rgba(255,255,255,.025);color:#bdc6d8!important;transition:border-color .18s ease,background-color .18s ease,color .18s ease!important}
+.tgo-admin-topbar button:hover,.tgo-admin-topbar a:hover{border-color:var(--admin-line-strong)!important;background:rgba(255,255,255,.06)!important;color:#fff!important}
+/* Quietly luxurious content surfaces: fine borders, controlled depth, no neon. */
+.tgo-admin-shell .surface-card,.tgo-admin-shell article.rounded-2xl,.tgo-admin-shell section.rounded-2xl{border:1px solid var(--admin-line)!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(20,30,50,.96),rgba(15,24,42,.98))!important;box-shadow:0 12px 28px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.025)!important}
+.tgo-admin-shell .surface-card::before,.tgo-admin-shell .surface-card-inner::after{display:none!important}
+.tgo-admin-shell .surface-card:hover,.tgo-admin-shell article.rounded-2xl:hover,.tgo-admin-shell section.rounded-2xl:hover{transform:none!important;border-color:rgba(138,114,245,.28)!important;box-shadow:0 15px 34px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.035)!important}
+.tgo-admin-shell :is(h1,h2,h3,h4){color:#f0f3fa;text-wrap:balance}
+.tgo-admin-shell h2{font-size:clamp(16px,1.4vw,19px);font-weight:680;letter-spacing:-.025em}
+.tgo-admin-shell :is(p,li,label){text-wrap:pretty}
+.tgo-admin-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){min-height:42px;border:1px solid var(--admin-line-strong)!important;border-radius:9px!important;background:rgba(5,11,23,.48)!important;color:#f1f4fa!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.tgo-admin-shell textarea{min-height:110px}
+.tgo-admin-shell :is(input,select,textarea)::placeholder{color:#71809b!important}
+.tgo-admin-shell :is(input,select,textarea):focus-visible{outline:none!important;border-color:rgba(138,114,245,.72)!important;box-shadow:0 0 0 3px rgba(138,114,245,.12)!important}
+.tgo-admin-shell :is(button,a):focus-visible{outline:2px solid #9b8aff!important;outline-offset:3px}
+.tgo-admin-shell button{-webkit-tap-highlight-color:transparent}
+.tgo-admin-shell table{border-collapse:separate;border-spacing:0;width:100%}
+.tgo-admin-shell thead th{padding-top:13px;padding-bottom:13px;background:rgba(7,13,27,.55);color:#8996af;font-size:9px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+.tgo-admin-shell :is(th,td){border-bottom:1px solid var(--admin-line);padding:13px 15px;text-align:left}
+.tgo-admin-shell tbody tr{transition:background-color .16s ease}
+.tgo-admin-shell tbody tr:hover{background:rgba(255,255,255,.025)}
+.tgo-admin-shell .btn-premium-primary{border:1px solid rgba(174,157,255,.28);border-radius:9px;background:linear-gradient(145deg,#7056d8,#5640b7);box-shadow:0 5px 14px rgba(74,54,166,.2),inset 0 1px rgba(255,255,255,.16);color:#fff}
+.tgo-admin-shell .btn-premium-primary:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(74,54,166,.25),inset 0 1px rgba(255,255,255,.18)}
+@media(max-width:767px){.tgo-admin-shell #admin-scroll-area{padding:16px 13px 28px!important}.tgo-admin-topbar{min-height:70px;margin-bottom:22px!important;padding-bottom:16px!important}.tgo-admin-topbar h1{font-size:23px!important}.tgo-admin-shell .surface-card,.tgo-admin-shell article.rounded-2xl,.tgo-admin-shell section.rounded-2xl{border-radius:11px!important}.tgo-admin-shell :is(th,td){padding:11px 12px;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){.tgo-admin-shell *,.tgo-admin-shell *::before,.tgo-admin-shell *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}

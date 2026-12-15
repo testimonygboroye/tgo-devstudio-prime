@@ -3087,3 +3087,94 @@ main > section[class*="-intro"]:first-of-type p {
     padding: 18px !important;
   }
 }
+
+
+/* ADMIN ROOT — authenticated and unauthenticated admin routes share one finish. */
+.tgo-admin-root {
+  --admin-canvas:#0a1020;
+  --admin-panel:#111a2c;
+  --admin-panel-raised:#172238;
+  --admin-line:rgba(184,194,215,.14);
+  --admin-line-strong:rgba(184,194,215,.24);
+  --admin-ink:#f4f6fb;
+  --admin-muted:#aab4c7;
+  --admin-accent:#8d79df;
+  min-height:100dvh;
+  background:#0a1020!important;
+  color:#f4f6fb!important;
+  color-scheme:dark;
+}
+.tgo-admin-root > div:not(.tgo-admin-shell) {
+  background:#0a1020!important;
+  color:#f4f6fb!important;
+}
+.tgo-admin-root [class*="radial-gradient"],
+.tgo-admin-root [class*="conic-gradient"],
+.tgo-admin-root .ambient-glow::before,
+.tgo-admin-root .ambient-glow::after {
+  display:none!important;
+  background-image:none!important;
+  filter:none!important;
+}
+.tgo-admin-root .brand-gradient-text {
+  background:none!important;
+  color:#f4f6fb!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+.tgo-admin-root .brand-gradient-bg,
+.tgo-admin-root :is(button,a)[class*="bg-gradient"] {
+  background:#5b2ee8!important;
+  background-image:none!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+.tgo-admin-root main > div[class*="max-w-sm"],
+.tgo-admin-root main > div[class*="max-w-md"] {
+  width:min(100%, 30rem);
+  border:1px solid var(--admin-line-strong)!important;
+  border-radius:18px!important;
+  background:var(--admin-panel)!important;
+  padding:clamp(1.5rem,4vw,2.5rem)!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-root :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  min-height:44px;
+  border:1px solid var(--admin-line-strong)!important;
+  border-radius:9px!important;
+  background:#0b1425!important;
+  color:#f4f6fb!important;
+  box-shadow:none!important;
+}
+.tgo-admin-root :is(input,select,textarea):focus-visible,
+.tgo-admin-root :is(a,button):focus-visible {
+  outline:2px solid #9b8ae8!important;
+  outline-offset:3px!important;
+  box-shadow:none!important;
+}
+.tgo-admin-root :is(button,a)[class*="shadow-"],
+.tgo-admin-root [class*="shadow-"] {
+  box-shadow:none!important;
+}
+.tgo-admin-root [class*="backdrop-blur"] {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.tgo-admin-root :is(h1,h2,h3) {
+  color:var(--admin-ink);
+  letter-spacing:-.035em;
+}
+.tgo-admin-root label {
+  color:var(--admin-muted);
+}
+.tgo-admin-root a:not([class*="bg-"]) {
+  text-underline-offset:3px;
+}
+@media(max-width:480px) {
+  .tgo-admin-root main > div[class*="max-w-sm"],
+  .tgo-admin-root main > div[class*="max-w-md"] {
+    padding:1.25rem!important;
+    border-radius:14px!important;
+  }
+}

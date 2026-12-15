@@ -173,8 +173,10 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
   const [refreshing, setRefreshing] = useState(false);
   const requestSequence = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
+  const loadedHistoryRef = useRef(false);
 
   const load = useCallback(async (cursor?: string, append = false) => {
+    loadedHistoryRef.current = append;
     const requestId = ++requestSequence.current;
     activeRequest.current?.abort();
     const controller = new AbortController();
@@ -216,13 +218,15 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
   }, [state, category]);
 
   useEffect(() => {
-    const initialTimer = window.setTimeout(() => { void load(); }, 0);
-    const interval = setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 45000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void load();
+    const initialTimer = window.setTimeout(() => {
+      loadedHistoryRef.current = false;
+      void load();
+    }, 0);
+    const refreshFirstPage = () => {
+      if (document.visibilityState === "visible" && !loadedHistoryRef.current) void load();
     };
+    const interval = setInterval(refreshFirstPage, 45000);
+    const onVisible = refreshFirstPage;
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.clearTimeout(initialTimer);

@@ -2045,3 +2045,38 @@ main > section[class*="-intro"]:first-of-type p {
 .tgo-admin-shell .tgo-admin-sidebar{box-shadow:none!important}
 .tgo-admin-shell .surface-card{box-shadow:0 8px 22px rgba(0,0,0,.11),inset 0 1px rgba(255,255,255,.02)!important}
 .tgo-admin-shell .surface-card:hover{box-shadow:0 10px 25px rgba(0,0,0,.14),inset 0 1px rgba(255,255,255,.025)!important}
+
+
+/* ADMIN INTERACTION PERFORMANCE: immediate navigation, native scrolling, no decorative motion. */
+.tgo-admin-shell,
+.tgo-admin-shell #admin-scroll-area,
+.tgo-admin-shell .tgo-admin-sidebar nav{
+  scroll-behavior:auto!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+}
+.tgo-admin-shell :is(a,button,[role="button"],input,select,textarea){
+  touch-action:manipulation;
+}
+.tgo-admin-shell :is(a,button,[role="button"]){
+  transition-duration:100ms!important;
+  animation:none!important;
+}
+.tgo-admin-shell :is(a,button,[role="button"]):active{
+  transform:none!important;
+}
+.tgo-admin-shell [class*="animate-"]{
+  animation:none!important;
+}
+.tgo-admin-shell [class*="backdrop-blur"]{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .tgo-admin-shell,
+  .tgo-admin-shell *{
+    scroll-behavior:auto!important;
+    transition:none!important;
+    animation:none!important;
+  }
+}

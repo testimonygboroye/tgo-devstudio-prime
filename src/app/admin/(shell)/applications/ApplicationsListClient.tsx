@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -39,27 +39,36 @@ export default function ApplicationsListClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const requestSequence = useRef(0);
   const [error, setError] = useState("");
 
   const loadApplications = useCallback(async () => {
+    const requestId = ++requestSequence.current;
     setIsLoading(true);
     setError("");
     const params = new URLSearchParams();
     if (jobFilter) params.set("jobOpening", jobFilter);
     if (statusFilter) params.set("status", statusFilter);
 
-    const res = await fetch(`/api/applications?${params.toString()}`);
-    const data = await res.json();
+    try {
+      const response = await fetch(`/api/applications?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (requestId !== requestSequence.current) return;
 
-    if (data.status !== "ok") {
-      setError(data.message || "Failed to load applications.");
-      setIsLoading(false);
-      return;
+      if (!response.ok || data.status !== "ok") {
+        setError(data.message || "Failed to load applications.");
+        return;
+      }
+
+      setApplications(Array.isArray(data.applications) ? data.applications : []);
+      setJobs(Array.isArray(data.jobs) ? data.jobs : []);
+    } catch {
+      if (requestId === requestSequence.current) setError("Failed to load applications.");
+    } finally {
+      if (requestId === requestSequence.current) setIsLoading(false);
     }
-
-    setApplications(data.applications);
-    setJobs(data.jobs);
-    setIsLoading(false);
   }, [jobFilter, statusFilter]);
 
   useEffect(() => {

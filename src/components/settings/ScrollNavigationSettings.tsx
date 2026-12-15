@@ -21,9 +21,10 @@ function loadSettingsSnapshot(): Promise<SettingsSnapshot> {
     .then(async (response) => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not load scroll settings.");
-      settingsSnapshot = result as SettingsSnapshot;
+      const snapshot = result as SettingsSnapshot;
+      settingsSnapshot = snapshot;
       settingsSnapshotAt = Date.now();
-      return settingsSnapshot;
+      return snapshot;
     })
     .finally(() => { settingsRequest = null; });
   return settingsRequest;

@@ -120,6 +120,8 @@ export default function GlobalScrollControls() {
   const activeScroller = useRef<HTMLElement | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const animationFrame = useRef<number | null>(null);
+  const userScrollIntent = useRef(false);
+  const intentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -184,25 +186,46 @@ export default function GlobalScrollControls() {
       hideTimer.current = setTimeout(() => setVisible(false), 2000);
     };
 
-    const cancelOnUserInput = () => {
+    const cancelAnimation = () => {
       if (animationFrame.current !== null) {
         cancelAnimationFrame(animationFrame.current);
         animationFrame.current = null;
       }
     };
+    const markScrollIntent = () => {
+      userScrollIntent.current = true;
+      if (intentTimer.current) clearTimeout(intentTimer.current);
+      intentTimer.current = setTimeout(() => { userScrollIntent.current = false; }, 500);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) > 0 || Math.abs(event.deltaX) > 0) markScrollIntent();
+      cancelAnimation();
+    };
+    const onTouchMove = () => { markScrollIntent(); cancelAnimation(); };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && event.button === 0) markScrollIntent();
+      cancelAnimation();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) markScrollIntent();
+      cancelAnimation();
+    };
     window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
-    window.addEventListener("wheel", cancelOnUserInput, { passive: true });
-    window.addEventListener("touchstart", cancelOnUserInput, { passive: true });
-    window.addEventListener("pointerdown", cancelOnUserInput, { passive: true });
-    window.addEventListener("keydown", cancelOnUserInput);
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", cancelAnimation, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("keydown", onKeyDown);
 
     return () => {
       window.removeEventListener("scroll", handleScroll, true);
-      window.removeEventListener("wheel", cancelOnUserInput);
-      window.removeEventListener("touchstart", cancelOnUserInput);
-      window.removeEventListener("pointerdown", cancelOnUserInput);
-      window.removeEventListener("keydown", cancelOnUserInput);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", cancelAnimation);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
       if (hideTimer.current) clearTimeout(hideTimer.current);
+      if (intentTimer.current) clearTimeout(intentTimer.current);
       if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
     };
   }, [pathname]);

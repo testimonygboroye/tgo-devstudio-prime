@@ -151,7 +151,7 @@ export default function GlobalScrollControls() {
 
   useEffect(() => {
     activeScroller.current = null;
-    const resetFrame = window.requestAnimationFrame(() => setVisible(false));
+    window.requestAnimationFrame(() => setVisible(false));
 
     const hide = () => {
       setVisible(false);
@@ -189,12 +189,14 @@ export default function GlobalScrollControls() {
     window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
     window.addEventListener("wheel", cancelOnUserInput, { passive: true });
     window.addEventListener("touchstart", cancelOnUserInput, { passive: true });
+    window.addEventListener("pointerdown", cancelOnUserInput, { passive: true });
     window.addEventListener("keydown", cancelOnUserInput);
 
     return () => {
       window.removeEventListener("scroll", handleScroll, true);
       window.removeEventListener("wheel", cancelOnUserInput);
       window.removeEventListener("touchstart", cancelOnUserInput);
+      window.removeEventListener("pointerdown", cancelOnUserInput);
       window.removeEventListener("keydown", cancelOnUserInput);
       if (hideTimer.current) clearTimeout(hideTimer.current);
       if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);

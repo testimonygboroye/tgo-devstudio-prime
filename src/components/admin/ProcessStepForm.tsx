@@ -45,7 +45,7 @@ export default function ProcessStepForm({ mode, stepId, initialData }: ProcessSt
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, description, displayOrder, publishStatus, featured }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save process step.");
@@ -69,7 +69,7 @@ export default function ProcessStepForm({ mode, stepId, initialData }: ProcessSt
     setIsDeleting(true);
     setError("");
     const res = await fetch(`/api/process-steps/${stepId}`, { method: "DELETE" });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(data.message || "Failed to delete process step.");
       setIsDeleting(false);

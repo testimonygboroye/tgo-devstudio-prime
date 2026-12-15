@@ -90,6 +90,8 @@ function categoryLabel(value: string) {
     "workspace-message": "Team member messages",
     "workspace-invitation": "Workspace invitations",
     "workspace-comment": "Workspace comments",
+    "admin-message": "Admin messages",
+    "role-change-request": "Team member requests",
     "client-enquiry": "Client enquiry updates",
     "client-enquiry-assignment": "Assigned client enquiries",
   };

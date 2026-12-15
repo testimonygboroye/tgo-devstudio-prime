@@ -35,6 +35,7 @@ type CategoryCount = {
   read: number;
   actionRequired: number;
   resolved: number;
+  badgeCount: number;
 };
 
 type Result = {
@@ -42,6 +43,7 @@ type Result = {
   unreadCount: number;
   readCount: number;
   actionRequiredCount: number;
+  resolvedCount: number;
   badgeCount: number;
   totalCount: number;
   categoryCounts: CategoryCount[];
@@ -52,17 +54,18 @@ const EMPTY_RESULT: Result = {
   unreadCount: 0,
   readCount: 0,
   actionRequiredCount: 0,
+  resolvedCount: 0,
   badgeCount: 0,
   totalCount: 0,
   categoryCounts: [],
 };
 
 const FILTERS = [
-  { id: "all", label: "All activity" },
-  { id: "unread", label: "Unread" },
-  { id: "read", label: "Read" },
-  { id: "action", label: "Needs action" },
-  { id: "resolved", label: "Resolved" },
+  { id: "all", label: "All activity", countKey: "totalCount" },
+  { id: "unread", label: "Unread", countKey: "unreadCount" },
+  { id: "read", label: "Read", countKey: "readCount" },
+  { id: "action", label: "Needs action", countKey: "actionRequiredCount" },
+  { id: "resolved", label: "Resolved", countKey: "resolvedCount" },
 ];
 
 function categoryLabel(category: string) {
@@ -282,7 +285,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
               Activity breakdown
             </h2>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Counts are grouped automatically by every activity category currently in your notification history.
+              Every activity type is counted independently. Unread items and unresolved actions remain visible in the global attention total.
             </p>
           </div>
           {category !== "all" && (
@@ -323,10 +326,15 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
                       {item.total}
                     </span>
                   </div>
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-[11px]">
+                  <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] sm:grid-cols-4">
+                    <span className="text-[var(--text-muted)]">{item.total} total</span>
                     <span className="text-rose-400">{item.unread} unread</span>
-                    <span className="text-amber-400">{item.actionRequired} action</span>
+                    <span className="text-amber-400">{item.actionRequired} open actions</span>
                     <span className="text-emerald-400">{item.resolved} resolved</span>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+                    <span className="text-[10px] font-medium text-[var(--text-muted)]">Needs attention</span>
+                    <span className="rounded-md border border-amber-400/20 bg-amber-400/[.06] px-2 py-1 text-[11px] font-bold text-amber-300">{item.badgeCount}</span>
                   </div>
                   <span className="mt-3 block text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     {selected ? "Filtering this activity" : "Filter this activity"}
@@ -375,7 +383,10 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  {filter.label}
+                  <span>{filter.label}</span>
+                  <span className={`ml-1.5 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                    state === filter.id ? "bg-white/10 text-white" : "bg-[var(--bg-surface-2)] text-[var(--text-muted)]"
+                  }`}>{data[filter.countKey as keyof Result] as number}</span>
                 </button>
               ))}
             </div>

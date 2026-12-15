@@ -2,9 +2,15 @@
 
 /**
  * @deprecated The site-wide GlobalScrollControls component is mounted once
- * in the root layout. Keep this export temporarily for older imports without
- * rendering duplicate page controls.
+ * in the root layout. Keep the legacy props contract temporarily for existing
+ * route layouts, but do not render duplicate page-level controls.
  */
-export default function BackToTopButton() {
+interface BackToTopButtonProps {
+  scrollContainerId?: string;
+  threshold?: number;
+  position?: "left" | "right";
+}
+
+export default function BackToTopButton(_props: BackToTopButtonProps) {
   return null;
 }

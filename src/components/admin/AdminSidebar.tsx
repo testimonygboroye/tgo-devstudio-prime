@@ -238,7 +238,7 @@ export default function AdminSidebar({
               T
             </div>
             <span className="font-mono text-xs uppercase tracking-widest text-[var(--text-secondary)] font-semibold">
-              TGO Admin
+              TGO DevStudio
             </span>
           </div>
         )}

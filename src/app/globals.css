@@ -2821,3 +2821,11 @@ main > section[class*="-intro"]:first-of-type p {
   background-image:none!important;
   color:#fff!important;
 }
+
+.tgo-admin-shell [class*="bg-gradient"]{
+  background-color:var(--admin-panel)!important;
+  background-image:none!important;
+}
+.tgo-admin-shell :is(a,button,[role="button"])[class*="bg-gradient"]{
+  background-color:#5947a5!important;
+}

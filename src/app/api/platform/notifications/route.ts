@@ -46,10 +46,7 @@ export async function GET(request: NextRequest) {
   const recipientId = auth.session.user._id;
   const recipientObjectId = new Types.ObjectId(String(recipientId));
 
-  const filter: Record<string, unknown> = {
-    recipientId,
-    status: { $ne: "dismissed" },
-  };
+  const filter: Record<string, unknown> = { status: { $ne: "dismissed" } };
   if (category && category !== "all") filter.category = category;
   if (state === "unread") filter.readAt = { $exists: false };
   else if (state === "read") filter.readAt = { $exists: true };
@@ -60,7 +57,7 @@ export async function GET(request: NextRequest) {
 
   // Legacy Message records are still used for internal/admin messages. Include
   // them in the same centre so the global badge never omits this inbox.
-  const legacyFilter: Record<string, unknown> = { recipient: recipientId };
+  const legacyFilter: Record<string, unknown> = {};
   if (category === "admin-message") legacyFilter.type = "general";
   else if (category === "role-change-request") legacyFilter.type = "roleChangeRequest";
   else if (category !== "all") legacyFilter._id = { $exists: false };
@@ -75,145 +72,199 @@ export async function GET(request: NextRequest) {
     }
   } else if (state === "resolved") legacyFilter.status = "archived";
 
-  const [
-    items,
-    unreadCount,
-    actionRequiredCount,
-    badgeCount,
-    totalCount,
-    resolvedCount,
-    categoryRows,
-    legacyMessages,
-    legacyUnreadCount,
-    legacyActionRequiredCount,
-    legacyBadgeCount,
-    legacyTotalCount,
-    legacyResolvedCount,
-    legacyCategoryRows,
-  ] = await Promise.all([
-    PlatformNotification.find(filter)
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .select("category title body href actionLabel priority requiresAction status readAt resolvedAt createdAt")
-      .lean(),
-    PlatformNotification.countDocuments({
-      recipientId,
-      readAt: { $exists: false },
-      status: { $ne: "dismissed" },
-    }),
-    PlatformNotification.countDocuments({
-      recipientId,
-      requiresAction: true,
-      status: "open",
-    }),
-    PlatformNotification.countDocuments({
-      recipientId,
-      status: { $ne: "dismissed" },
-      $or: [
-        { readAt: { $exists: false } },
-        { requiresAction: true, status: "open" },
-      ],
-    }),
-    PlatformNotification.countDocuments({ recipientId, status: { $ne: "dismissed" } }),
-    PlatformNotification.countDocuments({ recipientId, status: "resolved" }),
+  // Two faceted aggregations keep the shared 15-second header refresh light on
+  // MongoDB: each source returns its list, global counts and category counts
+  // in one database round-trip.
+  const [platformAggregate, legacyAggregate] = await Promise.all([
     PlatformNotification.aggregate([
-      { $match: { recipientId: recipientObjectId, status: { $ne: "dismissed" } } },
+      { $match: { recipientId: recipientObjectId } },
       {
-        $group: {
-          _id: { $ifNull: ["$category", "other"] },
-          totalCount: { $sum: 1 },
-          unreadCount: {
-            $sum: { $cond: [{ $eq: [{ $ifNull: ["$readAt", null] }, null] }, 1, 0] },
-          },
-          actionRequiredCount: {
-            $sum: {
-              $cond: [
-                { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
-                1,
-                0,
-              ],
+        $facet: {
+          items: [
+            { $match: filter },
+            { $sort: { createdAt: -1 } },
+            { $limit: limit },
+            {
+              $project: {
+                category: 1, title: 1, body: 1, href: 1, actionLabel: 1,
+                priority: 1, requiresAction: 1, status: 1, readAt: 1,
+                resolvedAt: 1, createdAt: 1,
+              },
             },
-          },
-          pendingCount: {
-            $sum: {
-              $cond: [
-                {
-                  $or: [
-                    { $eq: [{ $ifNull: ["$readAt", null] }, null] },
-                    { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
-                  ],
+          ],
+          counts: [
+            { $match: { status: { $ne: "dismissed" } } },
+            {
+              $group: {
+                _id: null,
+                totalCount: { $sum: 1 },
+                unreadCount: {
+                  $sum: { $cond: [{ $eq: [{ $ifNull: ["$readAt", null] }, null] }, 1, 0] },
                 },
-                1,
-                0,
-              ],
+                actionRequiredCount: {
+                  $sum: {
+                    $cond: [
+                      { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                badgeCount: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $or: [
+                          { $eq: [{ $ifNull: ["$readAt", null] }, null] },
+                          { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                resolvedCount: { $sum: { $cond: [{ $eq: ["$status", "resolved"] }, 1, 0] } },
+              },
             },
-          },
+          ],
+          categories: [
+            { $match: { status: { $ne: "dismissed" } } },
+            {
+              $group: {
+                _id: { $ifNull: ["$category", "other"] },
+                totalCount: { $sum: 1 },
+                unreadCount: {
+                  $sum: { $cond: [{ $eq: [{ $ifNull: ["$readAt", null] }, null] }, 1, 0] },
+                },
+                actionRequiredCount: {
+                  $sum: {
+                    $cond: [
+                      { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                pendingCount: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $or: [
+                          { $eq: [{ $ifNull: ["$readAt", null] }, null] },
+                          { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+            {
+              $project: {
+                _id: 0, category: "$_id", totalCount: 1, unreadCount: 1,
+                actionRequiredCount: 1, pendingCount: 1,
+              },
+            },
+            { $sort: { pendingCount: -1, totalCount: -1, category: 1 } },
+          ],
         },
       },
-      {
-        $project: {
-          _id: 0,
-          category: "$_id",
-          totalCount: 1,
-          unreadCount: 1,
-          actionRequiredCount: 1,
-          pendingCount: 1,
-        },
-      },
-      { $sort: { pendingCount: -1, totalCount: -1, category: 1 } },
     ]),
-    Message.find(legacyFilter)
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .select("type title body status createdAt updatedAt")
-      .lean(),
-    Message.countDocuments({ recipient: recipientId, status: { $in: ["new", "unread"] } }),
-    Message.countDocuments({ recipient: recipientId, type: "roleChangeRequest", status: { $ne: "archived" } }),
-    Message.countDocuments({
-      recipient: recipientId,
-      $or: [
-        { status: { $in: ["new", "unread"] } },
-        { type: "roleChangeRequest", status: { $ne: "archived" } },
-      ],
-    }),
-    Message.countDocuments({ recipient: recipientId }),
-    Message.countDocuments({ recipient: recipientId, status: "archived" }),
     Message.aggregate([
       { $match: { recipient: recipientObjectId } },
       {
-        $group: {
-          _id: "$type",
-          totalCount: { $sum: 1 },
-          unreadCount: {
-            $sum: { $cond: [{ $in: ["$status", ["new", "unread"]] }, 1, 0] },
-          },
-          actionRequiredCount: {
-            $sum: {
-              $cond: [
-                { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
-                1,
-                0,
-              ],
-            },
-          },
-          pendingCount: {
-            $sum: {
-              $cond: [
-                {
-                  $or: [
-                    { $in: ["$status", ["new", "unread"]] },
-                    { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
-                  ],
+        $facet: {
+          items: [
+            { $match: legacyFilter },
+            { $sort: { createdAt: -1 } },
+            { $limit: limit },
+            { $project: { type: 1, title: 1, body: 1, status: 1, createdAt: 1, updatedAt: 1 } },
+          ],
+          counts: [
+            {
+              $group: {
+                _id: null,
+                totalCount: { $sum: 1 },
+                unreadCount: {
+                  $sum: { $cond: [{ $in: ["$status", ["new", "unread"]] }, 1, 0] },
                 },
-                1,
-                0,
-              ],
+                actionRequiredCount: {
+                  $sum: {
+                    $cond: [
+                      { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                badgeCount: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $or: [
+                          { $in: ["$status", ["new", "unread"]] },
+                          { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                resolvedCount: { $sum: { $cond: [{ $eq: ["$status", "archived"] }, 1, 0] } },
+              },
             },
-          },
+          ],
+          categories: [
+            {
+              $group: {
+                _id: "$type",
+                totalCount: { $sum: 1 },
+                unreadCount: {
+                  $sum: { $cond: [{ $in: ["$status", ["new", "unread"]] }, 1, 0] },
+                },
+                actionRequiredCount: {
+                  $sum: {
+                    $cond: [
+                      { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                pendingCount: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $or: [
+                          { $in: ["$status", ["new", "unread"]] },
+                          { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+          ],
         },
       },
     ]),
   ]);
+
+  const platformData = platformAggregate[0] || { items: [], counts: [], categories: [] };
+  const legacyData = legacyAggregate[0] || { items: [], counts: [], categories: [] };
+  const platformCounts = platformData.counts[0] || {};
+  const legacyCounts = legacyData.counts[0] || {};
+  const items = platformData.items || [];
+  const legacyMessages = legacyData.items || [];
+  const categoryRows = platformData.categories || [];
+  const legacyCategoryRows = legacyData.categories || [];
 
   const categorySummaryMap = new Map<
     string,
@@ -263,9 +314,9 @@ export async function GET(request: NextRequest) {
     priority: item.priority || "normal",
     requiresAction: Boolean(item.requiresAction),
     status: item.status || "open",
-    readAt: item.readAt?.toISOString() || null,
-    resolvedAt: item.resolvedAt?.toISOString() || null,
-    createdAt: item.createdAt.toISOString(),
+    readAt: item.readAt ? new Date(item.readAt).toISOString() : null,
+    resolvedAt: item.resolvedAt ? new Date(item.resolvedAt).toISOString() : null,
+    createdAt: new Date(item.createdAt).toISOString(),
   }));
   const legacyItems = legacyMessages.map((item) => {
     const isRoleChangeRequest = item.type === "roleChangeRequest";
@@ -281,9 +332,9 @@ export async function GET(request: NextRequest) {
       priority: isRoleChangeRequest ? "high" : "normal",
       requiresAction: isRoleChangeRequest,
       status: isResolved ? "resolved" : "open",
-      readAt: isUnread ? null : item.updatedAt.toISOString(),
-      resolvedAt: isResolved ? item.updatedAt.toISOString() : null,
-      createdAt: item.createdAt.toISOString(),
+      readAt: isUnread ? null : new Date(item.updatedAt).toISOString(),
+      resolvedAt: isResolved ? new Date(item.updatedAt).toISOString() : null,
+      createdAt: new Date(item.createdAt).toISOString(),
     };
   });
   const notificationItems = [...platformItems, ...legacyItems]
@@ -292,11 +343,11 @@ export async function GET(request: NextRequest) {
 
   const response = NextResponse.json({
     notifications: notificationItems,
-    unreadCount: unreadCount + legacyUnreadCount,
-    actionRequiredCount: actionRequiredCount + legacyActionRequiredCount,
-    badgeCount: badgeCount + legacyBadgeCount,
-    totalCount: totalCount + legacyTotalCount,
-    resolvedCount: resolvedCount + legacyResolvedCount,
+    unreadCount: Number(platformCounts.unreadCount || 0) + Number(legacyCounts.unreadCount || 0),
+    actionRequiredCount: Number(platformCounts.actionRequiredCount || 0) + Number(legacyCounts.actionRequiredCount || 0),
+    badgeCount: Number(platformCounts.badgeCount || 0) + Number(legacyCounts.badgeCount || 0),
+    totalCount: Number(platformCounts.totalCount || 0) + Number(legacyCounts.totalCount || 0),
+    resolvedCount: Number(platformCounts.resolvedCount || 0) + Number(legacyCounts.resolvedCount || 0),
     categorySummaries,
   });
 

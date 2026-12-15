@@ -2010,3 +2010,26 @@ main > section[class*="-intro"]:first-of-type p {
 @media(prefers-reduced-motion:reduce){
  .tgo-admin-shell *, .tgo-admin-shell *::before, .tgo-admin-shell *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Final admin detail polish for settings, page headings and common form editors. */
+.tgo-admin-settings>header{background:linear-gradient(135deg,#151f34,#111a2c 72%,#171d35)!important}
+.tgo-admin-settings .tgo-scroll-settings{border-radius:12px!important;background:linear-gradient(145deg,#141e32,#10182a)!important;box-shadow:none!important}
+.tgo-admin-settings .tgo-scroll-settings>div:first-child>span{border-radius:9px!important}
+.tgo-admin-settings .tgo-scroll-settings button{box-shadow:none!important;background-image:none!important}
+.tgo-admin-settings .tgo-scroll-settings input[type=range]{accent-color:#8975d9}
+.tgo-admin-settings .tgo-scroll-settings input[type=range]:focus-visible{outline:2px solid #9b8aff;outline-offset:4px}
+.tgo-admin-topbar nav{font-size:9px;font-weight:650;letter-spacing:.12em;text-transform:uppercase}
+.tgo-admin-topbar h1{font-family:var(--font-display)}
+.tgo-admin-shell form :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){width:100%;max-width:100%;padding:10px 13px}
+.tgo-admin-shell form :is(input[type=checkbox],input[type=radio]){width:16px;height:16px;min-height:16px;padding:0}
+.tgo-admin-shell form :is(button[type=submit],button[type=button]){min-height:39px;border-radius:8px}
+.tgo-admin-shell form .text-neutral-100,
+.tgo-admin-shell form .text-neutral-200,
+.tgo-admin-shell form .text-neutral-300{color:#d5dbea!important}
+.tgo-admin-shell form .bg-base-950{background:#0b1323!important}
+.tgo-admin-shell form .bg-base-900\/50{background:#141e32!important}
+.tgo-admin-shell form .border-base-800{border-color:var(--admin-line-strong)!important}
+.tgo-admin-shell form .shadow-xl,
+.tgo-admin-shell form .shadow-lg{box-shadow:none!important}
+.tgo-admin-shell form .backdrop-blur-sm{backdrop-filter:none!important}

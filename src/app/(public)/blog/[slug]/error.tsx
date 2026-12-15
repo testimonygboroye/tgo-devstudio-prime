@@ -18,7 +18,7 @@ export default function BlogDetailError({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-20">
+    <main data-tgo-fallback="true" className="flex min-h-screen items-center justify-center px-6 py-20">
       <section className="surface-card w-full max-w-xl text-center">
         <img src="/images/illustrations/error-recovery.svg" alt="" aria-hidden="true" className="public-error-illustration" />
         <div className="surface-card-inner p-8 sm:p-10">

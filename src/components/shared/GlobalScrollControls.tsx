@@ -38,7 +38,12 @@ function loadPortalSettings(portal: Portal): Promise<PortalDurations> {
   settingsRequests.set(portal, request);
   return request;
 }
-const FALLBACK_PATHS = new Set(["/offline", "/offline.html", "/404", "/404.html", "/not-found", "/500", "/500.html", "/504", "/504.html", "/error", "/service-unavailable"]);
+const FALLBACK_PATHS = new Set([
+  "/offline", "/offline.html", "/404", "/404.html", "/not-found",
+  "/500", "/500.html", "/502", "/502.html", "/503", "/503.html",
+  "/504", "/504.html", "/error", "/maintenance", "/gateway-timeout",
+  "/service-unavailable", "/service-unavailable.html",
+]);
 
 function isFallbackView(pathname: string) {
   return (
@@ -80,7 +85,7 @@ function animateScroll(
   const distance = destination - start;
 
   if (Math.abs(distance) < 1) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || durationMs <= 220) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     if (element) element.scrollTop = destination;
     else window.scrollTo({ top: destination, behavior: "auto" });
     return;
@@ -181,10 +186,22 @@ export default function GlobalScrollControls() {
       hideTimer.current = setTimeout(() => setVisible(false), 2000);
     };
 
+    const cancelOnUserInput = () => {
+      if (animationFrame.current !== null) {
+        cancelAnimationFrame(animationFrame.current);
+        animationFrame.current = null;
+      }
+    };
     window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
+    window.addEventListener("wheel", cancelOnUserInput, { passive: true });
+    window.addEventListener("touchstart", cancelOnUserInput, { passive: true });
+    window.addEventListener("keydown", cancelOnUserInput);
 
     return () => {
       window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("wheel", cancelOnUserInput);
+      window.removeEventListener("touchstart", cancelOnUserInput);
+      window.removeEventListener("keydown", cancelOnUserInput);
       if (hideTimer.current) clearTimeout(hideTimer.current);
       if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
     };

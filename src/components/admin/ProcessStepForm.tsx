@@ -62,21 +62,27 @@ export default function ProcessStepForm({ mode, stepId, initialData }: ProcessSt
   }
 
   async function handleDelete() {
+    if (!stepId) return;
     if (confirmText !== "DELETE") {
       setError("You must type DELETE exactly to confirm.");
       return;
     }
     setIsDeleting(true);
     setError("");
-    const res = await fetch(`/api/process-steps/${stepId}`, { method: "DELETE" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.message || "Failed to delete process step.");
+    try {
+      const response = await fetch(`/api/process-steps/${stepId}`, { method: "DELETE" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data.message || "Failed to delete process step.");
+        return;
+      }
+      router.refresh();
+      setSavedMessage("Deleted successfully.");
+    } catch {
+      setError("Could not delete the process step. Please try again.");
+    } finally {
       setIsDeleting(false);
-      return;
     }
-    router.refresh();
-    setSavedMessage("Saved successfully.");
   }
 
   return (

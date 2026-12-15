@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, phase-1/core-platform-foundation, phase-2/founder-control-centre, phase-3/business-ecosystem-administration, platform/phase-4-client-crm-portal, platform/phase-5-workforce-management, platform/phase-6-universal-workspace, platform/client-portal-phase-7, feature/phase-14-executive-intelligence, feature/advertising-media-engine-refinements]
+    branches: [main, phase-1/core-platform-foundation, phase-2/founder-control-centre, phase-3/business-ecosystem-administration, platform/phase-4-client-crm-portal, platform/phase-5-workforce-management, platform/phase-6-universal-workspace, platform/client-portal-phase-7, feature/phase-14-executive-intelligence, feature/advertising-media-engine-refinements, feat/portal-scroll-speed-and-notification-analytics]
   workflow_dispatch:
     inputs:
       base_url:
@@ -234,6 +234,37 @@ jobs:
           src/lib/constants/publicSiteDefaults.ts
           'src/app/(public)/contact/page.tsx'
           src/components/admin/AdminTopBar.tsx
+          src/components/admin/AdminRecordList.tsx
+          src/components/admin/AdminSearchBar.tsx
+          src/components/admin/AdminPagination.tsx
+          src/components/admin/RichTextEditor.tsx
+          src/components/admin/ServiceForm.tsx
+          src/components/admin/BlogPostForm.tsx
+          src/components/admin/RoleForm.tsx
+          src/components/admin/TeamMemberForm.tsx
+          src/components/admin/JobOpeningForm.tsx
+          src/components/admin/CaseStudyForm.tsx
+          src/components/admin/ProcessStepForm.tsx
+          src/components/admin/StackItemForm.tsx
+          src/components/admin/FaqItemForm.tsx
+          src/components/admin/HelpArticleForm.tsx
+          src/components/settings/ScrollNavigationSettings.tsx
+          src/components/shared/GlobalScrollControls.tsx
+          src/components/shared/NotificationCentre.tsx
+          src/lib/adminSearch.ts
+          src/lib/migrateLegalPages.ts
+          'src/app/admin/(shell)/blog/page.tsx'
+          'src/app/admin/(shell)/team/page.tsx'
+          'src/app/admin/(shell)/careers/page.tsx'
+          'src/app/admin/(shell)/case-studies/page.tsx'
+          'src/app/admin/(shell)/faq-items/page.tsx'
+          'src/app/admin/(shell)/process/page.tsx'
+          'src/app/admin/(shell)/stack-items/page.tsx'
+          'src/app/admin/(shell)/help-articles/page.tsx'
+          'src/app/admin/(shell)/reviews/ReviewsListClient.tsx'
+          'src/app/admin/(shell)/applications/ApplicationsListClient.tsx'
+          'src/app/admin/(shell)/roles/RolesListClient.tsx'
+          'src/app/api/platform/experience-settings/route.ts'
           src/components/admin/platform/ExecutiveIntelligence.tsx
           'src/app/admin/(shell)/messages/CommunicationsHub.tsx'
           src/models/TeamMember.ts

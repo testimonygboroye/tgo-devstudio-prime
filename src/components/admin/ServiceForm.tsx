@@ -73,7 +73,7 @@ export default function ServiceForm({ mode, serviceId, initialData }: ServiceFor
       formData.append("file", file);
       formData.append("folder", "services");
       const response = await fetch("/api/media/upload", { method: "POST", body: formData });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         setError(data.message || "Cover image upload failed.");
         return;
@@ -110,7 +110,7 @@ export default function ServiceForm({ mode, serviceId, initialData }: ServiceFor
           translations,
         }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save service.");
@@ -127,21 +127,27 @@ export default function ServiceForm({ mode, serviceId, initialData }: ServiceFor
   }
 
   async function handleDelete() {
+    if (!serviceId) return;
     if (confirmText !== "DELETE") {
       setError("You must type DELETE exactly to confirm.");
       return;
     }
     setIsDeleting(true);
     setError("");
-    const res = await fetch(`/api/services/${serviceId}`, { method: "DELETE" });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.message || "Failed to delete service.");
+    try {
+      const response = await fetch(`/api/services/${serviceId}`, { method: "DELETE" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data.message || "Failed to delete service.");
+        return;
+      }
+      router.refresh();
+      setSavedMessage("Deleted successfully.");
+    } catch {
+      setError("Could not delete the service. Please try again.");
+    } finally {
       setIsDeleting(false);
-      return;
     }
-    router.refresh();
-    setSavedMessage("Saved successfully.");
   }
 
   const isRtl = RTL_LOCALES.includes(currentLocale);
@@ -269,7 +275,7 @@ export default function ServiceForm({ mode, serviceId, initialData }: ServiceFor
       {error && <p className="text-sm font-medium text-red-400 bg-red-400/10 p-3 rounded-xl border border-red-400/20">{error}</p>}
       {savedMessage && <p className="text-sm font-medium text-emerald-400 bg-emerald-400/10 p-3 rounded-xl border border-emerald-400/20">{savedMessage}</p>}
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={isSaving}
@@ -277,7 +283,38 @@ export default function ServiceForm({ mode, serviceId, initialData }: ServiceFor
         >
           {isSaving ? "Saving..." : mode === "create" ? "Create Service" : "Save Changes"}
         </button>
+        {mode === "edit" && serviceId && (
+          <button
+            type="button"
+            onClick={() => { setShowConfirm((value) => !value); setError(""); }}
+            className="min-h-11 rounded-lg border border-red-400/25 px-4 text-sm font-semibold text-red-300 transition-colors hover:border-red-400/45 hover:bg-red-400/[.06]"
+          >
+            Delete service
+          </button>
+        )}
       </div>
+      {showConfirm && mode === "edit" && (
+        <section className="rounded-xl border border-red-400/25 bg-red-400/[.035] p-4" aria-label="Confirm service deletion">
+          <p className="text-sm font-semibold text-[var(--text-primary)]">Permanently delete this service?</p>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">This cannot be undone. Type DELETE to confirm.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input
+              value={confirmText}
+              onChange={(event) => setConfirmText(event.target.value)}
+              aria-label="Type DELETE to confirm"
+              autoComplete="off"
+              className="input-premium max-w-xs"
+              placeholder="Type DELETE"
+            />
+            <button type="button" onClick={handleDelete} disabled={isDeleting || confirmText !== "DELETE"} className="min-h-10 rounded-lg border border-red-400/30 bg-red-500/10 px-4 text-xs font-semibold text-red-200 disabled:cursor-not-allowed disabled:opacity-50">
+              {isDeleting ? "Deleting…" : "Confirm deletion"}
+            </button>
+            <button type="button" onClick={() => { setShowConfirm(false); setConfirmText(""); }} className="min-h-10 rounded-lg border border-[var(--border-subtle)] px-4 text-xs font-semibold text-[var(--text-secondary)]">
+              Cancel
+            </button>
+          </div>
+        </section>
+      )}
     </form>
   );
 }

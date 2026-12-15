@@ -1,6 +1,7 @@
 "use client";
 
 import { useEditor, EditorContent } from "@tiptap/react";
+import { useEffect, useRef } from "react";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
@@ -41,6 +42,7 @@ const FONT_SIZES = [
 ];
 
 export default function RichTextEditor({ content, onChange }: RichTextEditorProps) {
+  const lastSyncedContent = useRef(content);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ codeBlock: false }),
@@ -63,7 +65,9 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
     content,
     immediatelyRender: false,
     onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
+      const html = editor.getHTML();
+      lastSyncedContent.current = html;
+      onChange(html);
     },
     editorProps: {
       attributes: {
@@ -73,8 +77,19 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
     },
   });
 
+  useEffect(() => {
+    if (!editor || content === lastSyncedContent.current) return;
+    lastSyncedContent.current = content;
+    editor.commands.setContent(content || "", { emitUpdate: false });
+  }, [content, editor]);
+
   if (!editor) {
-    return null;
+    return (
+      <div className="tgo-rich-editor-initialising" role="status" aria-live="polite">
+        <span className="tgo-rich-editor-initialising-line" />
+        <span>Preparing the writing surface…</span>
+      </div>
+    );
   }
 
   function setLink() {

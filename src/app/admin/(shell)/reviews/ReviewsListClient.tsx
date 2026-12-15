@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Star, Home } from "lucide-react";
@@ -35,35 +35,42 @@ export default function ReviewsListClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const requestSequence = useRef(0);
   const [error, setError] = useState("");
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const loadReviews = useCallback(async () => {
+    const requestId = ++requestSequence.current;
     setIsLoading(true);
     setError("");
     const params = new URLSearchParams();
     if (statusFilter) params.set("status", statusFilter);
 
-    const res = await fetch(`/api/reviews?${params.toString()}`);
-    const data = await res.json();
+    try {
+      const response = await fetch(`/api/reviews?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (requestId !== requestSequence.current) return;
 
-    if (data.status !== "ok") {
-      setError(data.message || "Failed to load reviews.");
-      setIsLoading(false);
-      return;
+      if (!response.ok || data.status !== "ok") {
+        setError(data.message || "Failed to load reviews.");
+        return;
+      }
+
+      setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+      
+    } catch {
+      if (requestId === requestSequence.current) setError("Failed to load reviews.");
+    } finally {
+      if (requestId === requestSequence.current) setIsLoading(false);
     }
-
-    setReviews(data.reviews);
-    setIsLoading(false);
   }, [statusFilter]);
 
   useEffect(() => {
-    loadReviews();
+    const timer = window.setTimeout(() => { void loadReviews(); }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadReviews]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [statusFilter, searchQuery]);
 
   const filteredReviews = useMemo(() => {
     if (!searchQuery.trim()) return reviews;
@@ -89,19 +96,25 @@ export default function ReviewsListClient() {
     const key = action === "setFeatured" ? "featured" : "featuredOnHomepage";
     setTogglingId(review._id + action);
 
-    const res = await fetch(`/api/reviews/${review._id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, [key]: !review[key] }),
-    });
-    const data = await res.json();
+    try {
+      const response = await fetch(`/api/reviews/${review._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, [key]: !review[key] }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.status !== "ok") {
+        throw new Error(data.message || "Could not update this review.");
+      }
 
-    if (data.status === "ok") {
       setReviews((prev) =>
-        prev.map((r) => (r._id === review._id ? { ...r, [key]: data.review[key] } : r))
+        prev.map((item) => (item._id === review._id ? { ...item, [key]: data.review[key] } : item))
       );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update this review.");
+    } finally {
+      setTogglingId(null);
     }
-    setTogglingId(null);
   }
 
   return (
@@ -113,13 +126,13 @@ export default function ReviewsListClient() {
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => { setCurrentPage(1); setSearchQuery(e.target.value); }}
           placeholder="Search by name or content..."
           className="w-full max-w-xs rounded-md border border-base-800 bg-base-900 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-brand-cyan-400"
         />
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => { setCurrentPage(1); setStatusFilter(e.target.value); }}
           className="rounded-md border border-base-800 bg-base-900 px-3 py-2 text-sm text-neutral-100"
         >
           <option value="">All statuses</option>
@@ -130,7 +143,7 @@ export default function ReviewsListClient() {
       </div>
 
       {searchQuery && (
-        <p className="mt-2 text-xs text-neutral-500">Showing results for "{searchQuery}"</p>
+        <p className="mt-2 text-xs text-neutral-500">Showing results for “{searchQuery}”</p>
       )}
 
       {error && <p className="mt-4 text-sm text-red-400">{error}</p>}

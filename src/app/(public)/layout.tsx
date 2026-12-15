@@ -2,7 +2,6 @@ import SiteHeader from "@/components/public/SiteHeader";
 import SiteFooter from "@/components/public/SiteFooter";
 import SocialFloatingButton from "@/components/public/SocialFloatingButton";
 import AIChatWidget from "@/components/shared/AIChatWidget";
-import BackToTopButton from "@/components/shared/BackToTopButton";
 import CookieConsentBanner from "@/components/public/CookieConsentBanner";
 import HelpDiscoveryPrompt from "@/components/shared/HelpDiscoveryPrompt";
 import AnalyticsTracker from "@/components/public/AnalyticsTracker";
@@ -20,7 +19,6 @@ export default async function PublicLayout({ children }: { children: React.React
     <SiteFooter settings={siteSettings} />
     <SocialFloatingButton settings={siteSettings} />
     <AIChatWidget scope="public" showLauncher={false} />
-    <BackToTopButton position="left" />
     <CookieConsentBanner />
     <HelpDiscoveryPrompt />
     <AnalyticsTracker />

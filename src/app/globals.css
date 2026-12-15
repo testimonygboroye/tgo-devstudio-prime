@@ -1699,3 +1699,1482 @@ main > section[class*="-intro"]:first-of-type p {
 .homepage-media-content, .homepage-media-image, .homepage-media-video { position:relative !important; inset:auto !important; display:block !important; width:100% !important; height:auto !important; max-height:none !important; aspect-ratio:auto !important; object-fit:contain !important; object-position:center center !important; }
 
 .catalogue-price-wrap{display:grid;justify-items:end;gap:2px;min-width:0}.catalogue-billing-label{color:var(--text-muted);font-size:.62rem;line-height:1.3;text-align:right}
+
+
+/* TGO Admin — refined executive workspace */
+.tgo-admin-shell {
+  --admin-ink: #f5f7ff;
+  --admin-muted: #9ba8c5;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 78% -12%, rgba(91,46,232,.12), transparent 34%),
+    var(--bg-page);
+}
+.tgo-admin-sidebar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 96%, #111b3b 4%), var(--bg-surface));
+  border-color: color-mix(in srgb, var(--border-subtle) 72%, rgba(46,197,240,.22));
+  box-shadow: 18px 0 48px rgba(2,8,26,.12);
+}
+.tgo-admin-brand {
+  min-height: 76px;
+  background: linear-gradient(110deg, rgba(91,46,232,.10), transparent 72%);
+}
+.tgo-admin-brand > div:first-child > div {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 11px !important;
+  box-shadow: 0 7px 20px rgba(91,46,232,.28);
+}
+.tgo-admin-sidebar nav details > summary {
+  padding: 10px 12px;
+  letter-spacing: .13em;
+  transition: color .18s ease, background .18s ease;
+}
+.tgo-admin-sidebar nav details > summary:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--surface-hover) 78%, transparent);
+}
+.tgo-admin-sidebar nav a {
+  min-height: 42px;
+  border: 1px solid transparent;
+  letter-spacing: .005em;
+}
+.tgo-admin-sidebar nav a[aria-current="page"],
+.tgo-admin-sidebar nav a.brand-gradient-bg {
+  border-color: rgba(115,100,255,.28);
+  background: linear-gradient(105deg, rgba(91,46,232,.24), rgba(46,197,240,.07)) !important;
+  color: var(--text-primary);
+  box-shadow: inset 3px 0 0 #8b6cff, 0 7px 18px rgba(3,8,28,.10);
+}
+.tgo-admin-sidebar nav a:not([aria-current="page"]):hover {
+  border-color: color-mix(in srgb, var(--border-subtle) 65%, rgba(46,197,240,.24));
+  background: color-mix(in srgb, var(--surface-hover) 70%, transparent);
+}
+.tgo-admin-nav-search {
+  min-height: 44px;
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+.tgo-admin-profile {
+  background: linear-gradient(180deg, transparent, rgba(91,46,232,.055));
+}
+.tgo-admin-topbar {
+  position: relative;
+  min-height: 78px;
+  padding: 4px 2px 20px;
+  border-color: color-mix(in srgb, var(--border-subtle) 78%, rgba(46,197,240,.20));
+}
+.tgo-admin-topbar p {
+  letter-spacing: .16em;
+}
+.tgo-admin-topbar h1 {
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  letter-spacing: -.035em;
+  line-height: 1.15;
+}
+.tgo-admin-shell #admin-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125,110,220,.35) transparent;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(91,46,232,.045), transparent 38%),
+    transparent;
+}
+.tgo-admin-shell #admin-scroll-area > * {
+  max-width: 1720px;
+  margin-inline: auto;
+}
+.tgo-admin-shell :is(input,select,textarea):focus-visible {
+  outline: 2px solid rgba(46,197,240,.7);
+  outline-offset: 2px;
+}
+.tgo-admin-shell :is(button,a) {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 767px) {
+  .tgo-admin-shell #admin-scroll-area {
+    padding: 18px 14px 28px !important;
+  }
+  .tgo-admin-topbar {
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tgo-admin-sidebar nav a,
+  .tgo-admin-sidebar nav summary {
+    transition-duration: .18s;
+  }
+}
+
+
+/* Shared admin page finish: consistent spacing, surfaces, forms and data tables. */
+.tgo-admin-shell .surface-card {
+  border-color: color-mix(in srgb, var(--border-subtle) 78%, rgba(46,197,240,.15));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--bg-surface) 96%, #18234a 4%), var(--bg-surface));
+  box-shadow: 0 12px 32px rgba(2,8,26,.10), inset 0 1px rgba(255,255,255,.025);
+}
+.tgo-admin-shell .surface-card:hover {
+  border-color: color-mix(in srgb, var(--border-subtle) 55%, rgba(46,197,240,.34));
+}
+.tgo-admin-shell :is(h1,h2,h3) {
+  text-wrap: balance;
+}
+.tgo-admin-shell h2 {
+  letter-spacing: -.025em;
+}
+.tgo-admin-shell :is(table) {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.tgo-admin-shell thead th {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--bg-surface-2) 85%, transparent);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.tgo-admin-shell :is(th,td) {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: .85rem 1rem;
+  text-align: left;
+}
+.tgo-admin-shell tbody tr {
+  transition: background .16s ease;
+}
+.tgo-admin-shell tbody tr:hover {
+  background: color-mix(in srgb, var(--surface-hover) 65%, transparent);
+}
+.tgo-admin-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) {
+  border-radius: .8rem;
+  border-color: color-mix(in srgb, var(--border-subtle) 82%, rgba(46,197,240,.12));
+}
+.tgo-admin-shell :is(button,a).btn-premium-primary,
+.tgo-admin-shell .btn-premium-primary {
+  box-shadow: 0 8px 22px rgba(91,46,232,.18);
+}
+.tgo-admin-shell :is(button,a):focus-visible {
+  outline: 2px solid rgba(46,197,240,.78);
+  outline-offset: 3px;
+}
+.tgo-admin-shell .grid {
+  min-width: 0;
+}
+.tgo-admin-shell :is(article,section,aside,div) {
+  min-width: 0;
+}
+.tgo-admin-shell img {
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .tgo-admin-shell :is(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tgo-admin-shell :is(th,td) {
+    white-space: nowrap;
+  }
+}
+
+
+/* TGO DEVSTUDIO — SIGNATURE ADMIN EXPERIENCE
+   Quiet luxury, editorial hierarchy, precision surfaces and deliberate motion. */
+.tgo-admin-shell {
+  --admin-ink:#0a1020;--admin-panel:#10182a;--admin-panel-raised:#151f34;
+  --admin-line:rgba(166,181,214,.13);--admin-line-strong:rgba(166,181,214,.22);
+  --admin-text:#f3f5fb;--admin-muted:#a1abc1;--admin-dim:#737f99;
+  --admin-violet:#8a72f5;--admin-cyan:#68cde8;
+  color:var(--admin-text);background:var(--admin-ink);
+  font-kerning:normal;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;
+}
+.tgo-admin-shell #admin-scroll-area{background:linear-gradient(180deg,rgba(21,31,52,.34),transparent 260px),var(--admin-ink);scrollbar-width:thin;scrollbar-color:rgba(138,114,245,.34) transparent}
+.tgo-admin-shell #admin-scroll-area>*{max-width:1680px}
+.tgo-admin-sidebar{background:linear-gradient(180deg,#10182a 0%,#0d1526 100%)!important;border-right:1px solid var(--admin-line)!important;box-shadow:12px 0 40px rgba(0,0,0,.12)!important}
+.tgo-admin-brand{min-height:82px;padding:18px 20px!important;border-bottom-color:var(--admin-line)!important}
+.tgo-admin-brand>div:first-child{gap:12px!important}
+.tgo-admin-brand>div:first-child>div{width:34px!important;height:34px!important;border:1px solid rgba(188,173,255,.34);border-radius:11px!important;background:linear-gradient(145deg,#7659e8,#4432a7)!important;box-shadow:0 5px 18px rgba(91,46,232,.2),inset 0 1px rgba(255,255,255,.22);font-family:var(--font-display);font-size:14px!important}
+.tgo-admin-brand span{color:#f1f2f8!important;font-family:var(--font-display)!important;font-size:13px!important;font-weight:700!important;letter-spacing:.055em!important}
+.tgo-admin-sidebar nav{padding:18px 12px 22px!important;scrollbar-width:thin;scrollbar-color:rgba(138,114,245,.22) transparent}
+.tgo-admin-sidebar nav details{margin-bottom:7px!important}
+.tgo-admin-sidebar nav details>summary{min-height:38px;padding:9px 11px!important;border:1px solid transparent;border-radius:9px!important;color:#8995ae!important;font-size:10px!important;font-weight:750!important;letter-spacing:.13em!important}
+.tgo-admin-sidebar nav details>summary:hover{color:#dce2f2!important;background:rgba(255,255,255,.035)!important}
+.tgo-admin-sidebar nav details[open]>summary{color:#c7c0f5!important}
+.tgo-admin-sidebar nav details>div{margin-top:4px!important;padding-left:4px}
+.tgo-admin-sidebar nav a{min-height:42px;padding:10px 12px!important;border:1px solid transparent;border-radius:9px!important;color:#aeb8cc!important;font-size:12.5px!important;font-weight:540!important;letter-spacing:.005em;transition:color .18s ease,background-color .18s ease,border-color .18s ease!important}
+.tgo-admin-sidebar nav a svg{color:#8290ad!important;transition:color .18s ease!important}
+.tgo-admin-sidebar nav a[aria-current="page"],.tgo-admin-sidebar nav a.brand-gradient-bg{color:#fff!important;border-color:rgba(138,114,245,.28)!important;background:linear-gradient(90deg,rgba(105,82,207,.20),rgba(105,82,207,.07))!important;box-shadow:inset 2px 0 #9b87ff!important}
+.tgo-admin-sidebar nav a[aria-current="page"] svg,.tgo-admin-sidebar nav a.brand-gradient-bg svg{color:#c4b8ff!important}
+.tgo-admin-sidebar nav a:not([aria-current="page"]):not(.brand-gradient-bg):hover{color:#f2f4fa!important;background:rgba(255,255,255,.045)!important;border-color:rgba(166,181,214,.09)!important}
+.tgo-admin-sidebar nav a:not([aria-current="page"]):hover svg{color:#a99aff!important}
+.tgo-admin-nav-search{min-height:43px;border-color:var(--admin-line)!important;border-radius:10px!important;background:rgba(4,10,22,.42)!important}
+.tgo-admin-nav-search:focus-within{border-color:rgba(138,114,245,.55)!important;box-shadow:0 0 0 3px rgba(138,114,245,.09)}
+.tgo-admin-profile{padding:17px!important;border-top-color:var(--admin-line)!important;background:rgba(4,10,22,.22)!important}
+.tgo-admin-profile p:first-child{color:#f1f3f9!important;font-size:12px!important;font-weight:650!important}
+.tgo-admin-profile p:nth-child(2){color:#8995ad!important;font-size:10.5px!important}
+.tgo-admin-profile button{min-height:41px;border-color:var(--admin-line)!important;border-radius:9px!important;background:rgba(255,255,255,.025)!important;font-size:12px!important}
+.tgo-admin-topbar{min-height:86px;margin-bottom:30px!important;padding:4px 0 21px!important;border-bottom-color:var(--admin-line)!important}
+.tgo-admin-topbar p{color:#8490aa!important;font-size:9px!important;font-weight:700!important;letter-spacing:.19em!important}
+.tgo-admin-topbar h1{margin-top:8px!important;color:#f5f6fb!important;font-size:clamp(23px,2vw,29px)!important;font-weight:690!important;letter-spacing:-.045em!important;line-height:1.12!important}
+.tgo-admin-topbar button,.tgo-admin-topbar a{border-color:var(--admin-line)!important;border-radius:10px!important;background:rgba(255,255,255,.025);color:#bdc6d8!important;transition:border-color .18s ease,background-color .18s ease,color .18s ease!important}
+.tgo-admin-topbar button:hover,.tgo-admin-topbar a:hover{border-color:var(--admin-line-strong)!important;background:rgba(255,255,255,.06)!important;color:#fff!important}
+/* Quietly luxurious content surfaces: fine borders, controlled depth, no neon. */
+.tgo-admin-shell .surface-card,.tgo-admin-shell article.rounded-2xl,.tgo-admin-shell section.rounded-2xl{border:1px solid var(--admin-line)!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(20,30,50,.96),rgba(15,24,42,.98))!important;box-shadow:0 12px 28px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.025)!important}
+.tgo-admin-shell .surface-card::before,.tgo-admin-shell .surface-card-inner::after{display:none!important}
+.tgo-admin-shell .surface-card:hover,.tgo-admin-shell article.rounded-2xl:hover,.tgo-admin-shell section.rounded-2xl:hover{transform:none!important;border-color:rgba(138,114,245,.28)!important;box-shadow:0 15px 34px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.035)!important}
+.tgo-admin-shell :is(h1,h2,h3,h4){color:#f0f3fa;text-wrap:balance}
+.tgo-admin-shell h2{font-size:clamp(16px,1.4vw,19px);font-weight:680;letter-spacing:-.025em}
+.tgo-admin-shell :is(p,li,label){text-wrap:pretty}
+.tgo-admin-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){min-height:42px;border:1px solid var(--admin-line-strong)!important;border-radius:9px!important;background:rgba(5,11,23,.48)!important;color:#f1f4fa!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.tgo-admin-shell textarea{min-height:110px}
+.tgo-admin-shell :is(input,select,textarea)::placeholder{color:#71809b!important}
+.tgo-admin-shell :is(input,select,textarea):focus-visible{outline:none!important;border-color:rgba(138,114,245,.72)!important;box-shadow:0 0 0 3px rgba(138,114,245,.12)!important}
+.tgo-admin-shell :is(button,a):focus-visible{outline:2px solid #9b8aff!important;outline-offset:3px}
+.tgo-admin-shell button{-webkit-tap-highlight-color:transparent}
+.tgo-admin-shell table{border-collapse:separate;border-spacing:0;width:100%}
+.tgo-admin-shell thead th{padding-top:13px;padding-bottom:13px;background:rgba(7,13,27,.55);color:#8996af;font-size:9px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+.tgo-admin-shell :is(th,td){border-bottom:1px solid var(--admin-line);padding:13px 15px;text-align:left}
+.tgo-admin-shell tbody tr{transition:background-color .16s ease}
+.tgo-admin-shell tbody tr:hover{background:rgba(255,255,255,.025)}
+.tgo-admin-shell .btn-premium-primary{border:1px solid rgba(174,157,255,.28);border-radius:9px;background:linear-gradient(145deg,#7056d8,#5640b7);box-shadow:0 5px 14px rgba(74,54,166,.2),inset 0 1px rgba(255,255,255,.16);color:#fff}
+.tgo-admin-shell .btn-premium-primary:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(74,54,166,.25),inset 0 1px rgba(255,255,255,.18)}
+@media(max-width:767px){.tgo-admin-shell #admin-scroll-area{padding:16px 13px 28px!important}.tgo-admin-topbar{min-height:70px;margin-bottom:22px!important;padding-bottom:16px!important}.tgo-admin-topbar h1{font-size:23px!important}.tgo-admin-shell .surface-card,.tgo-admin-shell article.rounded-2xl,.tgo-admin-shell section.rounded-2xl{border-radius:11px!important}.tgo-admin-shell :is(th,td){padding:11px 12px;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){.tgo-admin-shell *,.tgo-admin-shell *::before,.tgo-admin-shell *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+
+/* Notification intelligence — matching the signature workspace visual language. */
+.tgo-notification-centre{color:var(--admin-text,#f3f5fb);font-kerning:normal}
+.tgo-notification-centre>header{border-color:var(--admin-line,rgba(166,181,214,.13))!important;padding-bottom:25px!important}
+.tgo-notification-centre>header h1{font-family:var(--font-display);font-size:clamp(27px,3vw,38px);font-weight:720;letter-spacing:-.05em}
+.tgo-notification-centre>header>div>p:first-child{font-size:9px!important;letter-spacing:.19em!important;font-weight:750!important;color:#a99aff!important}
+.tgo-notification-centre>section[aria-label="Notification overview"]>article{border-color:var(--admin-line,rgba(166,181,214,.13))!important;border-radius:13px!important;background:linear-gradient(145deg,#141e32,#10182a)!important;box-shadow:0 12px 28px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.025)}
+.tgo-notification-centre>section[aria-label="Notification overview"]>article p:first-child{font-size:10px;letter-spacing:.045em}
+.tgo-notification-centre>section[aria-label="Notification overview"]>article p:nth-child(2){font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.045em}
+.tgo-notification-centre>section[aria-labelledby="activity-breakdown"]>div:first-child{margin-bottom:16px}
+.tgo-notification-centre>section[aria-labelledby="activity-breakdown"] h2,.tgo-notification-centre>section>div h2{font-family:var(--font-display);font-size:17px;font-weight:700;letter-spacing:-.025em}
+.tgo-notification-centre>section[aria-labelledby="activity-breakdown"] button{border-radius:11px!important;border-color:var(--admin-line)!important;background:linear-gradient(145deg,#141e32,#10182a)!important;box-shadow:0 8px 22px rgba(0,0,0,.10);transition:border-color .18s ease,background-color .18s ease!important}
+.tgo-notification-centre>section[aria-labelledby="activity-breakdown"] button[aria-pressed=true]{border-color:rgba(138,114,245,.48)!important;background:linear-gradient(145deg,rgba(105,82,207,.20),rgba(16,24,42,.98))!important}
+.tgo-notification-centre>section.overflow-hidden{border-color:var(--admin-line)!important;border-radius:13px!important;background:#10182a!important;box-shadow:0 14px 34px rgba(0,0,0,.15)}
+.tgo-notification-centre>section.overflow-hidden>div:first-child{border-color:var(--admin-line)!important;background:rgba(255,255,255,.012)}
+.tgo-notification-centre article.flex{padding:19px 21px!important}
+.tgo-notification-centre article.flex:hover{background:rgba(255,255,255,.025)!important}
+.tgo-notification-centre article.flex h3{font-size:13px;font-weight:680;letter-spacing:-.01em}
+.tgo-notification-centre article.flex p{font-size:12px;line-height:1.7}
+.tgo-notification-centre :is(button,a):focus-visible{outline:2px solid #9b8aff;outline-offset:3px}
+@media(max-width:640px){.tgo-notification-centre article.flex{padding:15px!important}.tgo-notification-centre>section[aria-label="Notification overview"]>article p:nth-child(2){font-size:26px}}
+
+
+/* ADMIN NO-GLOW POLICY — remove bloom, blur and neon utility treatments from legacy pages. */
+.tgo-admin-shell .blur,
+.tgo-admin-shell [class*="blur-"]{display:none!important}
+.tgo-admin-shell [class*="shadow-brand"],
+.tgo-admin-shell [class*="shadow-cyan"],
+.tgo-admin-shell [class*="shadow-violet"],
+.tgo-admin-shell [class*="drop-shadow"]{box-shadow:none!important;filter:none!important;text-shadow:none!important}
+.tgo-admin-shell .brand-gradient-bg{background:#5947a5!important;background-image:none!important;box-shadow:none!important}
+.tgo-admin-shell .brand-gradient-text{-webkit-text-fill-color:currentColor!important;background:none!important;color:var(--text-primary)!important;text-shadow:none!important}
+.tgo-admin-shell :is(.ring-brand-cyan-400,.ring-brand-violet-500,.focus\:ring-brand-cyan-400\/20){--tw-ring-shadow:0 0 #0000!important;box-shadow:none!important}
+.tgo-admin-shell :is(button,a):hover{filter:none!important}
+.tgo-admin-dashboard>section:first-child{background:linear-gradient(135deg,#151f34 0%,#111a2c 58%,#171d35 100%)!important}
+.tgo-admin-dashboard .btn-premium-primary{background:#6551b8!important;background-image:none!important;box-shadow:none!important}
+.tgo-admin-dashboard .btn-premium-primary:hover{background:#7562c5!important;box-shadow:none!important;transform:translateY(-1px)}
+.tgo-admin-dashboard .tgo-dashboard-shortcut{box-shadow:none!important}
+.tgo-department-hub>header{background:linear-gradient(135deg,#151f34,#111a2c 70%,#171d35)!important}
+.tgo-department-card{box-shadow:none!important}
+.tgo-department-card:hover{box-shadow:none!important;transform:none!important}
+.tgo-locale-panel{box-shadow:none!important}
+.tgo-locale-panel button[aria-pressed=true]{box-shadow:inset 0 -2px var(--accent-primary)}
+.tgo-admin-pagination{box-shadow:none!important}
+.tgo-admin-search input{padding-top:11px;padding-bottom:11px}
+.tgo-admin-shell form>.rounded-xl,
+.tgo-admin-shell form>.rounded-2xl,
+.tgo-admin-shell form>div.rounded-xl,
+.tgo-admin-shell form>div.rounded-2xl{
+  border-color:var(--admin-line)!important;
+  border-radius:13px!important;
+  background:linear-gradient(145deg,#141e32,#10182a)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell form :is(label,legend){color:#c1cadb}
+.tgo-admin-shell form :is(input[type=checkbox],input[type=radio]){accent-color:#8a72f5}
+.tgo-admin-shell form :is(button[type=submit],button[type=button]){transition:background-color .16s ease,border-color .16s ease,color .16s ease}
+.tgo-admin-shell .text-brand-cyan-300,
+.tgo-admin-shell .text-brand-cyan-400{color:#a9a0e8!important}
+.tgo-admin-shell .bg-brand-cyan-400\/10,
+.tgo-admin-shell .bg-brand-violet-600\/10,
+.tgo-admin-shell .bg-brand-violet-600\/15{background-color:rgba(138,114,245,.09)!important}
+.tgo-admin-shell .border-brand-cyan-400\/20,
+.tgo-admin-shell .border-brand-violet-600\/20{border-color:var(--admin-line-strong)!important}
+@media(prefers-reduced-motion:reduce){
+ .tgo-admin-shell *, .tgo-admin-shell *::before, .tgo-admin-shell *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+
+/* Final admin detail polish for settings, page headings and common form editors. */
+.tgo-admin-settings>header{background:linear-gradient(135deg,#151f34,#111a2c 72%,#171d35)!important}
+.tgo-admin-settings .tgo-scroll-settings{border-radius:12px!important;background:linear-gradient(145deg,#141e32,#10182a)!important;box-shadow:none!important}
+.tgo-admin-settings .tgo-scroll-settings>div:first-child>span{border-radius:9px!important}
+.tgo-admin-settings .tgo-scroll-settings button{box-shadow:none!important;background-image:none!important}
+.tgo-admin-settings .tgo-scroll-settings input[type=range]{accent-color:#8975d9}
+.tgo-admin-settings .tgo-scroll-settings input[type=range]:focus-visible{outline:2px solid #9b8aff;outline-offset:4px}
+.tgo-admin-topbar nav{font-size:9px;font-weight:650;letter-spacing:.12em;text-transform:uppercase}
+.tgo-admin-topbar h1{font-family:var(--font-display)}
+.tgo-admin-shell form :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){width:100%;max-width:100%;padding:10px 13px}
+.tgo-admin-shell form :is(input[type=checkbox],input[type=radio]){width:16px;height:16px;min-height:16px;padding:0}
+.tgo-admin-shell form :is(button[type=submit],button[type=button]){min-height:39px;border-radius:8px}
+.tgo-admin-shell form .text-neutral-100,
+.tgo-admin-shell form .text-neutral-200,
+.tgo-admin-shell form .text-neutral-300{color:#d5dbea!important}
+.tgo-admin-shell form .bg-base-950{background:#0b1323!important}
+.tgo-admin-shell form .bg-base-900\/50{background:#141e32!important}
+.tgo-admin-shell form .border-base-800{border-color:var(--admin-line-strong)!important}
+.tgo-admin-shell form .shadow-xl,
+.tgo-admin-shell form .shadow-lg{box-shadow:none!important}
+.tgo-admin-shell form .backdrop-blur-sm{backdrop-filter:none!important}
+
+
+/* No luminous effects anywhere in the admin workspace. Keep only restrained surface depth. */
+.tgo-admin-shell [class*="shadow-"]{box-shadow:none!important}
+.tgo-admin-shell :is(*, *::before, *::after){text-shadow:none!important}
+.tgo-admin-shell [style*="filter: blur"],
+.tgo-admin-shell [style*="filter:blur"],
+.tgo-admin-shell [style*="drop-shadow"]{filter:none!important}
+.tgo-admin-shell .animate-pulse{animation:none!important}
+.tgo-admin-shell .tgo-admin-sidebar{box-shadow:none!important}
+.tgo-admin-shell .surface-card{box-shadow:0 8px 22px rgba(0,0,0,.11),inset 0 1px rgba(255,255,255,.02)!important}
+.tgo-admin-shell .surface-card:hover{box-shadow:0 10px 25px rgba(0,0,0,.14),inset 0 1px rgba(255,255,255,.025)!important}
+
+
+/* ADMIN INTERACTION PERFORMANCE: immediate navigation, native scrolling, no decorative motion. */
+.tgo-admin-shell,
+.tgo-admin-shell #admin-scroll-area,
+.tgo-admin-shell .tgo-admin-sidebar nav{
+  scroll-behavior:auto!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+}
+.tgo-admin-shell :is(a,button,[role="button"],input,select,textarea){
+  touch-action:manipulation;
+}
+.tgo-admin-shell :is(a,button,[role="button"]){
+  transition-duration:100ms!important;
+  animation:none!important;
+}
+.tgo-admin-shell :is(a,button,[role="button"]):active{
+  transform:none!important;
+}
+.tgo-admin-shell [class*="animate-"]{
+  animation:none!important;
+}
+.tgo-admin-shell [class*="backdrop-blur"]{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .tgo-admin-shell,
+  .tgo-admin-shell *{
+    scroll-behavior:auto!important;
+    transition:none!important;
+    animation:none!important;
+  }
+}
+
+
+/* Shared portal scroll controls use a quiet, solid finish with no glow or blur. */
+.tgo-global-scroll-controls,
+.tgo-global-scroll-controls *{
+  box-shadow:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-global-scroll-controls button{
+  transition-duration:100ms!important;
+  animation:none!important;
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   TGO ADMIN / EXECUTIVE DESIGN SYSTEM
+   Shared refinements for every existing Admin route and editor.
+   Solid surfaces, disciplined contrast, zero glow, zero blur.
+   ───────────────────────────────────────────────────────────── */
+.tgo-admin-shell{
+  --admin-canvas:#080e1d;
+  --admin-panel:#10192b;
+  --admin-panel-raised:#141f34;
+  --admin-panel-muted:#0c1424;
+  --admin-line:rgba(191,199,219,.13);
+  --admin-line-strong:rgba(191,199,219,.23);
+  --admin-ink:#f3f4f8;
+  --admin-muted:#9ba6ba;
+  --admin-subtle:#748198;
+  --admin-accent:#9b8ae8;
+  --admin-accent-strong:#7056c8;
+  color:var(--admin-ink);
+  color-scheme:dark;
+}
+.tgo-admin-shell #admin-scroll-area{
+  background:var(--admin-canvas);
+  scrollbar-width:thin;
+  scrollbar-color:#3b4760 transparent;
+}
+.tgo-admin-shell #admin-scroll-area> :not(.tgo-admin-topbar){
+  max-width:1600px;
+  margin-left:auto;
+  margin-right:auto;
+}
+.tgo-admin-shell :is(h1,h2,h3,h4){
+  color:var(--admin-ink);
+  text-wrap:balance;
+}
+.tgo-admin-shell h1{
+  font-size:clamp(1.65rem,2.4vw,2.35rem)!important;
+  line-height:1.12!important;
+  letter-spacing:-.045em!important;
+  font-weight:650!important;
+}
+.tgo-admin-shell h2{
+  letter-spacing:-.025em;
+  font-weight:620;
+}
+.tgo-admin-shell :is(p,li,dd){
+  line-height:1.65;
+}
+.tgo-admin-shell :is(.brand-gradient-text,[class*="brand-gradient-text"]){
+  background:none!important;
+  -webkit-background-clip:initial!important;
+  background-clip:initial!important;
+  color:var(--admin-ink)!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+.tgo-admin-shell :is(.brand-gradient-bg,[class*="brand-gradient-bg"]){
+  background:#5947a5!important;
+  color:#fff!important;
+  border:1px solid rgba(191,177,255,.28)!important;
+}
+.tgo-admin-shell :is(.surface-card,[class*="surface-card"]){
+  background:var(--admin-panel)!important;
+  border:1px solid var(--admin-line)!important;
+  border-radius:15px!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell form{
+  min-width:0;
+}
+.tgo-admin-shell form>div:has(>label),
+.tgo-admin-shell form fieldset{
+  min-width:0;
+}
+.tgo-admin-shell form label{
+  color:#cbd2df;
+  font-size:.82rem;
+  font-weight:570;
+  letter-spacing:.005em;
+}
+.tgo-admin-shell form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea),
+.tgo-admin-shell :is(.input-premium,.select-premium,.textarea-premium){
+  min-height:44px;
+  width:100%;
+  border:1px solid var(--admin-line-strong)!important;
+  border-radius:9px!important;
+  background:#0b1425!important;
+  color:#f3f4f8!important;
+  box-shadow:none!important;
+  outline:none!important;
+  transition:border-color 100ms ease,background-color 100ms ease!important;
+}
+.tgo-admin-shell form textarea,
+.tgo-admin-shell textarea.textarea-premium{
+  min-height:112px;
+  resize:vertical;
+  line-height:1.65;
+}
+.tgo-admin-shell form :is(input,select,textarea)::placeholder{
+  color:#718098!important;
+  opacity:1;
+}
+.tgo-admin-shell form :is(input,select,textarea):focus,
+.tgo-admin-shell :is(.input-premium,.select-premium,.textarea-premium):focus{
+  border-color:#9b8ae8!important;
+  background:#0e182b!important;
+  box-shadow:none!important;
+  outline:2px solid rgba(155,138,232,.22)!important;
+  outline-offset:1px;
+}
+.tgo-admin-shell form :is(input[type="checkbox"],input[type="radio"]){
+  accent-color:#8d7bd9;
+  width:17px;
+  height:17px;
+  flex:0 0 auto;
+}
+.tgo-admin-shell form :is(input[type="file"]){
+  min-height:unset;
+  padding:10px;
+  border:1px dashed var(--admin-line-strong)!important;
+  background:var(--admin-panel-muted)!important;
+  color:var(--admin-muted)!important;
+}
+.tgo-admin-shell form :is(button,[type="submit"],a[role="button"]){
+  min-height:40px;
+  border-radius:9px;
+  font-weight:620;
+  letter-spacing:.005em;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  transition:background-color 100ms ease,border-color 100ms ease,color 100ms ease!important;
+}
+.tgo-admin-shell form :is(button,[type="submit"]):disabled{
+  cursor:wait;
+  opacity:.58;
+}
+.tgo-admin-shell form :is(button,[type="submit"]):focus-visible,
+.tgo-admin-shell :is(a,button,[role="button"]):focus-visible{
+  outline:2px solid #a99aed!important;
+  outline-offset:3px!important;
+  box-shadow:none!important;
+}
+.tgo-admin-shell form :is([role="alert"],.text-red-400,.text-red-500){
+  border-radius:9px;
+}
+.tgo-admin-shell form :is(.rounded-xl.border,.rounded-lg.border){
+  border-color:var(--admin-line)!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell :is(table,[role="table"]){
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:.86rem;
+}
+.tgo-admin-shell :is(table thead th,[role="rowgroup"] [role="columnheader"]){
+  padding:13px 15px;
+  background:#111c30;
+  color:#aeb9cb;
+  border-bottom:1px solid var(--admin-line-strong);
+  font-size:.68rem;
+  font-weight:700;
+  letter-spacing:.085em;
+  text-align:left;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.tgo-admin-shell :is(table tbody td,[role="rowgroup"] [role="cell"]){
+  padding:14px 15px;
+  color:#d5dbe6;
+  border-bottom:1px solid rgba(191,199,219,.09);
+  vertical-align:middle;
+}
+.tgo-admin-shell table tbody tr{
+  transition:background-color 100ms ease;
+}
+.tgo-admin-shell table tbody tr:hover{
+  background:rgba(255,255,255,.025);
+}
+.tgo-admin-shell :is(.overflow-x-auto,.overflow-auto):has(>table){
+  border:1px solid var(--admin-line);
+  border-radius:13px;
+  background:var(--admin-panel);
+  scrollbar-width:thin;
+  scrollbar-color:#3b4760 transparent;
+}
+.tgo-admin-shell :is(a.block.rounded-lg.border,a.block.rounded-xl.border){
+  border-color:var(--admin-line)!important;
+  border-radius:12px!important;
+  background:var(--admin-panel)!important;
+  box-shadow:none!important;
+  transition:background-color 100ms ease,border-color 100ms ease!important;
+}
+.tgo-admin-shell :is(a.block.rounded-lg.border,a.block.rounded-xl.border):hover{
+  border-color:rgba(155,138,232,.48)!important;
+  background:var(--admin-panel-raised)!important;
+}
+.tgo-admin-shell :is(.rounded-full.bg-brand-cyan-400\/20,.bg-brand-cyan-400\/10){
+  background:rgba(155,138,232,.12)!important;
+  color:#c9bdf8!important;
+  border:1px solid rgba(155,138,232,.2);
+}
+.tgo-admin-shell :is(.rounded-full.bg-brand-violet-600\/20,.bg-brand-violet-600\/20){
+  background:rgba(155,138,232,.1)!important;
+  color:#c9bdf8!important;
+}
+.tgo-admin-shell :is(.border-base-800,.border-white\/10){
+  border-color:var(--admin-line)!important;
+}
+.tgo-admin-shell :is(.bg-base-900,.bg-base-900\/50,.bg-base-950){
+  background:var(--admin-panel)!important;
+}
+.tgo-admin-shell :is(.text-neutral-100,.text-neutral-200){
+  color:var(--admin-ink)!important;
+}
+.tgo-admin-shell :is(.text-neutral-300,.text-neutral-400){
+  color:#aab5c8!important;
+}
+.tgo-admin-shell :is(.text-neutral-500,.text-neutral-600){
+  color:var(--admin-subtle)!important;
+}
+.tgo-admin-shell :is(.shadow-xl,.shadow-lg,.shadow-md,.shadow-sm){
+  box-shadow:none!important;
+}
+.tgo-admin-shell :is(.backdrop-blur,.backdrop-blur-sm,.backdrop-blur-md,.backdrop-blur-lg,.backdrop-blur-xl){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell .ProseMirror{
+  min-height:300px;
+  color:#e7eaf1;
+  line-height:1.8;
+  outline:none;
+}
+.tgo-admin-shell .ProseMirror :is(h1,h2,h3){
+  margin:1.3em 0 .55em;
+}
+.tgo-admin-shell .ProseMirror p{
+  margin:.65em 0;
+}
+.tgo-admin-shell .ProseMirror a{
+  color:#b8aaf0;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.tgo-admin-shell .ProseMirror :is(blockquote,pre,table){
+  border:1px solid var(--admin-line);
+  border-radius:9px;
+  background:#0b1425;
+}
+.tgo-admin-shell .ProseMirror img{
+  max-width:100%;
+  height:auto;
+  border-radius:9px;
+}
+.tgo-admin-shell :is(.tgo-admin-pagination,.tgo-admin-search){
+  min-width:0;
+}
+@media(max-width:640px){
+  .tgo-admin-shell #admin-scroll-area{
+    padding-left:14px!important;
+    padding-right:14px!important;
+    padding-top:16px!important;
+  }
+  .tgo-admin-shell h1{
+    font-size:1.7rem!important;
+  }
+  .tgo-admin-shell form .surface-card,
+  .tgo-admin-shell form>div.rounded-xl.border{
+    padding:16px!important;
+  }
+  .tgo-admin-shell :is(table thead th,table tbody td){
+    padding:11px 12px;
+  }
+  .tgo-admin-shell :is(.grid.grid-cols-2,.grid.grid-cols-3,.grid.grid-cols-4){
+    grid-template-columns:1fr!important;
+  }
+}
+
+
+/* Editorial record workspace shared by blog, careers, team and case studies. */
+.tgo-admin-shell .tgo-record-workspace{max-width:1320px;margin:0 auto;padding-top:8px}
+.tgo-admin-shell .tgo-record-header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:12px 0 24px;border-bottom:1px solid var(--admin-line)}
+.tgo-admin-shell .tgo-record-eyebrow{margin:0 0 10px;color:#a99be7;font-size:10px;font-weight:750;letter-spacing:.18em;text-transform:uppercase}
+.tgo-admin-shell .tgo-record-header h1{margin:0}
+.tgo-admin-shell .tgo-record-create{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:9px;padding:0 17px;border:1px solid rgba(191,177,255,.32);border-radius:9px;background:#5947a5;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;transition:background-color 100ms ease,border-color 100ms ease}
+.tgo-admin-shell .tgo-record-create:hover{background:#6654b4;border-color:rgba(210,201,255,.55)}
+.tgo-admin-shell .tgo-record-toolbar{display:flex;align-items:center;gap:18px;padding:18px 0 8px}
+.tgo-admin-shell .tgo-record-count{display:flex;align-items:baseline;gap:7px;white-space:nowrap;color:var(--admin-muted);font-size:11px}
+.tgo-admin-shell .tgo-record-count-value{color:var(--admin-ink);font-family:ui-monospace,monospace;font-size:18px;font-weight:700;letter-spacing:-.04em}
+.tgo-admin-shell .tgo-record-list{overflow:hidden;border:1px solid var(--admin-line);border-radius:13px;background:var(--admin-panel)}
+.tgo-admin-shell .tgo-record-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto 22px;align-items:center;gap:15px;min-height:86px;padding:15px 18px;border-bottom:1px solid rgba(191,199,219,.09);transition:background-color 100ms ease}
+.tgo-admin-shell .tgo-record-row:last-child{border-bottom:0}
+.tgo-admin-shell .tgo-record-row:hover{background:#17233a}
+.tgo-admin-shell .tgo-record-index{color:#6f7b91;font-family:ui-monospace,monospace;font-size:10px;font-weight:650}
+.tgo-admin-shell .tgo-record-copy{display:flex;min-width:0;flex-direction:column;gap:4px}
+.tgo-admin-shell .tgo-record-name{overflow:hidden;color:#edf0f6;font-size:14px;font-weight:650;letter-spacing:-.012em;text-overflow:ellipsis;white-space:nowrap}
+.tgo-admin-shell .tgo-record-description{display:-webkit-box;overflow:hidden;color:#9ba7bb;font-size:12px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.tgo-admin-shell .tgo-record-detail{overflow:hidden;color:#75839b;font-size:10px;letter-spacing:.025em;text-overflow:ellipsis;white-space:nowrap}
+.tgo-admin-shell .tgo-record-status{display:inline-flex;align-items:center;justify-content:center;min-height:25px;padding:0 9px;border:1px solid var(--admin-line);border-radius:999px;background:#172033;color:#b4bfd0;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.tgo-admin-shell .tgo-record-status.is-positive{border-color:rgba(87,166,133,.22);background:rgba(49,126,96,.12);color:#9bcab6}
+.tgo-admin-shell .tgo-record-status.is-progress{border-color:rgba(155,138,232,.25);background:rgba(111,86,190,.13);color:#c5b8f3}
+.tgo-admin-shell .tgo-record-status.is-negative{border-color:rgba(201,111,111,.22);background:rgba(151,62,62,.12);color:#e2a6a6}
+.tgo-admin-shell .tgo-record-open{display:flex;color:#77849b;transition:color 100ms ease}
+.tgo-admin-shell .tgo-record-row:hover .tgo-record-open{color:#c7bbf4}
+.tgo-admin-shell .tgo-record-empty{display:flex;min-height:290px;flex-direction:column;align-items:center;justify-content:center;padding:32px;border:1px dashed var(--admin-line-strong);border-radius:13px;background:rgba(255,255,255,.012);text-align:center}
+.tgo-admin-shell .tgo-record-empty-icon{display:grid;width:46px;height:46px;place-items:center;border:1px solid var(--admin-line);border-radius:12px;background:#131e32;color:#b7a9ee}
+.tgo-admin-shell .tgo-record-empty h2{margin:17px 0 5px;font-size:15px}
+.tgo-admin-shell .tgo-record-empty p{max-width:390px;color:var(--admin-muted);font-size:12px}
+.tgo-admin-shell .tgo-record-empty>a{margin-top:16px;color:#c2b5f1;font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.tgo-admin-shell .tgo-record-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:4px}
+.tgo-admin-shell .tgo-record-footer>p{color:var(--admin-muted);font-size:11px}
+.tgo-admin-shell .tgo-record-footer .tgo-admin-pagination{margin-top:0;flex:1}
+@media(max-width:640px){
+ .tgo-admin-shell .tgo-record-header{align-items:flex-start;flex-direction:column}
+ .tgo-admin-shell .tgo-record-toolbar{align-items:stretch;flex-direction:column;gap:9px}
+ .tgo-admin-shell .tgo-record-count{justify-content:flex-end}
+ .tgo-admin-shell .tgo-record-row{grid-template-columns:24px minmax(0,1fr) 18px;gap:10px;padding:13px 12px}
+ .tgo-admin-shell .tgo-record-status{grid-column:2;justify-self:start;grid-row:2}
+ .tgo-admin-shell .tgo-record-open{grid-column:3;grid-row:1}
+ .tgo-admin-shell .tgo-record-footer{align-items:stretch;flex-direction:column}
+}
+
+
+/* Admin form finishing system and rich-editor readiness. */
+.tgo-admin-shell form>div.flex.items-center.gap-3,
+.tgo-admin-shell form>div.flex.flex-wrap.items-center.gap-3{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+  padding-top:16px;
+  border-top:1px solid var(--admin-line);
+}
+.tgo-admin-shell form button[type="submit"],
+.tgo-admin-shell form button.btn-premium-primary{
+  min-height:44px;
+  padding:0 20px;
+  border:1px solid rgba(191,177,255,.3)!important;
+  background:#5947a5!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+.tgo-admin-shell form button[type="submit"]:hover,
+.tgo-admin-shell form button.btn-premium-primary:hover{
+  background:#6654b4!important;
+}
+.tgo-admin-shell form button[type="button"]:not(.tgo-danger-action){
+  box-shadow:none!important;
+}
+.tgo-admin-shell form .text-red-400,
+.tgo-admin-shell form .text-red-500{
+  color:#e6a2a2!important;
+}
+.tgo-admin-shell form .text-emerald-400{
+  color:#9bcab6!important;
+}
+.tgo-admin-shell form .animate-pulse{
+  animation:none!important;
+}
+.tgo-admin-shell .tgo-rich-editor-initialising{
+  display:flex;
+  min-height:360px;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  border:1px solid var(--admin-line);
+  border-radius:12px;
+  background:var(--admin-panel);
+  color:var(--admin-muted);
+  font-size:12px;
+}
+.tgo-admin-shell .tgo-rich-editor-initialising-line{
+  width:min(240px,60%);
+  height:3px;
+  border-radius:2px;
+  background:linear-gradient(90deg,#5947a5 0 38%,#26334b 38% 100%);
+}
+.tgo-admin-shell .tiptap,
+.tgo-admin-shell .ProseMirror{
+  caret-color:#c6b9f6;
+}
+.tgo-admin-shell .ProseMirror:focus{
+  outline:none!important;
+}
+.tgo-admin-shell .tiptap table{
+  display:table;
+  width:100%;
+}
+.tgo-admin-shell .ProseMirror th,
+.tgo-admin-shell .ProseMirror td{
+  min-width:90px;
+  padding:8px;
+  border:1px solid var(--admin-line-strong);
+}
+.tgo-admin-shell .ProseMirror th{
+  background:#18243a;
+  color:#e8eaf0;
+}
+.tgo-admin-shell .ProseMirror code{
+  border-radius:4px;
+  background:#1a2540;
+  padding:2px 5px;
+  color:#d4cafa;
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN EXPERIENCE — CONSISTENT FINISHING LAYER
+   Applies to the complete admin route tree (including nested
+   editors, operational workspaces, tables and responsive states).
+   No decorative glow, blur or animated loading effects.
+   ───────────────────────────────────────────────────────────── */
+.tgo-admin-shell{
+  background:var(--admin-canvas)!important;
+  isolation:isolate;
+}
+.tgo-admin-shell #admin-scroll-area{
+  min-width:0;
+  min-height:0;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.tgo-admin-shell .tgo-admin-topbar{
+  min-height:64px;
+  align-items:center;
+  gap:16px;
+  margin:0 auto 28px!important;
+  padding:2px 0 18px;
+  border-color:var(--admin-line-strong)!important;
+}
+.tgo-admin-shell .tgo-admin-topbar nav{
+  color:var(--admin-subtle);
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.025em;
+}
+.tgo-admin-shell .tgo-admin-topbar h1{
+  margin-top:7px!important;
+  font-size:clamp(1.15rem,1.8vw,1.55rem)!important;
+  line-height:1.2!important;
+  letter-spacing:-.035em!important;
+}
+.tgo-admin-shell .tgo-admin-topbar>div:last-child{
+  align-items:center;
+  gap:8px;
+}
+.tgo-admin-shell .tgo-admin-topbar>div:last-child> :is(a,button){
+  min-width:40px;
+  min-height:40px;
+  border-color:var(--admin-line-strong)!important;
+  background:var(--admin-panel)!important;
+  color:#c1cada!important;
+  box-shadow:none!important;
+}
+.tgo-admin-shell .tgo-admin-topbar>div:last-child> :is(a,button):hover{
+  border-color:rgba(155,138,232,.55)!important;
+  background:var(--admin-panel-raised)!important;
+  color:#f4f1ff!important;
+}
+.tgo-admin-shell .tgo-admin-sidebar{
+  border-color:var(--admin-line-strong)!important;
+  background:#0d1627!important;
+  box-shadow:none!important;
+}
+.tgo-admin-shell .tgo-admin-brand{
+  min-height:66px;
+  border-color:var(--admin-line)!important;
+  background:#0d1627!important;
+}
+.tgo-admin-shell .tgo-admin-nav-search{
+  min-height:40px;
+  border-color:var(--admin-line-strong)!important;
+  border-radius:9px!important;
+  background:#091222!important;
+}
+.tgo-admin-shell .tgo-admin-sidebar nav details>summary{
+  min-height:36px;
+  border-radius:8px;
+  letter-spacing:.105em;
+  transition:background-color 100ms ease,color 100ms ease;
+}
+.tgo-admin-shell .tgo-admin-sidebar nav details>summary:hover{
+  background:#172239!important;
+  color:#d9deea!important;
+}
+.tgo-admin-shell .tgo-admin-sidebar nav a[aria-current="page"]{
+  border:1px solid rgba(155,138,232,.25)!important;
+  background:#272342!important;
+  color:#f2efff!important;
+  box-shadow:none!important;
+}
+.tgo-admin-shell .tgo-admin-sidebar nav a:not([aria-current="page"]):hover{
+  background:#172239!important;
+  color:#f1f3f8!important;
+}
+.tgo-admin-shell .tgo-admin-sidebar :is(button,a):focus-visible{
+  outline:2px solid #a99aed!important;
+  outline-offset:2px!important;
+  box-shadow:none!important;
+}
+.tgo-admin-shell :is(section,article,aside,div).rounded-2xl.border,
+.tgo-admin-shell :is(section,article,aside,div).rounded-xl.border{
+  box-shadow:none!important;
+}
+.tgo-admin-shell :is(section,article,aside).rounded-2xl.border{
+  border-color:var(--admin-line)!important;
+}
+.tgo-admin-shell :is([class*="bg-gradient"],[class*="from-"],[class*="via-"],[class*="to-"]){
+  background-image:none!important;
+}
+.tgo-admin-shell :is([class*="shadow-"],[class*="drop-shadow"]){
+  filter:none!important;
+  text-shadow:none!important;
+}
+.tgo-admin-shell :is(.animate-pulse,.animate-ping,.animate-bounce){
+  animation:none!important;
+}
+.tgo-admin-shell :is(.animate-spin){
+  animation-duration:850ms!important;
+}
+.tgo-admin-shell :is(button,a,[role="button"]){
+  -webkit-tap-highlight-color:transparent;
+}
+.tgo-admin-shell button:disabled,
+.tgo-admin-shell [aria-disabled="true"]{
+  cursor:not-allowed;
+}
+.tgo-admin-shell :is(input,select,textarea,button){
+  font-family:inherit;
+}
+.tgo-admin-shell :is(input,select,textarea){
+  max-width:100%;
+}
+.tgo-admin-shell :is(pre,code){
+  overflow-wrap:anywhere;
+}
+.tgo-admin-shell :is(.overflow-x-auto,.overflow-auto){
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.tgo-admin-shell :is(.grid.gap-4,.grid.gap-5,.grid.gap-6){
+  min-width:0;
+}
+.tgo-admin-shell :is(.grid > *,[class*="grid-cols"] > *){
+  min-width:0;
+}
+.tgo-admin-shell :is(.rounded-full.border,.rounded-lg.border,.rounded-xl.border,.rounded-2xl.border){
+  border-color:var(--admin-line)!important;
+}
+.tgo-admin-shell :is(.bg-white,.bg-white\/5,.bg-white\/10){
+  color:var(--admin-ink);
+}
+.tgo-admin-shell :is(.text-cyan-200,.text-cyan-300,.text-cyan-400,.text-brand-cyan-300,.text-brand-cyan-400){
+  color:#b9b0ed!important;
+}
+.tgo-admin-shell :is(.border-cyan-300\/20,.border-cyan-400\/20,.border-cyan-400\/30){
+  border-color:rgba(155,138,232,.24)!important;
+}
+.tgo-admin-shell :is(.bg-cyan-300\/10,.bg-cyan-400\/10,.bg-cyan-400\/15,.bg-cyan-400\/20){
+  background:rgba(155,138,232,.1)!important;
+}
+.tgo-admin-shell :is(.text-violet-300,.text-violet-400,.text-purple-300,.text-purple-400){
+  color:#c3b7f1!important;
+}
+.tgo-admin-shell :is(.border-violet-400\/20,.border-violet-400\/30,.border-purple-400\/20){
+  border-color:rgba(155,138,232,.22)!important;
+}
+.tgo-admin-shell :is(.bg-violet-400\/10,.bg-violet-400\/\[\.05\],.bg-purple-400\/10){
+  background:rgba(155,138,232,.09)!important;
+}
+.tgo-admin-shell :is(.bg-emerald-400\/10,.bg-emerald-400\/\[\.04\]){
+  background:rgba(80,153,120,.09)!important;
+}
+.tgo-admin-shell :is(.bg-rose-400\/10,.bg-rose-400\/\[\.05\]){
+  background:rgba(177,91,91,.09)!important;
+}
+.tgo-admin-shell :is(.bg-amber-400\/10,.bg-amber-400\/\[\.05\]){
+  background:rgba(174,135,66,.1)!important;
+}
+.tgo-admin-shell :is(.border-dashed){
+  border-color:var(--admin-line-strong)!important;
+}
+.tgo-admin-shell :is(.min-h-screen,.min-h-dvh){
+  min-height:0;
+}
+.tgo-admin-shell :is(.sticky){
+  z-index:10;
+}
+.tgo-admin-shell [role="dialog"]{
+  max-height:min(88dvh,900px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  border:1px solid var(--admin-line-strong);
+  background:var(--admin-panel);
+  box-shadow:0 18px 55px rgba(0,0,0,.28);
+}
+.tgo-admin-shell :is(.tgo-notification-centre){
+  max-width:1320px;
+  padding-top:0;
+}
+.tgo-admin-shell .tgo-notification-centre>header{
+  border-color:var(--admin-line-strong)!important;
+}
+.tgo-admin-shell .tgo-notification-centre>header>div:first-child>p:first-child{
+  color:#b7aceb!important;
+}
+.tgo-admin-shell .tgo-notification-centre :is(article,section){
+  box-shadow:none!important;
+}
+.tgo-admin-shell .tgo-notification-centre button[aria-pressed="true"]{
+  outline:1px solid rgba(155,138,232,.38);
+  outline-offset:0;
+}
+.tgo-admin-shell .tgo-notification-centre input[type="search"]{
+  min-height:38px;
+  border:0!important;
+  background:transparent!important;
+}
+.tgo-admin-shell .tgo-notification-centre input[type="search"]:focus{
+  outline:none!important;
+  box-shadow:none!important;
+}
+.tgo-admin-shell .tgo-notification-centre article a{
+  color:#c2b7f0!important;
+}
+.tgo-admin-shell .tgo-notification-centre article a:hover{
+  color:#e3ddff!important;
+}
+@media(min-width:768px){
+  .tgo-admin-shell #admin-scroll-area{
+    padding-left:clamp(24px,2.2vw,40px)!important;
+    padding-right:clamp(24px,2.2vw,40px)!important;
+  }
+}
+@media(max-width:767px){
+  .tgo-admin-shell .tgo-admin-topbar{
+    align-items:flex-start;
+    margin-bottom:22px!important;
+    padding-bottom:15px;
+  }
+  .tgo-admin-shell .tgo-admin-topbar>div:last-child{
+    align-self:flex-end;
+  }
+  .tgo-admin-shell .tgo-admin-sidebar{
+    box-shadow:none!important;
+  }
+  .tgo-admin-shell .tgo-notification-centre{
+    padding-left:0;
+    padding-right:0;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .tgo-admin-shell *,
+  .tgo-admin-shell *::before,
+  .tgo-admin-shell *::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
+
+/* Breadcrumb context is intentionally not a second page-level heading. */
+.tgo-admin-shell .tgo-admin-topbar .tgo-admin-context-title{
+  margin:7px 0 0!important;
+  color:var(--admin-ink)!important;
+  font-size:clamp(1.15rem,1.8vw,1.55rem)!important;
+  font-weight:650!important;
+  line-height:1.2!important;
+  letter-spacing:-.035em!important;
+}
+.tgo-admin-shell :is([class*="linear-gradient"],[class*="radial-gradient"],[class*="conic-gradient"]){
+  background-image:none!important;
+}
+
+/* Remove bespoke shadow utilities too, not only Tailwind's standard presets. */
+.tgo-admin-shell :is([class*="shadow-"],[class*="drop-shadow"]){
+  box-shadow:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+}
+.tgo-admin-shell :is(a,button,[role="button"],input,select,textarea){
+  transition-duration:100ms!important;
+}
+.tgo-admin-shell :is(.tgo-department-card,.tgo-record-row){
+  transition-duration:100ms!important;
+}
+
+/* Inline presentation from older admin modules is normalised as well. */
+.tgo-admin-shell [style*="gradient"]{
+  background-image:none!important;
+}
+.tgo-admin-shell [style*="shadow"]{
+  box-shadow:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+}
+.tgo-admin-shell [style*="backdrop-filter"]{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell [style*="filter:"]{
+  filter:none!important;
+}
+
+.tgo-admin-shell [hidden]{
+  display:none!important;
+}
+
+/* Replace gradient artwork with deliberate solid surfaces, preserving contrast. */
+.tgo-admin-shell :is([class*="radial-gradient"],[class*="linear-gradient"],[class*="conic-gradient"]){
+  background-color:var(--admin-panel)!important;
+  background-image:none!important;
+}
+.tgo-admin-shell :is(a,button,[role="button"])[class*="bg-gradient"]{
+  border-color:rgba(191,177,255,.3)!important;
+  background-color:#5947a5!important;
+  background-image:none!important;
+  color:#fff!important;
+}
+
+.tgo-admin-shell [class*="bg-gradient"]{
+  background-color:var(--admin-panel)!important;
+  background-image:none!important;
+}
+.tgo-admin-shell :is(a,button,[role="button"])[class*="bg-gradient"]{
+  background-color:#5947a5!important;
+}
+
+
+/* TGO ADMIN — restrained editorial design system.
+   Scoped to the administration shell; public and client experiences remain untouched. */
+.tgo-admin-shell {
+  --admin-radius: 1rem;
+  --admin-accent: #8b78d8;
+  --admin-accent-soft: rgba(139,120,216,.11);
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+.tgo-admin-shell .brand-gradient-text {
+  background: none !important;
+  color: var(--text-primary) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.tgo-admin-shell .surface-card,
+.tgo-admin-shell .surface-card:hover {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--admin-radius);
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+}
+.tgo-admin-shell .surface-card::before,
+.tgo-admin-shell .surface-card-inner::after,
+.tgo-admin-shell .ambient-glow::before {
+  content: none !important;
+  display: none !important;
+}
+.tgo-admin-shell .surface-card-inner {
+  background: var(--bg-surface) !important;
+  border-radius: calc(var(--admin-radius) - 1px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.tgo-admin-shell a,
+.tgo-admin-shell button {
+  -webkit-tap-highlight-color: transparent;
+}
+.tgo-admin-shell a:focus-visible,
+.tgo-admin-shell button:focus-visible,
+.tgo-admin-shell input:focus-visible,
+.tgo-admin-shell select:focus-visible,
+.tgo-admin-shell textarea:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 3px;
+}
+.tgo-admin-shell [class*="shadow-"] {
+  --tw-shadow: 0 0 #0000 !important;
+  box-shadow: none !important;
+}
+.tgo-admin-shell [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.tgo-admin-shell .admin-page-header {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.25rem;
+  background: var(--bg-surface);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+.tgo-admin-shell .admin-panel {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: var(--bg-surface);
+}
+.tgo-admin-shell .admin-metric {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: .9rem;
+  background: var(--bg-surface);
+  padding: 1rem 1.125rem;
+}
+.tgo-admin-shell .admin-eyebrow {
+  color: var(--text-muted);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.tgo-admin-shell .admin-page-title {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 650;
+  letter-spacing: -.045em;
+  line-height: 1.08;
+}
+.tgo-admin-shell .admin-page-description {
+  max-width: 54rem;
+  color: var(--text-secondary);
+  font-size: .875rem;
+  line-height: 1.75;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tgo-admin-shell *,
+  .tgo-admin-shell *::before,
+  .tgo-admin-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* TGO ADMIN — final cross-route consistency and accessibility layer.
+   Applies to all 101 administration route pages without changing public/client styling. */
+.tgo-admin-shell {
+  --admin-canvas: #0a1020;
+  --admin-panel: #111a2c;
+  --admin-panel-raised: #172238;
+  --admin-panel-muted: #0d1627;
+  --admin-line: rgba(184, 194, 215, .14);
+  --admin-line-strong: rgba(184, 194, 215, .24);
+  --admin-ink: #f4f6fb;
+  --admin-muted: #aab4c7;
+  --admin-subtle: #7e8aa2;
+  --admin-accent: #8d79df;
+  --admin-accent-strong: #5b2ee8;
+  background: var(--admin-canvas);
+}
+.tgo-admin-shell #admin-scroll-area {
+  min-width: 0;
+  background: var(--admin-canvas) !important;
+  scrollbar-gutter: stable;
+}
+.tgo-admin-shell .tgo-admin-main-content {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  min-width: 0;
+  padding-bottom: clamp(1.5rem, 3vw, 3rem);
+}
+.tgo-admin-shell .tgo-admin-skip-link {
+  position: fixed;
+  z-index: 200;
+  top: 10px;
+  left: 10px;
+  transform: translateY(-160%);
+  border: 1px solid var(--admin-line-strong);
+  border-radius: 9px;
+  background: var(--admin-panel-raised);
+  color: var(--admin-ink);
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 650;
+  transition: transform 100ms ease;
+}
+.tgo-admin-shell .tgo-admin-skip-link:focus {
+  transform: translateY(0);
+}
+.tgo-admin-shell .btn-premium-primary,
+.tgo-admin-shell :is(a,button)[class*="bg-gradient"] {
+  border: 1px solid rgba(255,255,255,.14) !important;
+  background: #5b2ee8 !important;
+  background-image: none !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+.tgo-admin-shell .btn-premium-primary:hover,
+.tgo-admin-shell :is(a,button)[class*="bg-gradient"]:hover {
+  background: #4c25c5 !important;
+  transform: none !important;
+}
+.tgo-admin-shell :is(.admin-page-header,.admin-panel,.admin-metric) {
+  border-color: var(--admin-line) !important;
+  box-shadow: none !important;
+}
+.tgo-admin-shell .admin-page-header {
+  background: var(--admin-panel) !important;
+  border-radius: 15px !important;
+}
+.tgo-admin-shell .admin-panel,
+.tgo-admin-shell .admin-metric {
+  background: var(--admin-panel) !important;
+  border-radius: 12px !important;
+}
+.tgo-admin-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) {
+  min-width: 0;
+  max-width: 100%;
+  border-color: var(--admin-line-strong);
+  box-shadow: none !important;
+}
+.tgo-admin-shell :is(input,select,textarea):focus-visible {
+  outline: 2px solid var(--admin-accent) !important;
+  outline-offset: 2px !important;
+  border-color: var(--admin-accent) !important;
+}
+.tgo-admin-shell :is(button,a,[role="button"]) {
+  text-shadow: none !important;
+}
+.tgo-admin-shell :is(button,a,[role="button"]):focus-visible {
+  outline: 2px solid #a99aed !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
+}
+.tgo-admin-shell :is(.bg-gradient-to-r,.bg-gradient-to-l,.bg-gradient-to-t,.bg-gradient-to-b,.bg-gradient-to-br,.bg-gradient-to-bl) {
+  background-image: none !important;
+}
+.tgo-admin-shell :is(.ambient-glow,.grain-overlay)::before,
+.tgo-admin-shell :is(.ambient-glow,.grain-overlay)::after {
+  content: none !important;
+  display: none !important;
+}
+.tgo-admin-shell :is(*, *::before, *::after) {
+  text-shadow: none !important;
+}
+.tgo-admin-shell :is(.shadow,.shadow-sm,.shadow-md,.shadow-lg,.shadow-xl,.shadow-2xl,[class*="shadow-"]) {
+  box-shadow: none !important;
+}
+.tgo-admin-shell :is(.backdrop-blur,.backdrop-blur-sm,.backdrop-blur-md,.backdrop-blur-lg,.backdrop-blur-xl) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.tgo-admin-shell table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.tgo-admin-shell table :is(th,td) {
+  border-color: var(--admin-line) !important;
+  vertical-align: middle;
+}
+.tgo-admin-shell table thead th {
+  color: var(--admin-muted);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.tgo-admin-shell table tbody tr:hover {
+  background: rgba(255,255,255,.025);
+}
+.tgo-admin-shell :is(.overflow-x-auto,.overflow-auto):has(> table) {
+  max-width: 100%;
+  border-color: var(--admin-line) !important;
+  border-radius: 12px;
+}
+.tgo-admin-shell :is(.grid,.flex) > * {
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .tgo-admin-shell #admin-scroll-area {
+    padding: 16px 14px 28px !important;
+  }
+  .tgo-admin-shell .tgo-admin-main-content {
+    padding-bottom: 24px;
+  }
+  .tgo-admin-shell .admin-page-header {
+    padding: 18px !important;
+  }
+}
+
+
+/* ADMIN ROOT — authenticated and unauthenticated admin routes share one finish. */
+.tgo-admin-root {
+  --admin-canvas:#0a1020;
+  --admin-panel:#111a2c;
+  --admin-panel-raised:#172238;
+  --admin-line:rgba(184,194,215,.14);
+  --admin-line-strong:rgba(184,194,215,.24);
+  --admin-ink:#f4f6fb;
+  --admin-muted:#aab4c7;
+  --admin-accent:#8d79df;
+  min-height:100dvh;
+  background:#0a1020!important;
+  color:#f4f6fb!important;
+  color-scheme:dark;
+}
+.tgo-admin-root > div:not(.tgo-admin-shell) {
+  background:#0a1020!important;
+  color:#f4f6fb!important;
+}
+.tgo-admin-root [class*="radial-gradient"],
+.tgo-admin-root [class*="conic-gradient"],
+.tgo-admin-root .ambient-glow::before,
+.tgo-admin-root .ambient-glow::after {
+  display:none!important;
+  background-image:none!important;
+  filter:none!important;
+}
+.tgo-admin-root .brand-gradient-text {
+  background:none!important;
+  color:#f4f6fb!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+.tgo-admin-root .brand-gradient-bg,
+.tgo-admin-root :is(button,a)[class*="bg-gradient"] {
+  background:#5b2ee8!important;
+  background-image:none!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+.tgo-admin-root main > div[class*="max-w-sm"],
+.tgo-admin-root main > div[class*="max-w-md"] {
+  width:min(100%, 30rem);
+  border:1px solid var(--admin-line-strong)!important;
+  border-radius:18px!important;
+  background:var(--admin-panel)!important;
+  padding:clamp(1.5rem,4vw,2.5rem)!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-root :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  min-height:44px;
+  border:1px solid var(--admin-line-strong)!important;
+  border-radius:9px!important;
+  background:#0b1425!important;
+  color:#f4f6fb!important;
+  box-shadow:none!important;
+}
+.tgo-admin-root :is(input,select,textarea):focus-visible,
+.tgo-admin-root :is(a,button):focus-visible {
+  outline:2px solid #9b8ae8!important;
+  outline-offset:3px!important;
+  box-shadow:none!important;
+}
+.tgo-admin-root :is(button,a)[class*="shadow-"],
+.tgo-admin-root [class*="shadow-"] {
+  box-shadow:none!important;
+}
+.tgo-admin-root [class*="backdrop-blur"] {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.tgo-admin-root :is(h1,h2,h3) {
+  color:var(--admin-ink);
+  letter-spacing:-.035em;
+}
+.tgo-admin-root label {
+  color:var(--admin-muted);
+}
+.tgo-admin-root a:not([class*="bg-"]) {
+  text-underline-offset:3px;
+}
+@media(max-width:480px) {
+  .tgo-admin-root main > div[class*="max-w-sm"],
+  .tgo-admin-root main > div[class*="max-w-md"] {
+    padding:1.25rem!important;
+    border-radius:14px!important;
+  }
+}

@@ -5,5 +5,5 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "TGO Admin", statusBarStyle: "black-translucent" },
 };
 export default async function AdminRootLayout({children}:{children:React.ReactNode}) {
- return <>{children}</>;
+ return <div className="tgo-admin-root">{children}</div>;
 }

@@ -1,58 +1,74 @@
-import Link from "next/link";
+import AdminRecordList from "@/components/admin/AdminRecordList";
+import { getAdminBasePath } from "@/lib/adminPath";
 import { connectToDatabase } from "@/lib/db";
+import { escapeAdminSearch } from "@/lib/adminSearch";
 import ProcessStep from "@/models/ProcessStep";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { guardCanView } from "@/lib/auth/pageGuards";
-import { getAdminBasePath } from "@/lib/adminPath";
 
-export default async function ProcessListPage() {
+const PAGE_SIZE = 20;
+
+interface PageProps {
+  searchParams: Promise<{ q?: string; page?: string }>;
+}
+
+export default async function ProcessListPage({ searchParams }: PageProps) {
   const session = await getServerSession();
   guardCanView(session!, "processSteps");
+
+  const { q = "", page: pageParam } = await searchParams;
+  const query = q.trim();
+  const safeQuery = escapeAdminSearch(query);
+  const filter = safeQuery ? { $or: [{ title: { $regex: safeQuery, $options: "i" } }, { description: { $regex: safeQuery, $options: "i" } }] } : {};
+  const requestedPage = Math.max(1, Number.parseInt(pageParam || "1", 10) || 1);
+
   await connectToDatabase();
-  const steps = await ProcessStep.find().sort({ displayOrder: 1 }).lean();
+  const [totalCount, initialRecords] = await Promise.all([
+    ProcessStep.countDocuments(filter),
+    ProcessStep.find(filter)
+      .sort({ displayOrder: 1 })
+      .skip((requestedPage - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE)
+      .lean(),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const steps = currentPage === requestedPage
+    ? initialRecords
+    : await ProcessStep.find(filter)
+        .sort({ displayOrder: 1 })
+        .skip((currentPage - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+        .lean();
+
   const basePath = getAdminBasePath();
 
-  return (
-    <div>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-neutral-400">Content</p>
-          <h1 className="mt-1 text-3xl font-bold brand-gradient-text">Process Steps</h1>
-        </div>
-        <Link
-          href={`${basePath}/process/new`}
-          className="rounded-md brand-gradient-bg px-4 py-2 text-sm font-semibold text-base-950"
-        >
-          New Step
-        </Link>
-      </div>
+  function buildHref(page: number) {
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    params.set("page", String(page));
+    return `${basePath}/process?${params.toString()}`;
+  }
 
-      <div className="mt-8 space-y-3">
-        {steps.length === 0 && <p className="text-neutral-400">No process steps yet. Add your first one.</p>}
-        {steps.map((step, index) => (
-          <Link
-            key={step._id.toString()}
-            href={`${basePath}/process/${step._id.toString()}`}
-            className="block rounded-lg border border-base-800 bg-base-900 p-4 hover:border-brand-cyan-400"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-neutral-100">
-                {index + 1}. {step.title}
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs ${
-                  step.publishStatus === "published"
-                    ? "bg-brand-cyan-400/20 text-brand-cyan-300"
-                    : "bg-neutral-600/30 text-neutral-400"
-                }`}
-              >
-                {step.publishStatus}
-              </span>
-            </div>
-            <p className="mt-1 text-sm text-neutral-400">{step.description}</p>
-          </Link>
-        ))}
-      </div>
-    </div>
+  return (
+    <AdminRecordList
+      eyebrow="DELIVERY FRAMEWORK"
+      title="Process Steps"
+      description="Define the stages and standards that shape the TGO DevStudio delivery experience."
+      createHref={`${basePath}/process/new`}
+      createLabel="New step"
+      searchPlaceholder="Search process stages…"
+      searchValue={query}
+      basePath={`${basePath}/process`}
+      currentPage={currentPage}
+      totalPages={totalPages}
+      totalCount={totalCount}
+      pageSize={PAGE_SIZE}
+      records={steps.map((step) => ({ id: step._id.toString(), title: `${String(step.displayOrder + 1).padStart(2, "0")} · ${step.title}`, description: step.description, status: step.publishStatus, detail: `Display order ${step.displayOrder}`, href: `${basePath}/process/${step._id.toString()}` }))}
+      emptyTitle="No delivery stages configured"
+      emptyDescription="Create the first stage in your delivery framework."
+      buildHref={buildHref}
+    />
   );
 }

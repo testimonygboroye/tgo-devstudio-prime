@@ -10,6 +10,7 @@ import ServiceWorkerRegistration from "@/components/shared/ServiceWorkerRegistra
 import PWAInstallPromptCapture from "@/components/shared/PWAInstallPromptCapture";
 import NetworkStatus from "@/components/shared/NetworkStatus";
 import PublicNavigationScrollReset from "@/components/shared/PublicNavigationScrollReset";
+import GlobalScrollControls from "@/components/shared/GlobalScrollControls";
 import PlatformToastHost from "@/components/shared/PlatformToastHost";
 import GlobalAITextRefiner from "@/components/admin/GlobalAITextRefiner";
 import { getServerLocale } from "@/lib/i18n/serverLocale";
@@ -224,6 +225,7 @@ export default async function RootLayout({
             <NetworkStatus />
             <PublicNavigationScrollReset />
             <PlatformToastHost />
+            <GlobalScrollControls />
             {children}
           </LanguageProvider>
           <GlobalAITextRefiner/>

@@ -16,63 +16,52 @@ export default function LocaleTabs({
   translations = {},
   translatableFields,
 }: LocaleTabsProps) {
+  const translatedCount = LOCALES.filter((locale) => {
+    if (locale === "en") return false;
+    const data = translations[locale];
+    return Boolean(data && translatableFields.some((field) => {
+      const value = data[field];
+      return value !== undefined && value !== null && String(value).trim() !== "";
+    }));
+  }).length;
+
   return (
-    <div className="mb-6 rounded-xl border p-4 shadow-sm" style={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border-subtle)" }}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-            Content Localization Locale
-          </h3>
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+    <section className="tgo-locale-panel mb-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5" aria-label="Content language selection">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-display text-sm font-semibold tracking-[-.01em] text-[var(--text-primary)]">Content language</h3>
+            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-2 py-1 font-mono text-[9px] font-semibold tracking-[.08em] text-[var(--text-muted)]">{translatedCount} / {Math.max(0, LOCALES.length - 1)} TRANSLATED</span>
+          </div>
+          <p className="mt-1.5 text-xs leading-5 text-[var(--text-muted)]">
             {currentLocale === "en"
-              ? "Editing canonical English (base) content."
-              : `Editing translation for ${LANGUAGES[currentLocale].nativeName} (${LANGUAGES[currentLocale].name}). Falls back to English if empty.`}
+              ? "You are editing the canonical English source content."
+              : `You are editing ${LANGUAGES[currentLocale].nativeName} (${LANGUAGES[currentLocale].name}). Empty fields use the English source as fallback.`}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {LOCALES.map((loc) => {
-            const isSelected = currentLocale === loc;
-            const langInfo = LANGUAGES[loc];
-            let isTranslated = loc === "en" ? true : false;
-            if (loc !== "en" && translations[loc]) {
-              const tData = translations[loc];
-              isTranslated = translatableFields.some((f) => {
-                const val = tData[f];
-                return val !== undefined && val !== null && String(val).trim() !== "";
-              });
-            }
-
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Choose content language">
+          {LOCALES.map((locale) => {
+            const selected = currentLocale === locale;
+            const info = LANGUAGES[locale];
+            const isTranslated = locale === "en" || Boolean(translations[locale] && translatableFields.some((field) => {
+              const value = translations[locale][field];
+              return value !== undefined && value !== null && String(value).trim() !== "";
+            }));
             return (
               <button
-                key={loc}
+                key={locale}
                 type="button"
-                onClick={() => onLocaleChange(loc)}
-                className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-                  isSelected
-                    ? "shadow-sm"
-                    : "hover:opacity-80"
-                }`}
-                style={{
-                  backgroundColor: isSelected ? "var(--accent-primary)" : "var(--bg-surface)",
-                  color: isSelected ? "var(--text-on-accent, #000)" : "var(--text-primary)",
-                  borderColor: "var(--border-subtle)",
-                  borderWidth: "1px",
-                }}
+                aria-pressed={selected}
+                onClick={() => onLocaleChange(locale)}
+                className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] ${selected ? "border-[var(--accent-primary)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]" : "border-[var(--border-subtle)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"}`}
               >
-                <span>{langInfo.nativeName}</span>
-                {loc !== "en" && (
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      isTranslated ? "bg-emerald-500" : "bg-amber-400/60"
-                    }`}
-                    title={isTranslated ? "Translated" : "Using fallback"}
-                  />
-                )}
+                <span>{info.nativeName}</span>
+                {locale !== "en" && <span aria-label={isTranslated ? "Translation available" : "English fallback"} title={isTranslated ? "Translation available" : "Using English fallback"} className={`h-1.5 w-1.5 rounded-full ${isTranslated ? "bg-emerald-500" : "bg-amber-500"}`} />}
               </button>
             );
           })}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

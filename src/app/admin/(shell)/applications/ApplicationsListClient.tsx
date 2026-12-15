@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -39,36 +39,42 @@ export default function ApplicationsListClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const requestSequence = useRef(0);
   const [error, setError] = useState("");
 
   const loadApplications = useCallback(async () => {
+    const requestId = ++requestSequence.current;
     setIsLoading(true);
     setError("");
     const params = new URLSearchParams();
     if (jobFilter) params.set("jobOpening", jobFilter);
     if (statusFilter) params.set("status", statusFilter);
 
-    const res = await fetch(`/api/applications?${params.toString()}`);
-    const data = await res.json();
+    try {
+      const response = await fetch(`/api/applications?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (requestId !== requestSequence.current) return;
 
-    if (data.status !== "ok") {
-      setError(data.message || "Failed to load applications.");
-      setIsLoading(false);
-      return;
+      if (!response.ok || data.status !== "ok") {
+        setError(data.message || "Failed to load applications.");
+        return;
+      }
+
+      setApplications(Array.isArray(data.applications) ? data.applications : []);
+      setJobs(Array.isArray(data.jobs) ? data.jobs : []);
+    } catch {
+      if (requestId === requestSequence.current) setError("Failed to load applications.");
+    } finally {
+      if (requestId === requestSequence.current) setIsLoading(false);
     }
-
-    setApplications(data.applications);
-    setJobs(data.jobs);
-    setIsLoading(false);
   }, [jobFilter, statusFilter]);
 
   useEffect(() => {
-    loadApplications();
+    const timer = window.setTimeout(() => { void loadApplications(); }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadApplications]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [jobFilter, statusFilter, searchQuery]);
 
   const filteredApplications = useMemo(() => {
     if (!searchQuery.trim()) return applications;
@@ -95,13 +101,13 @@ export default function ApplicationsListClient() {
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => { setCurrentPage(1); setSearchQuery(e.target.value); }}
           placeholder="Search by name or email..."
           className="w-full max-w-xs rounded-md border border-base-800 bg-base-900 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-brand-cyan-400"
         />
         <select
           value={jobFilter}
-          onChange={(e) => setJobFilter(e.target.value)}
+          onChange={(e) => { setCurrentPage(1); setJobFilter(e.target.value); }}
           className="rounded-md border border-base-800 bg-base-900 px-3 py-2 text-sm text-neutral-100"
         >
           <option value="">All job openings</option>
@@ -114,7 +120,7 @@ export default function ApplicationsListClient() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => { setCurrentPage(1); setStatusFilter(e.target.value); }}
           className="rounded-md border border-base-800 bg-base-900 px-3 py-2 text-sm text-neutral-100"
         >
           <option value="">All statuses</option>
@@ -127,7 +133,7 @@ export default function ApplicationsListClient() {
       </div>
 
       {searchQuery && (
-        <p className="mt-2 text-xs text-neutral-500">Showing results for "{searchQuery}"</p>
+        <p className="mt-2 text-xs text-neutral-500">Showing results for “{searchQuery}”</p>
       )}
 
       {error && <p className="mt-4 text-sm text-red-400">{error}</p>}

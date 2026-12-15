@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, Settings2, ArrowLeft } from "lucide-react";
 import { getAdminBasePath } from "@/lib/adminPath";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
 
@@ -10,6 +10,7 @@ const links = [
   { href: "/workforce", label: "My workspace", icon: LayoutDashboard },
   { href: "/workforce/onboarding", label: "Onboarding", icon: ClipboardCheck },
   { href: "/workforce/profile", label: "My profile", icon: UserRoundCog },
+  { href: "/workforce/settings", label: "Settings", icon: Settings2 },
   { href: "/workforce/reviews", label: "Performance", icon: CalendarCheck },
   { href: "/workspaces", label: "Team collaboration", icon: BriefcaseBusiness },
 ];

@@ -25,6 +25,7 @@ interface AdminRecordListProps {
   currentPage: number;
   totalPages: number;
   totalCount: number;
+  pageSize?: number;
   records: AdminRecordListItem[];
   emptyTitle: string;
   emptyDescription: string;
@@ -42,7 +43,7 @@ function statusTone(status = "") {
 export default function AdminRecordList(props: AdminRecordListProps) {
   const {
     eyebrow,title,description,createHref,createLabel,searchPlaceholder,searchValue,
-    basePath,currentPage,totalPages,totalCount,records,emptyTitle,emptyDescription,buildHref,
+    basePath,currentPage,totalPages,totalCount,pageSize = 10,records,emptyTitle,emptyDescription,buildHref,
   } = props;
 
   return (
@@ -86,7 +87,7 @@ export default function AdminRecordList(props: AdminRecordListProps) {
         <div className="tgo-record-list" aria-label={title + " records"}>
           {records.map((record,index) => (
             <Link key={record.id} href={record.href} className="tgo-record-row">
-              <span className="tgo-record-index">{String((currentPage - 1) * 10 + index + 1).padStart(2,"0")}</span>
+              <span className="tgo-record-index">{String((currentPage - 1) * pageSize + index + 1).padStart(2,"0")}</span>
               <span className="tgo-record-copy">
                 <span className="tgo-record-name">{record.title}</span>
                 {record.description && <span className="tgo-record-description">{record.description}</span>}
@@ -101,7 +102,7 @@ export default function AdminRecordList(props: AdminRecordListProps) {
 
       {records.length > 0 && (
         <div className="tgo-record-footer">
-          <p>Showing <strong>{(currentPage - 1) * 10 + 1}–{Math.min(currentPage * 10,totalCount)}</strong> of <strong>{totalCount}</strong></p>
+          <p>Showing <strong>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize,totalCount)}</strong> of <strong>{totalCount}</strong></p>
           <AdminPagination currentPage={currentPage} totalPages={totalPages} buildHref={buildHref} />
         </div>
       )}

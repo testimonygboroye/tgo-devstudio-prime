@@ -24,10 +24,12 @@ export default function ScrollNavigationSettings({
   portal,
   title = "Scroll navigation speed",
   description = "Control the animation duration of the two floating page-navigation buttons. Lower durations move faster; higher durations move more slowly.",
+  canEdit = true,
 }: {
   portal: Portal;
   title?: string;
   description?: string;
+  canEdit?: boolean;
 }) {
   const [values, setValues] = useState<Durations>(DEFAULTS);
   const [savedValues, setSavedValues] = useState<Durations>(DEFAULTS);
@@ -141,7 +143,7 @@ export default function ScrollNavigationSettings({
               max={5000}
               step={50}
               value={values[field]}
-              disabled={loading || saving}
+              disabled={loading || saving || !canEdit}
               onChange={(event) => change(field, Number(event.target.value))}
               className="mt-5 w-full accent-violet-500"
               aria-describedby={`scroll-speed-help-${portal}-${field}`}
@@ -156,9 +158,9 @@ export default function ScrollNavigationSettings({
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="min-h-5 text-xs">
-          {error ? <span className="text-rose-400">{error}</span> : message ? <span className="text-emerald-400">{message}</span> : <span className="text-[var(--text-muted)]">Each direction has an independent speed setting.</span>}
+          {error ? <span className="text-rose-400">{error}</span> : message ? <span className="text-emerald-400">{message}</span> : !canEdit ? <span className="text-[var(--text-muted)]">This shared portal setting is managed by the founder in Admin Settings.</span> : <span className="text-[var(--text-muted)]">Each direction has an independent speed setting.</span>}
         </p>
-        <div className="flex items-center gap-2">
+        {canEdit && <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={reset}
@@ -175,7 +177,7 @@ export default function ScrollNavigationSettings({
           >
             <Save size={14} /> {saving ? "Saving…" : "Save changes"}
           </button>
-        </div>
+        </div>}
       </div>
     </section>
   );

@@ -209,7 +209,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
   }, [data.notifications, query]);
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-7xl px-4 pb-20 pt-4 sm:px-6 lg:px-8">
+    <main className="tgo-notification-centre mx-auto min-h-screen w-full max-w-7xl px-4 pb-20 pt-4 sm:px-6 lg:px-8">
       <header className="mb-7 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[.18em] text-cyan-400">

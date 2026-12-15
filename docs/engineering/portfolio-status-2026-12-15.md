@@ -141,7 +141,7 @@ A model-visible parent notification was attempted after this report was committe
 
 ### Dated reports and per-repository continuation logs
 
-| Repository | Dated report | Report PR and exact head |
+| Repository | Dated report | Report PR and committed report checkpoint |
 |---|---|---|
 | Prime | [CONTINUATION_2026-12-15.md](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-15.md) | [PR #169](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/169) · [e2b7749](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/e2b7749b242142f9683df701695c405c6c25b9c5) |
 | Flow | [CONTINUATION_2026-12-15.md](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-15.md) | [PR #8](https://github.com/testimonygboroye/tgo-flow/pull/8) · [d4f0ecb](https://github.com/testimonygboroye/tgo-flow/commit/d4f0ecb2484e4702bf5d944224c04dfe6621686b) |

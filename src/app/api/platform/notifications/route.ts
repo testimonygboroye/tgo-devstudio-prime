@@ -4,7 +4,221 @@ import { getServerSession } from "@/lib/auth/serverSession";
 import { connectToDatabase } from "@/lib/db";
 import PlatformNotification from "@/models/PlatformNotification";
 import PlatformAuditEvent from "@/models/PlatformAuditEvent";
-export const dynamic="force-dynamic";
-async function sessionAuth(){const session=await getServerSession();if(!session)return {session:null,response:NextResponse.json({error:"Authentication required."},{status:401})};return {session,response:null};}
-export async function GET(request:NextRequest){const auth=await sessionAuth();if(auth.response)return auth.response;if(!auth.session)return NextResponse.json({error:"Authentication required."},{status:401});await connectToDatabase();const p=request.nextUrl.searchParams;const n=Number(p.get("limit")||30);const limit=Number.isFinite(n)?Math.min(100,Math.max(1,Math.floor(n))):30;const state=p.get("state")||"all";const filter:Record<string,unknown>={recipientId:auth.session.user._id,status:{$ne:"dismissed"}};if(state==="unread")filter.readAt={$exists:false};if(state==="action"){filter.requiresAction=true;filter.status="open";}if(state==="resolved")filter.status="resolved";const [items,unreadCount,actionRequiredCount,badgeCount,totalCount]=await Promise.all([PlatformNotification.find(filter).sort({createdAt:-1}).limit(limit).select("category title body href actionLabel priority requiresAction status readAt resolvedAt createdAt").lean(),PlatformNotification.countDocuments({recipientId:auth.session.user._id,readAt:{$exists:false},status:{$ne:"dismissed"}}),PlatformNotification.countDocuments({recipientId:auth.session.user._id,requiresAction:true,status:"open"}),PlatformNotification.countDocuments({recipientId:auth.session.user._id,status:{$ne:"dismissed"},$or:[{readAt:{$exists:false}},{requiresAction:true,status:"open"}]}),PlatformNotification.countDocuments({recipientId:auth.session.user._id,status:{$ne:"dismissed"}})]);const response=NextResponse.json({notifications:items.map(x=>({id:String(x._id),category:x.category,title:x.title,body:x.body,href:x.href||null,actionLabel:x.actionLabel||"View details",priority:x.priority||"normal",requiresAction:Boolean(x.requiresAction),status:x.status||"open",readAt:x.readAt?.toISOString()||null,resolvedAt:x.resolvedAt?.toISOString()||null,createdAt:x.createdAt.toISOString()})),unreadCount,actionRequiredCount,badgeCount,totalCount});response.headers.set("Cache-Control","private, no-store, max-age=0");return response;}
-export async function PATCH(request:NextRequest){const auth=await sessionAuth();if(auth.response)return auth.response;if(!auth.session)return NextResponse.json({error:"Authentication required."},{status:401});let body:{id?:unknown;action?:unknown;markAllRead?:unknown;scope?:unknown};try{body=await request.json();}catch{return NextResponse.json({error:"Invalid request body."},{status:400});}await connectToDatabase();const recipientId=auth.session.user._id;let modifiedCount=0;let action="";if(body.action==="read-ai-chat"&&["client","admin"].includes(String(body.scope))){const result=await PlatformNotification.updateMany({recipientId,"metadata.aiScope":String(body.scope),readAt:{$exists:false},status:{$ne:"dismissed"}},{$set:{readAt:new Date()}});modifiedCount=result.modifiedCount;action="notification.ai_chat_read";}else if(body.markAllRead===true){const r=await PlatformNotification.updateMany({recipientId,readAt:{$exists:false},status:{$ne:"dismissed"}},{$set:{readAt:new Date()}});modifiedCount=r.modifiedCount;action="notifications.mark_all_read";}else if(typeof body.id==="string"&&Types.ObjectId.isValid(body.id)){const item=await PlatformNotification.findOne({_id:body.id,recipientId});if(!item)return NextResponse.json({error:"Notification not found."},{status:404});const op=String(body.action||"read");if(op==="read"){if(!item.readAt)item.readAt=new Date();}else if(op==="unread"){item.readAt=undefined;}else if(op==="resolve"){item.status="resolved";item.resolvedAt=new Date();item.resolvedBy=String(recipientId);if(!item.readAt)item.readAt=new Date();}else if(op==="reopen"){item.status="open";item.resolvedAt=undefined;item.resolvedBy=undefined;}else if(op==="dismiss"){item.status="dismissed";if(!item.readAt)item.readAt=new Date();}else return NextResponse.json({error:"Unsupported notification action."},{status:400});await item.save();modifiedCount=1;action="notification."+op;}else return NextResponse.json({error:"Provide a notification id or markAllRead: true."},{status:400});if(modifiedCount)await PlatformAuditEvent.create({actorType:"human",actorId:String(recipientId),actorLabel:auth.session.user.name,action,module:"notifications",outcome:"success",metadata:{count:modifiedCount}});return NextResponse.json({success:true,modifiedCount});}
+
+export const dynamic = "force-dynamic";
+
+async function sessionAuth() {
+  const session = await getServerSession();
+  if (!session) {
+    return {
+      session: null,
+      response: NextResponse.json({ error: "Authentication required." }, { status: 401 }),
+    };
+  }
+  return { session, response: null };
+}
+
+export async function GET(request: NextRequest) {
+  const auth = await sessionAuth();
+  if (auth.response || !auth.session) return auth.response;
+
+  await connectToDatabase();
+  const params = request.nextUrl.searchParams;
+  const requestedLimit = Number(params.get("limit") || 30);
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.min(100, Math.max(1, Math.floor(requestedLimit)))
+    : 30;
+  const state = params.get("state") || "all";
+  const category = params.get("category")?.trim().slice(0, 80);
+
+  const baseFilter: Record<string, unknown> = {
+    recipientId: auth.session.user._id,
+    status: { $ne: "dismissed" },
+  };
+  const filter: Record<string, unknown> = { ...baseFilter };
+
+  if (state === "unread") filter.readAt = { $exists: false };
+  if (state === "read") filter.readAt = { $exists: true };
+  if (state === "action") {
+    filter.requiresAction = true;
+    filter.status = "open";
+  }
+  if (state === "resolved") filter.status = "resolved";
+  if (category) filter.category = category;
+
+  const [items, unreadCount, readCount, actionRequiredCount, badgeCount, totalCount, categoryCounts] =
+    await Promise.all([
+      PlatformNotification.find(filter)
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .select("category title body href actionLabel priority requiresAction status readAt resolvedAt createdAt")
+        .lean(),
+      PlatformNotification.countDocuments({
+        ...baseFilter,
+        readAt: { $exists: false },
+      }),
+      PlatformNotification.countDocuments({
+        ...baseFilter,
+        readAt: { $exists: true },
+      }),
+      PlatformNotification.countDocuments({
+        ...baseFilter,
+        requiresAction: true,
+        status: "open",
+      }),
+      // Opening a notification never clears an outstanding action from the badge.
+      PlatformNotification.countDocuments({
+        ...baseFilter,
+        $or: [
+          { readAt: { $exists: false } },
+          { requiresAction: true, status: "open" },
+        ],
+      }),
+      PlatformNotification.countDocuments(baseFilter),
+      PlatformNotification.aggregate([
+        { $match: baseFilter },
+        {
+          $group: {
+            _id: "$category",
+            total: { $sum: 1 },
+            unread: {
+              $sum: { $cond: [{ $eq: [{ $type: "$readAt" }, "missing"] }, 1, 0] },
+            },
+            read: {
+              $sum: { $cond: [{ $ne: [{ $type: "$readAt" }, "missing"] }, 1, 0] },
+            },
+            actionRequired: {
+              $sum: {
+                $cond: [
+                  { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
+                  1,
+                  0,
+                ],
+              },
+            },
+            resolved: {
+              $sum: { $cond: [{ $eq: ["$status", "resolved"] }, 1, 0] },
+            },
+          },
+        },
+        { $sort: { total: -1, _id: 1 } },
+      ]),
+    ]);
+
+  const response = NextResponse.json({
+    notifications: items.map((item) => ({
+      id: String(item._id),
+      category: item.category,
+      title: item.title,
+      body: item.body,
+      href: item.href || null,
+      actionLabel: item.actionLabel || "View details",
+      priority: item.priority || "normal",
+      requiresAction: Boolean(item.requiresAction),
+      status: item.status || "open",
+      readAt: item.readAt?.toISOString() || null,
+      resolvedAt: item.resolvedAt?.toISOString() || null,
+      createdAt: item.createdAt.toISOString(),
+    })),
+    unreadCount,
+    readCount,
+    actionRequiredCount,
+    badgeCount,
+    totalCount,
+    categoryCounts: categoryCounts.map((item) => ({
+      category: String(item._id || "other"),
+      total: Number(item.total || 0),
+      unread: Number(item.unread || 0),
+      read: Number(item.read || 0),
+      actionRequired: Number(item.actionRequired || 0),
+      resolved: Number(item.resolved || 0),
+    })),
+  });
+  response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  return response;
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await sessionAuth();
+  if (auth.response || !auth.session) return auth.response;
+
+  let body: { id?: unknown; action?: unknown; markAllRead?: unknown; scope?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  await connectToDatabase();
+  const recipientId = auth.session.user._id;
+  let modifiedCount = 0;
+  let action = "";
+
+  if (body.action === "read-ai-chat" && ["client", "admin"].includes(String(body.scope))) {
+    const result = await PlatformNotification.updateMany(
+      {
+        recipientId,
+        "metadata.aiScope": String(body.scope),
+        readAt: { $exists: false },
+        status: { $ne: "dismissed" },
+      },
+      { $set: { readAt: new Date() } },
+    );
+    modifiedCount = result.modifiedCount;
+    action = "notification.ai_chat_read";
+  } else if (body.markAllRead === true) {
+    const result = await PlatformNotification.updateMany(
+      { recipientId, readAt: { $exists: false }, status: { $ne: "dismissed" } },
+      { $set: { readAt: new Date() } },
+    );
+    modifiedCount = result.modifiedCount;
+    action = "notifications.mark_all_read";
+  } else if (typeof body.id === "string" && Types.ObjectId.isValid(body.id)) {
+    const item = await PlatformNotification.findOne({ _id: body.id, recipientId });
+    if (!item) return NextResponse.json({ error: "Notification not found." }, { status: 404 });
+
+    const operation = String(body.action || "read");
+    if (operation === "read") {
+      if (!item.readAt) item.readAt = new Date();
+    } else if (operation === "unread") {
+      item.readAt = undefined;
+    } else if (operation === "resolve") {
+      item.status = "resolved";
+      item.resolvedAt = new Date();
+      item.resolvedBy = String(recipientId);
+      if (!item.readAt) item.readAt = new Date();
+    } else if (operation === "reopen") {
+      item.status = "open";
+      item.resolvedAt = undefined;
+      item.resolvedBy = undefined;
+    } else if (operation === "dismiss") {
+      item.status = "dismissed";
+      if (!item.readAt) item.readAt = new Date();
+    } else {
+      return NextResponse.json({ error: "Unsupported notification action." }, { status: 400 });
+    }
+
+    await item.save();
+    modifiedCount = 1;
+    action = "notification." + operation;
+  } else {
+    return NextResponse.json(
+      { error: "Provide a notification id or markAllRead: true." },
+      { status: 400 },
+    );
+  }
+
+  if (modifiedCount) {
+    await PlatformAuditEvent.create({
+      actorType: "human",
+      actorId: String(recipientId),
+      actorLabel: auth.session.user.name,
+      action,
+      module: "notifications",
+      outcome: "success",
+      metadata: { count: modifiedCount },
+    });
+  }
+
+  return NextResponse.json({ success: true, modifiedCount });
+}

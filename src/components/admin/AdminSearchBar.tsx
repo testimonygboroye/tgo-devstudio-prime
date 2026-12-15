@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 interface AdminSearchBarProps {
   placeholder?: string;
@@ -10,7 +10,7 @@ interface AdminSearchBarProps {
   basePath: string;
 }
 
-export default function AdminSearchBar({ placeholder = "Search...", defaultValue = "", basePath }: AdminSearchBarProps) {
+export default function AdminSearchBar({ placeholder = "Search records…", defaultValue = "", basePath }: AdminSearchBarProps) {
   const router = useRouter();
   const [value, setValue] = useState(defaultValue);
   const isFirstRender = useRef(true);
@@ -21,26 +21,36 @@ export default function AdminSearchBar({ placeholder = "Search...", defaultValue
       return;
     }
 
-    const timeout = setTimeout(() => {
+    const timeout = window.setTimeout(() => {
+      const query = value.trim();
       const params = new URLSearchParams();
-      if (value) params.set("q", value);
+      if (query) params.set("q", query);
       params.set("page", "1");
       router.push(`${basePath}?${params.toString()}`);
-    }, 400);
+    }, 350);
 
-    return () => clearTimeout(timeout);
+    return () => window.clearTimeout(timeout);
   }, [value, basePath, router]);
 
   return (
-    <div className="relative w-full max-w-sm">
-      <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+    <div className="tgo-admin-search relative w-full max-w-md">
+      <label htmlFor="admin-record-search" className="sr-only">Search records</label>
+      <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
       <input
-        type="text"
+        id="admin-record-search"
+        type="search"
+        inputMode="search"
+        autoComplete="off"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(event) => setValue(event.target.value)}
         placeholder={placeholder}
-        className="input-premium pl-10 text-sm"
+        className="input-premium min-h-11 w-full rounded-lg pl-10 pr-10 text-sm"
       />
+      {value && (
+        <button type="button" onClick={() => setValue("")} aria-label="Clear search" className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]">
+          <X size={14} />
+        </button>
+      )}
     </div>
   );
 }

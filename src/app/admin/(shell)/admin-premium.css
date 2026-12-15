@@ -206,3 +206,64 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Root admin scope also covers authentication, recovery and standalone admin routes. */
+[data-tgo-admin-root] {
+  --bg-page: #0A102A;
+  --bg-surface: #111A35;
+  --bg-surface-2: #172342;
+  --surface-hover: #202F52;
+  --border-subtle: rgba(151, 171, 220, 0.16);
+  --text-primary: #F4F6FF;
+  --text-secondary: #B6C1DA;
+  --text-muted: #8492B2;
+  color: var(--text-primary);
+  color-scheme: dark;
+  background: #0A102A;
+}
+
+[data-tgo-admin-root] input:not([type="checkbox"]):not([type="radio"]),
+[data-tgo-admin-root] select,
+[data-tgo-admin-root] textarea {
+  color-scheme: dark;
+}
+
+[data-tgo-admin-root] input:focus-visible,
+[data-tgo-admin-root] select:focus-visible,
+[data-tgo-admin-root] textarea:focus-visible,
+[data-tgo-admin-root] button:focus-visible,
+[data-tgo-admin-root] a:focus-visible {
+  outline: 2px solid #2EC5F0;
+  outline-offset: 3px;
+}
+
+[data-tgo-admin-root] .text-neutral-400,
+[data-tgo-admin-root] .text-slate-400,
+[data-tgo-admin-root] .text-zinc-400 {
+  color: #B6C1DA;
+}
+
+[data-tgo-admin-root] .text-neutral-500,
+[data-tgo-admin-root] .text-slate-500,
+[data-tgo-admin-root] .text-zinc-500 {
+  color: #8492B2;
+}
+
+[data-tgo-admin-root] .bg-neutral-950,
+[data-tgo-admin-root] .bg-slate-950,
+[data-tgo-admin-root] .bg-zinc-950 {
+  background-color: #0A102A;
+}
+
+[data-tgo-admin-root] .bg-neutral-900,
+[data-tgo-admin-root] .bg-slate-900,
+[data-tgo-admin-root] .bg-zinc-900 {
+  background-color: #111A35;
+}
+
+[data-tgo-admin-root] .border-neutral-800,
+[data-tgo-admin-root] .border-slate-800,
+[data-tgo-admin-root] .border-zinc-800 {
+  border-color: rgba(151, 171, 220, 0.16);
+}

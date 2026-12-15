@@ -107,9 +107,10 @@ export async function GET(request: NextRequest) {
   }
   if (state === "resolved") filter.status = "resolved";
   if (category) filter.category = category;
+  const filteredFilter = { ...filter };
   if (cursorFilter) Object.assign(filter, cursorFilter);
 
-  const [items, unreadCount, readCount, actionRequiredCount, resolvedCount, badgeCount, totalCount, categoryCounts] =
+  const [items, unreadCount, readCount, actionRequiredCount, resolvedCount, badgeCount, totalCount, filteredCount, categoryCounts] =
     await Promise.all([
       PlatformNotification.find(filter)
         .sort({ createdAt: -1, _id: -1 })
@@ -142,6 +143,7 @@ export async function GET(request: NextRequest) {
         ],
       }),
       PlatformNotification.countDocuments(baseFilter),
+      PlatformNotification.countDocuments(filteredFilter),
       PlatformNotification.aggregate([
         { $match: baseFilter },
         {
@@ -214,6 +216,7 @@ export async function GET(request: NextRequest) {
     resolvedCount,
     badgeCount,
     totalCount,
+    filteredCount,
     hasMore,
     nextCursor,
     categoryCounts: categoryCounts.map((item) => ({

@@ -6,21 +6,50 @@ import HelpArticle from "@/models/HelpArticle";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { guardCanView } from "@/lib/auth/pageGuards";
 
+const PAGE_SIZE = 20;
+
 interface PageProps {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }
 
 export default async function HelpArticlesListPage({ searchParams }: PageProps) {
   const session = await getServerSession();
   guardCanView(session!, "helpArticles");
 
-  const { q = "" } = await searchParams;
-  const safeQuery = escapeAdminSearch(q.trim());
+  const { q = "", page: pageParam } = await searchParams;
+  const query = q.trim();
+  const safeQuery = escapeAdminSearch(query);
   const filter = safeQuery ? { $or: [{ title: { $regex: safeQuery, $options: "i" } }, { category: { $regex: safeQuery, $options: "i" } }] } : {};
+  const requestedPage = Math.max(1, Number.parseInt(pageParam || "1", 10) || 1);
 
   await connectToDatabase();
-  const articles = await HelpArticle.find(filter).sort({ category: 1, title: 1 }).lean();
+  const [totalCount, initialRecords] = await Promise.all([
+    HelpArticle.countDocuments(filter),
+    HelpArticle.find(filter)
+      .sort({ category: 1, title: 1 })
+      .skip((requestedPage - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE)
+      .lean(),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const articles = currentPage === requestedPage
+    ? initialRecords
+    : await HelpArticle.find(filter)
+        .sort({ category: 1, title: 1 })
+        .skip((currentPage - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+        .lean();
+
   const basePath = getAdminBasePath();
+
+  function buildHref(page: number) {
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    params.set("page", String(page));
+    return `${basePath}/help-articles?${params.toString()}`;
+  }
 
   return (
     <AdminRecordList
@@ -30,15 +59,16 @@ export default async function HelpArticlesListPage({ searchParams }: PageProps) 
       createHref={`${basePath}/help-articles/new`}
       createLabel="New article"
       searchPlaceholder="Search help articles…"
-      searchValue={q}
+      searchValue={query}
       basePath={`${basePath}/help-articles`}
-      currentPage={1}
-      totalPages={1}
-      totalCount={articles.length}
+      currentPage={currentPage}
+      totalPages={totalPages}
+      totalCount={totalCount}
+      pageSize={PAGE_SIZE}
       records={articles.map((article) => ({ id: article._id.toString(), title: article.title, description: article.category, status: article.visibility, detail: article.requiredContentType || "Available to configured audience", href: `${basePath}/help-articles/${article._id.toString()}` }))}
       emptyTitle="No help articles created"
       emptyDescription="Publish the first guidance article for your support library."
-      buildHref={() => `${basePath}/help-articles${q ? `?q=${encodeURIComponent(q)}` : ""}`}
+      buildHref={buildHref}
     />
   );
 }

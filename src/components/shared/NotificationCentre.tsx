@@ -69,11 +69,19 @@ const FILTERS = [
 ];
 
 function categoryLabel(category: string) {
-  return category
+  const acronyms: Record<string, string> = {
+    ai: "AI", api: "API", seo: "SEO", sms: "SMS", pwa: "PWA", two: "2",
+    whatsapp: "WhatsApp", paystack: "Paystack", push: "Push", 2fa: "2FA",
+  };
+  const words = category
     .replace(/[._-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase()) || "Other activity";
+    .split(" ")
+    .filter(Boolean);
+  return words.length
+    ? words.map((word) => acronyms[word.toLowerCase()] || word.charAt(0).toUpperCase() + word.slice(1)).join(" ")
+    : "Other activity";
 }
 
 function formatDate(value: string) {

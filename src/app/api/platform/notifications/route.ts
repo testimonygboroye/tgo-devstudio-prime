@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { Types } from "mongoose";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { connectToDatabase } from "@/lib/db";
+import { getAdminBasePath } from "@/lib/adminPath";
 import PlatformNotification from "@/models/PlatformNotification";
 import PlatformAuditEvent from "@/models/PlatformAuditEvent";
+import Message from "@/models/Message";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +21,9 @@ const NOTIFICATION_CATEGORY_CATALOG = [
   "invoice-issued", "payment-confirmed", "payment-received", "payment-failed",
   "refund-processed", "refund-failed", "workforce", "workspace",
   "workspace-message", "workspace-invitation", "workspace-comment",
-  "client-enquiry", "client-enquiry-assignment",
+  "client-enquiry", "client-enquiry-assignment", "admin-message",
+  "role-change-request",
 ] as const;
-
 
 async function sessionAuth() {
   const session = await getServerSession();
@@ -42,12 +44,12 @@ export async function GET(request: NextRequest) {
   const state = params.get("state") || "all";
   const category = (params.get("category") || "all").trim();
   const recipientId = auth.session.user._id;
+  const recipientObjectId = new Types.ObjectId(String(recipientId));
 
   const filter: Record<string, unknown> = {
     recipientId,
     status: { $ne: "dismissed" },
   };
-
   if (category && category !== "all") filter.category = category;
   if (state === "unread") filter.readAt = { $exists: false };
   else if (state === "read") filter.readAt = { $exists: true };
@@ -56,7 +58,23 @@ export async function GET(request: NextRequest) {
     filter.status = "open";
   } else if (state === "resolved") filter.status = "resolved";
 
-  const recipientObjectId = new Types.ObjectId(String(recipientId));
+  // Legacy Message records are still used for internal/admin messages. Include
+  // them in the same centre so the global badge never omits this inbox.
+  const legacyFilter: Record<string, unknown> = { recipient: recipientId };
+  if (category === "admin-message") legacyFilter.type = "general";
+  else if (category === "role-change-request") legacyFilter.type = "roleChangeRequest";
+  else if (category !== "all") legacyFilter._id = { $exists: false };
+
+  if (state === "unread") legacyFilter.status = { $in: ["new", "unread"] };
+  else if (state === "read") legacyFilter.status = "read";
+  else if (state === "action") {
+    if (category !== "all" && category !== "role-change-request") legacyFilter._id = { $exists: false };
+    else {
+      legacyFilter.type = "roleChangeRequest";
+      legacyFilter.status = { $ne: "archived" };
+    }
+  } else if (state === "resolved") legacyFilter.status = "archived";
+
   const [
     items,
     unreadCount,
@@ -65,6 +83,13 @@ export async function GET(request: NextRequest) {
     totalCount,
     resolvedCount,
     categoryRows,
+    legacyMessages,
+    legacyUnreadCount,
+    legacyActionRequiredCount,
+    legacyBadgeCount,
+    legacyTotalCount,
+    legacyResolvedCount,
+    legacyCategoryRows,
   ] = await Promise.all([
     PlatformNotification.find(filter)
       .sort({ createdAt: -1 })
@@ -98,9 +123,7 @@ export async function GET(request: NextRequest) {
           _id: { $ifNull: ["$category", "other"] },
           totalCount: { $sum: 1 },
           unreadCount: {
-            $sum: {
-              $cond: [{ $eq: [{ $ifNull: ["$readAt", null] }, null] }, 1, 0],
-            },
+            $sum: { $cond: [{ $eq: [{ $ifNull: ["$readAt", null] }, null] }, 1, 0] },
           },
           actionRequiredCount: {
             $sum: {
@@ -139,6 +162,57 @@ export async function GET(request: NextRequest) {
       },
       { $sort: { pendingCount: -1, totalCount: -1, category: 1 } },
     ]),
+    Message.find(legacyFilter)
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .select("type title body status createdAt updatedAt")
+      .lean(),
+    Message.countDocuments({ recipient: recipientId, status: { $in: ["new", "unread"] } }),
+    Message.countDocuments({ recipient: recipientId, type: "roleChangeRequest", status: { $ne: "archived" } }),
+    Message.countDocuments({
+      recipient: recipientId,
+      $or: [
+        { status: { $in: ["new", "unread"] } },
+        { type: "roleChangeRequest", status: { $ne: "archived" } },
+      ],
+    }),
+    Message.countDocuments({ recipient: recipientId }),
+    Message.countDocuments({ recipient: recipientId, status: "archived" }),
+    Message.aggregate([
+      { $match: { recipient: recipientObjectId } },
+      {
+        $group: {
+          _id: "$type",
+          totalCount: { $sum: 1 },
+          unreadCount: {
+            $sum: { $cond: [{ $in: ["$status", ["new", "unread"]] }, 1, 0] },
+          },
+          actionRequiredCount: {
+            $sum: {
+              $cond: [
+                { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
+                1,
+                0,
+              ],
+            },
+          },
+          pendingCount: {
+            $sum: {
+              $cond: [
+                {
+                  $or: [
+                    { $in: ["$status", ["new", "unread"]] },
+                    { $and: [{ $eq: ["$type", "roleChangeRequest"] }, { $ne: ["$status", "archived"] }] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ]),
   ]);
 
   const categorySummaryMap = new Map<
@@ -153,13 +227,24 @@ export async function GET(request: NextRequest) {
       pendingCount: Number(row.pendingCount || 0),
     });
   }
+  for (const row of legacyCategoryRows) {
+    const legacyCategory = row._id === "roleChangeRequest" ? "role-change-request" : "admin-message";
+    categorySummaryMap.set(legacyCategory, {
+      totalCount: Number(row.totalCount || 0),
+      unreadCount: Number(row.unreadCount || 0),
+      actionRequiredCount: Number(row.actionRequiredCount || 0),
+      pendingCount: Number(row.pendingCount || 0),
+    });
+  }
+
   const categorySummaries = [...new Set([
     ...NOTIFICATION_CATEGORY_CATALOG,
     ...categoryRows.map((row) => String(row.category)),
+    ...legacyCategoryRows.map((row) => row._id === "roleChangeRequest" ? "role-change-request" : "admin-message"),
   ])]
-    .map((category) => ({
-      category,
-      ...(categorySummaryMap.get(category) || {
+    .map((categoryName) => ({
+      category: categoryName,
+      ...(categorySummaryMap.get(categoryName) || {
         totalCount: 0,
         unreadCount: 0,
         actionRequiredCount: 0,
@@ -168,26 +253,50 @@ export async function GET(request: NextRequest) {
     }))
     .sort((a, b) => b.pendingCount - a.pendingCount || b.totalCount - a.totalCount || a.category.localeCompare(b.category));
 
-  const response = NextResponse.json({
-    notifications: items.map((item) => ({
-      id: String(item._id),
-      category: item.category,
+  const platformItems = items.map((item) => ({
+    id: String(item._id),
+    category: item.category,
+    title: item.title,
+    body: item.body,
+    href: item.href || null,
+    actionLabel: item.actionLabel || "Open related activity",
+    priority: item.priority || "normal",
+    requiresAction: Boolean(item.requiresAction),
+    status: item.status || "open",
+    readAt: item.readAt?.toISOString() || null,
+    resolvedAt: item.resolvedAt?.toISOString() || null,
+    createdAt: item.createdAt.toISOString(),
+  }));
+  const legacyItems = legacyMessages.map((item) => {
+    const isRoleChangeRequest = item.type === "roleChangeRequest";
+    const isResolved = item.status === "archived";
+    const isUnread = item.status === "new" || item.status === "unread";
+    return {
+      id: "message:" + String(item._id),
+      category: isRoleChangeRequest ? "role-change-request" : "admin-message",
       title: item.title,
       body: item.body,
-      href: item.href || null,
-      actionLabel: item.actionLabel || "Open related activity",
-      priority: item.priority || "normal",
-      requiresAction: Boolean(item.requiresAction),
-      status: item.status || "open",
-      readAt: item.readAt?.toISOString() || null,
-      resolvedAt: item.resolvedAt?.toISOString() || null,
+      href: getAdminBasePath() + "/messages",
+      actionLabel: "Open message",
+      priority: isRoleChangeRequest ? "high" : "normal",
+      requiresAction: isRoleChangeRequest,
+      status: isResolved ? "resolved" : "open",
+      readAt: isUnread ? null : item.updatedAt.toISOString(),
+      resolvedAt: isResolved ? item.updatedAt.toISOString() : null,
       createdAt: item.createdAt.toISOString(),
-    })),
-    unreadCount,
-    actionRequiredCount,
-    badgeCount,
-    totalCount,
-    resolvedCount,
+    };
+  });
+  const notificationItems = [...platformItems, ...legacyItems]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, limit);
+
+  const response = NextResponse.json({
+    notifications: notificationItems,
+    unreadCount: unreadCount + legacyUnreadCount,
+    actionRequiredCount: actionRequiredCount + legacyActionRequiredCount,
+    badgeCount: badgeCount + legacyBadgeCount,
+    totalCount: totalCount + legacyTotalCount,
+    resolvedCount: resolvedCount + legacyResolvedCount,
     categorySummaries,
   });
 
@@ -224,12 +333,39 @@ export async function PATCH(request: NextRequest) {
     modifiedCount = result.modifiedCount;
     auditAction = "notification.ai_chat_read";
   } else if (body.markAllRead === true) {
-    const result = await PlatformNotification.updateMany(
-      { recipientId, readAt: { $exists: false }, status: { $ne: "dismissed" } },
-      { $set: { readAt: new Date() } },
+    const [platformResult, legacyResult] = await Promise.all([
+      PlatformNotification.updateMany(
+        { recipientId, readAt: { $exists: false }, status: { $ne: "dismissed" } },
+        { $set: { readAt: new Date() } },
+      ),
+      Message.updateMany(
+        { recipient: recipientId, status: { $in: ["new", "unread"] } },
+        { $set: { status: "read" } },
+      ),
+    ]);
+    modifiedCount = platformResult.modifiedCount + legacyResult.modifiedCount;
+    auditAction = "notifications.mark_all_read";
+  } else if (typeof body.id === "string" && body.id.startsWith("message:")) {
+    const messageId = body.id.slice("message:".length);
+    if (!Types.ObjectId.isValid(messageId)) {
+      return NextResponse.json({ error: "Invalid message notification id." }, { status: 400 });
+    }
+    const message = await Message.findOne({ _id: messageId, recipient: recipientId }).select("_id status");
+    if (!message) return NextResponse.json({ error: "Message notification not found." }, { status: 404 });
+
+    const operation = String(body.action || "read");
+    let nextStatus: "new" | "read" | "unread" | "archived";
+    if (operation === "read") nextStatus = message.status === "archived" ? "archived" : "read";
+    else if (operation === "unread" || operation === "reopen") nextStatus = "unread";
+    else if (operation === "resolve" || operation === "dismiss") nextStatus = "archived";
+    else return NextResponse.json({ error: "Unsupported notification action." }, { status: 400 });
+
+    const result = await Message.updateOne(
+      { _id: messageId, recipient: recipientId },
+      { $set: { status: nextStatus } },
     );
     modifiedCount = result.modifiedCount;
-    auditAction = "notifications.mark_all_read";
+    auditAction = "notification.message_" + operation;
   } else if (typeof body.id === "string" && Types.ObjectId.isValid(body.id)) {
     const item = await PlatformNotification.findOne({ _id: body.id, recipientId });
     if (!item) return NextResponse.json({ error: "Notification not found." }, { status: 404 });

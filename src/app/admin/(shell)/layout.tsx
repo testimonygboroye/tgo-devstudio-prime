@@ -46,8 +46,11 @@ export default async function AdminShellLayout({children}:{children:React.ReactN
   return <div className="tgo-admin-shell flex h-dvh overflow-hidden bg-[var(--bg-page)]">
     <AdminSidebar userName={session.user.name} userEmail={session.user.email} roleName={session.role.name} basePath={basePath} isFounder={session.role.isFounderRole===true}/>
     <div id="admin-scroll-area" className="ml-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-6 md:px-10 md:py-8">
+      <a href="#admin-main-content" className="tgo-admin-skip-link">Skip to main content</a>
       <AdminTopBar/>
-      {children}
+      <div id="admin-main-content" className="tgo-admin-main-content min-w-0" tabIndex={-1}>
+        {children}
+      </div>
     </div>
     <AIChatWidget scope="admin" adminBasePath={basePath}/>
   </div>;

@@ -2937,3 +2937,153 @@ main > section[class*="-intro"]:first-of-type p {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* TGO ADMIN — final cross-route consistency and accessibility layer.
+   Applies to all 101 administration route pages without changing public/client styling. */
+.tgo-admin-shell {
+  --admin-canvas: #0a1020;
+  --admin-panel: #111a2c;
+  --admin-panel-raised: #172238;
+  --admin-panel-muted: #0d1627;
+  --admin-line: rgba(184, 194, 215, .14);
+  --admin-line-strong: rgba(184, 194, 215, .24);
+  --admin-ink: #f4f6fb;
+  --admin-muted: #aab4c7;
+  --admin-subtle: #7e8aa2;
+  --admin-accent: #8d79df;
+  --admin-accent-strong: #5b2ee8;
+  background: var(--admin-canvas);
+}
+.tgo-admin-shell #admin-scroll-area {
+  min-width: 0;
+  background: var(--admin-canvas) !important;
+  scrollbar-gutter: stable;
+}
+.tgo-admin-shell .tgo-admin-main-content {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  min-width: 0;
+  padding-bottom: clamp(1.5rem, 3vw, 3rem);
+}
+.tgo-admin-shell .tgo-admin-skip-link {
+  position: fixed;
+  z-index: 200;
+  top: 10px;
+  left: 10px;
+  transform: translateY(-160%);
+  border: 1px solid var(--admin-line-strong);
+  border-radius: 9px;
+  background: var(--admin-panel-raised);
+  color: var(--admin-ink);
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 650;
+  transition: transform 100ms ease;
+}
+.tgo-admin-shell .tgo-admin-skip-link:focus {
+  transform: translateY(0);
+}
+.tgo-admin-shell .btn-premium-primary,
+.tgo-admin-shell :is(a,button)[class*="bg-gradient"] {
+  border: 1px solid rgba(255,255,255,.14) !important;
+  background: #5b2ee8 !important;
+  background-image: none !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+.tgo-admin-shell .btn-premium-primary:hover,
+.tgo-admin-shell :is(a,button)[class*="bg-gradient"]:hover {
+  background: #4c25c5 !important;
+  transform: none !important;
+}
+.tgo-admin-shell :is(.admin-page-header,.admin-panel,.admin-metric) {
+  border-color: var(--admin-line) !important;
+  box-shadow: none !important;
+}
+.tgo-admin-shell .admin-page-header {
+  background: var(--admin-panel) !important;
+  border-radius: 15px !important;
+}
+.tgo-admin-shell .admin-panel,
+.tgo-admin-shell .admin-metric {
+  background: var(--admin-panel) !important;
+  border-radius: 12px !important;
+}
+.tgo-admin-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) {
+  min-width: 0;
+  max-width: 100%;
+  border-color: var(--admin-line-strong);
+  box-shadow: none !important;
+}
+.tgo-admin-shell :is(input,select,textarea):focus-visible {
+  outline: 2px solid var(--admin-accent) !important;
+  outline-offset: 2px !important;
+  border-color: var(--admin-accent) !important;
+}
+.tgo-admin-shell :is(button,a,[role="button"]) {
+  text-shadow: none !important;
+}
+.tgo-admin-shell :is(button,a,[role="button"]):focus-visible {
+  outline: 2px solid #a99aed !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
+}
+.tgo-admin-shell :is(.bg-gradient-to-r,.bg-gradient-to-l,.bg-gradient-to-t,.bg-gradient-to-b,.bg-gradient-to-br,.bg-gradient-to-bl) {
+  background-image: none !important;
+}
+.tgo-admin-shell :is(.ambient-glow,.grain-overlay)::before,
+.tgo-admin-shell :is(.ambient-glow,.grain-overlay)::after {
+  content: none !important;
+  display: none !important;
+}
+.tgo-admin-shell :is(*, *::before, *::after) {
+  text-shadow: none !important;
+}
+.tgo-admin-shell :is(.shadow,.shadow-sm,.shadow-md,.shadow-lg,.shadow-xl,.shadow-2xl,[class*="shadow-"]) {
+  box-shadow: none !important;
+}
+.tgo-admin-shell :is(.backdrop-blur,.backdrop-blur-sm,.backdrop-blur-md,.backdrop-blur-lg,.backdrop-blur-xl) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.tgo-admin-shell table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.tgo-admin-shell table :is(th,td) {
+  border-color: var(--admin-line) !important;
+  vertical-align: middle;
+}
+.tgo-admin-shell table thead th {
+  color: var(--admin-muted);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.tgo-admin-shell table tbody tr:hover {
+  background: rgba(255,255,255,.025);
+}
+.tgo-admin-shell :is(.overflow-x-auto,.overflow-auto):has(> table) {
+  max-width: 100%;
+  border-color: var(--admin-line) !important;
+  border-radius: 12px;
+}
+.tgo-admin-shell :is(.grid,.flex) > * {
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .tgo-admin-shell #admin-scroll-area {
+    padding: 16px 14px 28px !important;
+  }
+  .tgo-admin-shell .tgo-admin-main-content {
+    padding-bottom: 24px;
+  }
+  .tgo-admin-shell .admin-page-header {
+    padding: 18px !important;
+  }
+}

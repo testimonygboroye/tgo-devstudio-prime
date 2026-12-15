@@ -234,6 +234,9 @@ jobs:
           src/lib/constants/publicSiteDefaults.ts
           'src/app/(public)/contact/page.tsx'
           src/components/admin/AdminTopBar.tsx
+          src/components/shared/NotificationCentre.tsx
+          src/app/admin/layout.tsx
+          'src/app/admin/(shell)/layout.tsx'
           src/components/admin/platform/ExecutiveIntelligence.tsx
           'src/app/admin/(shell)/messages/CommunicationsHub.tsx'
           src/models/TeamMember.ts

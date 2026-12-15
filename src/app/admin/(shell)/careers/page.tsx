@@ -18,22 +18,29 @@ export default async function CareersListPage({ searchParams }: PageProps) {
   await connectToDatabase();
 
   const { q = "", page: pageParam } = await searchParams;
-  const currentPage = Math.max(1, parseInt(pageParam || "1", 10) || 1);
+  const requestedPage = Math.max(1, Number.parseInt(pageParam || "1", 10) || 1);
   const basePath = getAdminBasePath();
 
   const safeQuery = escapeAdminSearch(q.trim());
   const filter = safeQuery ? { title: { $regex: safeQuery, $options: "i" } } : {};
 
-  const [jobs, totalCount] = await Promise.all([
+  const [totalCount, initialRecords] = await Promise.all([
+    JobOpening.countDocuments(filter),
     JobOpening.find(filter)
       .sort({ createdAt: -1 })
-      .skip((currentPage - 1) * PAGE_SIZE)
+      .skip((requestedPage - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE)
       .lean(),
-    JobOpening.countDocuments(filter),
   ]);
-
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const jobs = currentPage === requestedPage
+    ? initialRecords
+    : await JobOpening.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((currentPage - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+        .lean();
 
   function buildHref(page: number) {
     const params = new URLSearchParams();

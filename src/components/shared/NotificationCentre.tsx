@@ -177,7 +177,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
   }, [state, category]);
 
   useEffect(() => {
-    void load();
+    const initialTimer = window.setTimeout(() => { void load(); }, 0);
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") void load();
     }, 45000);
@@ -186,6 +186,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      window.clearTimeout(initialTimer);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
     };

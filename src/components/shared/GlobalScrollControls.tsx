@@ -150,7 +150,6 @@ export default function GlobalScrollControls() {
   }, [pathname]);
 
   useEffect(() => {
-    let previousWindowY = window.scrollY;
     activeScroller.current = null;
     const resetFrame = window.requestAnimationFrame(() => setVisible(false));
 
@@ -175,9 +174,6 @@ export default function GlobalScrollControls() {
       activeScroller.current = adminScroller && adminScroller.scrollHeight > adminScroller.clientHeight + 1
         ? adminScroller
         : null;
-
-      const currentWindowY = window.scrollY;
-      previousWindowY = currentWindowY;
 
       setVisible(true);
       if (hideTimer.current) clearTimeout(hideTimer.current);

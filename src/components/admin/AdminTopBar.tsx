@@ -63,7 +63,7 @@ export default function AdminTopBar() {
               </span>
             ))}
           </nav>
-          <h1 className="mt-2 font-display text-2xl font-semibold tracking-[-.04em] text-[var(--text-primary)]">{heading}</h1>
+          <p aria-label="Current workspace section" className="tgo-admin-context-title mt-2 font-display text-2xl font-semibold tracking-[-.04em] text-[var(--text-primary)]">{heading}</p>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2.5">

@@ -1,7 +1,7 @@
 # Engineering portfolio status
 
-**Latest update:** 2026-12-14  
-**Detailed run report:** [portfolio-status-2026-12-14.md](./portfolio-status-2026-12-14.md)  
+**Latest update:** 2026-12-15  
+**Detailed run report:** [portfolio-status-2026-12-15.md](./portfolio-status-2026-12-15.md)  
 **Documentation review:** [Prime PR #169](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/169)
 
 ## Current cross-project state
@@ -42,3 +42,43 @@
 
 ## Notification delivery
 A model-visible parent notification was attempted after this report was published. The notification action returned HTTP 404 — Action not found before accepting the payload. Delivery is unconfirmed; no phone push is claimed.
+
+
+## 15 December 2026 — latest engineering run
+
+| Repository | Main / production-line commit | Review work | Verification |
+|---|---|---|---|
+| TGO DevStudio Prime | [`365f40c5`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/365f40c5878abcbc11b16934428325f69733a835) | [PR #170 — global scroll controls](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/170), head [`0845cf4b`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/0845cf4bac1351e3b1d816b09438b5e4aca62f96) | [CI #49567535592](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/49567535592): 40 suites / 158 tests, lint, TypeScript and production build passed; [Semgrep #49567535715](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/49567535715) passed. |
+| TGO Flow | [`3c5bda54`](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | [PR #10 — atomic workspace creation](https://github.com/testimonygboroye/tgo-flow/pull/10), head [`339b2b2f`](https://github.com/testimonygboroye/tgo-flow/commit/339b2b2fe883ddc0971a9840e99e0221c0ad3928) | [Backend Tests #49308968654](https://github.com/testimonygboroye/tgo-flow/actions/runs/49308968654) passed. |
+| Airmark | [`417e81d2`](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | [PR #10 — Jest TS rootDir fix](https://github.com/testimonygboroye/airmark-app/pull/10), head [`cebb2cc2`](https://github.com/testimonygboroye/airmark-app/commit/cebb2cc2d2573ad0502bf976781bcf4a5cee1912); [PR #4 — WebRTC security](https://github.com/testimonygboroye/airmark-app/pull/4) | [Build Check #49307464144](https://github.com/testimonygboroye/airmark-app/actions/runs/49307464144) passed backend/frontend builds and test-file typecheck. |
+| TruVote | [`b74ff515`](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | [PR #1 — quality gates](https://github.com/testimonygboroye/truvote-election-platform/pull/1) | [Quality Gates #48324288795](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/48324288795) passed backend build/second-factor tests and frontend lint/build. |
+| TGO Inkorbit | Main [`dfaed051`](https://github.com/testimonygboroye/tgo-inkorbit/commit/dfaed051cb53737a32f07d0c50c3a2abc96c420b); production-line base [`7423dc15`](https://github.com/testimonygboroye/tgo-inkorbit/commit/7423dc15104b8771bf18995b2d3a26fc83d2c50a) | [PR #47 — delimiter-safe backup identities](https://github.com/testimonygboroye/tgo-inkorbit/pull/47), head [`7e6ad23f`](https://github.com/testimonygboroye/tgo-inkorbit/commit/7e6ad23f6b87f3261abc7146178250340a36689b) | [Quality Gate #49566808185](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/49566808185): 69 tests passed and production build passed; [migration verification #49566808331](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/49566808331) passed. |
+| Camverse | [`5b1d655b`](https://github.com/TGO-DevStudio/camverse/commit/5b1d655bbb0f17e791dbe4b8886cab1f39d1e243) | [PR #8 — active-school moderation guard](https://github.com/TGO-DevStudio/camverse/pull/8); [PR #17 — marketplace transactions](https://github.com/TGO-DevStudio/camverse/pull/17) | [Camverse CI #49119495151](https://github.com/TGO-DevStudio/camverse/actions/runs/49119495151): 27 suites / 123 tests, server/client builds and lint passed. |
+
+### Dated continuation logs
+- [Prime](./CONTINUATION_2026-12-15.md)
+- [Flow](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-15.md)
+- [Airmark](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-15.md)
+- [TruVote](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-15.md)
+- [Inkorbit](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-15.md)
+- [Camverse](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-15.md)
+
+### New findings and blockers
+1. **Inkorbit backup failure reproduced:** run [#49340031091](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/49340031091) failed on `payment_webhook_events`. A read-only source aggregation found one record with missing `id` and a colon-bearing string `_id`. PR #47 adds schema-2 delimiter-safe identity encoding while preserving schema-1 verification. The new code passed 69 tests and production build, but a controlled snapshot, full verification and isolated restore are still outstanding. The existing latest backup marker remains unverified.
+2. **Prime scroll-control compatibility:** PR #170 now passes 40 suites / 158 tests, lint, TypeScript, production build and Semgrep after correcting test isolation and preserving the legacy component props contract.
+3. Flow, Airmark, TruVote and Camverse had no additional application-code edit justified by this inspection; their current review PRs and CI evidence are linked above.
+4. Previously reported Airmark/Prime Vercel restrictions were not re-tested in this run.
+5. Camverse remains undeployed: its blueprint's separate explicit deployment-authorization condition is not satisfied.
+
+### Repository discovery
+Seven repositories are accessible. `testimonygboroye/supabase` was excluded because GitHub confirms it is a fork of `supabase/supabase`. The six active product repositories above were reviewed. No open issue result was returned for the six product repositories.
+
+### Release and data-safety status
+- New code and reports are committed on review branches; all relevant PRs remain open/unmerged.
+- No production deployment, production data modification, destructive migration or backup promotion was performed.
+- No credentials were added to commits or reports.
+- Camverse deployment remains separately prohibited pending its blueprint condition.
+- Daily engineering runs remain implementation/test/report only; release review belongs to the separate weekly cycle.
+
+### Notification delivery
+A model-visible parent notification will be attempted after this portfolio report is committed. The final delivery result will be recorded in the next report update if the notification service returns a result.

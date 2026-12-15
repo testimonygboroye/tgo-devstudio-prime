@@ -18,7 +18,7 @@ function isFallbackView(pathname: string) {
     pathname.startsWith("/_error") ||
     Boolean(
       document.querySelector(
-        ".tgo-not-found, .tgo-offline, .tgo-error, [data-tgo-fallback='true']",
+        ".tgo-not-found, .tgo-offline, .tgo-error, .public-error-state, [data-tgo-fallback='true']",
       ),
     )
   );

@@ -1804,3 +1804,76 @@ main > section[class*="-intro"]:first-of-type p {
     transition-duration: .18s;
   }
 }
+
+
+/* Shared admin page finish: consistent spacing, surfaces, forms and data tables. */
+.tgo-admin-shell .surface-card {
+  border-color: color-mix(in srgb, var(--border-subtle) 78%, rgba(46,197,240,.15));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--bg-surface) 96%, #18234a 4%), var(--bg-surface));
+  box-shadow: 0 12px 32px rgba(2,8,26,.10), inset 0 1px rgba(255,255,255,.025);
+}
+.tgo-admin-shell .surface-card:hover {
+  border-color: color-mix(in srgb, var(--border-subtle) 55%, rgba(46,197,240,.34));
+}
+.tgo-admin-shell :is(h1,h2,h3) {
+  text-wrap: balance;
+}
+.tgo-admin-shell h2 {
+  letter-spacing: -.025em;
+}
+.tgo-admin-shell :is(table) {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.tgo-admin-shell thead th {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--bg-surface-2) 85%, transparent);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.tgo-admin-shell :is(th,td) {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: .85rem 1rem;
+  text-align: left;
+}
+.tgo-admin-shell tbody tr {
+  transition: background .16s ease;
+}
+.tgo-admin-shell tbody tr:hover {
+  background: color-mix(in srgb, var(--surface-hover) 65%, transparent);
+}
+.tgo-admin-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) {
+  border-radius: .8rem;
+  border-color: color-mix(in srgb, var(--border-subtle) 82%, rgba(46,197,240,.12));
+}
+.tgo-admin-shell :is(button,a).btn-premium-primary,
+.tgo-admin-shell .btn-premium-primary {
+  box-shadow: 0 8px 22px rgba(91,46,232,.18);
+}
+.tgo-admin-shell :is(button,a):focus-visible {
+  outline: 2px solid rgba(46,197,240,.78);
+  outline-offset: 3px;
+}
+.tgo-admin-shell .grid {
+  min-width: 0;
+}
+.tgo-admin-shell :is(article,section,aside,div) {
+  min-width: 0;
+}
+.tgo-admin-shell img {
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .tgo-admin-shell :is(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tgo-admin-shell :is(th,td) {
+    white-space: nowrap;
+  }
+}

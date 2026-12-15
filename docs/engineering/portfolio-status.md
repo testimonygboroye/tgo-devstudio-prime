@@ -154,3 +154,10 @@ All code and report changes remain committed on review branches. No PR was merge
 ### Parent notification attempt — 15 December 2026, 16:02 WAT
 
 After the portfolio and per-repository reports were published, the model-visible parent notification was attempted with direct report, commit and PR links. The notification action returned **HTTP 404 — Action not found before action invocation**. No notification was accepted; delivery is unconfirmed. No phone push is claimed. This is an action-resolution failure, not a successful delivery.
+
+
+## Airmark security-test extension — 15 December 2026, 16:02 WAT
+
+Airmark's existing public-share socket security PR was strengthened with direct room-membership regression coverage. [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4) now includes `backend/tests/socketRooms.test.ts` and the `test:unit` script includes it. The tests assert that a public socket joins the exact event room but never the private team room, and cannot trigger authenticated camera-ready/camera-stopped broadcasts. Final head [090517e](https://github.com/testimonygboroye/airmark-app/commit/090517e34869a379413d77be3dbc7efb98fb0f9e) passed [Build Check #49573140774](https://github.com/testimonygboroye/airmark-app/actions/runs/49573140774): backend build, test-file type-check, 3 suites/25 tests and frontend build. Two intermediate test-type failures were corrected before this passing head. The public room exposure remains on main until PR #1 → PR #4 is integrated.
+
+Updated Airmark report: [CONTINUATION_2026-12-15.md](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-15.md). Airmark report PR #9 latest commit: [bc27baf](https://github.com/testimonygboroye/airmark-app/commit/bc27baf2ad46319cc6497421a238b7b0f2a108c8).

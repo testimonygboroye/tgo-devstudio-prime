@@ -2809,3 +2809,15 @@ main > section[class*="-intro"]:first-of-type p {
 .tgo-admin-shell [hidden]{
   display:none!important;
 }
+
+/* Replace gradient artwork with deliberate solid surfaces, preserving contrast. */
+.tgo-admin-shell :is([class*="radial-gradient"],[class*="linear-gradient"],[class*="conic-gradient"]){
+  background-color:var(--admin-panel)!important;
+  background-image:none!important;
+}
+.tgo-admin-shell :is(a,button,[role="button"])[class*="bg-gradient"]{
+  border-color:rgba(191,177,255,.3)!important;
+  background-color:#5947a5!important;
+  background-image:none!important;
+  color:#fff!important;
+}

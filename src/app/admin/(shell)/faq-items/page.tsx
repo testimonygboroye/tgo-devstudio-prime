@@ -1,11 +1,14 @@
 import AdminRecordList from "@/components/admin/AdminRecordList";
 import { getAdminBasePath } from "@/lib/adminPath";
 import { connectToDatabase } from "@/lib/db";
+import { escapeAdminSearch } from "@/lib/adminSearch";
 import FaqItem from "@/models/FaqItem";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { guardCanView } from "@/lib/auth/pageGuards";
 
-export default async function FaqItemsListPage() {
+interface PageProps { searchParams: Promise<{ q?: string }> }
+
+export default async function FaqItemsListPage({ searchParams }: PageProps) {
   const session = await getServerSession();
   guardCanView(session!, "faqItems");
   await connectToDatabase();
@@ -20,7 +23,7 @@ export default async function FaqItemsListPage() {
       createHref={`${basePath}/faq-items/new`}
       createLabel="New FAQ"
       searchPlaceholder="Search questions…"
-      searchValue=""
+      searchValue={q}
       basePath={`${basePath}/faq-items`}
       currentPage={1}
       totalPages={1}
@@ -28,7 +31,7 @@ export default async function FaqItemsListPage() {
       records={items.map((item) => ({id:item._id.toString(),title:item.question,description:item.answer,status:item.publishStatus,detail:item.category,href:`${basePath}/faq-items/${item._id.toString()}`}))}/faq-items/${item._id.toString()}`}))}
       emptyTitle="No frequently asked questions yet"
       emptyDescription="Create the first answer to start your public knowledge base."
-      buildHref={() => `${basePath}/faq-items`}
+      buildHref={() => `${basePath}/faq-items${q ? `?q=${encodeURIComponent(q)}` : ""}`}
     />
   );
 }

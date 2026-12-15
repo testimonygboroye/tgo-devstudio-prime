@@ -38,12 +38,12 @@ function loadPortalSettings(portal: Portal): Promise<PortalDurations> {
   settingsRequests.set(portal, request);
   return request;
 }
-const FALLBACK_PATHS = new Set(["/offline", "/offline.html", "/504", "/500", "/error"]);
+const FALLBACK_PATHS = new Set(["/offline", "/offline.html", "/404", "/404.html", "/not-found", "/500", "/500.html", "/504", "/504.html", "/error", "/service-unavailable"]);
 
 function isFallbackView(pathname: string) {
   return (
     FALLBACK_PATHS.has(pathname) ||
-    pathname.startsWith("/_error") ||
+    (pathname.startsWith("/_error") || pathname.startsWith("/_not-found")) ||
     Boolean(
       document.querySelector(
         ".tgo-not-found, .tgo-offline, .tgo-error, [data-tgo-fallback='true']",

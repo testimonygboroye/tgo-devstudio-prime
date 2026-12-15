@@ -106,7 +106,7 @@ The authenticated Vercel user currently has one **Hobby** team, **testimonygboro
 
 No custom domains were returned by the Vercel team/user domain listing. The TGO project has one verified project alias, `tgo-devstudio-prime.vercel.app`; deployment-specific URLs are also generated under `.vercel.app`.
 
-**Important:** deleting the whole Vercel team/account rather than only the TGO project would also affect `airmark-app`. Airmark is a separate Vercel-hosted project and needs its own preservation/migration decision before any account-wide deletion.
+**Important:** deleting the whole Vercel team/account rather than only the TGO project would also affect `airmark-app`. Airmark is a separate Vercel-hosted project and needs its own preservation/migration decision before any account-wide deletion. The team is on the **Hobby** plan; do not assume that deleting and recreating an account will reset usage/build quotas. Confirm the account-limit outcome with Vercel support before taking a destructive action.
 
 ### Airmark environment-variable names (values not retrieved)
 

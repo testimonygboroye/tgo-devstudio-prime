@@ -218,13 +218,38 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
     }
   }, [state, category]);
 
+  const refreshSummary = useCallback(async () => {
+    try {
+      const params = new URLSearchParams({ limit: "1", state });
+      if (category !== "all") params.set("category", category);
+      const response = await fetch("/api/platform/notifications?" + params.toString(), { cache: "no-store" });
+      if (!response.ok) return;
+      const result = await response.json();
+      setData((current) => ({
+        ...current,
+        unreadCount: Number(result.unreadCount || 0),
+        readCount: Number(result.readCount || 0),
+        actionRequiredCount: Number(result.actionRequiredCount || 0),
+        resolvedCount: Number(result.resolvedCount || 0),
+        badgeCount: Number(result.badgeCount || 0),
+        totalCount: Number(result.totalCount || 0),
+        filteredCount: Number(result.filteredCount || 0),
+        categoryCounts: Array.isArray(result.categoryCounts) ? result.categoryCounts : current.categoryCounts,
+      }));
+    } catch {
+      // Keep the last known summary while the connection is unavailable.
+    }
+  }, [state, category]);
+
   useEffect(() => {
     const initialTimer = window.setTimeout(() => {
       loadedHistoryRef.current = false;
       void load();
     }, 0);
     const refreshFirstPage = () => {
-      if (document.visibilityState === "visible" && !loadedHistoryRef.current) void load();
+      if (document.visibilityState !== "visible") return;
+      if (loadedHistoryRef.current) void refreshSummary();
+      else void load();
     };
     const interval = setInterval(refreshFirstPage, 45000);
     const onVisible = refreshFirstPage;
@@ -236,7 +261,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
       activeRequest.current?.abort();
       activeRequest.current = null;
     };
-  }, [load]);
+  }, [load, refreshSummary]);
 
   async function update(id: string | null, action: string) {
     try {

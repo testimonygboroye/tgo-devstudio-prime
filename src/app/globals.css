@@ -2095,3 +2095,285 @@ main > section[class*="-intro"]:first-of-type p {
   transition-duration:100ms!important;
   animation:none!important;
 }
+
+
+/* ─────────────────────────────────────────────────────────────
+   TGO ADMIN / EXECUTIVE DESIGN SYSTEM
+   Shared refinements for every existing Admin route and editor.
+   Solid surfaces, disciplined contrast, zero glow, zero blur.
+   ───────────────────────────────────────────────────────────── */
+.tgo-admin-shell{
+  --admin-canvas:#080e1d;
+  --admin-panel:#10192b;
+  --admin-panel-raised:#141f34;
+  --admin-panel-muted:#0c1424;
+  --admin-line:rgba(191,199,219,.13);
+  --admin-line-strong:rgba(191,199,219,.23);
+  --admin-ink:#f3f4f8;
+  --admin-muted:#9ba6ba;
+  --admin-subtle:#748198;
+  --admin-accent:#9b8ae8;
+  --admin-accent-strong:#7056c8;
+  color:var(--admin-ink);
+  color-scheme:dark;
+}
+.tgo-admin-shell #admin-scroll-area{
+  background:var(--admin-canvas);
+  scrollbar-width:thin;
+  scrollbar-color:#3b4760 transparent;
+}
+.tgo-admin-shell #admin-scroll-area> :not(.tgo-admin-topbar){
+  max-width:1600px;
+  margin-left:auto;
+  margin-right:auto;
+}
+.tgo-admin-shell :is(h1,h2,h3,h4){
+  color:var(--admin-ink);
+  text-wrap:balance;
+}
+.tgo-admin-shell h1{
+  font-size:clamp(1.65rem,2.4vw,2.35rem)!important;
+  line-height:1.12!important;
+  letter-spacing:-.045em!important;
+  font-weight:650!important;
+}
+.tgo-admin-shell h2{
+  letter-spacing:-.025em;
+  font-weight:620;
+}
+.tgo-admin-shell :is(p,li,dd){
+  line-height:1.65;
+}
+.tgo-admin-shell :is(.brand-gradient-text,[class*="brand-gradient-text"]){
+  background:none!important;
+  -webkit-background-clip:initial!important;
+  background-clip:initial!important;
+  color:var(--admin-ink)!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+.tgo-admin-shell :is(.brand-gradient-bg,[class*="brand-gradient-bg"]){
+  background:#5947a5!important;
+  color:#fff!important;
+  border:1px solid rgba(191,177,255,.28)!important;
+}
+.tgo-admin-shell :is(.surface-card,[class*="surface-card"]){
+  background:var(--admin-panel)!important;
+  border:1px solid var(--admin-line)!important;
+  border-radius:15px!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell form{
+  min-width:0;
+}
+.tgo-admin-shell form>div:has(>label),
+.tgo-admin-shell form fieldset{
+  min-width:0;
+}
+.tgo-admin-shell form label{
+  color:#cbd2df;
+  font-size:.82rem;
+  font-weight:570;
+  letter-spacing:.005em;
+}
+.tgo-admin-shell form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea),
+.tgo-admin-shell :is(.input-premium,.select-premium,.textarea-premium){
+  min-height:44px;
+  width:100%;
+  border:1px solid var(--admin-line-strong)!important;
+  border-radius:9px!important;
+  background:#0b1425!important;
+  color:#f3f4f8!important;
+  box-shadow:none!important;
+  outline:none!important;
+  transition:border-color 100ms ease,background-color 100ms ease!important;
+}
+.tgo-admin-shell form textarea,
+.tgo-admin-shell textarea.textarea-premium{
+  min-height:112px;
+  resize:vertical;
+  line-height:1.65;
+}
+.tgo-admin-shell form :is(input,select,textarea)::placeholder{
+  color:#718098!important;
+  opacity:1;
+}
+.tgo-admin-shell form :is(input,select,textarea):focus,
+.tgo-admin-shell :is(.input-premium,.select-premium,.textarea-premium):focus{
+  border-color:#9b8ae8!important;
+  background:#0e182b!important;
+  box-shadow:none!important;
+  outline:2px solid rgba(155,138,232,.22)!important;
+  outline-offset:1px;
+}
+.tgo-admin-shell form :is(input[type="checkbox"],input[type="radio"]){
+  accent-color:#8d7bd9;
+  width:17px;
+  height:17px;
+  flex:0 0 auto;
+}
+.tgo-admin-shell form :is(input[type="file"]){
+  min-height:unset;
+  padding:10px;
+  border:1px dashed var(--admin-line-strong)!important;
+  background:var(--admin-panel-muted)!important;
+  color:var(--admin-muted)!important;
+}
+.tgo-admin-shell form :is(button,[type="submit"],a[role="button"]){
+  min-height:40px;
+  border-radius:9px;
+  font-weight:620;
+  letter-spacing:.005em;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  transition:background-color 100ms ease,border-color 100ms ease,color 100ms ease!important;
+}
+.tgo-admin-shell form :is(button,[type="submit"]):disabled{
+  cursor:wait;
+  opacity:.58;
+}
+.tgo-admin-shell form :is(button,[type="submit"]):focus-visible,
+.tgo-admin-shell :is(a,button,[role="button"]):focus-visible{
+  outline:2px solid #a99aed!important;
+  outline-offset:3px!important;
+  box-shadow:none!important;
+}
+.tgo-admin-shell form :is([role="alert"],.text-red-400,.text-red-500){
+  border-radius:9px;
+}
+.tgo-admin-shell form :is(.rounded-xl.border,.rounded-lg.border){
+  border-color:var(--admin-line)!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell :is(table,[role="table"]){
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:.86rem;
+}
+.tgo-admin-shell :is(table thead th,[role="rowgroup"] [role="columnheader"]){
+  padding:13px 15px;
+  background:#111c30;
+  color:#aeb9cb;
+  border-bottom:1px solid var(--admin-line-strong);
+  font-size:.68rem;
+  font-weight:700;
+  letter-spacing:.085em;
+  text-align:left;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.tgo-admin-shell :is(table tbody td,[role="rowgroup"] [role="cell"]){
+  padding:14px 15px;
+  color:#d5dbe6;
+  border-bottom:1px solid rgba(191,199,219,.09);
+  vertical-align:middle;
+}
+.tgo-admin-shell table tbody tr{
+  transition:background-color 100ms ease;
+}
+.tgo-admin-shell table tbody tr:hover{
+  background:rgba(255,255,255,.025);
+}
+.tgo-admin-shell :is(.overflow-x-auto,.overflow-auto):has(>table){
+  border:1px solid var(--admin-line);
+  border-radius:13px;
+  background:var(--admin-panel);
+  scrollbar-width:thin;
+  scrollbar-color:#3b4760 transparent;
+}
+.tgo-admin-shell :is(a.block.rounded-lg.border,a.block.rounded-xl.border){
+  border-color:var(--admin-line)!important;
+  border-radius:12px!important;
+  background:var(--admin-panel)!important;
+  box-shadow:none!important;
+  transition:background-color 100ms ease,border-color 100ms ease!important;
+}
+.tgo-admin-shell :is(a.block.rounded-lg.border,a.block.rounded-xl.border):hover{
+  border-color:rgba(155,138,232,.48)!important;
+  background:var(--admin-panel-raised)!important;
+}
+.tgo-admin-shell :is(.rounded-full.bg-brand-cyan-400\/20,.bg-brand-cyan-400\/10){
+  background:rgba(155,138,232,.12)!important;
+  color:#c9bdf8!important;
+  border:1px solid rgba(155,138,232,.2);
+}
+.tgo-admin-shell :is(.rounded-full.bg-brand-violet-600\/20,.bg-brand-violet-600\/20){
+  background:rgba(155,138,232,.1)!important;
+  color:#c9bdf8!important;
+}
+.tgo-admin-shell :is(.border-base-800,.border-white\/10){
+  border-color:var(--admin-line)!important;
+}
+.tgo-admin-shell :is(.bg-base-900,.bg-base-900\/50,.bg-base-950){
+  background:var(--admin-panel)!important;
+}
+.tgo-admin-shell :is(.text-neutral-100,.text-neutral-200){
+  color:var(--admin-ink)!important;
+}
+.tgo-admin-shell :is(.text-neutral-300,.text-neutral-400){
+  color:#aab5c8!important;
+}
+.tgo-admin-shell :is(.text-neutral-500,.text-neutral-600){
+  color:var(--admin-subtle)!important;
+}
+.tgo-admin-shell :is(.shadow-xl,.shadow-lg,.shadow-md,.shadow-sm){
+  box-shadow:none!important;
+}
+.tgo-admin-shell :is(.backdrop-blur,.backdrop-blur-sm,.backdrop-blur-md,.backdrop-blur-lg,.backdrop-blur-xl){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.tgo-admin-shell .ProseMirror{
+  min-height:300px;
+  color:#e7eaf1;
+  line-height:1.8;
+  outline:none;
+}
+.tgo-admin-shell .ProseMirror :is(h1,h2,h3){
+  margin:1.3em 0 .55em;
+}
+.tgo-admin-shell .ProseMirror p{
+  margin:.65em 0;
+}
+.tgo-admin-shell .ProseMirror a{
+  color:#b8aaf0;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.tgo-admin-shell .ProseMirror :is(blockquote,pre,table){
+  border:1px solid var(--admin-line);
+  border-radius:9px;
+  background:#0b1425;
+}
+.tgo-admin-shell .ProseMirror img{
+  max-width:100%;
+  height:auto;
+  border-radius:9px;
+}
+.tgo-admin-shell :is(.tgo-admin-pagination,.tgo-admin-search){
+  min-width:0;
+}
+@media(max-width:640px){
+  .tgo-admin-shell #admin-scroll-area{
+    padding-left:14px!important;
+    padding-right:14px!important;
+    padding-top:16px!important;
+  }
+  .tgo-admin-shell h1{
+    font-size:1.7rem!important;
+  }
+  .tgo-admin-shell form .surface-card,
+  .tgo-admin-shell form>div.rounded-xl.border{
+    padding:16px!important;
+  }
+  .tgo-admin-shell :is(table thead th,table tbody td){
+    padding:11px 12px;
+  }
+  .tgo-admin-shell :is(.grid.grid-cols-2,.grid.grid-cols-3,.grid.grid-cols-4){
+    grid-template-columns:1fr!important;
+  }
+}

@@ -46,7 +46,7 @@ export default function HelpArticleForm({ mode, articleId, initialData }: HelpAr
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, bodyHtml, visibility, requiredContentType, category }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({})).catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || "Failed to save article.");

@@ -85,6 +85,13 @@ function categoryLabel(value: string) {
     "analytics": "Analytics activity",
     "notification-test": "Notification tests",
     "push": "Notification system",
+    "workforce": "Team & workforce updates",
+    "workspace": "Workspace activity",
+    "workspace-message": "Team member messages",
+    "workspace-invitation": "Workspace invitations",
+    "workspace-comment": "Workspace comments",
+    "client-enquiry": "Client enquiry updates",
+    "client-enquiry-assignment": "Assigned client enquiries",
   };
   return known[value] || value.replace(/[-_]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

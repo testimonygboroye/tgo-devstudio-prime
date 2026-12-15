@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
   if (state === "resolved") filter.status = "resolved";
   if (category) filter.category = category;
 
-  const [items, unreadCount, readCount, actionRequiredCount, badgeCount, totalCount, categoryCounts] =
+  const [items, unreadCount, readCount, actionRequiredCount, resolvedCount, badgeCount, totalCount, categoryCounts] =
     await Promise.all([
       PlatformNotification.find(filter)
         .sort({ createdAt: -1 })
@@ -111,6 +111,10 @@ export async function GET(request: NextRequest) {
         ...baseFilter,
         requiresAction: true,
         status: "open",
+      }),
+      PlatformNotification.countDocuments({
+        ...baseFilter,
+        status: "resolved",
       }),
       // Opening a notification never clears an outstanding action from the badge.
       PlatformNotification.countDocuments({
@@ -145,6 +149,20 @@ export async function GET(request: NextRequest) {
             resolved: {
               $sum: { $cond: [{ $eq: ["$status", "resolved"] }, 1, 0] },
             },
+            badgeCount: {
+              $sum: {
+                $cond: [
+                  {
+                    $or: [
+                      { $eq: [{ $type: "$readAt" }, "missing"] },
+                      { $and: [{ $eq: ["$requiresAction", true] }, { $eq: ["$status", "open"] }] },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
           },
         },
         { $sort: { total: -1, _id: 1 } },
@@ -169,6 +187,7 @@ export async function GET(request: NextRequest) {
     unreadCount,
     readCount,
     actionRequiredCount,
+    resolvedCount,
     badgeCount,
     totalCount,
     categoryCounts: categoryCounts.map((item) => ({
@@ -178,6 +197,7 @@ export async function GET(request: NextRequest) {
       read: Number(item.read || 0),
       actionRequired: Number(item.actionRequired || 0),
       resolved: Number(item.resolved || 0),
+      badgeCount: Number(item.badgeCount || 0),
     })),
   });
   response.headers.set("Cache-Control", "private, no-store, max-age=0");

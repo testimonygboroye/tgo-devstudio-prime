@@ -7,6 +7,22 @@ import PlatformAuditEvent from "@/models/PlatformAuditEvent";
 
 export const dynamic = "force-dynamic";
 
+const NOTIFICATION_CATEGORY_CATALOG = [
+  "recruitment-application", "consultation-request", "project-change-request",
+  "client-project-review", "testimonial-review", "support-assignment",
+  "customer-enquiry", "project-assignment", "client-project-request",
+  "customer-support", "customer-support-reply", "customer-support-status",
+  "support-escalation", "ai-task-completed", "ai-task-failed", "ai-approval",
+  "ai-provider-failure", "notification-test", "push", "project-deliverable",
+  "project-milestone", "project-status", "project-task", "project-created",
+  "proposal-issued", "quote-issued", "contract-issued", "order-created",
+  "invoice-issued", "payment-confirmed", "payment-received", "payment-failed",
+  "refund-processed", "refund-failed", "workforce", "workspace",
+  "workspace-message", "workspace-invitation", "workspace-comment",
+  "client-enquiry", "client-enquiry-assignment",
+] as const;
+
+
 async function sessionAuth() {
   const session = await getServerSession();
   if (!session) {
@@ -125,6 +141,32 @@ export async function GET(request: NextRequest) {
     ]),
   ]);
 
+  const categorySummaryMap = new Map(
+    categoryRows.map((row) => [
+      String(row.category),
+      {
+        totalCount: Number(row.totalCount || 0),
+        unreadCount: Number(row.unreadCount || 0),
+        actionRequiredCount: Number(row.actionRequiredCount || 0),
+        pendingCount: Number(row.pendingCount || 0),
+      },
+    ]),
+  );
+  const categorySummaries = [...new Set([
+    ...NOTIFICATION_CATEGORY_CATALOG,
+    ...categoryRows.map((row) => String(row.category)),
+  ])]
+    .map((category) => ({
+      category,
+      ...(categorySummaryMap.get(category) || {
+        totalCount: 0,
+        unreadCount: 0,
+        actionRequiredCount: 0,
+        pendingCount: 0,
+      }),
+    }))
+    .sort((a, b) => b.pendingCount - a.pendingCount || b.totalCount - a.totalCount || a.category.localeCompare(b.category));
+
   const response = NextResponse.json({
     notifications: items.map((item) => ({
       id: String(item._id),
@@ -145,13 +187,7 @@ export async function GET(request: NextRequest) {
     badgeCount,
     totalCount,
     resolvedCount,
-    categorySummaries: categoryRows.map((row) => ({
-      category: String(row.category),
-      totalCount: Number(row.totalCount || 0),
-      unreadCount: Number(row.unreadCount || 0),
-      actionRequiredCount: Number(row.actionRequiredCount || 0),
-      pendingCount: Number(row.pendingCount || 0),
-    })),
+    categorySummaries,
   });
 
   response.headers.set("Cache-Control", "private, no-store, max-age=0");

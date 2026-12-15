@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 type Portal = "public" | "admin" | "client" | "workforce";
 type PortalDurations = { topDurationMs: number; bottomDurationMs: number };
 
-const DEFAULT_DURATIONS: PortalDurations = { topDurationMs: 200, bottomDurationMs: 200 };
+const DEFAULT_DURATIONS: PortalDurations = { topDurationMs: 700, bottomDurationMs: 700 };
 const SETTINGS_CACHE_TTL_MS = 60_000;
 const settingsCache = new Map<Portal, { value: PortalDurations; expiresAt: number }>();
 const settingsRequests = new Map<Portal, Promise<PortalDurations>>();
@@ -19,7 +19,7 @@ function loadPortalSettings(portal: Portal): Promise<PortalDurations> {
   const pending = settingsRequests.get(portal);
   if (pending) return pending;
 
-  const request = fetch("/api/platform/experience-settings")
+  const request = fetch("/api/platform/experience-settings", { cache: "no-store" })
     .then((response) => {
       if (!response.ok) throw new Error("Settings unavailable");
       return response.json();
@@ -27,8 +27,8 @@ function loadPortalSettings(portal: Portal): Promise<PortalDurations> {
     .then((result) => {
       const saved = result.scrollNavigation?.[portal];
       const value = {
-        topDurationMs: Math.min(600, Math.max(150, Number(saved?.topDurationMs) || DEFAULT_DURATIONS.topDurationMs)),
-        bottomDurationMs: Math.min(600, Math.max(150, Number(saved?.bottomDurationMs) || DEFAULT_DURATIONS.bottomDurationMs)),
+        topDurationMs: Math.min(5000, Math.max(150, Number(saved?.topDurationMs) || DEFAULT_DURATIONS.topDurationMs)),
+        bottomDurationMs: Math.min(5000, Math.max(150, Number(saved?.bottomDurationMs) || DEFAULT_DURATIONS.bottomDurationMs)),
       };
       settingsCache.set(portal, { value, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS });
       return value;
@@ -131,6 +131,17 @@ export default function GlobalScrollControls() {
     return () => {
       active = false;
     };
+  }, [pathname]);
+
+  useEffect(() => {
+    const onSettingsUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ portal: Portal; settings: PortalDurations }>).detail;
+      if (!detail || detail.portal !== portalForPath(pathname)) return;
+      settingsCache.set(detail.portal, { value: detail.settings, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS });
+      setDurations(detail.settings);
+    };
+    window.addEventListener("tgo:scroll-settings-updated", onSettingsUpdated);
+    return () => window.removeEventListener("tgo:scroll-settings-updated", onSettingsUpdated);
   }, [pathname]);
 
   useEffect(() => {

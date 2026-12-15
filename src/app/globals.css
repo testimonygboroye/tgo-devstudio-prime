@@ -2033,3 +2033,15 @@ main > section[class*="-intro"]:first-of-type p {
 .tgo-admin-shell form .shadow-xl,
 .tgo-admin-shell form .shadow-lg{box-shadow:none!important}
 .tgo-admin-shell form .backdrop-blur-sm{backdrop-filter:none!important}
+
+
+/* No luminous effects anywhere in the admin workspace. Keep only restrained surface depth. */
+.tgo-admin-shell [class*="shadow-"]{box-shadow:none!important}
+.tgo-admin-shell :is(*, *::before, *::after){text-shadow:none!important}
+.tgo-admin-shell [style*="filter: blur"],
+.tgo-admin-shell [style*="filter:blur"],
+.tgo-admin-shell [style*="drop-shadow"]{filter:none!important}
+.tgo-admin-shell .animate-pulse{animation:none!important}
+.tgo-admin-shell .tgo-admin-sidebar{box-shadow:none!important}
+.tgo-admin-shell .surface-card{box-shadow:0 8px 22px rgba(0,0,0,.11),inset 0 1px rgba(255,255,255,.02)!important}
+.tgo-admin-shell .surface-card:hover{box-shadow:0 10px 25px rgba(0,0,0,.14),inset 0 1px rgba(255,255,255,.025)!important}

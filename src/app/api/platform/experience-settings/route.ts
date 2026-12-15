@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 const PORTALS = new Set<ScrollPortal>(["public", "admin", "client", "workforce"]);
 const MIN_DURATION_MS = 150;
-const MAX_DURATION_MS = 6000;
+const MAX_DURATION_MS = 600;
 
 export async function GET() {
   await connectToDatabase();

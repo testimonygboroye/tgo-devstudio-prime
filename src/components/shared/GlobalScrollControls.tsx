@@ -123,6 +123,10 @@ export default function GlobalScrollControls() {
 
   useEffect(() => {
     let active = true;
+    if (isFallbackView(pathname)) {
+      setVisible(false);
+      return () => { active = false; };
+    }
     const portal = portalForPath(pathname);
 
     loadPortalSettings(portal)

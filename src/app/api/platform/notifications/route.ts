@@ -322,6 +322,7 @@ export async function GET(request: NextRequest) {
     const isRoleChangeRequest = item.type === "roleChangeRequest";
     const isResolved = item.status === "archived";
     const isUnread = item.status === "new" || item.status === "unread";
+    const messageTimestamp = new Date(item.updatedAt || item.createdAt).toISOString();
     return {
       id: "message:" + String(item._id),
       category: isRoleChangeRequest ? "role-change-request" : "admin-message",
@@ -332,8 +333,8 @@ export async function GET(request: NextRequest) {
       priority: isRoleChangeRequest ? "high" : "normal",
       requiresAction: isRoleChangeRequest,
       status: isResolved ? "resolved" : "open",
-      readAt: isUnread ? null : new Date(item.updatedAt).toISOString(),
-      resolvedAt: isResolved ? new Date(item.updatedAt).toISOString() : null,
+      readAt: isUnread ? null : messageTimestamp,
+      resolvedAt: isResolved ? messageTimestamp : null,
       createdAt: new Date(item.createdAt).toISOString(),
     };
   });

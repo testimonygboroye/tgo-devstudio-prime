@@ -95,6 +95,25 @@ Vercel's project metadata returned a latest production deployment in `READY` sta
 
 The sample file is not a complete source of truth for the live deployment configuration and should be reconciled after the hosting migration plan is approved.
 
+## Account/team-wide impact
+
+The authenticated Vercel user currently has one team, **testimonygboroye's projects** (`team_8gLEOPDY55G05Kl69vyruKh3`). A user-scope project listing returned exactly two projects in that team:
+
+| Project | Project ID | Domains | Latest deployment |
+|---|---|---|---|
+| `tgo-devstudio-prime` | `prj_ZIe8oQRJKT28Bxs9M6UW7kNkZqE0` | `tgo-devstudio-prime.vercel.app`, `tgo-devstudio-prime-testimonygboroye.vercel.app` | READY |
+| `airmark-app` | `prj_qoudaKrGVSFt1ffuMupAot8a6g0L` | `airmark-app.vercel.app`, `airmark-app-testimonygboroye.vercel.app`, `airmark-app-git-main-testimonygboroye.vercel.app` | READY |
+
+No custom domains were returned by the Vercel team/user domain listing. The projects rely on their `.vercel.app` domains.
+
+**Important:** deleting the whole Vercel team/account rather than only the TGO project would also affect `airmark-app`. Airmark is a separate Vercel-hosted project and needs its own preservation/migration decision before any account-wide deletion.
+
+### Airmark environment-variable names (values not retrieved)
+
+The Airmark project currently has 19 unique production variable names:
+
+`BCRYPT_SALT_ROUNDS`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `CLIENT_URL`, `COOKIE_SECRET`, `JWT_ACCESS_EXPIRES_IN`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_EXPIRES_IN`, `JWT_REFRESH_SECRET`, `MONGODB_URI`, `NODE_ENV`, `OBS_BRIDGE_SECRET`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_NAME`, `TWO_FACTOR_ENFORCEMENT_ENABLED`, `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`.
+
 ## Migration-critical checks before deleting Vercel
 
 1. Export the real values for every production and preview variable directly from the Vercel dashboard into a secure private vault. Do not paste secrets into chat, issues, pull requests, source files, or this document.

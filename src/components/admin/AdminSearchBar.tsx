@@ -26,7 +26,7 @@ export default function AdminSearchBar({ placeholder = "Search records…", defa
       const params = new URLSearchParams();
       if (query) params.set("q", query);
       params.set("page", "1");
-      router.push(`${basePath}?${params.toString()}`);
+      router.replace(`${basePath}?${params.toString()}`, { scroll: false });
     }, 180);
 
     return () => window.clearTimeout(timeout);

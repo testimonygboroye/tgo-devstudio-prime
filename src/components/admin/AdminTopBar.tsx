@@ -94,13 +94,14 @@ export default function AdminTopBar() {
 
   const sectionKey = adminSegments[0] ?? "";
   const subpageKey = adminSegments[1] ?? "";
+  const isDynamicRecordId = /^[a-f0-9]{24}$/i.test(subpageKey);
   const humanize = (value: string) => value.split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
   const sectionLabel = sectionKey === "settings"
     ? "Settings"
     : SECTION_LABELS[sectionKey] ?? humanize(sectionKey);
   const subpageLabel = sectionKey === "settings"
     ? SETTINGS_SUBPAGE_LABELS[subpageKey]
-    : (adminSegments[1] ? humanize(adminSegments[1]) : undefined);
+    : (adminSegments[1] && !isDynamicRecordId ? humanize(adminSegments[1]) : undefined);
   const breadcrumb = ["TGO Studio Admin", sectionLabel, subpageLabel].filter(Boolean).join(" / ");
 
   return (

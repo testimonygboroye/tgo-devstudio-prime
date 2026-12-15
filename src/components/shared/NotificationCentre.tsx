@@ -208,6 +208,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
       setError("");
     } catch (cause) {
       if (controller.signal.aborted || requestId !== requestSequence.current) return;
+      if (append) loadedHistoryRef.current = false;
       setError(cause instanceof Error ? cause.message : "Could not load notifications.");
     } finally {
       if (requestId === requestSequence.current) {

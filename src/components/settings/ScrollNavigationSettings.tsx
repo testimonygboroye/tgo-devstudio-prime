@@ -108,9 +108,9 @@ export default function ScrollNavigationSettings({
   ];
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-6">
+    <section className="tgo-scroll-settings rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/[.08] text-cyan-300">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]">
           <Gauge size={19} />
         </span>
         <div className="min-w-0 flex-1">
@@ -121,12 +121,12 @@ export default function ScrollNavigationSettings({
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         {controls.map(({ field, label, help }) => (
-          <div key={field} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] p-4">
+          <div key={field} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor={`scroll-speed-${portal}-${field}`} className="text-sm font-semibold text-[var(--text-primary)]">
                 {label}
               </label>
-              <span className="rounded-full border border-cyan-400/20 bg-cyan-400/[.07] px-2.5 py-1 text-[11px] font-semibold text-cyan-300">
+              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-2.5 py-1 text-[10px] font-semibold text-[var(--text-secondary)]">
                 {loading ? "Loading…" : `${speedLabel(values[field])} · ${durationLabel(values[field])}`}
               </span>
             </div>
@@ -140,7 +140,7 @@ export default function ScrollNavigationSettings({
               value={values[field]}
               disabled={loading || saving}
               onChange={(event) => change(field, Number(event.target.value))}
-              className="mt-5 w-full accent-cyan-400"
+              className="mt-5 w-full accent-violet-500"
               aria-describedby={`scroll-speed-help-${portal}-${field}`}
             />
             <div id={`scroll-speed-help-${portal}-${field}`} className="mt-2 flex justify-between text-[10px] text-[var(--text-muted)]">
@@ -160,7 +160,7 @@ export default function ScrollNavigationSettings({
             type="button"
             onClick={reset}
             disabled={loading || saving || (!changed && values.topDurationMs === DEFAULTS.topDurationMs && values.bottomDurationMs === DEFAULTS.bottomDurationMs)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] disabled:opacity-40"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40"
           >
             <RotateCcw size={14} /> Reset values
           </button>
@@ -168,7 +168,7 @@ export default function ScrollNavigationSettings({
             type="button"
             onClick={() => void save()}
             disabled={loading || saving || !changed}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-violet-950/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Save size={14} /> {saving ? "Saving…" : "Save changes"}
           </button>

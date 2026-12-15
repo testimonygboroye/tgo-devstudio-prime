@@ -421,7 +421,19 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap gap-1.5" aria-label="Filter by notification status">
-              {FILTERS.map((filter) => (
+              {FILTERS.map((filter) => {
+                const selectedCategoryCounts = data.categoryCounts.find((item) => item.category === category);
+                const categoryStateCounts: Record<string, number> = selectedCategoryCounts ? {
+                  totalCount: selectedCategoryCounts.total,
+                  unreadCount: selectedCategoryCounts.unread,
+                  readCount: selectedCategoryCounts.read,
+                  actionRequiredCount: selectedCategoryCounts.actionRequired,
+                  resolvedCount: selectedCategoryCounts.resolved,
+                } : {};
+                const count = selectedCategoryCounts
+                  ? categoryStateCounts[filter.countKey] ?? 0
+                  : data[filter.countKey as keyof Result] as number;
+                return (
                 <button
                   key={filter.id}
                   type="button"
@@ -436,9 +448,9 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
                   <span>{filter.label}</span>
                   <span className={`ml-1.5 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
                     state === filter.id ? "bg-white/10 text-white" : "bg-[var(--bg-surface-2)] text-[var(--text-muted)]"
-                  }`}>{data[filter.countKey as keyof Result] as number}</span>
+                  }`}>{count}</span>
                 </button>
-              ))}
+              );})}
             </div>
             <label className="flex min-h-10 min-w-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 text-[var(--text-muted)] lg:w-72">
               <Search size={15} />

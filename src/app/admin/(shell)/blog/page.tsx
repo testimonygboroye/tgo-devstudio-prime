@@ -59,8 +59,8 @@ export default async function BlogListPage({ searchParams }: PageProps) {
       id: post._id.toString(),
       title: post.title,
       description: post.excerpt,
-      status: post.publishStatus === "scheduled" && post.scheduledFor ? `Scheduled · ${new Date(post.scheduledFor).toLocaleString()}` : post.publishStatus,
-      detail: post.tags?.length ? post.tags.join(" · ") : "No tags assigned",
+      status: post.publishStatus,
+      detail: [post.scheduledFor && post.publishStatus === "scheduled" ? `Scheduled for ${new Date(post.scheduledFor).toLocaleString()}` : "", post.tags?.length ? post.tags.join(" · ") : "No tags assigned"].filter(Boolean).join(" · "),
       href: `${basePath}/blog/${post._id.toString()}`,
     }))}
       emptyTitle="Your editorial library is ready"

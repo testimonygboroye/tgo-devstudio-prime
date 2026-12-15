@@ -138,6 +138,7 @@ export default function GlobalScrollControls() {
   useEffect(() => {
     let previousWindowY = window.scrollY;
     activeScroller.current = null;
+    setVisible(false);
 
     const hide = () => {
       setVisible(false);
@@ -171,21 +172,10 @@ export default function GlobalScrollControls() {
       hideTimer.current = setTimeout(() => setVisible(false), 2000);
     };
 
-    const observer = new MutationObserver(() => {
-      if (isFallbackView(pathname)) hide();
-    });
-
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["class", "data-tgo-fallback"],
-    });
     window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
 
     return () => {
       window.removeEventListener("scroll", handleScroll, true);
-      observer.disconnect();
       if (hideTimer.current) clearTimeout(hideTimer.current);
       if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
     };

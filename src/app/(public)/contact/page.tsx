@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, CalendarDays, CheckCircle2, MessageSquareText, ShieldCheck, Sparkles } from "lucide-react";
 import ContactForm from "@/components/public/ContactForm";
 import AvailabilityBadge from "@/components/public/AvailabilityBadge";
+import PublicPageHeroArtwork from "@/components/public/PublicPageHeroArtwork";
 import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function ContactPage() {
   const page = await getPublicPageContent("contact");
   return (
     <main className="contact-page">
-      <section className="contact-hero"><div className="home-container"><span className="eyebrow-label">{page.heroEyebrow}</span><h1>{page.heroHeadline}<br/><em>{page.heroAccent}</em></h1><p>{page.heroDescription}</p><div className="contact-hero-status"><AvailabilityBadge/>{page.heroNote && <span><CheckCircle2 size={15}/> {page.heroNote}</span>}</div></div><div className="contact-hero-decoration" aria-hidden="true"><div/><div/><div/><Sparkles/></div></section>
+      <PublicPageHeroArtwork className="contact-hero" image={page.heroBackgroundImage} mobileImage={page.heroBackgroundImageMobile} position={page.heroImagePosition}><div className="home-container"><span className="eyebrow-label">{page.heroEyebrow}</span><h1>{page.heroHeadline}<br/><em>{page.heroAccent}</em></h1><p>{page.heroDescription}</p><div className="contact-hero-status"><AvailabilityBadge/>{page.heroNote && <span><CheckCircle2 size={15}/> {page.heroNote}</span>}</div></div><div className="contact-hero-decoration" aria-hidden="true"><div/><div/><div/><Sparkles/></div></PublicPageHeroArtwork>
       <section className="contact-main-section"><div className="home-container contact-main-grid">
         <aside className="contact-aside"><span className="eyebrow-label">{page.introEyebrow}</span><h2>{page.introHeading}</h2><p>{page.introDescription}</p>
           <div className="contact-pathways"><a href="https://wa.me/2348132429504" target="_blank" rel="noopener noreferrer"><span><MessageSquareText size={20}/></span><div><b>Chat on WhatsApp</b><small>Reach us through the TGO DevStudio business account.</small></div><ArrowUpRight size={17}/></a><Link href="/book-a-call"><span><CalendarDays size={20}/></span><div><b>Prefer to talk?</b><small>Schedule a discovery conversation.</small></div><ArrowUpRight size={17}/></Link><Link href="/services"><span><MessageSquareText size={20}/></span><div><b>Still exploring?</b><small>See the capabilities we bring together.</small></div><ArrowUpRight size={17}/></Link><Link href="/client/login"><span><ShieldCheck size={20}/></span><div><b>Already a client?</b><small>Continue to your client workspace.</small></div><ArrowUpRight size={17}/></Link></div>

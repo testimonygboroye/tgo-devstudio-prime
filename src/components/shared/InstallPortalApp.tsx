@@ -21,7 +21,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
-    try { setInstalled(isStandalone() || window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"); } catch { setInstalled(isStandalone()); }
+    setInstalled(isStandalone());
     const unsubscribe = subscribeInstallPrompt(setPromptEvent);
     const onInstalled = () => {
       try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}

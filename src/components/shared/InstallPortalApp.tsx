@@ -20,7 +20,6 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
     setInstalled(isStandalone());
     const unsubscribe = subscribeInstallPrompt(setPromptEvent);
     const onInstalled = () => {
-      try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);
       setInstalling(false);
       setConfirmOpen(false);
@@ -31,7 +30,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
       unsubscribe();
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, [appKey]);
+  }, []);
 
   useEffect(() => {
     if (!installing) return;

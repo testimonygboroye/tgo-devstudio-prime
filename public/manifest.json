@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "TGO DevStudio Prime",
+  "name": "TGO DevStudio — Digital Engineering",
   "short_name": "TGO DevStudio",
-  "description": "TGO DevStudio — premium full-stack software engineering, digital products, applications, platforms, cloud systems, AI, cybersecurity and intelligent software.",
+  "description": "Your TGO DevStudio digital engineering experience.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

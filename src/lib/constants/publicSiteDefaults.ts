@@ -129,6 +129,9 @@ type PublicPageDefault = {
   heroAccent: string;
   heroDescription: string;
   heroNote: string;
+  heroBackgroundImage: string;
+  heroBackgroundImageMobile: string;
+  heroImagePosition: string;
   introEyebrow: string;
   introHeading: string;
   introDescription: string;
@@ -155,6 +158,9 @@ function makePublicPageDefault(
     heroAccent: "",
     heroDescription: "",
     heroNote: "",
+    heroBackgroundImage: "",
+    heroBackgroundImageMobile: "",
+    heroImagePosition: "center center",
     introEyebrow: "",
     introHeading: "",
     introDescription: "",
@@ -171,8 +177,7 @@ function makePublicPageDefault(
 }
 
 export const PUBLIC_PAGE_DEFAULTS: Record<PublicPageKey, PublicPageDefault> = {
-  industries: {
-    pageKey: "industries",
+  industries: makePublicPageDefault("industries", {
     metaTitle: "Industry Solutions | TGO DevStudio Prime",
     metaDescription: "Explore the business and operational challenges TGO DevStudio can help address through custom software, digital products, AI and cloud engineering.",
     heroEyebrow: "Industry solutions · Applied engineering",
@@ -200,9 +205,8 @@ export const PUBLIC_PAGE_DEFAULTS: Record<PublicPageKey, PublicPageDefault> = {
     ctaPrimaryHref: "/contact",
     ctaSecondaryLabel: "",
     ctaSecondaryHref: "",
-  },
-  "engagement-models": {
-    pageKey: "engagement-models",
+  }),
+  "engagement-models": makePublicPageDefault("engagement-models", {
     metaTitle: "Engagement Models | TGO DevStudio Prime",
     metaDescription: "Explore flexible ways to work with TGO DevStudio, from scoped product delivery to dedicated engineering and ongoing improvement.",
     heroEyebrow: "Working together · Flexible delivery",
@@ -226,7 +230,7 @@ export const PUBLIC_PAGE_DEFAULTS: Record<PublicPageKey, PublicPageDefault> = {
     ctaPrimaryHref: "/contact",
     ctaSecondaryLabel: "Book a call",
     ctaSecondaryHref: "/book-a-call",
-  },
+  }),
   about: makePublicPageDefault("about", {
     metaTitle: "About | TGO DevStudio Prime",
     metaDescription: "The story, mission and people behind TGO DevStudio.",

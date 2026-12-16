@@ -9,6 +9,7 @@ import { sanitizeBlogHtml } from "@/lib/sanitizeHtml";
 import ImageLightbox from "@/components/shared/ImageLightbox";
 import SmartImage from "@/components/public/SmartImage";
 import PublicMediaPlacement from "@/components/public/PublicMediaPlacement";
+import PublicPageHeroArtwork from "@/components/public/PublicPageHeroArtwork";
 import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export default async function AboutPage() {
 
   return (
     <main className="about-page">
-      <section className="about-hero ambient-glow">
+      <PublicPageHeroArtwork className="about-hero ambient-glow" image={publicCopy.heroBackgroundImage} mobileImage={publicCopy.heroBackgroundImageMobile} position={publicCopy.heroImagePosition}>
         <div className="about-hero-inner">
           <span className="eyebrow-label">{publicCopy.heroEyebrow}</span>
           <h1>{publicCopy.heroHeadline || page.title}<br/><em>{publicCopy.heroAccent}</em></h1>
@@ -58,7 +59,7 @@ export default async function AboutPage() {
           <div className="about-hero-actions"><Link href="/services" className="btn-premium-primary inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-semibold text-white">What we do <ArrowUpRight size={17}/></Link><Link href="/contact" className="about-quiet-link">Talk with the studio <ArrowRight size={16}/></Link></div>
           <div className="about-hero-art" aria-hidden="true"><div className="about-art-ring about-art-ring-a"/><div className="about-art-ring about-art-ring-b"/><div className="about-art-core"><Sparkles size={32}/><b>TGO</b><small>IDEAS INTO SYSTEMS</small></div><span className="about-art-node about-node-one"/><span className="about-art-node about-node-two"/><span className="about-art-node about-node-three"/></div>
         </div>
-      </section>
+      </PublicPageHeroArtwork>
 
       {partOfTgo && <section className="about-story-section"><div className="about-story-layout"><div className="about-story-aside"><span className="eyebrow-label">Our story</span><h2>Built around the belief that technology can do more.</h2><span className="about-story-index">01 / THE STUDIO</span></div><div className="about-story-copy prose" dangerouslySetInnerHTML={{__html:sanitizeBlogHtml(partOfTgo)}}/></div></section>}
 

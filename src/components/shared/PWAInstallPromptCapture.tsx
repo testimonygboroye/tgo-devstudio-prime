@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 
@@ -49,14 +49,22 @@ export default function PWAInstallPromptCapture() {
   const [busy, setBusy] = useState(false);
   const [installing, setInstalling] = useState(false);
   const [installed, setInstalled] = useState(false);
+  const [installToast, setInstallToast] = useState<"installing" | "installed" | null>(null);
+  const toastTimer = useRef<number | null>(null);
+  const flashInstallToast = useCallback((kind: "installing" | "installed") => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    setInstallToast(kind);
+    toastTimer.current = window.setTimeout(() => setInstallToast(null), 1800);
+  }, []);
   const appKey = getAppKey(pathname || "/");
   const appName = appKey === "admin" ? "TGO Admin" : appKey === "client" ? "TGO Client Portal" : appKey === "workforce" ? "TGO Workforce" : "TGO DevStudio";
 
   useEffect(() => {
-    try { setInstalled(isStandalone() || window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"); } catch { setInstalled(isStandalone()); }
+    setInstalled(isStandalone());
     const onPrompt = (event?: Event) => {
       const candidate = window.__tgoDeferredInstallPrompt || (event?.type === "beforeinstallprompt" ? event : null);
       if (!candidate) return;
+      if (isStandalone()) return;
       deferredPrompt = candidate as InstallPromptEvent;
       deferredPromptAppKey = appKey;
       window.__tgoDeferredInstallPrompt = deferredPrompt;
@@ -64,11 +72,11 @@ export default function PWAInstallPromptCapture() {
       setPromptEvent(deferredPrompt);
     };
     const onInstalled = () => {
-      try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);
       setInstalling(false);
       setConfirmationOpen(false);
       setVisible(false);
+      flashInstallToast("installed");
       consumeInstallPrompt();
     };
     window.addEventListener("tgo-beforeinstallprompt", onPrompt);
@@ -77,8 +85,9 @@ export default function PWAInstallPromptCapture() {
     return () => {
       window.removeEventListener("tgo-beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
     };
-  }, [appKey]);
+  }, [appKey, flashInstallToast]);
 
   useEffect(() => {
     if (deferredPromptAppKey && deferredPromptAppKey !== appKey) {
@@ -106,16 +115,18 @@ export default function PWAInstallPromptCapture() {
         setInstalled(true);
         setInstalling(false);
         setVisible(false);
+        flashInstallToast("installed");
       }
     }, 1200);
     return () => window.clearInterval(timer);
-  }, [installing]);
+  }, [installing, flashInstallToast]);
 
   async function continueInstall() {
     if (!promptEvent || busy) return;
     setBusy(true);
     setConfirmationOpen(false);
     setInstalling(true);
+    flashInstallToast("installing");
     try {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
@@ -162,15 +173,11 @@ export default function PWAInstallPromptCapture() {
         </aside>
       )}
 
-      {installing && !installed && (
-        <div role="status" className="fixed bottom-4 left-1/2 z-[120] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-3 rounded-2xl border border-cyan-300/20 bg-[#0b1430]/95 p-4 text-white shadow-2xl backdrop-blur-xl">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-200"><Download size={18}/></span>
-          <span><strong className="block text-sm">Finishing installation…</strong><span className="mt-0.5 block text-xs text-slate-300">Your device is completing setup. We’ll confirm once the app is actually installed.</span></span>
+      {installToast && (
+        <div role="status" aria-live="polite" className={`pointer-events-none fixed bottom-4 left-1/2 z-[120] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold shadow-xl backdrop-blur-xl ${installToast === "installed" ? "border-emerald-300/25 bg-[#0b1430]/95 text-emerald-200" : "border-cyan-300/25 bg-[#0b1430]/95 text-cyan-100"}`}>
+          {installToast === "installed" ? <Check size={16}/> : <Download size={16}/>}
+          <span className="whitespace-nowrap">{installToast === "installed" ? `${appName} installed` : `${appName} is installing`}</span>
         </div>
-      )}
-
-      {installed && (
-        <div role="status" className="fixed bottom-4 left-1/2 z-[120] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-emerald-300/25 bg-[#0b1430]/95 px-4 py-3 text-sm font-semibold text-emerald-200 shadow-xl"><Check size={16}/> {appName} installed</div>
       )}
 
       {confirmationOpen && promptEvent && !installed && (

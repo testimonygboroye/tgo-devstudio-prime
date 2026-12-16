@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 import { consumeInstallPrompt, subscribeInstallPrompt, type InstallPromptEvent } from "@/components/shared/PWAInstallPromptCapture";
 
@@ -11,9 +10,6 @@ function isStandalone() {
 }
 
 export default function InstallPortalApp({ label = "Install app" }: { label?: string }) {
-  const pathname = usePathname();
-  const segments = (pathname || "").split("/");
-  const appKey = segments.includes("client") ? "client" : segments.includes("workforce") ? "workforce" : segments.some((part) => ["admin", "command-deck"].includes(part)) ? "admin" : "public";
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,10 +17,9 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
-    try { setInstalled(isStandalone() || window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"); } catch { setInstalled(isStandalone()); }
+    setInstalled(isStandalone());
     const unsubscribe = subscribeInstallPrompt(setPromptEvent);
     const onInstalled = () => {
-      try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);
       setInstalling(false);
       setConfirmOpen(false);
@@ -35,7 +30,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
       unsubscribe();
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, [appKey]);
+  }, []);
 
   useEffect(() => {
     if (!installing) return;
@@ -75,7 +70,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
         <Download size={14}/>{installing ? "Finishing installation…" : busy ? "Opening installer…" : label}
       </button>
 
-      {installing && <span role="status" className="ml-2 inline-flex items-center gap-1.5 text-xs text-cyan-200"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300"/>Installation in progress</span>}
+
 
       {confirmOpen && promptEvent && (
         <div className="fixed inset-0 z-[220] flex items-center justify-center bg-[#030817]/75 px-4 py-6 backdrop-blur-md" onMouseDown={e => { if (e.target === e.currentTarget) setConfirmOpen(false); }}>

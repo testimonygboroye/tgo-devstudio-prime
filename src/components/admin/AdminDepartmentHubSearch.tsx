@@ -39,14 +39,14 @@ export default function AdminDepartmentHubSearch({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+      <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
         <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 text-[var(--text-muted)] focus-within:border-[var(--accent-primary)]">
           <Search size={16} className="shrink-0" aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={(event) => applyFilter(event.target.value)}
-            placeholder={`Find a workspace in ${title.toLocaleLowerCase()}…`}
+            placeholder={`Find a workspace…` }
             aria-label={`Search ${title} workspaces`}
             className="min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
           />

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { KeyRound, Plus, Save, Search, ShieldCheck, Trash2, X, LockKeyhole, CircleAlert } from "lucide-react";
+import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
 
 type Grant = { permission: string; scope: "global" | "self" | "department" | "team" | "project" | "client"; resourceIds: string[] };
 type Role = { id: string; name: string; slug: string; description?: string; permissionGrants: Grant[]; deniedPermissions: string[]; isSystemRole: boolean };
@@ -18,6 +19,7 @@ export default function BusinessRoleManager({ initialRoles, permissionCatalogue 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<Role | null>(null);
 
   const filtered = useMemo(() => roles.filter((role) => [role.name, role.slug, role.description || ""].join(" ").toLowerCase().includes(query.toLowerCase())), [roles, query]);
   const selected = roles.find((role) => role.id === selectedId) || null;
@@ -50,7 +52,6 @@ export default function BusinessRoleManager({ initialRoles, permissionCatalogue 
   }
 
   async function remove(role: Role) {
-    if (!window.confirm(`Delete the business role “${role.name}”? This is only allowed when no member is assigned to it.`)) return;
     setBusy(true); setError(""); setSuccess("");
     try {
       const response = await fetch(`/api/platform/roles?id=${encodeURIComponent(role.id)}`, { method: "DELETE" });
@@ -66,7 +67,7 @@ export default function BusinessRoleManager({ initialRoles, permissionCatalogue 
   return <div className="grid gap-5 xl:grid-cols-[.82fr_1.18fr]">
     <section className="surface-card overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
       <div className="border-b border-[var(--border-subtle)] p-5"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-brand-cyan-400">Access governance</p><h2 className="mt-1 text-lg font-bold text-[var(--text-primary)]">Business roles</h2></div><button type="button" onClick={reset} className="btn-premium-primary inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-white"><Plus size={15}/> New role</button></div><div className="relative mt-4"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search roles…" className="input-premium pl-9"/></div></div>
-      <div className="divide-y divide-[var(--border-subtle)]">{filtered.map((role) => <div key={role.id} className={`flex items-center gap-3 p-4 ${selectedId === role.id ? "bg-violet-500/[.07]" : ""}`}><span className="rounded-xl bg-violet-500/10 p-2.5 text-violet-300"><ShieldCheck size={18}/></span><button type="button" disabled={role.isSystemRole} onClick={() => edit(role)} title={role.isSystemRole ? "System roles are protected." : "Edit role"} className="min-w-0 flex-1 text-left disabled:cursor-not-allowed"><span className="block truncate text-sm font-semibold text-[var(--text-primary)]">{role.name}</span><span className="mt-0.5 block text-xs text-[var(--text-muted)]">{role.permissionGrants.length} grants · {role.slug}</span></button>{role.isSystemRole ? <LockKeyhole size={15} className="text-amber-300"/> : <button type="button" disabled={busy} onClick={() => void remove(role)} className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40" aria-label={`Delete ${role.name}`}><Trash2 size={15}/></button>}</div>)}
+      <div className="divide-y divide-[var(--border-subtle)]">{filtered.map((role) => <div key={role.id} className={`flex items-center gap-3 p-4 ${selectedId === role.id ? "bg-violet-500/[.07]" : ""}`}><span className="rounded-xl bg-violet-500/10 p-2.5 text-violet-300"><ShieldCheck size={18}/></span><button type="button" disabled={role.isSystemRole} onClick={() => edit(role)} title={role.isSystemRole ? "System roles are protected." : "Edit role"} className="min-w-0 flex-1 text-left disabled:cursor-not-allowed"><span className="block truncate text-sm font-semibold text-[var(--text-primary)]">{role.name}</span><span className="mt-0.5 block text-xs text-[var(--text-muted)]">{role.permissionGrants.length} grants · {role.slug}</span></button>{role.isSystemRole ? <LockKeyhole size={15} className="text-amber-300"/> : <button type="button" disabled={busy} onClick={() => setDeleteTarget(role)} className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40" aria-label={`Delete ${role.name}`}><Trash2 size={15}/></button>}</div>)}
       {filtered.length === 0 && <div className="p-8 text-center text-sm text-[var(--text-muted)]">No business roles found. Create a role to define platform access.</div>}</div>
       <div className="border-t border-[var(--border-subtle)] p-4 text-xs leading-5 text-[var(--text-muted)]">These business roles are separate from the legacy website CMS roles. System roles are protected, and roles assigned to members cannot be deleted.</div>
     </section>
@@ -80,5 +81,6 @@ export default function BusinessRoleManager({ initialRoles, permissionCatalogue 
       <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-[var(--border-subtle)] pt-4"><button type="button" onClick={reset} className="btn-premium-secondary rounded-xl px-4 py-2.5 text-sm">Clear</button><button type="submit" disabled={busy || name.trim().length < 2} className="btn-premium-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Save size={16}/>{busy ? "Saving…" : selected ? "Save changes" : "Create role"}</button></div>
       <p className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-[var(--text-muted)]"><KeyRound size={13} className="mt-0.5 shrink-0"/>Explicit denies remain available through the API and take precedence over grants. Project/client resource-specific scopes are managed by the relevant module when those resource domains are active.</p>
     </form>
+    <PlatformConfirmDialog open={Boolean(deleteTarget)} title={deleteTarget ? `Delete the business role “${deleteTarget.name}”?` : "Delete business role?"} description="This action is only allowed when no member is assigned to this role. The deletion will be recorded in the audit trail." confirmLabel="Delete role" destructive busy={busy} onCancel={() => setDeleteTarget(null)} onConfirm={async () => { if (deleteTarget) await remove(deleteTarget); setDeleteTarget(null); }} />
   </div>;
 }

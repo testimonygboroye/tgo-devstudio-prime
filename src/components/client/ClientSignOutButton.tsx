@@ -2,19 +2,23 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";\nimport PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
+import { LogOut } from "lucide-react";
+import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
+import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
 
 export default function ClientSignOutButton() {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);\n  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   async function signOut() {
     if (busy) return;
-    const confirmed = window.confirm("Are you sure you want to sign out of your TGO DevStudio client portal?");
-    if (!confirmed) return;
     setBusy(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      setConfirmOpen(false);\n      router.replace("/client/login");
+      setConfirmOpen(false);
+      setConfirmOpen(false);
+      router.replace("/client/login");
       router.refresh();
     } finally {
       setBusy(false);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowUpRight, Building2, GraduationCap, HeartPulse, Landmark, ShoppingBag, Truck, Video, Workflow, Layers3 } from "lucide-react";
 import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
+import PublicPageHeroArtwork from "@/components/public/PublicPageHeroArtwork";
 
 export const dynamic = "force-dynamic";
 const ICONS = { Building2, GraduationCap, HeartPulse, Landmark, ShoppingBag, Truck, Video, Workflow, Layers3 } as const;
@@ -17,12 +18,12 @@ export default async function IndustriesPage() {
   const cards = [...page.cards].sort((a, b) => a.displayOrder - b.displayOrder);
   return (
     <main className="industries-page">
-      <section className="industries-hero"><div className="home-container">
+      <PublicPageHeroArtwork className="industries-hero" image={page.heroBackgroundImage} mobileImage={page.heroBackgroundImageMobile} position={page.heroImagePosition}><div className="home-container">
         <span className="eyebrow-label">{page.heroEyebrow}</span>
         <h1>{page.heroHeadline}<br/><em>{page.heroAccent}</em></h1>
         <p>{page.heroDescription}</p>
         {page.heroNote && <div className="industries-hero-note">{page.heroNote}</div>}
-      </div></section>
+      </div></PublicPageHeroArtwork>
       <section className="industries-content"><div className="home-container">
         <div className="industries-intro"><div><span className="eyebrow-label">{page.introEyebrow}</span><h2>{page.introHeading}</h2></div><p>{page.introDescription}</p></div>
         <div className="industries-grid">{cards.map((card,index)=>{const Icon=getIcon(card.icon);return <article key={card.title} className="industry-card">

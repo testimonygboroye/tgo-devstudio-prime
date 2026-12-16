@@ -82,16 +82,16 @@ export default function AdminDepartmentHub({
               const Icon = item.icon;
               const href = item.publicHref && !isFounder ? item.publicHref : `${basePath}${item.hrefSuffix}`;
               return (
-                <Link key={item.hrefSuffix} data-search-card data-search-text={[section.title, item.label, item.description, item.hrefSuffix].join(" ")} href={href} className="tgo-department-card group flex min-h-[142px] items-start gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-colors duration-200 hover:border-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--accent-primary)]">
+                <Link key={item.hrefSuffix} data-search-card data-search-text={[section.title, item.label, item.description, item.hrefSuffix].join(" ")} href={href} className="tgo-department-card group flex min-h-[142px] min-w-0 items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 transition-colors duration-200 sm:gap-4 sm:p-5 hover:border-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--accent-primary)]">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] transition-colors group-hover:border-[var(--accent-primary)] group-hover:text-[var(--text-primary)]">
                     <Icon size={18} strokeWidth={1.7} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-3">
-                      <span className="font-display text-[14px] font-semibold tracking-[-.015em] text-[var(--text-primary)]">{item.label}</span>
+                      <span className="min-w-0 break-words font-display text-[14px] font-semibold tracking-[-.015em] text-[var(--text-primary)]">{item.label}</span>
                       <ArrowRight size={15} className="shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-hover:translate-x-1" />
                     </span>
-                    <span className="mt-2 block text-xs leading-[1.7] text-[var(--text-secondary)]">{item.description}</span>
+                    <span className="mt-2 block break-words text-xs leading-[1.7] text-[var(--text-secondary)]">{item.description}</span>
                     <span className="mt-4 block font-mono text-[9px] tracking-[.12em] text-[var(--text-muted)]">OPEN WORKSPACE · {String(itemIndex + 1).padStart(2, "0")}</span>
                   </span>
                 </Link>

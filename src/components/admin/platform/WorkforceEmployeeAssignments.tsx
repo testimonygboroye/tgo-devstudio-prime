@@ -191,12 +191,34 @@ export default function WorkforceEmployeeAssignments() {
               <option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">On-site</option>
             </select>
           </label>
-          <label className="text-xs text-[var(--text-secondary)]">
-            Business roles
-            <select multiple className={input + " min-h-28"} value={roleIds} onChange={(event) => setRoleIds(Array.from(event.target.selectedOptions).map((option) => option.value))}>
-              {roles.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
+          <div className="min-w-0 md:col-span-2 xl:col-span-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold text-[var(--text-secondary)]">Business rules</p>
+                <p className="mt-1 text-[11px] leading-5 text-[var(--text-muted)]">Choose one or more rules. On a phone, simply tap each rule to select or deselect it. No Ctrl key or keyboard is needed.</p>
+              </div>
+              <span className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200" aria-live="polite">{roleIds.length} selected</span>
+            </div>
+            {roleIds.length > 0 && <div className="mt-2 flex flex-wrap gap-2">
+              {roleIds.map((id) => {
+                const role = roles.find((item) => item.id === id);
+                return role ? <button key={id} type="button" onClick={() => setRoleIds((current) => current.filter((value) => value !== id))} className="inline-flex max-w-full items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1.5 text-xs text-cyan-100" aria-label={"Remove " + role.name}>
+                  <span className="break-words">{role.name}</span><span aria-hidden="true">×</span>
+                </button> : null;
+              })}
+            </div>}
+            <div className="mt-2 grid max-h-64 grid-cols-1 gap-2 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2 sm:grid-cols-2">
+              {roles.map((item) => {
+                const checked = roleIds.includes(item.id);
+                return <label key={item.id} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition ${checked ? "border-cyan-400/40 bg-cyan-400/10 text-[var(--text-primary)]" : "border-transparent text-[var(--text-secondary)] hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]"}`}>
+                  <input type="checkbox" checked={checked} onChange={() => setRoleIds((current) => checked ? current.filter((id) => id !== item.id) : [...current, item.id])} className="h-5 w-5 shrink-0 accent-cyan-400" />
+                  <span className="min-w-0 flex-1 break-words">{item.name}</span>
+                  {checked && <ShieldCheck size={15} className="shrink-0 text-cyan-300" />}
+                </label>;
+              })}
+              {!roles.length && <p className="p-3 text-xs text-[var(--text-muted)]">No business rules are available to assign yet.</p>}
+            </div>
+          </div>
 
           <div className="rounded-xl border border-violet-400/20 bg-violet-500/5 p-4 md:col-span-2 xl:col-span-3">
             <div className="flex items-center gap-2">

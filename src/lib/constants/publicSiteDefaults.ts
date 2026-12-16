@@ -129,6 +129,9 @@ type PublicPageDefault = {
   heroAccent: string;
   heroDescription: string;
   heroNote: string;
+  heroBackgroundImage: string;
+  heroBackgroundImageMobile: string;
+  heroImagePosition: string;
   introEyebrow: string;
   introHeading: string;
   introDescription: string;
@@ -155,6 +158,9 @@ function makePublicPageDefault(
     heroAccent: "",
     heroDescription: "",
     heroNote: "",
+    heroBackgroundImage: "",
+    heroBackgroundImageMobile: "",
+    heroImagePosition: "center center",
     introEyebrow: "",
     introHeading: "",
     introDescription: "",

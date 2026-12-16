@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";\nimport PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
+import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
+import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
+import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -141,7 +143,13 @@ export default function AdminSidebar({
   basePath,
   isFounder,
 }: AdminSidebarProps) {
-  const [isCollapsed, setIsCollapsed] = useState(false);\n  const [isMobileViewport, setIsMobileViewport] = useState(false);\n  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);\n  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const setMobileOpen = useCallback((open: boolean) => setIsMobileOpen(open), []);
   const drawerRef = useRef<HTMLElement>(null);
@@ -178,6 +186,14 @@ export default function AdminSidebar({
   const activeHref = directActiveHref || (aliasRoute ? `${basePathSegment}${NAV_ROUTE_ALIASES[aliasRoute]}` : "");
 
   useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const syncViewport = () => setIsMobileViewport(media.matches);
+    syncViewport();
+    media.addEventListener("change", syncViewport);
+    return () => media.removeEventListener("change", syncViewport);
+  }, []);
+
+  useEffect(() => {
     const toggle = () => {
       if (window.matchMedia("(max-width: 767px)").matches) setIsMobileOpen(open => !open);
       else setIsCollapsed(value => !value);
@@ -187,11 +203,14 @@ export default function AdminSidebar({
   }, []);
 
   async function handleLogout() {
-    const confirmed = window.confirm("Are you sure you want to log out?");
-    if (!confirmed) return;
-
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace(`${basePathSegment}/login`);
+    if (logoutBusy) return;
+    setLogoutBusy(true);
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Logout could not be completed.");
+      setLogoutConfirmOpen(false);
+      router.replace(`${basePathSegment}/login`);
+    } finally { setLogoutBusy(false); }
   }
 
   return (
@@ -230,11 +249,8 @@ export default function AdminSidebar({
         {collapsed ? (
           <div className="flex flex-col gap-2">
             {visibleGroups.map((group) => (
-              <div key={group.title} className="border-b border-[var(--border-subtle)]/70 pb-2 last:border-0">
-                <div className="mb-1 flex justify-center" title={group.title}>
-                  <span className="h-px w-7 rounded-full bg-[#8f7ce0]/35"/>
-                </div>
-                {group.items.slice(0, 1).map((item) => {
+              <div key={group.title} className="flex flex-col items-center gap-1 border-b border-[var(--border-subtle)]/70 pb-2 last:border-0">
+                {group.items.map((item) => {
                   const href = resolveNavHref(item);
                   const isActive = group.items.some((groupItem) => resolveNavHref(groupItem) === activeHref);
                   const Icon = item.icon;
@@ -250,9 +266,8 @@ export default function AdminSidebar({
             ))}
           </div>
         ) : visibleGroups.map((group) => {
-          const groupActive = group.items.some((item) => resolveNavHref(item) === activeHref);
           return (
-            <details key={group.title} open={groupActive || undefined} className="group/nav mb-2">
+            <details key={group.title} className="group/nav mb-2">
               <summary title={group.title} className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">
                 <span>{group.title}</span><ChevronRight size={14} className="transition-transform group-open/nav:rotate-90"/>
               </summary>
@@ -306,6 +321,7 @@ export default function AdminSidebar({
       </div>
       </aside>
       </div>
+      <PlatformConfirmDialog open={logoutConfirmOpen} title="Log out of TGO DevStudio?" description="You will be signed out of the administration workspace on this device." confirmLabel="Log out" destructive busy={logoutBusy} onCancel={() => setLogoutConfirmOpen(false)} onConfirm={handleLogout}/>
     </>
   );
 }

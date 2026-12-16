@@ -112,7 +112,7 @@ export default async function HomePage() {
 
   return (
     <main className="home-page">
-      <section className="home-hero ambient-glow">{safeHeroBackground && <div className="home-hero-cms-background" style={{ backgroundImage: 'url("' + safeHeroBackground + '")' }} aria-hidden="true" />}
+      <section className="home-hero ambient-glow">{safeHeroBackground && <img className="home-hero-cms-background" src={safeHeroBackground} alt="" aria-hidden="true" fetchPriority="high" decoding="async" />}
         <HeroMoment />
         <div className="home-hero-grid">
           <div className="home-hero-copy">

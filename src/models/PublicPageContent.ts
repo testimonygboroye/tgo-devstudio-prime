@@ -19,6 +19,9 @@ export interface IPublicPageContent extends Document {
   heroAccent: string;
   heroDescription: string;
   heroNote: string;
+  heroBackgroundImage: string;
+  heroBackgroundImageMobile: string;
+  heroImagePosition: string;
   introEyebrow: string;
   introHeading: string;
   introDescription: string;
@@ -54,6 +57,9 @@ const PublicPageContentSchema = new Schema<IPublicPageContent>({
   heroAccent: { type: String, default: "", trim: true, maxlength: 100 },
   heroDescription: { type: String, required: true, trim: true, maxlength: 800 },
   heroNote: { type: String, default: "", trim: true, maxlength: 300 },
+  heroBackgroundImage: { type: String, default: "", trim: true, maxlength: 2000 },
+  heroBackgroundImageMobile: { type: String, default: "", trim: true, maxlength: 2000 },
+  heroImagePosition: { type: String, default: "center center", trim: true, maxlength: 80 },
   introEyebrow: { type: String, default: "", trim: true, maxlength: 120 },
   introHeading: { type: String, default: "", trim: true, maxlength: 180 },
   introDescription: { type: String, default: "", trim: true, maxlength: 800 },

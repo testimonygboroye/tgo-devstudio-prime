@@ -248,7 +248,7 @@ export default function AdminSidebar({
               <div key={group.title} className="flex flex-col items-center gap-1 border-b border-[var(--border-subtle)]/70 pb-2 last:border-0">
                 {group.items.map((item) => {
                   const href = resolveNavHref(item);
-                  const isActive = group.items.some((groupItem) => resolveNavHref(groupItem) === activeHref);
+                  const isActive = href === activeHref;
                   const Icon = item.icon;
                   return (
                     <Link key={item.hrefSuffix} href={href} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)} title={item.label} aria-label={`${group.title} — open ${item.label}`}

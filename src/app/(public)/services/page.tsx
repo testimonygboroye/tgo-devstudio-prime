@@ -4,6 +4,8 @@ import { connectToDatabase } from "@/lib/db";
 import CommercialService from "@/models/CommercialService";
 import type { Metadata } from "next";
 import { serviceCategorySlug } from "@/lib/commercial/catalogue-slugs";
+import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
+import PublicPageHeroArtwork from "@/components/public/PublicPageHeroArtwork";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -17,6 +19,7 @@ type Category = { slug: string; name: string; services: ServiceRecord[]; subcate
 
 export default async function ServicesPage() {
   await connectToDatabase();
+  const page = await getPublicPageContent("services");
   const records = await CommercialService.find({ status: "published" })
     .select("slug name category categorySlug subcategory summary")
     .sort({ category: 1, name: 1 })
@@ -41,7 +44,7 @@ export default async function ServicesPage() {
 
   return (
     <main className="min-h-screen bg-[#080d20] pb-20 text-white">
-      <section className="border-b border-white/10 bg-gradient-to-br from-[#111a3b] via-[#0b1230] to-[#080d20]">
+      <PublicPageHeroArtwork className="border-b border-white/10" image={page.heroBackgroundImage} mobileImage={page.heroBackgroundImageMobile} position={page.heroImagePosition}><div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
           <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.2em] text-cyan-300"><Code2 size={14}/> TGO DevStudio Prime · Our services</span>
           <h1 className="mt-5 max-w-4xl text-4xl font-bold tracking-tight sm:text-6xl">Digital engineering services for ideas that need to work in the real world.</h1>

@@ -49,3 +49,13 @@
       linear-gradient(180deg, rgba(5, 8, 24, .24) 0%, rgba(5, 8, 24, .14) 48%, rgba(5, 8, 24, .34) 100%) !important;
   }
 }
+
+/* Shared CMS-controlled editorial hero artwork for public landing pages. */
+.tgo-public-art-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(125deg,#0A102A,#17143B 58%,#10233E);min-height:clamp(390px,48vw,620px);display:flex;align-items:center;}
+.tgo-public-art-hero__media,.tgo-public-art-hero__shade{position:absolute;inset:0;pointer-events:none;}
+.tgo-public-art-hero__media{z-index:0;}
+.tgo-public-art-hero__media img{display:block;width:100%;height:100%;min-height:inherit;object-fit:cover;object-position:var(--tgo-hero-position,center center);opacity:1;filter:saturate(1.08) contrast(1.05);}
+.tgo-public-art-hero__shade{z-index:1;background:linear-gradient(90deg,rgba(5,8,24,.88),rgba(5,8,24,.62) 48%,rgba(5,8,24,.20)),linear-gradient(0deg,rgba(5,8,24,.35),transparent 65%);}
+.tgo-public-art-hero__content{position:relative;z-index:2;width:100%;}
+@media(max-width:640px){.tgo-public-art-hero{min-height:460px;}.tgo-public-art-hero__shade{background:linear-gradient(90deg,rgba(5,8,24,.86),rgba(5,8,24,.58)),linear-gradient(0deg,rgba(5,8,24,.42),transparent 75%);}.tgo-public-art-hero__media img{object-position:center center;}}
+@media(prefers-reduced-motion:reduce){.tgo-public-art-hero *{animation:none!important;transition:none!important;}}

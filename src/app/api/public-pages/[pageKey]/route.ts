@@ -90,7 +90,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   }
   for (const field of ["heroBackgroundImage", "heroBackgroundImageMobile"] as const) {
     const value = String(update[field] || "").trim();
-    if (value && !(value.startsWith("/") && !value.startsWith("//")) && !/^https:\\/\\//i.test(value)) {
+    if (value && !(value.startsWith("/") && !value.startsWith("//")) && !value.startsWith("https://")) {
       return NextResponse.json({ status: "error", message: `${field} must be a site-relative path or HTTPS image URL.` }, { status: 400 });
     }
     if (value.length > 2000) return NextResponse.json({ status: "error", message: `${field} is too long.` }, { status: 400 });

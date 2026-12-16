@@ -17,10 +17,10 @@
   mix-blend-mode: normal !important;
   mask-image: none !important;
   filter: saturate(1.12) contrast(1.08) brightness(1.12) !important;
-  background-repeat: no-repeat !important;
-  background-position: center center !important;
-  background-size: cover !important;
-  background-attachment: scroll !important;
+  display: block !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  background: #0A102A !important;
   pointer-events: none !important;
   transform: none !important;
   transition: none !important;
@@ -41,8 +41,7 @@
 .home-hero-bottom { position: relative; z-index: 2; }
 @media (max-width: 640px) {
   .home-hero-cms-background {
-    background-position: center center !important;
-    background-size: cover !important;
+    object-position: center center !important;
     filter: saturate(1.14) contrast(1.08) brightness(1.16) !important;
   }
   .home-hero-cms-background::after {

@@ -1,7 +1,7 @@
 # Engineering portfolio status
 
-**Latest update:** 2026-12-15  
-**Detailed run report:** [portfolio-status-2026-12-15.md](./portfolio-status-2026-12-15.md)  
+**Latest update:** 2026-12-16  
+**Detailed run report:** [portfolio-status-2026-12-16.md](./portfolio-status-2026-12-16.md)  
 **Documentation review:** [Prime PR #169](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/169)
 
 ## Current cross-project state
@@ -168,3 +168,31 @@ Updated Airmark report: [CONTINUATION_2026-12-15.md](https://github.com/testimon
 The initial open-PR count was captured before the new Writing Studio PR was opened. [TGO Inkorbit PR #48](https://github.com/testimonygboroye/tgo-inkorbit/pull/48) is now open, so the current Inkorbit open-PR count is **19** (not 18). The other observed counts remain Prime 31, Flow 7, Airmark 7, TruVote 4 and Camverse 16. These are open PR counts, not merge-ready counts; stacked dependencies remain unresolved.
 
 Airmark's [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4) now includes the direct public-room regression tests. Latest code head [090517e](https://github.com/testimonygboroye/airmark-app/commit/090517e34869a379413d77be3dbc7efb98fb0f9e) passed [Build Check #49573140774](https://github.com/testimonygboroye/airmark-app/actions/runs/49573140774), including 3 suites / 25 tests.
+
+
+## 16 December 2026 — latest engineering run
+
+**Detailed report:** [portfolio-status-2026-12-16.md](./portfolio-status-2026-12-16.md)
+
+| Repository | Current review work | Verification | Blocker / status |
+|---|---|---|---|
+| Prime | [PR #174](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/174), commit [8e82de5](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/8e82de5b83a33bb2ba02fa32d6c63ad3deed8d5d) | [CI #49815781012](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/49815781012) and Semgrep passed. | Main CI's Vercel check returned HTTP 402; Vercel E2E not verified. PR open, unmerged, undeployed. |
+| Flow | [PR #10](https://github.com/testimonygboroye/tgo-flow/pull/10), head [339b2b2](https://github.com/testimonygboroye/tgo-flow/commit/339b2b2fe883ddc0971a9840e99e0221c0ad3928) | [Backend Tests #49308968654](https://github.com/testimonygboroye/tgo-flow/actions/runs/49308968654) passed. | Workspace transaction fix remains open. |
+| Airmark | [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4), head [090517e](https://github.com/testimonygboroye/airmark-app/commit/090517e34869a379413d77be3dbc7efb98fb0f9e) | [Build Check #49573140774](https://github.com/testimonygboroye/airmark-app/actions/runs/49573140774) passed, 25/25 targeted tests. | Security fix not active on main; PR #1 dependency first. |
+| TruVote | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1) | [Quality Gates #48324288795](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/48324288795) passed. | Quality workflow remains unmerged. |
+| Inkorbit | [PR #48](https://github.com/testimonygboroye/tgo-inkorbit/pull/48), [PR #11](https://github.com/testimonygboroye/tgo-inkorbit/pull/11), foundation [PR #2](https://github.com/testimonygboroye/tgo-inkorbit/pull/2) | [Quality Gate #49571654197](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/49571654197) and migration verification passed. | Backup run #49736092559 created no snapshot; worker/secrets/restore remain blockers. |
+| Camverse | [PR #17](https://github.com/TGO-DevStudio/camverse/pull/17) | [CI #49119495151](https://github.com/TGO-DevStudio/camverse/actions/runs/49119495151): 27 suites / 123 tests, builds and lint passed. | Blueprint requires separate explicit deployment authorization; none given. |
+
+### Continuation logs
+- [Prime](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-16.md)
+- [Flow](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-16.md)
+- [Airmark](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-16.md)
+- [TruVote](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-16.md)
+- [Inkorbit](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-16.md)
+- [Camverse](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-16.md)
+
+### Release accounting
+No PRs merged, no deployments, no production data changes and no destructive migrations. All code and report changes remain committed on review branches and undeployed.
+
+### Notification delivery
+A model-visible parent notification will be attempted after this report and all per-repository continuation logs are published; delivery result will be recorded here.

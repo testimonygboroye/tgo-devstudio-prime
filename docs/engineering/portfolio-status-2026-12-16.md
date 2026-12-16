@@ -46,3 +46,7 @@
 3. Integrate Inkorbit foundation before enabling its MongoDB backup workflow; then prove snapshot verification and isolated restore.
 4. Continue TruVote maintenance-only regression checks.
 5. Continue Camverse blueprint-led security and marketplace acceptance work without deployment.
+
+
+## Notification delivery
+A model-visible parent notification was attempted after publication. The notification action returned HTTP 404 — Action not found before accepting the payload. Delivery is unconfirmed; no phone push is claimed.

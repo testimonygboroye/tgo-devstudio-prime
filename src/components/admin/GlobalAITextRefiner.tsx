@@ -37,7 +37,7 @@ function writeText(target: Editable, value: string) {
 
 export default function GlobalAITextRefiner({ allowRememberPreference = true }: { allowRememberPreference?: boolean } = {}) {
   const pathname = usePathname();
-  const isAuthenticationScreen = /\\/(login|signup|forgot-password|reset-password|recover-2fa)(\\/|$)/i.test(pathname || "");
+  const isAuthenticationScreen = ["/login", "/signup", "/forgot-password", "/reset-password", "/recover-2fa"].some(route => pathname === route || pathname?.startsWith(route + "/"));
   const [target, setTarget] = useState<Editable | null>(null);
   const [access, setAccess] = useState<{ available: boolean; isClient: boolean }>({ available: false, isClient: false });
   const [busy, setBusy] = useState(false);

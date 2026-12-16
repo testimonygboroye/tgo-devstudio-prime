@@ -75,7 +75,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
         <Download size={14}/>{installing ? "Finishing installation…" : busy ? "Opening installer…" : label}
       </button>
 
-      {installing && <span role="status" className="ml-2 inline-flex items-center gap-1.5 text-xs text-cyan-200"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300"/>Installation in progress</span>}
+
 
       {confirmOpen && promptEvent && (
         <div className="fixed inset-0 z-[220] flex items-center justify-center bg-[#030817]/75 px-4 py-6 backdrop-blur-md" onMouseDown={e => { if (e.target === e.currentTarget) setConfirmOpen(false); }}>

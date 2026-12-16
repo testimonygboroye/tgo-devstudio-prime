@@ -9,6 +9,7 @@ import { sanitizeBlogHtml } from "@/lib/sanitizeHtml";
 import ImageLightbox from "@/components/shared/ImageLightbox";
 import SmartImage from "@/components/public/SmartImage";
 import PublicMediaPlacement from "@/components/public/PublicMediaPlacement";
+import PublicPageHeroArtwork from "@/components/public/PublicPageHeroArtwork";
 import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export default async function AboutPage() {
 
   return (
     <main className="about-page">
-      <section className="about-hero ambient-glow">
+      <PublicPageHeroArtwork className="about-hero ambient-glow" image={publicCopy.heroBackgroundImage} mobileImage={publicCopy.heroBackgroundImageMobile} position={publicCopy.heroImagePosition}>
         <div className="about-hero-inner">
           <span className="eyebrow-label">{publicCopy.heroEyebrow}</span>
           <h1>{publicCopy.heroHeadline || page.title}<br/><em>{publicCopy.heroAccent}</em></h1>

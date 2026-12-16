@@ -195,4 +195,4 @@ Airmark's [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4) now in
 No PRs merged, no deployments, no production data changes and no destructive migrations. All code and report changes remain committed on review branches and undeployed.
 
 ### Notification delivery
-A model-visible parent notification will be attempted after this report and all per-repository continuation logs are published; delivery result will be recorded here.
+A model-visible parent notification was attempted after publication. The notification action returned HTTP 404 — Action not found before accepting the payload. Delivery is unconfirmed; no phone push is claimed.

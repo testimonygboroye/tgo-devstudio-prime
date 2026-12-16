@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 
@@ -48,7 +48,14 @@ export default function PWAInstallPromptCapture() {
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [installing, setInstalling] = useState(false);
-  const [installed, setInstalled] = useState(false);\n  const [installToast, setInstallToast] = useState<"installing" | "installed" | null>(null);\n  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);\n  function flashInstallToast(kind: "installing" | "installed") {\n    if (toastTimer.current) window.clearTimeout(toastTimer.current);\n    setInstallToast(kind);\n    toastTimer.current = window.setTimeout(() => setInstallToast(null), 1800);\n  }
+  const [installed, setInstalled] = useState(false);
+  const [installToast, setInstallToast] = useState<"installing" | "installed" | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashInstallToast = useCallback((kind: "installing" | "installed") => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    setInstallToast(kind);
+    toastTimer.current = window.setTimeout(() => setInstallToast(null), 1800);
+  }, []);
   const appKey = getAppKey(pathname || "/");
   const appName = appKey === "admin" ? "TGO Admin" : appKey === "client" ? "TGO Client Portal" : appKey === "workforce" ? "TGO Workforce" : "TGO DevStudio";
 
@@ -57,6 +64,7 @@ export default function PWAInstallPromptCapture() {
     const onPrompt = (event?: Event) => {
       const candidate = window.__tgoDeferredInstallPrompt || (event?.type === "beforeinstallprompt" ? event : null);
       if (!candidate) return;
+      try { if (window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1") return; } catch {}
       deferredPrompt = candidate as InstallPromptEvent;
       deferredPromptAppKey = appKey;
       window.__tgoDeferredInstallPrompt = deferredPrompt;
@@ -69,6 +77,7 @@ export default function PWAInstallPromptCapture() {
       setInstalling(false);
       setConfirmationOpen(false);
       setVisible(false);
+      flashInstallToast("installed");
       consumeInstallPrompt();
     };
     window.addEventListener("tgo-beforeinstallprompt", onPrompt);
@@ -77,8 +86,9 @@ export default function PWAInstallPromptCapture() {
     return () => {
       window.removeEventListener("tgo-beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
     };
-  }, [appKey]);
+  }, [appKey, flashInstallToast]);
 
   useEffect(() => {
     if (deferredPromptAppKey && deferredPromptAppKey !== appKey) {
@@ -106,16 +116,18 @@ export default function PWAInstallPromptCapture() {
         setInstalled(true);
         setInstalling(false);
         setVisible(false);
+        flashInstallToast("installed");
       }
     }, 1200);
     return () => window.clearInterval(timer);
-  }, [installing]);
+  }, [installing, flashInstallToast]);
 
   async function continueInstall() {
     if (!promptEvent || busy) return;
     setBusy(true);
     setConfirmationOpen(false);
     setInstalling(true);
+    flashInstallToast("installing");
     try {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;

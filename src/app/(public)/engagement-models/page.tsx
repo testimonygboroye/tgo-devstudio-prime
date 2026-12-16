@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowUpRight, Compass, Layers3, LifeBuoy, Users, CheckCircle2, Handshake, Building2 } from "lucide-react";
 import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
+import PublicPageHeroArtwork from "@/components/public/PublicPageHeroArtwork";
 
 export const dynamic = "force-dynamic";
 const ICONS = { Compass, Layers3, LifeBuoy, Users, Handshake, Building2 } as const;
@@ -17,9 +18,9 @@ export default async function EngagementModelsPage() {
   const cards = [...page.cards].sort((a,b)=>a.displayOrder-b.displayOrder);
   return (
     <main className="engagement-page">
-      <section className="engagement-hero"><div className="home-container"><span className="eyebrow-label">{page.heroEyebrow}</span><h1>{page.heroHeadline}<br/><em>{page.heroAccent}</em></h1><p>{page.heroDescription}</p>
+      <PublicPageHeroArtwork className="engagement-hero" image={page.heroBackgroundImage} mobileImage={page.heroBackgroundImageMobile} position={page.heroImagePosition}><div className="home-container"><span className="eyebrow-label">{page.heroEyebrow}</span><h1>{page.heroHeadline}<br/><em>{page.heroAccent}</em></h1><p>{page.heroDescription}</p>
         {page.heroNote&&<div className="engagement-hero-points">{page.heroNote.split("·").map(item=><span key={item}><CheckCircle2 size={15}/>{item.trim()}</span>)}</div>}
-      </div></section>
+      </div></PublicPageHeroArtwork>
       <section className="engagement-content"><div className="home-container">
         <div className="engagement-intro"><span className="eyebrow-label">{page.introEyebrow}</span><h2>{page.introHeading}</h2><p>{page.introDescription}</p></div>
         <div className="engagement-grid">{cards.map((card,index)=>{const Icon=getIcon(card.icon);return <article key={card.title} className="engagement-card">

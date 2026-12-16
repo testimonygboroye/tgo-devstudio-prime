@@ -317,19 +317,36 @@ jobs:
           exit 1
 
       - name: Wait for the Vercel prelaunch release to become live
+        id: vercel_deployment
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           BASE_URL="https://tgo-devstudio-prime.vercel.app"
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
           for attempt in $(seq 1 60); do
-            if curl --silent --show-error --fail "$BASE_URL/prelaunch" | grep -q "Engineer what"; then
+            status_code="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' "$BASE_URL/prelaunch" || true)"
+            if [ "$status_code" = "402" ]; then
+              echo "status=blocked" >> "$GITHUB_OUTPUT"
+              {
+                echo "## Vercel production verification blocked"
+                echo ""
+                echo "Vercel returned HTTP 402. Code tests, lint and the production build have already completed, but production availability and browser smoke tests on Vercel are **not verified**."
+                echo "Restore the project's deployment access before treating Vercel as a release-ready target. No deployment was triggered by this workflow."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Vercel returned HTTP 402; production verification is blocked and the Vercel browser smoke test will be skipped."
+              exit 0
+            fi
+            if [ "$status_code" = "200" ] && grep -q "Engineer what" "$response_file"; then
+              echo "status=live" >> "$GITHUB_OUTPUT"
               echo "The merged prelaunch release is live at $BASE_URL."
               exit 0
             fi
-            echo "Waiting for the Vercel production deployment ($attempt/60)..."
+            echo "Vercel prelaunch endpoint returned HTTP ${status_code:-000} ($attempt/60); waiting for the expected release."
             sleep 10
           done
-          echo "The Vercel prelaunch deployment did not become live within ten minutes."
+          echo "status=unavailable" >> "$GITHUB_OUTPUT"
+          echo "The Vercel prelaunch release did not become live within ten minutes."
           exit 1
 
       - name: Install Playwright runner
@@ -354,7 +371,7 @@ jobs:
           BASE_URL: ${{ inputs.base_url || vars.TGO_E2E_BASE_URL || env.SITE_URL || 'https://tgo-devstudio-prime.onrender.com' }}
 
       - name: Run browser E2E against Vercel production
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.vercel_deployment.outputs.status == 'live'
         run: |
           set -euo pipefail
           if curl --silent --show-error --fail "$BASE_URL/faq/who-is-behind-tgo-devstudio" | grep -q "Who is behind TGO DevStudio?"; then

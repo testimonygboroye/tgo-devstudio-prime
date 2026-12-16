@@ -20,7 +20,8 @@ export default function PublicPageContentEditor({pageKey}:{pageKey:PublicPageKey
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [error,setError]=useState("");
- const [message,setMessage]=useState("");\n const [uploadingArtwork,setUploadingArtwork]=useState(false);
+ const [message,setMessage]=useState("");
+ const [uploadingArtwork,setUploadingArtwork]=useState(false);
 
  useEffect(()=>{
   let active=true;

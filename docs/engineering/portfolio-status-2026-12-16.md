@@ -50,3 +50,17 @@
 
 ## Notification delivery
 A model-visible parent notification was attempted after publication. The notification action returned HTTP 404 — Action not found before accepting the payload. Delivery is unconfirmed; no phone push is claimed.
+
+
+## Documentation review branches and publication commits
+
+| Repository | Documentation PR | Review branch | Report commit |
+|---|---|---|---|
+| Prime | [#169](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/169) | `docs/engineering-status-2026-12-14` | [bda1d19](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/bda1d19dccd6342e48b8ee410c1e2bf582c9d6c2) |
+| Flow | [#8](https://github.com/testimonygboroye/tgo-flow/pull/8) | `docs/engineering-status-2026-12-11-stack` | [0d377f0](https://github.com/testimonygboroye/tgo-flow/commit/0d377f0c13f49e1e0c7376643a539c566a7a893b) |
+| Airmark | [#9](https://github.com/testimonygboroye/airmark-app/pull/9) | `docs/engineering-status-2026-12-14` | [add27e6](https://github.com/testimonygboroye/airmark-app/commit/add27e6251095489dc3fbddee49fb3457af6b1c5) |
+| TruVote | [#4](https://github.com/testimonygboroye/truvote-election-platform/pull/4) | `docs/engineering-status-2026-12-14` | [2b9de69](https://github.com/testimonygboroye/truvote-election-platform/commit/2b9de694d597ab2cf7a73a1041113fd81522a341) |
+| Inkorbit | [#40](https://github.com/testimonygboroye/tgo-inkorbit/pull/40) | `docs/engineering-status-2026-12-11-stack` | [66681ee](https://github.com/testimonygboroye/tgo-inkorbit/commit/66681ee497c2792918d4929f72601078f906c375) |
+| Camverse | [#19](https://github.com/TGO-DevStudio/camverse/pull/19) | `docs/engineering-status-2026-12-14` | [495ff20](https://github.com/TGO-DevStudio/camverse/commit/495ff20587ad6d2095ac12f8fd68be8e52f471ba) |
+
+All six continuation logs are committed on their respective review branches. Documentation PRs remain open; none was merged.

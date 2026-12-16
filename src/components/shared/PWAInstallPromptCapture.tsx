@@ -50,7 +50,7 @@ export default function PWAInstallPromptCapture() {
   const [installing, setInstalling] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [installToast, setInstallToast] = useState<"installing" | "installed" | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastTimer = useRef<number | null>(null);
   const flashInstallToast = useCallback((kind: "installing" | "installed") => {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     setInstallToast(kind);

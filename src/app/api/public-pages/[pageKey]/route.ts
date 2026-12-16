@@ -88,7 +88,17 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   if (!update.heroHeadline || !update.heroDescription || !update.ctaPrimaryLabel) {
     return NextResponse.json({ status: "error", message: "A hero headline, hero description and primary CTA label are required." }, { status: 400 });
   }
-  for (const field of ["heroBackgroundImage", "heroBackgroundImageMobile"] as const) {\n    const value = String(update[field] || "").trim();\n    if (value && !(value.startsWith("/") && !value.startsWith("//")) && !/^https:\\/\\//i.test(value)) {\n      return NextResponse.json({ status: "error", message: `${field} must be a site-relative path or HTTPS image URL.` }, { status: 400 });\n    }\n    if (value.length > 2000) return NextResponse.json({ status: "error", message: `${field} is too long.` }, { status: 400 });\n  }\n  if (!/^(left|center|right)(\\s+(top|center|bottom))?$/.test(String(update.heroImagePosition))) {\n    return NextResponse.json({ status: "error", message: "Choose a valid hero image focal position." }, { status: 400 });\n  }\n  if (!safeHref(update.ctaPrimaryHref) || (update.ctaSecondaryHref && !safeHref(update.ctaSecondaryHref))) {
+  for (const field of ["heroBackgroundImage", "heroBackgroundImageMobile"] as const) {
+    const value = String(update[field] || "").trim();
+    if (value && !(value.startsWith("/") && !value.startsWith("//")) && !/^https:\\/\\//i.test(value)) {
+      return NextResponse.json({ status: "error", message: `${field} must be a site-relative path or HTTPS image URL.` }, { status: 400 });
+    }
+    if (value.length > 2000) return NextResponse.json({ status: "error", message: `${field} is too long.` }, { status: 400 });
+  }
+  if (!/^(left|center|right)(\\s+(top|center|bottom))?$/.test(String(update.heroImagePosition))) {
+    return NextResponse.json({ status: "error", message: "Choose a valid hero image focal position." }, { status: 400 });
+  }
+  if (!safeHref(update.ctaPrimaryHref) || (update.ctaSecondaryHref && !safeHref(update.ctaSecondaryHref))) {
     return NextResponse.json({ status: "error", message: "CTA destinations must be safe internal paths or HTTPS URLs." }, { status: 400 });
   }
   if (!validCards(body.cards)) {

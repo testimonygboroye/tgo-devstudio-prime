@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
+import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";\nimport PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -141,7 +141,7 @@ export default function AdminSidebar({
   basePath,
   isFounder,
 }: AdminSidebarProps) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);\n  const [isMobileViewport, setIsMobileViewport] = useState(false);\n  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);\n  const [logoutBusy, setLogoutBusy] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const setMobileOpen = useCallback((open: boolean) => setIsMobileOpen(open), []);
   const drawerRef = useRef<HTMLElement>(null);
@@ -149,7 +149,7 @@ export default function AdminSidebar({
   useSwipeSidebar(isMobileOpen, setMobileOpen, "left", drawerRef, backdropRef, { maxWidth: 304, railWidth: 64, mobileBreakpoint: 768 });
   const pathname = usePathname();
   const router = useRouter();
-  const collapsed = isCollapsed && !isMobileOpen;
+  const collapsed = (isCollapsed || isMobileViewport) && !isMobileOpen;
 
   const basePathSegment = basePath;
   const resolveNavHref = (item: { hrefSuffix: string }) => `${basePathSegment}${item.hrefSuffix}`;
@@ -239,7 +239,7 @@ export default function AdminSidebar({
                   const isActive = group.items.some((groupItem) => resolveNavHref(groupItem) === activeHref);
                   const Icon = item.icon;
                   return (
-                    <Link key={item.hrefSuffix} href={href} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)} title={group.title} aria-label={`${group.title} — open ${item.label}`}
+                    <Link key={item.hrefSuffix} href={href} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)} title={item.label} aria-label={`${group.title} — open ${item.label}`}
                       className={`group relative mx-auto mb-1 flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 ${isActive ? "border border-[#8f7ce0]/35 bg-[#5947a5] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[#c5baf5]"}`}>
                       <Icon size={19}/>
                       <span className="pointer-events-none absolute left-full z-[90] ml-3 hidden whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] shadow-xl group-hover:block group-focus-visible:block">{item.label}</span>
@@ -296,7 +296,7 @@ export default function AdminSidebar({
         )}
 
         <button
-          onClick={handleLogout}
+          onClick={() => setLogoutConfirmOpen(true)}
           title="Log out"
           className="flex w-full items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30 transition-all"
         >

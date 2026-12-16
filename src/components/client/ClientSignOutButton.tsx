@@ -13,7 +13,8 @@ export default function ClientSignOutButton() {
     if (busy) return;
     setBusy(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Sign out could not be completed. Please try again.");
       setConfirmOpen(false);
       router.replace("/client/login");
       router.refresh();

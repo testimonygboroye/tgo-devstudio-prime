@@ -12,6 +12,7 @@ import { TRANSLATABLE_FIELDS } from "@/lib/i18n/translatableFields";
 import PublicEmptyState from "@/components/public/PublicEmptyState";
 import { getPublicPageContent } from "@/lib/publicSite/getPublicPageContent";
 import PublicMediaPlacement from "@/components/public/PublicMediaPlacement";
+import PublicPageHeroArtwork from "@/components/public/PublicPageHeroArtwork";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata():Promise<Metadata>{const page=await getPublicPageContent("blog");return {title:page.metaTitle,description:page.metaDescription,alternates:{canonical:"/blog"}};}
@@ -26,7 +27,7 @@ export default async function BlogListPage(){
   const allTags=Array.from(new Set(posts.flatMap(post=>post.tags||[]))).slice(0,12);
   return (
     <main className="blog-index-page">
-      <section className="blog-index-hero"><div className="home-container"><span className="eyebrow-label">{page.heroEyebrow}</span><h1>{page.heroHeadline}<br/><em>{page.heroAccent}</em></h1><p>{page.heroDescription}</p><div className="blog-index-hero-foot"><span><BookOpen size={16}/> {page.heroNote || "Practical perspectives, thoughtful guides and studio notes."}</span><span><Sparkles size={16}/> Curiosity, made useful.</span></div></div></section>
+      <PublicPageHeroArtwork className="blog-index-hero" image={page.heroBackgroundImage} mobileImage={page.heroBackgroundImageMobile} position={page.heroImagePosition}><div className="home-container"><span className="eyebrow-label">{page.heroEyebrow}</span><h1>{page.heroHeadline}<br/><em>{page.heroAccent}</em></h1><p>{page.heroDescription}</p><div className="blog-index-hero-foot"><span><BookOpen size={16}/> {page.heroNote || "Practical perspectives, thoughtful guides and studio notes."}</span><span><Sparkles size={16}/> Curiosity, made useful.</span></div></div></PublicPageHeroArtwork>
       <section className="blog-index-content"><div className="home-container">
         <div className="blog-index-heading"><div><span className="eyebrow-label">{page.introEyebrow}</span><h2>{page.introHeading}</h2><p>{page.introDescription}</p></div><span>{posts.length} {posts.length===1?"ARTICLE":"ARTICLES"}</span></div>
         {allTags.length>0&&<div className="blog-tag-row">{allTags.map(tag=><span key={tag}>{tag}</span>)}</div>}

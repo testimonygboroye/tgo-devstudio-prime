@@ -72,7 +72,6 @@ export default function PWAInstallPromptCapture() {
       setPromptEvent(deferredPrompt);
     };
     const onInstalled = () => {
-      try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);
       setInstalling(false);
       setConfirmationOpen(false);

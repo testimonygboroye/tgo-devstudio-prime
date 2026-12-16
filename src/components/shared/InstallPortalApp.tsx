@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 import { consumeInstallPrompt, subscribeInstallPrompt, type InstallPromptEvent } from "@/components/shared/PWAInstallPromptCapture";
 
@@ -11,9 +10,6 @@ function isStandalone() {
 }
 
 export default function InstallPortalApp({ label = "Install app" }: { label?: string }) {
-  const pathname = usePathname();
-  const segments = (pathname || "").split("/");
-  const appKey = segments.includes("client") ? "client" : segments.includes("workforce") ? "workforce" : segments.some((part) => ["admin", "command-deck"].includes(part)) ? "admin" : "public";
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);

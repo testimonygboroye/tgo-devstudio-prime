@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
 import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
-import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -144,9 +143,6 @@ export default function AdminSidebar({
   isFounder,
 }: AdminSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isMobileViewport, setIsMobileViewport] = useState(false);
-  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
-  const [logoutBusy, setLogoutBusy] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);

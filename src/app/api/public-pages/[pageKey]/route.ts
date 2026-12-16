@@ -95,7 +95,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     }
     if (value.length > 2000) return NextResponse.json({ status: "error", message: `${field} is too long.` }, { status: 400 });
   }
-  if (!/^(left|center|right)(\\s+(top|center|bottom))?$/.test(String(update.heroImagePosition))) {
+  if (!/^(left|center|right)(\s+(top|center|bottom))?$/.test(String(update.heroImagePosition))) {
     return NextResponse.json({ status: "error", message: "Choose a valid hero image focal position." }, { status: 400 });
   }
   if (!safeHref(update.ctaPrimaryHref) || (update.ctaSecondaryHref && !safeHref(update.ctaSecondaryHref))) {

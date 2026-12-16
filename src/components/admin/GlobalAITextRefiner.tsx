@@ -111,6 +111,8 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
   }
 
   if (!mounted || !access.available || !target || isAuthenticationScreen) return null;
+  if (isAuthenticationScreen) return null;
+
   return createPortal(
     <div data-tgo-ai-refiner className="fixed bottom-5 right-5 z-[120] flex max-w-[min(92vw,360px)] flex-col items-end gap-2">
       <div className="w-full rounded-xl border border-white/15 bg-slate-950 p-3 shadow-xl"><label className="block text-xs font-semibold text-slate-200" htmlFor="tgo-refinement-prompt">What should AI write or improve?</label><textarea id="tgo-refinement-prompt" value={refinementPrompt} onChange={event => setRefinementPrompt(event.target.value)} placeholder="Draft: Describe the message or content you need. Refine: Explain the tone, length or improvements you want…" rows={3} maxLength={1500} className="mt-2 w-full resize-y rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"/>{allowRememberPreference && !access.isClient && <label className="mt-2 flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={rememberPreference} onChange={event => setRememberPreference(event.target.checked)} className="accent-cyan-400"/> Remember useful writing preferences from this instruction</label>}</div>

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getReadReceiptSummary } from "@/lib/messaging/readReceipts";
 import { notify } from "@/lib/platform/toast";
 
@@ -22,7 +22,6 @@ export default function CommunicationsHub() {
   const [teamView,setTeamView]=useState<"ai"|"human">("ai");
   const [conversationFilter,setConversationFilter]=useState("all");
   const messageListRef=useRef<HTMLDivElement|null>(null);
-  const markedReadRef=useRef<Set<string>>(new Set());
   const [messages,setMessages]=useState<ChatMessage[]>([]);
   const [selectedMessageIds,setSelectedMessageIds]=useState<string[]>([]);
   const [messageReadBusy,setMessageReadBusy]=useState(false);

@@ -64,6 +64,13 @@ export const PLATFORM_PERMISSION_CATALOG = {
   "automation.view": "View automation workflows",
   "automation.manage": "Create and edit automation workflows",
   "automation.execute": "Execute automation workflows",
+  "founder.analytics.view": "View overall and segmented analytics",
+  "founder.analytics.archive": "View historical analytics archives",
+  "founder.analytics.rollover": "Create and schedule analytics rollovers",
+  "founder.website.access.manage": "Lock and unlock public website access",
+  "founder.website.access.schedule": "Schedule website locking and unlocking",
+  "founder.accounts.delete": "Request protected account deletion",
+  "founder.operations.manage": "Manage scheduled founder operations",
 } as const;
 
 export type PlatformPermission = keyof typeof PLATFORM_PERMISSION_CATALOG;

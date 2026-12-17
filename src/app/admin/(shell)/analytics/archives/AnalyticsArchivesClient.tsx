@@ -60,7 +60,7 @@ export default function AnalyticsArchivesClient() {
         <label className="text-sm font-medium">
           Archived portal
           <select value={surface} onChange={(event) => { setLoading(true); setError(""); setSurface(event.target.value); }} className="ml-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
-            <option value="all">All portals</option>
+            <option value="all">All archived reports</option><option value="overall">Overall platform</option>
             <option value="public">Public website</option>
             <option value="client">Client portal (including client workspaces)</option>
             <option value="admin">Admin portal (including admin workforce)</option>
@@ -85,7 +85,7 @@ export default function AnalyticsArchivesClient() {
         return (
           <article key={archive._id} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <div className="flex flex-wrap justify-between gap-2">
-              <h2 className="font-semibold">{archive.surface === "public" ? "Public website" : archive.surface === "client" ? "Client portal" : "Admin portal"} report</h2>
+              <h2 className="font-semibold">{archive.surface === "all" ? "Overall platform" : archive.surface === "public" ? "Public website" : archive.surface === "client" ? "Client portal" : "Admin portal"} report</h2>
               <span className="text-xs text-[var(--text-muted)]">{archive.archiveReason || "manual"} rollover</span>
             </div>
             <p className="mt-2 text-xs text-[var(--text-muted)]">Reporting period: {formatDate(archive.startedAt)} — {formatDate(archive.endedAt)}</p>

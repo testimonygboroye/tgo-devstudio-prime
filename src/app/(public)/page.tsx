@@ -116,7 +116,7 @@ export default async function HomePage() {
     : "";
   const heroArtworkOpacity = Number.isFinite(Number(hero.heroBackgroundOpacity))
     ? Math.min(0.55, Math.max(0.05, Number(hero.heroBackgroundOpacity)))
-    : 0.18;
+    : 0.28;
   const heroArtworkStyle = { "--tgo-home-hero-opacity": String(heroArtworkOpacity) } as CSSProperties;
 
   return (

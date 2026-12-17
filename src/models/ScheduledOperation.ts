@@ -13,6 +13,7 @@ export interface IScheduledOperation extends Document {
   confirmationUsedAt?: Date;
   processingStartedAt?: Date;
   completedAt?: Date;
+  upcomingNotificationSentAt?: Date;
   cancelledAt?: Date;
   lastError?: string;
   attempts: number;
@@ -33,6 +34,7 @@ const S = new Schema<IScheduledOperation>({
   confirmationUsedAt: Date,
   processingStartedAt: Date,
   completedAt: Date,
+  upcomingNotificationSentAt: Date,
   cancelledAt: Date,
   lastError: { type: String, maxlength: 1000 },
   attempts: { type: Number, default: 0 },

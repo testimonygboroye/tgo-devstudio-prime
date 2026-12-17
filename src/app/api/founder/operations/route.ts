@@ -125,7 +125,8 @@ export async function DELETE(request: NextRequest) {
   await connectToDatabase();
   const operation = await ScheduledOperation.findOne({ operationKey, status: { $in: ["pending_confirmation","scheduled"] } });
   if (!operation) return NextResponse.json({ error: "Operation cannot be cancelled because it is no longer pending." }, { status: 409 });
-  if (!canManageKind(session, operation.kind, operation.executeAt) && !session.role.featurePermissions?.includes("founder.operations.manage") && !session.role.isFounderRole) return forbiddenResponse("You do not have permission to cancel this operation.");
+  const isScheduledSiteChange = (operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > new Date(operation.confirmedAt || operation.createdAt).getTime() + 30_000 && session.role.featurePermissions?.includes("founder.website.access.schedule");
+  if (!canManageKind(session, operation.kind, operation.executeAt) && !isScheduledSiteChange && !session.role.featurePermissions?.includes("founder.operations.manage") && !session.role.isFounderRole) return forbiddenResponse("You do not have permission to cancel this operation.");
   operation.status = "cancelled";
   operation.cancelledAt = new Date();
   operation.confirmationTokenHash = undefined;

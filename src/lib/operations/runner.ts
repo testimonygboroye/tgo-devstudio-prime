@@ -92,7 +92,7 @@ export async function processDueOperation(operationKey?: string) {
       result = await rolloverAnalytics(operation.createdBy, isImmediate ? "manual" : "scheduled", operation.operationKey) as Record<string, unknown>;
     } else if (operation.kind === "site_lock" || operation.kind === "site_unlock") {
       const access = await WebsiteAccessControl.findOneAndUpdate(
-        {},
+        { key: "global" },
         { $set: { mode: operation.kind === "site_lock" ? "locked" : "unlocked", changedAt: now, changedBy: operation.createdBy, operationId: operation.operationKey } },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       ).lean();

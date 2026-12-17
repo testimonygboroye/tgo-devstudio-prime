@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     return unauthorizedResponse();
   }
 
-  if (!session.role.isFounderRole) {
+  if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.analytics.view")) {
     return forbiddenResponse(
       "Only the Founder can view visitor analytics."
     );

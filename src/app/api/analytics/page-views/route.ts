@@ -107,9 +107,9 @@ export async function GET(request: NextRequest) {
   const presence = searchParams.get("presence") || "";
   const sort = searchParams.get("sort") || "recent";
 
-  const dateFilter = getDateRange(searchParams);
+  const dateFilter = getDateRange(searchParams);\n  const requestedSurface = searchParams.get("surface") || "public";\n  const analyticsSurface = ["public", "client", "workforce", "admin"].includes(requestedSurface) ? requestedSurface : "public";
   // Preview deployments and automated headless checks are infrastructure traffic, not people visiting the public site.
-  const trustedTrafficFilter = TRUSTED_ANALYTICS_TRAFFIC_FILTER;
+  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, analyticsSurface };
   const recordedHosts = await PageView.distinct("host", trustedTrafficFilter);
   const regionPairs = await PageView.aggregate([
     { $match: { ...trustedTrafficFilter, region: { $exists: true, $nin: [null, ""] } } },

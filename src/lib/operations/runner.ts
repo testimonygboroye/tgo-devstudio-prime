@@ -81,14 +81,14 @@ export async function processDueOperation(operationKey?: string) {
   try {
     const creator = await User.findById(operation.createdBy).populate("role");
     const role = creator?.role as unknown as { isFounderRole?: boolean; featurePermissions?: string[] } | undefined;
-    const schedulePermission = (operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > new Date(operation.confirmedAt || operation.createdAt).getTime() + 30_000;
+    const schedulePermission = (operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > new Date(operation.confirmedAt || operation.createdAt).getTime();
     const requiredPermission: Record<string,string> = { analytics_rollover: "founder.analytics.rollover", site_lock: "founder.website.access.manage", site_unlock: "founder.website.access.manage", account_deletion: "founder.accounts.delete" };
     const permissionValid = Boolean(creator && !creator.isBanned && (role?.isFounderRole || role?.featurePermissions?.includes(requiredPermission[operation.kind]) || (schedulePermission && role?.featurePermissions?.includes("founder.website.access.schedule"))));
     if (!permissionValid) throw new Error("The initiating account is no longer active or no longer has permission for this operation.");
 
     let result: Record<string, unknown> = {};
     if (operation.kind === "analytics_rollover") {
-      const isImmediate = operation.executeAt.getTime() <= new Date(operation.confirmedAt || now).getTime() + 30_000;
+      const isImmediate = operation.executeAt.getTime() <= new Date(operation.confirmedAt || now).getTime();
       result = await rolloverAnalytics(operation.createdBy, isImmediate ? "manual" : "scheduled", operation.operationKey) as Record<string, unknown>;
     } else if (operation.kind === "site_lock" || operation.kind === "site_unlock") {
       const access = await WebsiteAccessControl.findOneAndUpdate(

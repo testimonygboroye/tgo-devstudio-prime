@@ -190,7 +190,8 @@ export async function POST(request: NextRequest) {
       path,
     });
 
-    const now = new Date();\n    const analyticsSurface = getAnalyticsSurface(path, deploymentHost);
+    const now = new Date();
+    const analyticsSurface = getAnalyticsSurface(path, deploymentHost);
 
     await connectToDatabase();
 

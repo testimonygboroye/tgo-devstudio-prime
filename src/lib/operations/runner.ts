@@ -28,17 +28,21 @@ export async function notifyUpcomingOperations() {
       { $set: { upcomingNotificationSentAt: new Date() } },
     );
     if (!claimed.modifiedCount) continue;
-    void notifyFounders({
-      category: "system",
-      title: "Scheduled operation is approaching",
-      body: `${item.kind.replace(/_/g, " ")} is due at ${item.executeAt.toLocaleString("en-GB", { timeZone: "Africa/Lagos" })} (Africa/Lagos).`,
-      href: `${getAdminBasePath()}/founder-operations`,
-      actionLabel: "Review operation",
-      priority: "high",
-      sourceType: "ScheduledOperation",
-      sourceId: String(item._id),
-    }).catch(() => undefined);
-    notified += 1;
+    try {
+      await notifyFounders({
+        category: "system",
+        title: "Scheduled operation is approaching",
+        body: `${item.kind.replace(/_/g, " ")} is due at ${item.executeAt.toLocaleString("en-GB", { timeZone: "Africa/Lagos" })} (Africa/Lagos).`,
+        href: `${getAdminBasePath()}/founder-operations`,
+        actionLabel: "Review operation",
+        priority: "high",
+        sourceType: "ScheduledOperation",
+        sourceId: String(item._id),
+      });
+      notified += 1;
+    } catch {
+      await ScheduledOperation.updateOne({ _id: item._id }, { $unset: { upcomingNotificationSentAt: 1 } });
+    }
   }
   return { notified };
 }

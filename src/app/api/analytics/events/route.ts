@@ -163,11 +163,15 @@ export async function GET(request: NextRequest) {
   await connectToDatabase();
   const trustedVisitorIds = await PageView.distinct("visitorId", trustedTrafficFilter);
   const eventMatch = {
+    ...surfaceFilter,
     createdAt: { $gte: start, $lt: end },
     isInternal: { $ne: true },
-    $or: [
-      { visitorId: { $exists: false } },
-      { visitorId: { $in: trustedVisitorIds } },
+    $and: [
+      activePeriodMatch,
+      { $or: [
+        { visitorId: { $exists: false } },
+        { visitorId: { $in: trustedVisitorIds } },
+      ] },
     ],
   };
   const [sharedTraffic, eventGroups, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings] = await Promise.all([

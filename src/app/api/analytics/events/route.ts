@@ -160,6 +160,7 @@ export async function GET(request: NextRequest) {
   const eventMatch = {
     createdAt: { $gte: start, $lt: end },
     isInternal: { $ne: true },
+    analyticsSurface,
     $or: [
       { visitorId: { $exists: false } },
       { visitorId: { $in: trustedVisitorIds } },

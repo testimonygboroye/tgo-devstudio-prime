@@ -171,16 +171,37 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ status: "ok", position });
   }
 
-  if (body.action === "markRead") {
+  if (["markMessageRead", "markMessageUnread", "markSelectedRead", "markAllUnreadRead"].includes(String(body.action))) {
     const conversationId = String(body.conversationId || "");
     if (!Types.ObjectId.isValid(conversationId)) return fail("A valid conversation ID is required.");
     const conversation = await UnifiedConversation.findOne({ _id: conversationId, memberIds: actorId }).select("_id").lean();
-    if (!conversation) return forbiddenResponse("You cannot mark a conversation you do not belong to as read.");
-    await Promise.all([
-      UnifiedMessage.updateMany({ conversationId, senderId: { $ne: actorId }, readBy: { $ne: actorId }, deletedAt: { $exists: false } }, { $addToSet: { readBy: actorId }, $set: { status: "read" } }),
-      PlatformNotification.updateMany({ recipientId: actorId, href: { $regex: "conversationId=" + conversationId }, readAt: { $exists: false }, status: { $ne: "dismissed" } }, { $set: { readAt: new Date() } }),
-    ]);
-    return NextResponse.json({ status: "ok", markedRead: true });
+    if (!conversation) return forbiddenResponse("You cannot update read status in a conversation you do not belong to.");
+    const baseFilter: Record<string, unknown> = { conversationId, senderId: { $ne: actorId }, deletedAt: { $exists: false } };
+    let result = { modifiedCount: 0 };
+    if (body.action === "markMessageRead" || body.action === "markMessageUnread") {
+      const messageId = String(body.messageId || "");
+      if (!Types.ObjectId.isValid(messageId)) return fail("A valid message ID is required.");
+      const filter = { ...baseFilter, _id: new Types.ObjectId(messageId) };
+      const message = await UnifiedMessage.findOne(filter).select("_id").lean();
+      if (!message) return forbiddenResponse("That message cannot be updated by this account.");
+      result = await UnifiedMessage.updateOne(filter, body.action === "markMessageRead" ? { $addToSet: { readBy: actorId }, $set: { status: "read" } } : { $pull: { readBy: actorId }, $set: { status: "sent" } });
+    } else if (body.action === "markSelectedRead") {
+      const ids = Array.isArray(body.messageIds) ? [...new Set(body.messageIds.filter((id): id is string => typeof id === "string" && Types.ObjectId.isValid(id)))].slice(0, 300) : [];
+      if (!ids.length) return fail("Select at least one unread message.");
+      result = await UnifiedMessage.updateMany({ ...baseFilter, _id: { $in: ids.map(id => new Types.ObjectId(id)) }, readBy: { $ne: actorId } }, { $addToSet: { readBy: actorId }, $set: { status: "read" } });
+    } else {
+      result = await UnifiedMessage.updateMany({ ...baseFilter, readBy: { $ne: actorId } }, { $addToSet: { readBy: actorId }, $set: { status: "read" } });
+    }
+    const remainingUnread = await UnifiedMessage.countDocuments({ ...baseFilter, readBy: { $ne: actorId } });
+    if (remainingUnread === 0) {
+      await PlatformNotification.updateMany({ recipientId: actorId, href: { $regex: "conversationId=" + conversationId }, readAt: { $exists: false }, status: { $ne: "dismissed" } }, { $set: { readAt: new Date() } });
+    }
+    await writePlatformAuditEvent({ actorType: "human", actorId: String(actorId), actorLabel: actorName, action: "communications.messages." + String(body.action).toLowerCase(), module: "communications", targetType: "UnifiedConversation", targetId: conversationId, outcome: "success", metadata: { modifiedCount: result.modifiedCount, remainingUnread } });
+    return NextResponse.json({ status: "ok", modifiedCount: result.modifiedCount, remainingUnread });
+  }
+
+  if (body.action === "markRead") {
+    return fail("Opening a conversation never marks messages as read. Use the individual or bulk read controls.", 400);
   }
 
   if (body.action === "handover") {

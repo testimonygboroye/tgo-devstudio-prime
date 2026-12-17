@@ -65,15 +65,19 @@ export async function POST(request: NextRequest) {
     const visitorId = request.cookies.get("tgo_visitor_id")?.value || (ID_PATTERN.test(body?.visitorId || "") ? body.visitorId : undefined);
     const sessionId = request.cookies.get("tgo_session_id")?.value || (ID_PATTERN.test(body?.sessionId || "") ? body.sessionId : undefined);
     const eventId = ID_PATTERN.test(body?.eventId || "") ? body.eventId : randomUUID();
-    const requestedSurface = body?.surface === "client" || body?.surface === "client_workforce" ? body.surface : "public";
+    const requestedSurface = body?.surface === "client" || body?.surface === "admin" ? body.surface : "public";
     await connectToDatabase();
 
-    if (session && session.user.accountType !== "client") {
+    if (session && session.user.accountType !== "client" && requestedSurface !== "admin") {
       if (visitorId) {
         await AnalyticsEvent.updateMany({ visitorId }, { $set: { isInternal: true } });
       }
       return NextResponse.json({ status: "ok", ignored: true });
     }
+
+    if (!session && requestedSurface !== "public") return NextResponse.json({ status: "ok", ignored: true });
+    if (session?.user.accountType === "client" && requestedSurface === "admin") return NextResponse.json({ status: "ok", ignored: true });
+    const resolvedSurface = session && session.user.accountType !== "client" ? "admin" : requestedSurface;
 
     const knownVisitor = visitorId
       ? await Visitor.findOne({ visitorId }).select("isInternal").lean()
@@ -85,6 +89,7 @@ export async function POST(request: NextRequest) {
         $setOnInsert: {
           eventId,
           eventName,
+          surface: resolvedSurface,
           visitorId,
           sessionId,
           path: safePath(body?.path),
@@ -96,7 +101,7 @@ export async function POST(request: NextRequest) {
           metricValue,
           metricRating,
           deviceType: eventName === "web_vital" ? parseUserAgent(userAgent).deviceType : undefined,
-          isInternal: Boolean(knownVisitor?.isInternal),
+          isInternal: resolvedSurface === "admin" ? false : Boolean(knownVisitor?.isInternal),
         },
       },
       { upsert: true, setDefaultsOnInsert: true }

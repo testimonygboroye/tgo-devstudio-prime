@@ -99,14 +99,18 @@
   pointer-events: none !important;
 }
 @media (max-width: 640px) {
+  /* Do not magnify a landscape desktop image into a narrow portrait viewport.
+     The entire mobile composition remains visible; the hero background fills any letterboxing. */
   .home-hero-cms-background .home-hero-cms-image {
-    object-fit: cover !important;
-    object-position: center 38% !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+    background: #0a102a !important;
   }
 }
 @media (max-width: 380px) {
   .home-hero-cms-background .home-hero-cms-image {
-    object-position: center 34% !important;
+    object-fit: contain !important;
+    object-position: center center !important;
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {

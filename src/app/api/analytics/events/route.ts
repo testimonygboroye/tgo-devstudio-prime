@@ -5,7 +5,7 @@ import { getAuthenticatedSession } from "@/lib/auth/session";
 import { requireContentPermission, unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
 import AnalyticsEvent, { type AnalyticsEventName } from "@/models/AnalyticsEvent";
 import { countryName, parseUserAgent } from "@/lib/analytics/visitor";
-import { getAnalyticsSurface } from "@/lib/analytics/surface";
+import { getAnalyticsSurface, parseAnalyticsSurface } from "@/lib/analytics/surface";
 import PageView from "@/models/PageView";
 import Visitor from "@/models/Visitor";
 import ContactSubmission from "@/models/ContactSubmission";
@@ -151,8 +151,7 @@ export async function GET(request: NextRequest) {
   }
   const durationMs = end.getTime() - start.getTime();
   const range = isCustomRange ? "custom" : rangeParam;
-  const requestedSurface = request.nextUrl.searchParams.get("surface") || "public";
-  const analyticsSurface = ["public", "client", "workforce", "admin"].includes(requestedSurface) ? requestedSurface : "public";
+  const analyticsSurface = parseAnalyticsSurface(request.nextUrl.searchParams.get("surface"));
   const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, analyticsSurface };
   const match = { ...trustedTrafficFilter, createdAt: { $gte: start, $lt: end } };
   const bucketFormat = durationMs <= 48 * 60 * 60 * 1000 ? "%Y-%m-%d %H:00" : "%Y-%m-%d";

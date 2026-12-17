@@ -19,11 +19,11 @@ const permissionByKind: Record<string,string> = {
   account_deletion: "founder.accounts.delete",
 };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-function canManageKind(session: AuthenticatedSession, kind: string, executeAt?: Date) {
+function canManageKind(session: AuthenticatedSession, kind: string, executeAt?: Date, createdAt?: Date) {
   if (session?.role?.isFounderRole) return true;
   const permissions: string[] = session?.role?.featurePermissions || [];
   if (kind === "site_lock" || kind === "site_unlock") {
-    return permissions.includes("founder.website.access.manage") || (Boolean(executeAt && executeAt.getTime() > Date.now()) && permissions.includes("founder.website.access.schedule"));
+    return permissions.includes("founder.website.access.manage") || (Boolean(executeAt && executeAt.getTime() > (createdAt?.getTime() ?? Date.now())) && permissions.includes("founder.website.access.schedule"));
   }
   return permissions.includes(permissionByKind[kind]);
 }
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
   await connectToDatabase();
   const records = await ScheduledOperation.find().sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
   const canViewAll = session.role.isFounderRole || session.role.featurePermissions?.includes("founder.operations.manage");
-  const visibleRecords = records.filter((operation) => canViewAll || canManageKind(session, operation.kind, operation.executeAt));
+  const visibleRecords = records.filter((operation) => canViewAll || canManageKind(session, operation.kind, operation.executeAt, operation.createdAt));
   const creatorIds = [...new Set(visibleRecords.map((operation) => operation.createdBy))];
   const creators = await User.find({ _id: { $in: creatorIds } }).select("name email").lean();
   const creatorMap = new Map(creators.map((creator) => [String(creator._id), { name: creator.name, email: creator.email }]));
@@ -143,7 +143,7 @@ export async function DELETE(request: NextRequest) {
   const operation = await ScheduledOperation.findOne({ operationKey, status: { $in: ["pending_confirmation","scheduled"] } });
   if (!operation) return NextResponse.json({ error: "Operation cannot be cancelled because it is no longer pending." }, { status: 409 });
   const isScheduledSiteChange = (operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > operation.createdAt.getTime() && session.role.featurePermissions?.includes("founder.website.access.schedule");
-  if (!canManageKind(session, operation.kind, operation.executeAt) && !isScheduledSiteChange && !session.role.featurePermissions?.includes("founder.operations.manage") && !session.role.isFounderRole) return forbiddenResponse("You do not have permission to cancel this operation.");
+  if (!canManageKind(session, operation.kind, operation.executeAt, operation.createdAt) && !isScheduledSiteChange && !session.role.featurePermissions?.includes("founder.operations.manage") && !session.role.isFounderRole) return forbiddenResponse("You do not have permission to cancel this operation.");
   operation.status = "cancelled";
   operation.cancelledAt = new Date();
   operation.confirmationTokenHash = undefined;

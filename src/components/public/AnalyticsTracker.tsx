@@ -151,7 +151,7 @@ export default function AnalyticsTracker({ surface = "public" }: { surface?: Ana
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", heartbeat);
     };
-  }, []);
+  }, [surface]);
 
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {

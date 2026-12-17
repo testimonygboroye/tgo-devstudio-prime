@@ -118,3 +118,24 @@
     object-position: center 48% !important;
   }
 }
+
+
+/* Portrait-safe homepage art: never zoom a desktop landscape asset into a phone.
+   When a dedicated mobile asset exists, let that composition fill the viewport. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .home-hero-cms-background .home-hero-cms-image {
+    object-fit: contain !important;
+    object-position: center center !important;
+    background: #0a102a !important;
+  }
+  .home-hero-cms-background.has-mobile-artwork .home-hero-cms-image {
+    object-fit: cover !important;
+    object-position: center center !important;
+  }
+}
+@media (max-width: 767px) and (orientation: landscape) {
+  .home-hero-cms-background .home-hero-cms-image {
+    object-fit: cover !important;
+    object-position: center 48% !important;
+  }
+}

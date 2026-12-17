@@ -9,6 +9,7 @@ import { logAuditAction } from "@/lib/audit/logAction";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 import ScheduledOperation from "@/models/ScheduledOperation";
+import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
 const permissionByKind: Record<string,string> = {
@@ -49,7 +50,11 @@ export async function GET(request: NextRequest) {
   const hasAnyPermission = [...Object.values(permissionByKind), "founder.website.access.schedule"].some((permission) => session.role.featurePermissions?.includes(permission));
   if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.operations.manage") && !hasAnyPermission) return forbiddenResponse("Founder operations access required.");
   await connectToDatabase();
-  const operations = await ScheduledOperation.find().sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
+  const records = await ScheduledOperation.find().sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
+  const creatorIds = [...new Set(records.map((operation) => operation.createdBy))];
+  const creators = await User.find({ _id: { $in: creatorIds } }).select("name email").lean();
+  const creatorMap = new Map(creators.map((creator) => [String(creator._id), { name: creator.name, email: creator.email }]));
+  const operations = records.map((operation) => ({ ...operation, initiator: creatorMap.get(operation.createdBy) || { name: "Deleted / unavailable account", email: "" } }));
   return NextResponse.json({ status: "ok", operations }, { headers: { "Cache-Control": "no-store" } });
 }
 

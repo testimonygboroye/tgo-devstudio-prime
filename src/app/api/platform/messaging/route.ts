@@ -75,10 +75,12 @@ export async function GET(request: NextRequest) {
       const accessible = agentFilter ? await AIAgent.exists({ _id: String(aiAgentId || ""), ...agentFilter }) : null;
       if (!accessible) return forbiddenResponse("This AI employee is outside your assigned role or private workspace.");
     }
-    await Promise.all([
-      UnifiedMessage.updateMany({ conversationId, senderId: { $ne: session.user._id }, readBy: { $ne: session.user._id } }, { $addToSet: { readBy: session.user._id }, $set: { status: "read" } }),
-      PlatformNotification.updateMany({ recipientId: session.user._id, href: { $regex: "conversationId=" + conversationId }, readAt: { $exists: false }, status: { $ne: "dismissed" } }, { $set: { readAt: new Date() } }),
-    ]);
+    // Opening a conversation must NOT mark it read. The client positions the reader
+    // at the first unread message and explicitly acknowledges the conversation on exit.
+    const firstUnread = await UnifiedMessage.findOne({
+      conversationId, senderId: { $ne: session.user._id },
+      readBy: { $ne: session.user._id }, deletedAt: { $exists: false },
+    }).sort({ createdAt: 1 }).select("_id createdAt").lean();
     const query = searchParams.get("q")?.trim().slice(0, 100) || "";
     const messageFilter: Record<string, unknown> = { conversationId };
     if (query) {
@@ -86,7 +88,7 @@ export async function GET(request: NextRequest) {
       messageFilter.body = { $regex: escapedQuery, $options: "i" };
     }
     const messages = await UnifiedMessage.find(messageFilter).sort({ createdAt: 1 }).limit(300).lean();
-    return NextResponse.json({ status: "ok", conversation, messages, isFounder: session.role.isFounderRole, currentUserId: String(session.user._id) }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ status: "ok", conversation, messages, firstUnreadMessageId: firstUnread?._id ? String(firstUnread._id) : null, isFounder: session.role.isFounderRole, currentUserId: String(session.user._id) }, { headers: { "Cache-Control": "private, no-store" } });
   }
   const filter = { memberIds: session.user._id, archivedAt: { $exists: false } };
   const conversations = await UnifiedConversation.find(filter).populate("memberIds", "name email").populate("aiAgentId", "name role department").sort({ lastMessageAt: -1, updatedAt: -1 }).limit(150).lean();
@@ -111,6 +113,18 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({})) as Record<string, unknown>;
   const actorId = session.user._id as Types.ObjectId;
   const actorName = String(session.user.name || session.user.email || "Team member").slice(0, 160);
+
+  if (body.action === "markRead") {
+    const conversationId = String(body.conversationId || "");
+    if (!Types.ObjectId.isValid(conversationId)) return fail("A valid conversation ID is required.");
+    const conversation = await UnifiedConversation.findOne({ _id: conversationId, memberIds: actorId }).select("_id").lean();
+    if (!conversation) return forbiddenResponse("You cannot mark a conversation you do not belong to as read.");
+    await Promise.all([
+      UnifiedMessage.updateMany({ conversationId, senderId: { $ne: actorId }, readBy: { $ne: actorId }, deletedAt: { $exists: false } }, { $addToSet: { readBy: actorId }, $set: { status: "read" } }),
+      PlatformNotification.updateMany({ recipientId: actorId, href: { $regex: "conversationId=" + conversationId }, readAt: { $exists: false }, status: { $ne: "dismissed" } }, { $set: { readAt: new Date() } }),
+    ]);
+    return NextResponse.json({ status: "ok", markedRead: true });
+  }
 
   if (body.action === "create") {
     const requestedKind = String(body.kind || "direct");

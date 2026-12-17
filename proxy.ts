@@ -52,7 +52,7 @@ export async function proxy(request: NextRequest) {
   let accessMode: "legacy" | "locked" | "unlocked" = "legacy";
   try {
     await connectToDatabase();
-    const access = await WebsiteAccessControl.findOne().select("mode").lean();
+    const access = await WebsiteAccessControl.findOne({ key: "global" }).select("mode").lean();
     if (access?.mode === "locked" || access?.mode === "unlocked") accessMode = access.mode;
   } catch {
     // Preserve the existing environment-controlled gate if the access state cannot be read.

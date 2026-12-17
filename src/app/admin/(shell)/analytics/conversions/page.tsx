@@ -5,7 +5,7 @@ import { BarChart3, Eye, Users, MousePointerClick, MessageSquare, RefreshCw, Glo
 
 type Row = { path?: string; views?: number; visitors?: number; country?: string; device?: string; source?: string; date?: string; eventName?: string; count?: number; metricName?: string; deviceType?: string; average?: number; worst?: number; samples?: number };
 type AnalyticsData = {
-  summary: { visitors: number; pageViews: number; sessions: number; pagesPerVisitor: number; contactSubmissions: number; newsletterSubscriptions?: number; completedBookings?: number; conversions: number };
+  summary: { visitors: number; pageViews: number; sessions: number; pagesPerVisitor: number; contactSubmissions: number; newsletterSubscriptions?: number; completedBookings?: number; conversions: number; conversionRate?: number };
   events: Row[]; webVitals: Row[]; topPages: Row[]; countries: Row[]; devices: Row[]; sources: Row[]; daily: Row[];
   range?: string; since?: string; until?: string;
 };
@@ -147,6 +147,7 @@ export default function ConversionInsightsPage() {
         <MetricCard label="Newsletter subscriptions" value={(summary.newsletterSubscriptions || 0).toLocaleString()} icon={MessageSquare} hint="Persisted subscribed records created or reactivated in the selected period"/>
         <MetricCard label="Booking requests / confirmations" value={(summary.completedBookings || 0).toLocaleString()} icon={BarChart3} hint="Confirmed and completed bookings; cancelled, pending and no-show bookings excluded"/>
         <MetricCard label="Tracked conversions" value={summary.conversions.toLocaleString()} icon={MousePointerClick} hint="Contact submissions, subscriptions and completed bookings"/>
+        <MetricCard label="Conversion rate" value={`${Number(summary.conversionRate || 0).toFixed(2)}%`} icon={BarChart3} hint="Tracked conversions divided by unique visitors in the selected portal scope"/>
       </section>
 
       <section className="grid min-w-0 gap-5 xl:grid-cols-2">

@@ -16,7 +16,7 @@ interface UserDetail {
   role: { _id: string; name: string; hierarchyLevel: number };
 }
 
-export default function UserEditClient() {
+export default function UserEditClient({ canRequestDeletion = false }: { canRequestDeletion?: boolean }) {
   const params = useParams();
   const router = useRouter();
   const [user, setUser] = useState<UserDetail | null>(null);
@@ -207,12 +207,12 @@ export default function UserEditClient() {
               Reinstate User
             </button>
           )}
-          <button
+          {canRequestDeletion ? <button
             onClick={() => openConfirm("delete")}
             className="rounded-md border border-red-500/50 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10"
           >
             Delete User
-          </button>
+          </button> : null}
         </div>
       </div>
 

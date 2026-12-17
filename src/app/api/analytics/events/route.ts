@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     const requestedSurface = body?.surface === "client" || body?.surface === "client_workforce" ? body.surface : "public";
     await connectToDatabase();
 
-    if (session) {
+    if (session && session.user.accountType !== "client") {
       if (visitorId) {
         await AnalyticsEvent.updateMany({ visitorId }, { $set: { isInternal: true } });
       }

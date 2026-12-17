@@ -4,6 +4,7 @@ import { getAuthenticatedSession } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db";
 import PageView from "@/models/PageView";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
+import { getAnalyticsSurface } from "@/lib/analytics/surface";
 import Visitor, {
   type VisitorStatus,
 } from "@/models/Visitor";

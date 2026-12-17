@@ -15,7 +15,7 @@ interface RoleData {
   featurePermissions?: string[];
 }
 
-export default function EditRoleClient() {
+export default function EditRoleClient({ canDelegateFounderPermissions = false }: { canDelegateFounderPermissions?: boolean }) {
   const params = useParams();
   const [role, setRole] = useState<RoleData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,5 +44,5 @@ export default function EditRoleClient() {
   if (isLoading) return <p className="text-neutral-400">Loading...</p>;
   if (!role) return <p className="text-red-400">Role not found.</p>;
 
-  return <RoleForm mode="edit" roleId={params.id as string} initialData={role} />;
+  return <RoleForm mode="edit" roleId={params.id as string} initialData={role} canDelegateFounderPermissions={canDelegateFounderPermissions} />;
 }

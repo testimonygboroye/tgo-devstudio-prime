@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useReportWebVitals } from "next/web-vitals";
 
-type QueuedView = { eventId: string; visitorId: string; sessionId: string; path: string; url: string; metadata: Record<string, unknown> };
+type AnalyticsSurface = "public" | "client" | "client_workforce";
+type QueuedView = { eventId: string; visitorId: string; sessionId: string; path: string; url: string; surface: AnalyticsSurface; metadata: Record<string, unknown> };
 const QUEUE_KEY = "tgo-analytics-queue-v1";
 const VISITOR_KEY = "tgo-analytics-visitor-v1";
 const SESSION_KEY = "tgo-analytics-session-v1";
@@ -35,7 +36,7 @@ async function flushQueue() {
 
 type TrackedEventName = "whatsapp_click" | "email_click" | "book_call_click" | "calendly_event_scheduled" | "contact_cta_click" | "portfolio_click" | "service_click" | "newsletter_signup_click" | "cta_click";
 
-function trackInteraction(eventName: TrackedEventName, target?: string) {
+function trackInteraction(eventName: TrackedEventName, surface: AnalyticsSurface, target?: string) {
   try {
     const visitorId = stableId(localStorage, VISITOR_KEY);
     const sessionId = stableId(sessionStorage, SESSION_KEY);
@@ -59,7 +60,7 @@ function trackInteraction(eventName: TrackedEventName, target?: string) {
   }
 }
 
-export default function AnalyticsTracker() {
+export default function AnalyticsTracker({ surface = "public" }: { surface?: AnalyticsSurface }) {
   const pathname = usePathname();
 
   useReportWebVitals((metric) => {
@@ -76,7 +77,7 @@ export default function AnalyticsTracker() {
           eventId: makeId(),
           visitorId,
           sessionId,
-          eventName: "web_vital",
+          eventName: "web_vital",\n          surface,
           metricName: metric.name,
           metricValue: metric.value,
           metricRating: "rating" in metric ? metric.rating : undefined,
@@ -101,7 +102,7 @@ export default function AnalyticsTracker() {
       const params = url.searchParams;
       const isStandalonePwa = window.matchMedia?.("(display-mode: standalone)").matches || Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
       const entry: QueuedView = {
-        eventId: makeId(), visitorId, sessionId, path: decodeURIComponent(pathname), url: window.location.href,
+        eventId: makeId(), visitorId, sessionId, path: decodeURIComponent(pathname), url: window.location.href, surface,
         metadata: {
           language: navigator.language || undefined, languages: Array.isArray(navigator.languages) ? navigator.languages : undefined,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,

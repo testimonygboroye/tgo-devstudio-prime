@@ -113,7 +113,8 @@ export async function GET(request: NextRequest) {
   const latestByConversation = new Map(latestMessages.map((row) => [String(row._id), row]));
   const conversationsWithUnread = conversations.map((conversation) => {
     const latest = latestByConversation.get(String(conversation._id));
-    return { ...conversation, unreadCount: unreadByConversation.get(String(conversation._id)) || 0,
+    const personalOrder = (conversation.manualOrder || []).find((entry: { userId: unknown; position: number }) => String(entry.userId) === String(session.user._id));
+    return { ...conversation, isPinned: (conversation.pinnedBy || []).some((id: unknown) => String(id) === String(session.user._id)), manualPosition: personalOrder?.position ?? null, unreadCount: unreadByConversation.get(String(conversation._id)) || 0,
       lastMessagePreview: String(latest?.body || "").slice(0, 180),
       lastMessageSender: String(latest?.senderLabel || ""),
       lastMessageAt: latest?.createdAt || conversation.lastMessageAt };
@@ -133,6 +134,25 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({})) as Record<string, unknown>;
   const actorId = session.user._id as Types.ObjectId;
   const actorName = String(session.user.name || session.user.email || "Team member").slice(0, 160);
+
+  if (body.action === "setPin") {
+    const conversationId = String(body.conversationId || "");
+    if (!Types.ObjectId.isValid(conversationId) || typeof body.pinned !== "boolean") return fail("A valid conversation and pin state are required.");
+    const conversation = await UnifiedConversation.findOne({ _id: conversationId, memberIds: actorId }).select("_id");
+    if (!conversation) return forbiddenResponse("You cannot pin a conversation you do not belong to.");
+    await UnifiedConversation.updateOne({ _id: conversationId }, body.pinned ? { $addToSet: { pinnedBy: actorId } } : { $pull: { pinnedBy: actorId } });
+    return NextResponse.json({ status: "ok", pinned: body.pinned });
+  }
+  if (body.action === "setOrder") {
+    const conversationId = String(body.conversationId || "");
+    const position = Number(body.position);
+    if (!Types.ObjectId.isValid(conversationId) || !Number.isInteger(position) || position < 1 || position > 9999) return fail("Choose a position between 1 and 9999.");
+    const conversation = await UnifiedConversation.findOne({ _id: conversationId, memberIds: actorId }).select("_id");
+    if (!conversation) return forbiddenResponse("You cannot reorder a conversation you do not belong to.");
+    await UnifiedConversation.updateOne({ _id: conversationId, memberIds: actorId }, { $pull: { manualOrder: { userId: actorId } } });
+    await UnifiedConversation.updateOne({ _id: conversationId }, { $push: { manualOrder: { userId: actorId, position } } });
+    return NextResponse.json({ status: "ok", position });
+  }
 
   if (body.action === "markRead") {
     const conversationId = String(body.conversationId || "");

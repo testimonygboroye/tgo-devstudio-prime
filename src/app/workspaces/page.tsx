@@ -24,7 +24,7 @@ export default async function UniversalWorkspacesPage() {
       {isClient
         ? <><ClientPortalNav name={session.user.name} email={session.user.email} /><NotificationBell href="/client/notifications" /></>
         : <><SiteHeader /><NotificationBell href="/workforce/notifications" /></>}
-      {isClient ? <AnalyticsTracker surface="client_workforce" /> : null}
+      <AnalyticsTracker surface={isClient ? "client" : "admin"} />
       <WorkspacesClient />
       <SiteFooter />
     </div>

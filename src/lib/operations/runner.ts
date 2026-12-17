@@ -1,0 +1,96 @@
+import mongoose from "mongoose";
+import { Types } from "mongoose";
+import ScheduledOperation from "@/models/ScheduledOperation";
+import WebsiteAccessControl from "@/models/WebsiteAccessControl";
+import User from "@/models/User";
+import Role from "@/models/Role";
+import { rolloverAnalytics } from "@/lib/analytics/periods";
+import AnalyticsPeriod from "@/models/AnalyticsPeriod";
+import { logAuditAction } from "@/lib/audit/logAction";
+import { notifyFounders } from "@/lib/platform/notifications";
+
+const STALE_PROCESSING_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS = 5;
+
+export async function processDueOperation(operationKey?: string) {
+  const now = new Date();
+  const eligible = operationKey
+    ? { operationKey, status: { $in: ["scheduled", "processing"] } }
+    : {
+        executeAt: { $lte: now },
+        $or: [
+          { status: "scheduled" },
+          { status: "processing", processingStartedAt: { $lt: new Date(now.getTime() - STALE_PROCESSING_MS) } },
+        ],
+      };
+  const operation = await ScheduledOperation.findOneAndUpdate(
+    eligible,
+    { $set: { status: "processing", processingStartedAt: now }, $inc: { attempts: 1 } },
+    { sort: { executeAt: 1 }, new: true },
+  );
+  if (!operation) return { processed: 0 };
+
+  try {
+    let result: Record<string, unknown> = {};
+    if (operation.kind === "analytics_rollover") {
+      result = await rolloverAnalytics(operation.createdBy, "scheduled", operation.operationKey) as Record<string, unknown>;
+    } else if (operation.kind === "site_lock" || operation.kind === "site_unlock") {
+      const access = await WebsiteAccessControl.findOneAndUpdate(
+        {},
+        { $set: { mode: operation.kind === "site_lock" ? "locked" : "unlocked", changedAt: now, changedBy: operation.createdBy, operationId: operation.operationKey } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      ).lean();
+      result = { mode: access?.mode, changedAt: now.toISOString() };
+    } else if (operation.kind === "account_deletion") {
+      const rawIds = Array.isArray((operation.payload as any)?.userIds) ? (operation.payload as any).userIds : [];
+      const ids = [...new Set(rawIds.filter((id: unknown): id is string => typeof id === "string" && Types.ObjectId.isValid(id)))];
+      if (!ids.length) throw new Error("No valid account IDs were selected.");
+      const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
+      if (!founderRole?._id) throw new Error("Founder role could not be resolved; account deletion was blocked.");
+      const protectedIds = await User.find({ _id: { $in: ids }, role: founderRole._id }).distinct("_id");
+      const deletableIds = ids.filter((id) => !protectedIds.some((protectedId) => String(protectedId) === id) && id !== operation.createdBy);
+      if (!deletableIds.length) throw new Error("The selected accounts contain no deletable accounts. Founder and operation-initiator accounts are protected.");
+      const session = await mongoose.startSession();
+      let deletedCount = 0;
+      try {
+        await session.withTransaction(async () => {
+          await User.updateMany({ _id: { $in: deletableIds }, role: { $ne: founderRole._id } }, { $inc: { refreshTokenVersion: 1 } }, { session });
+          const deleted = await User.deleteMany({ _id: { $in: deletableIds }, role: { $ne: founderRole._id } }, { session });
+          deletedCount = deleted.deletedCount || 0;
+        });
+      } finally {
+        await session.endSession();
+      }
+      result = { requested: ids.length, deleted: deletedCount, protectedFounderAccounts: protectedIds.length, preservedFinancialAndAuditRecords: true };
+    }
+
+    operation.status = "completed";
+    operation.completedAt = new Date();
+    operation.result = result;
+    operation.lastError = undefined;
+    await operation.save();
+    await logAuditAction({ actorId: operation.createdBy, method: "POST", path: `/api/founder/operations/${operation.kind}` });
+    void notifyFounders({
+      category: "system",
+      title: "Scheduled operation completed",
+      body: `${operation.kind.replace(/_/g, " ")} completed successfully.`,
+      href: "/command-deck/founder-operations",
+      actionLabel: "View operations",
+      priority: "normal",
+      sourceType: "ScheduledOperation",
+      sourceId: String(operation._id),
+    }).catch(() => undefined);
+    return { processed: 1, operationKey: operation.operationKey, status: "completed", result };
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 1000) : "Operation failed.";
+    operation.lastError = message;
+    if (Number(operation.attempts || 0) < MAX_ATTEMPTS) {
+      operation.status = "scheduled";
+      operation.executeAt = new Date(Date.now() + Math.min(15, Number(operation.attempts || 1) * 2) * 60 * 1000);
+    } else {
+      operation.status = "failed";
+    }
+    await operation.save();
+    throw error;
+  }
+}

@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
     requiresTwoFactor: Boolean(requiresTwoFactor),
     contentPermissions: sanitizeContentPermissions(contentPermissions),
     analyticsPermissions: sanitizeAnalyticsPermissions(analyticsPermissions),
-    featurePermissions: sanitizeFeaturePermissions(featurePermissions),
+    featurePermissions: session.role.isFounderRole ? sanitizeFeaturePermissions(featurePermissions) : [],
   });
 
   return NextResponse.json({ status: "ok", role: newRole }, { status: 201 });

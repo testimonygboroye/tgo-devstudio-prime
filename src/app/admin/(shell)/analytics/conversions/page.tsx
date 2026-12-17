@@ -116,7 +116,7 @@ export default function ConversionInsightsPage() {
   const isHourly = range === "1h" || range === "24h" || (range === "custom" && data?.daily.some((item) => (item.date || "").includes(":")));
   return <div className="min-w-0 w-full max-w-full space-y-6 overflow-x-hidden text-[var(--text-primary)]">
     <header className="flex min-w-0 flex-col justify-between gap-4 xl:flex-row xl:items-end">
-      <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-cyan-400">TGO DevStudio · Command Deck</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Conversion Insights</h1><p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">Shared reporting with Visitor Analytics: the same rolling 30-day UTC window, trusted pageview filter and distinct browser-ID definition. Successful enquiries, subscriptions and confirmed/completed bookings are counted from saved records.</p></div>
+      <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-cyan-400">TGO DevStudio · Command Deck</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Conversion Insights</h1><p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">Platform-wide conversion reporting across the public website, client portal and admin portal. Filter the overall view by portal; client workspaces are included in Client and admin workforce activity is included in Admin.</p></div>
       <div className="flex flex-wrap items-center gap-3"><span className="text-xs text-[var(--text-muted)]">{lastUpdatedAt ? "Updated " + lastUpdatedAt.toLocaleTimeString() + " · Auto-refreshes every 30 seconds" : "Loading analytics…"}</span><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex min-h-10 w-fit shrink-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-brand-cyan-400/50 hover:text-brand-cyan-300 disabled:cursor-wait disabled:opacity-70" aria-label="Refresh analytics"><RefreshCw size={16} className={loading ? "animate-spin" : ""}/> Refresh</button></div>
     </header>
 
@@ -139,8 +139,8 @@ export default function ConversionInsightsPage() {
 
     {summary && <>
       <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <MetricCard label="Unique visitors" value={summary.visitors.toLocaleString()} icon={Users} hint="Public visitors; authenticated admin activity excluded"/>
-        <MetricCard label="Page views" value={summary.pageViews.toLocaleString()} icon={Eye} hint="Recorded public page views"/>
+        <MetricCard label="Unique visitors" value={summary.visitors.toLocaleString()} icon={Users} hint="Unique visitors in the selected portal scope"/>
+        <MetricCard label="Page views" value={summary.pageViews.toLocaleString()} icon={Eye} hint="Recorded page views in the selected portal scope"/>
         <MetricCard label="Sessions" value={summary.sessions.toLocaleString()} icon={BarChart3} hint="Sessions with at least one page view"/>
         <MetricCard label="Views per visitor" value={summary.pagesPerVisitor.toFixed(2)} icon={Globe2} hint="Average pages viewed by each visitor"/>
         <MetricCard label="Contact enquiries" value={summary.contactSubmissions.toLocaleString()} icon={MessageSquare} hint="Saved contact submissions in the selected period"/>

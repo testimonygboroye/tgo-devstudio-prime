@@ -5,6 +5,7 @@ import { verifyPassword } from "@/lib/auth/passwords";
 import ScheduledOperation from "@/models/ScheduledOperation";
 import User from "@/models/User";
 import { processDueOperation } from "@/lib/operations/runner";
+import { getAdminBasePath } from "@/lib/adminPath";
 export const dynamic = "force-dynamic";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 export async function POST(request: NextRequest) {
@@ -20,7 +21,8 @@ export async function POST(request: NextRequest) {
   await operation.save();
   if (operation.executeAt.getTime() <= Date.now()) {
     const result = await processDueOperation(operation.operationKey);
-    return NextResponse.json({ status: "executed", operationKey: operation.operationKey, result });
+    const redirectTo = operation.kind === "analytics_rollover" ? getAdminBasePath() + "/analytics" : operation.kind === "account_deletion" ? getAdminBasePath() + "/account-management" : getAdminBasePath() + "/website-access";
+    return NextResponse.json({ status: "executed", operationKey: operation.operationKey, result, redirectTo });
   }
-  return NextResponse.json({ status: "scheduled", operationKey: operation.operationKey, executeAt: operation.executeAt.toISOString() });
+  return NextResponse.json({ status: "scheduled", operationKey: operation.operationKey, executeAt: operation.executeAt.toISOString(), redirectTo: getAdminBasePath() + "/founder-operations" });
 }

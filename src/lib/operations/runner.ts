@@ -146,7 +146,11 @@ export async function processDueOperation(operationKey?: string) {
     operation.lastError = message;
     await logAuditAction({ actorId: operation.createdBy, method: "POST", path: `/api/founder/operations/${operation.kind}/failed` });
     void notifyFounders({ category: "system", title: "Scheduled operation failed", body: `${operation.kind.replace(/_/g, " ")} did not complete successfully: ${message}`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "Review failure", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation._id) }).catch(() => undefined);
-    if (Number(operation.attempts || 0) < MAX_ATTEMPTS) {
+    if (message.includes("no longer active or no longer has permission")) {
+      operation.status = "cancelled";
+      operation.cancelledAt = new Date();
+      operation.confirmationTokenHash = undefined;
+    } else if (Number(operation.attempts || 0) < MAX_ATTEMPTS) {
       operation.status = "scheduled";
       operation.executeAt = new Date(Date.now() + Math.min(15, Number(operation.attempts || 1) * 2) * 60 * 1000);
     } else {

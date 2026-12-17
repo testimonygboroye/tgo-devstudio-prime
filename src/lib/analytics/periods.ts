@@ -30,7 +30,11 @@ async function migrateLegacySurfaces() {
 
 export async function ensureActiveAnalyticsPeriod(surface: AnalyticsSurface) {
   await migrateLegacySurfaces();
-  let period = await AnalyticsPeriod.findOne({ surface, status: "active" }).sort({ startedAt: -1 });
+  const activePeriods = await AnalyticsPeriod.find({ surface, status: "active" }).sort({ startedAt: 1 });
+  let period = activePeriods[0] || null;
+  if (activePeriods.length > 1) {
+    await AnalyticsPeriod.deleteMany({ _id: { $in: activePeriods.slice(1).map((item) => item._id) } });
+  }
   if (!period) {
     const [firstView, firstEvent, lastArchive] = await Promise.all([
       PageView.findOne({ surface }).sort({ createdAt: 1 }).select("createdAt").lean(),

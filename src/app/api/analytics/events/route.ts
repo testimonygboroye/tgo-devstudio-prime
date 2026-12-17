@@ -149,7 +149,9 @@ export async function GET(request: NextRequest) {
   }
   const durationMs = end.getTime() - start.getTime();
   const range = isCustomRange ? "custom" : rangeParam;
-  const trustedTrafficFilter = TRUSTED_ANALYTICS_TRAFFIC_FILTER;
+  const requestedSurface = request.nextUrl.searchParams.get("surface") || "public";
+  const analyticsSurface = ["public", "client", "workforce", "admin"].includes(requestedSurface) ? requestedSurface : "public";
+  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, analyticsSurface };
   const match = { ...trustedTrafficFilter, createdAt: { $gte: start, $lt: end } };
   const bucketFormat = durationMs <= 48 * 60 * 60 * 1000 ? "%Y-%m-%d %H:00" : "%Y-%m-%d";
 

@@ -44,7 +44,13 @@ export async function ensureActiveAnalyticsPeriod(surface: AnalyticsSurface) {
   return period;
 }
 
-export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "scheduled" = "manual") {
+export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "scheduled" = "manual", operationKey?: string) {
+  await migrateLegacySurfaces();
+  if (operationKey) {
+    const previous = await AnalyticsPeriod.find({ rolloverOperationKey: operationKey, status: "archived" }).sort({ surface: 1 }).lean();
+    if (previous.length === SURFACES.length) return { archivedAt: previous[0].archivedAt?.toISOString(), archives: previous.map((item) => ({ archiveId: String(item._id), surface: item.surface, archivedAt: item.archivedAt?.toISOString(), startedAt: item.startedAt.toISOString(), endedAt: item.endedAt?.toISOString(), reporting: item.reporting })) };
+    if (previous.length) throw new Error("A partial analytics rollover was detected; automatic replay was stopped for safety.");
+  }
   const archivedAt = new Date();
   const archives: Array<Record<string, unknown>> = [];
   const session = await mongoose.startSession();
@@ -106,7 +112,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
         };
         const archived = await AnalyticsPeriod.findOneAndUpdate(
           { _id: active._id, status: "active" },
-          { $set: { endedAt: archivedAt, archivedAt, archivedBy, archiveReason: reason, status: "archived", reporting } },
+          { $set: { endedAt: archivedAt, archivedAt, archivedBy, archiveReason: reason, rolloverOperationKey: operationKey, status: "archived", reporting } },
           { new: true, session },
         );
         if (!archived) throw new Error("Analytics period changed during rollover; retry safely.");

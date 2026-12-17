@@ -111,8 +111,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     role.analyticsPermissions = sanitizeAnalyticsPermissions(analyticsPermissions);
   }
   if (featurePermissions !== undefined) {
-    if (!session.role.isFounderRole) return forbiddenResponse("Only the Founder can grant founder-level permissions.");
-    role.featurePermissions = sanitizeFeaturePermissions(featurePermissions);
+    if (session.role.isFounderRole) role.featurePermissions = sanitizeFeaturePermissions(featurePermissions);
   }
 
   await role.save();

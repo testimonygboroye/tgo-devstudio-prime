@@ -4,7 +4,7 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { requireContentPermission, unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
 import AnalyticsEvent, { type AnalyticsEventName } from "@/models/AnalyticsEvent";
-import { countryName, parseUserAgent } from "@/lib/analytics/visitor";
+import { countryName, parseUserAgent } from "@/lib/analytics/visitor";\nimport { getAnalyticsSurface } from "@/lib/analytics/surface";
 import PageView from "@/models/PageView";
 import Visitor from "@/models/Visitor";
 import ContactSubmission from "@/models/ContactSubmission";
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
     const session = await getAuthenticatedSession(request);
     const visitorId = request.cookies.get("tgo_visitor_id")?.value || (ID_PATTERN.test(body?.visitorId || "") ? body.visitorId : undefined);
     const sessionId = request.cookies.get("tgo_session_id")?.value || (ID_PATTERN.test(body?.sessionId || "") ? body.sessionId : undefined);
-    const eventId = ID_PATTERN.test(body?.eventId || "") ? body.eventId : randomUUID();
+    const eventId = ID_PATTERN.test(body?.eventId || "") ? body.eventId : randomUUID();\n    const analyticsSurface = getAnalyticsSurface(safePath(body?.path), requestHost);
     await connectToDatabase();
 
     if (session) {
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
           eventName,
           visitorId,
           sessionId,
-          path: safePath(body?.path),
+          path: safePath(body?.path),\n          analyticsSurface,
           target: safeTarget(body?.target),
           placement: typeof body?.placement === "string" ? body.placement.slice(0, 80) : undefined,
           itemType: typeof body?.itemType === "string" ? body.itemType.slice(0, 80) : undefined,

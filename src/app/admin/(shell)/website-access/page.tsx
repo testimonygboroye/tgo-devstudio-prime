@@ -8,7 +8,7 @@ export const dynamic="force-dynamic";
 export default async function WebsiteAccessPage(){
  const session=await getServerSession();
  if(!session)redirect(getAdminBasePath()+"/login");
- if(!session.role.isFounderRole&&!session.role.featurePermissions?.includes("founder.website.access.manage"))redirect(getAdminBasePath()+"/dashboard");
+ if(!session.role.isFounderRole&&!session.role.featurePermissions?.includes("founder.website.access.manage")&&!session.role.featurePermissions?.includes("founder.website.access.schedule"))redirect(getAdminBasePath()+"/dashboard");
  await connectToDatabase();
  const control=await WebsiteAccessControl.findOne().sort({updatedAt:-1}).lean();
  const mode=control?.mode||"legacy";

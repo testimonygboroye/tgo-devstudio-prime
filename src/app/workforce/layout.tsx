@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import AnalyticsTracker from "@/components/public/AnalyticsTracker";
 import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, Settings2, ArrowLeft, Bell } from "lucide-react";
 import { getAdminBasePath } from "@/lib/adminPath";
 
@@ -32,6 +33,7 @@ export default function WorkforceLayout({ children }: { children: React.ReactNod
       </aside>
       <div className="min-w-0">{children}</div>
     </div>
+    <AnalyticsTracker surface="client_workforce" />
     <footer className="border-t border-[var(--border-subtle)] px-4 py-5 text-center text-xs text-[var(--text-muted)]">TGO DevStudio Prime · Secure Workforce Environment</footer>
   </div>;
 }

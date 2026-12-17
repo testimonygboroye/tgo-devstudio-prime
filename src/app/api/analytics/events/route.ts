@@ -157,6 +157,7 @@ export async function GET(request: NextRequest) {
   const range = isCustomRange ? "custom" : rangeParam;
   const surfaceParam = new URL(request.url).searchParams.get("surface") || "all";
   const allowedSurfaces = ["public", "client", "admin"];
+  await connectToDatabase();
   const surfaceFilter = allowedSurfaces.includes(surfaceParam) ? { surface: surfaceParam } : { surface: { $in: allowedSurfaces } };
   const selectedSurfaces = allowedSurfaces.includes(surfaceParam) ? [surfaceParam] : SURFACES;
   const activePeriods = await Promise.all(selectedSurfaces.map((surface) => ensureActiveAnalyticsPeriod(surface as any)));
@@ -166,7 +167,6 @@ export async function GET(request: NextRequest) {
   const match = { ...trustedTrafficFilter, createdAt: { $gte: start, $lt: end } };
   const bucketFormat = durationMs <= 48 * 60 * 60 * 1000 ? "%Y-%m-%d %H:00" : "%Y-%m-%d";
 
-  await connectToDatabase();
   const trustedVisitorIds = await PageView.distinct("visitorId", trustedTrafficFilter);
   const eventMatch = {
     ...surfaceFilter,

@@ -18,8 +18,13 @@ const permissionByKind: Record<string,string> = {
   account_deletion: "founder.accounts.delete",
 };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-function canManageKind(session: any, kind: string) {
-  return Boolean(session?.role?.isFounderRole || session?.role?.featurePermissions?.includes(permissionByKind[kind]));
+function canManageKind(session: any, kind: string, executeAt?: Date) {
+  if (session?.role?.isFounderRole) return true;
+  const permissions: string[] = session?.role?.featurePermissions || [];
+  if (kind === "site_lock" || kind === "site_unlock") {
+    return permissions.includes("founder.website.access.manage") || (Boolean(executeAt && executeAt.getTime() > Date.now() + 30_000) && permissions.includes("founder.website.access.schedule"));
+  }
+  return permissions.includes(permissionByKind[kind]);
 }
 function parseExecutionTime(value: unknown) {
   const date = new Date(String(value || ""));
@@ -41,7 +46,7 @@ async function sendConfirmation(request: NextRequest, email: string, name: strin
 export async function GET(request: NextRequest) {
   const session = await getAuthenticatedSession(request);
   if (!session) return unauthorizedResponse();
-  const hasAnyPermission = Object.values(permissionByKind).some((permission) => session.role.featurePermissions?.includes(permission));
+  const hasAnyPermission = [...Object.values(permissionByKind), "founder.website.access.schedule"].some((permission) => session.role.featurePermissions?.includes(permission));
   if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.operations.manage") && !hasAnyPermission) return forbiddenResponse("Founder operations access required.");
   await connectToDatabase();
   const operations = await ScheduledOperation.find().sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
@@ -54,11 +59,12 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const kind = body?.kind as string;
   if (!permissionByKind[kind]) return NextResponse.json({ error: "Unsupported operation." }, { status: 400 });
-  if (!canManageKind(session, kind)) return forbiddenResponse("You have not been granted permission for this operation.");
+  const requestedTime = parseExecutionTime(body.executeAt);
+  if (!requestedTime) return NextResponse.json({ error: "Choose a valid execution date and time." }, { status: 400 });
+  if (!canManageKind(session, kind, requestedTime)) return forbiddenResponse("You have not been granted permission for this operation at the selected time.");
   if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
   if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
-  const executeAt = parseExecutionTime(body.executeAt);
-  if (!executeAt) return NextResponse.json({ error: "Choose a valid execution date and time." }, { status: 400 });
+  const executeAt = requestedTime;
   if (kind === "account_deletion" && (!Array.isArray(body.payload?.userIds) || !body.payload.userIds.length)) return NextResponse.json({ error: "Select at least one account." }, { status: 400 });
 
   await connectToDatabase();
@@ -84,7 +90,7 @@ export async function PATCH(request: NextRequest) {
   await connectToDatabase();
   const operation = await ScheduledOperation.findOne({ operationKey: body.operationKey, status: { $in: ["scheduled","pending_confirmation"] } }).select("+confirmationTokenHash");
   if (!operation) return NextResponse.json({ error: "Only pending or scheduled operations can be edited." }, { status: 409 });
-  if (!canManageKind(session, operation.kind)) return forbiddenResponse("You do not have permission to edit this operation.");
+  if (!canManageKind(session, operation.kind, executeAt)) return forbiddenResponse("You do not have permission to edit this operation at the selected time.");
   if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
   if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
   const executeAt = parseExecutionTime(body.executeAt);
@@ -119,7 +125,7 @@ export async function DELETE(request: NextRequest) {
   await connectToDatabase();
   const operation = await ScheduledOperation.findOne({ operationKey, status: { $in: ["pending_confirmation","scheduled"] } });
   if (!operation) return NextResponse.json({ error: "Operation cannot be cancelled because it is no longer pending." }, { status: 409 });
-  if (!canManageKind(session, operation.kind) && !session.role.featurePermissions?.includes("founder.operations.manage") && !session.role.isFounderRole) return forbiddenResponse("You do not have permission to cancel this operation.");
+  if (!canManageKind(session, operation.kind, operation.executeAt) && !session.role.featurePermissions?.includes("founder.operations.manage") && !session.role.isFounderRole) return forbiddenResponse("You do not have permission to cancel this operation.");
   operation.status = "cancelled";
   operation.cancelledAt = new Date();
   operation.confirmationTokenHash = undefined;

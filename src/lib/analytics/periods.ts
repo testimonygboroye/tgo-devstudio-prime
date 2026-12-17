@@ -110,7 +110,18 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
           surface === "public" ? NewsletterSubscriber.countDocuments({ status: "subscribed", $or: [{ createdAt: { $gte: active.startedAt, $lt: archivedAt } }, { updatedAt: { $gte: active.startedAt, $lt: archivedAt } }] }) : Promise.resolve(0),
           surface === "public" ? ConsultationBooking.countDocuments({ status: { $in: ["confirmed", "completed"] }, createdAt: { $gte: active.startedAt, $lt: archivedAt } }) : Promise.resolve(0),
         ]);
-        const { visitorIds: _visitorIds, ...trafficReport } = traffic;
+        const trafficReport = {
+          pageViews: traffic.pageViews,
+          uniqueVisitors: traffic.uniqueVisitors,
+          sessions: traffic.sessions,
+          dailyVisitors: traffic.dailyVisitors,
+          topPages: traffic.topPages,
+          countries: traffic.countries,
+          devices: traffic.devices,
+          browsers: traffic.browsers,
+          operatingSystems: traffic.operatingSystems,
+          sources: traffic.sources,
+        };
         const eventConversionTotal = surface === "public" ? 0 : conversionEvents.reduce((sum: number, row: { count: number }) => sum + Number(row.count || 0), 0);
         const reporting = {
           ...trafficReport,

@@ -3,6 +3,7 @@ import AnalyticsPeriod, { type AnalyticsSurface } from "@/models/AnalyticsPeriod
 import PageView from "@/models/PageView";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER } from "@/lib/analytics/reporting";
+import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
 
 const SURFACES: AnalyticsSurface[] = ["public", "client", "client_workforce"];
 export async function ensureActiveAnalyticsPeriod(surface: AnalyticsSurface) {
@@ -32,7 +33,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
     ]);
     const archive = await AnalyticsPeriod.findOneAndUpdate(
       { _id: active._id, status: "active" },
-      { $set: { endedAt: archivedAt, archivedAt, archivedBy, archiveReason: reason, status: "archived", reporting: { pageViews, uniqueVisitors: uniqueVisitors.length, conversionEvents: conversions, analyticsEvents: events } } },
+      { $set: { endedAt: archivedAt, archivedAt, archivedBy, archiveReason: reason, status: "archived", reporting: { ...traffic, visitorIds: undefined, conversionEvents: conversions, analyticsEvents: events } } },
       { new: true },
     );
     if (!archive) throw new Error("Analytics period changed during rollover; retry safely.");

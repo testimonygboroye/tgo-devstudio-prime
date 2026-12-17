@@ -211,7 +211,7 @@ export default function AnalyticsTracker({ surface = "public" }: { surface?: Ana
       document.removeEventListener("click", handleClick, true);
       window.removeEventListener("message", handleCalendlyMessage);
     };
-  }, []);
+  }, [surface]);
 
   return null;
 }

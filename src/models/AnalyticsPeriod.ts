@@ -24,7 +24,7 @@ const S = new Schema<IAnalyticsPeriod>({
   archivedAt: Date,
   archivedBy: String,
   archiveReason: { type: String, enum: ["manual", "scheduled"] },
-  rolloverOperationKey: { type: String, sparse: true, unique: true, index: true },
+  rolloverOperationKey: { type: String, sparse: true, index: true },
   reporting: { type: Schema.Types.Mixed, default: () => ({}) },
 }, { timestamps: true });
 S.index({ surface: 1, status: 1, startedAt: -1 });

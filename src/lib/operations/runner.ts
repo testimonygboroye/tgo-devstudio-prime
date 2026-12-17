@@ -95,16 +95,19 @@ export async function processDueOperation(operationKey?: string) {
       if (!deletableIds.length) throw new Error("The selected accounts contain no deletable accounts. Founder and operation-initiator accounts are protected.");
       const session = await mongoose.startSession();
       let deletedCount = 0;
+      let deletedAccountIds: string[] = [];
       try {
         await session.withTransaction(async () => {
-          await User.updateMany({ _id: { $in: deletableIds }, role: { $ne: founderRole._id } }, { $inc: { refreshTokenVersion: 1 } }, { session });
-          const deleted = await User.deleteMany({ _id: { $in: deletableIds }, role: { $ne: founderRole._id } }, { session });
+          const existingAccounts = await User.find({ _id: { $in: deletableIds }, role: { $ne: founderRole._id } }).select("_id").session(session).lean();
+          deletedAccountIds = existingAccounts.map((account) => String(account._id));
+          await User.updateMany({ _id: { $in: deletedAccountIds }, role: { $ne: founderRole._id } }, { $inc: { refreshTokenVersion: 1 } }, { session });
+          const deleted = await User.deleteMany({ _id: { $in: deletedAccountIds }, role: { $ne: founderRole._id } }, { session });
           deletedCount = deleted.deletedCount || 0;
         });
       } finally {
         await session.endSession();
       }
-      result = { requested: ids.length, deleted: deletedCount, protectedFounderAccounts: protectedIds.length, preservedFinancialAndAuditRecords: true };
+      result = { requested: ids.length, deleted: deletedCount, deletedAccountIds, protectedFounderAccounts: protectedIds.length, preservedFinancialAndAuditRecords: true };
     }
 
     operation.status = "completed";

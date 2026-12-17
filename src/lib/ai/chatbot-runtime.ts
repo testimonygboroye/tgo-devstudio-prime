@@ -219,16 +219,19 @@ export async function processPendingAIChatRetries(limit = 3) {
  return { processed: results.length, completed: results.filter((item) => item.status === "completed").length, results };
 }
 
-async function getSession(scope:Scope,request:NextRequest,session:ChatSession){
+async function getSession(scope:Scope,request:NextRequest,session:ChatSession,retentionDays=90){
+ const safeRetentionDays=Math.max(7,Math.min(90,Number(retentionDays)||90));
+ const staleBefore=new Date(Date.now()-safeRetentionDays*24*60*60*1000);
  if(scope==="public"){
   let token=request.cookies.get(COOKIE)?.value||"";
-  let row=token?await AIChatSession.findOne({scope,publicTokenHash:hash(token)}).select("+publicTokenHash"):null;
-  if(!row){token=randomBytes(32).toString("hex");row=await AIChatSession.create({scope,publicTokenHash:hash(token),messages:[],dailyDate:dayKey(),dailyRequests:0,dailyTokens:0});}
+  let row=token?await AIChatSession.findOne({scope,publicTokenHash:hash(token),updatedAt:{$gte:staleBefore}}).select("+publicTokenHash"):null;
+  if(!row){
+   if(token)await AIChatSession.deleteOne({scope,publicTokenHash:hash(token),updatedAt:{$lt:staleBefore}});token=randomBytes(32).toString("hex");row=await AIChatSession.create({scope,publicTokenHash:hash(token),messages:[],dailyDate:dayKey(),dailyRequests:0,dailyTokens:0});}
   return {row,token};
  }
  const ownerId=session!.user._id;
- let row=await AIChatSession.findOne({scope,ownerId}).sort({updatedAt:-1});
- if(!row)row=await AIChatSession.create({scope,ownerId,messages:[],dailyDate:dayKey(),dailyRequests:0,dailyTokens:0});
+ let row=await AIChatSession.findOne({scope,ownerId,updatedAt:{$gte:staleBefore}}).sort({updatedAt:-1});
+ if(!row){await AIChatSession.deleteMany({scope,ownerId,updatedAt:{$lt:staleBefore}});row=await AIChatSession.create({scope,ownerId,messages:[],dailyDate:dayKey(),dailyRequests:0,dailyTokens:0});}
  return {row,token:""};
 }
 function attachPublicCookie(response:NextResponse,scope:Scope,token:string){if(scope==="public"&&token)response.cookies.set(COOKIE,token,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/api/public/ai-chat",maxAge:60*60*24*30});return response;}
@@ -250,7 +253,7 @@ export async function handleAIChat(request:NextRequest,scope:Scope,method:"GET"|
   providerStatus=verifiedProviders>0?"verified":"unverified";
  }
  if(method==="GET"){
-  const {row,token}=await getSession(scope,request,auth.session);
+  const {row,token}=await getSession(scope,request,auth.session,config?.retentionDays);
   const response=json({enabled:Boolean(config),providerStatus,welcomeMessage:config?.welcomeMessage||"Hello. How can I help?",messages:(row.messages||[]).slice(-40).map(m=>({messageId:m.messageId,role:m.role,content:m.content,feedback:m.feedback,sources:m.sources||[],createdAt:m.createdAt}))});
   return attachPublicCookie(response,scope,token);
  }

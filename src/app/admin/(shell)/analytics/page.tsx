@@ -16,10 +16,10 @@ export default async function AnalyticsPage() {
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 pb-10">
       <header className="admin-page-header">
-      <p className="admin-eyebrow">Intelligence · Public website</p>
+      <p className="admin-eyebrow">Intelligence · Platform-wide reporting</p>
       <h1 className="admin-page-title mt-3">Visitor analytics</h1>
       <p className="admin-page-description mt-3">
-        Public site traffic — page views, devices, referrers and live visitor presence. Defaults to a rolling 30-day UTC report. Visible to the Founder and team members explicitly granted analytics access.
+        Overall analytics combines the public website, client portal and admin portal. Filter to any one of the three surfaces; client workspaces roll into Client and admin workforce activity rolls into Admin. Defaults to a rolling 30-day UTC report.
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
         <Link href={`${getAdminBasePath()}/analytics/data-management`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Analytics Rollover →</Link>

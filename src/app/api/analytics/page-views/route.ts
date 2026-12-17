@@ -172,7 +172,6 @@ export async function GET(request: NextRequest) {
   const matchingVisitorIds = await PageView.distinct("visitorId", visitorListMatch);
 
   const visitorQuery: Record<string, unknown> = {
-    isInternal: { $ne: true },
     visitorId: { $in: matchingVisitorIds },
   };
 

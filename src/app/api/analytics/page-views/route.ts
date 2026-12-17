@@ -108,7 +108,8 @@ export async function GET(request: NextRequest) {
   const sort = searchParams.get("sort") || "recent";
 
   const dateFilter = getDateRange(searchParams);
-  const requestedSurface = searchParams.get("surface") || "public";\n  const analyticsSurface = ["public", "client", "workforce", "admin"].includes(requestedSurface) ? requestedSurface : "public";
+  const requestedSurface = searchParams.get("surface") || "public";
+  const analyticsSurface = ["public", "client", "workforce", "admin"].includes(requestedSurface) ? requestedSurface : "public";
   // Preview deployments and automated headless checks are infrastructure traffic, not people visiting the public site.
   const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, analyticsSurface };
   const recordedHosts = await PageView.distinct("host", trustedTrafficFilter);

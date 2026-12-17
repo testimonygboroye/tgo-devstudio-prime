@@ -77,7 +77,8 @@ export default function AnalyticsTracker({ surface = "public" }: { surface?: Ana
           eventId: makeId(),
           visitorId,
           sessionId,
-          eventName: "web_vital",\n          surface,
+          eventName: "web_vital",
+          surface,
           metricName: metric.name,
           metricValue: metric.value,
           metricRating: "rating" in metric ? metric.rating : undefined,
@@ -114,7 +115,7 @@ export default function AnalyticsTracker({ surface = "public" }: { surface?: Ana
       };
       const queue = readQueue(); queue.push(entry); localStorage.setItem(QUEUE_KEY, JSON.stringify(queue.slice(-100))); void flushQueue();
     } catch { /* Tracking must never disrupt page rendering. */ }
-  }, [pathname]);
+  }, [pathname, surface]);
   useEffect(() => {
     const retry = () => void flushQueue();
     window.addEventListener("online", retry); window.addEventListener("pageshow", retry); document.addEventListener("visibilitychange", retry);
@@ -193,14 +194,14 @@ export default function AnalyticsTracker({ surface = "public" }: { surface?: Ana
       const customEvent = target.getAttribute("data-analytics-event");
       if (customEvent === "newsletter_signup_click") eventName = "newsletter_signup_click";
       if (customEvent === "cta_click") eventName = "cta_click";
-      if (eventName) trackInteraction(eventName, eventTarget);
+      if (eventName) trackInteraction(eventName, surface, eventTarget);
     };
 
     const handleCalendlyMessage = (event: MessageEvent) => {
       if (!event.origin.endsWith("calendly.com")) return;
       const payload = event.data as { event?: string } | null;
       if (payload?.event === "calendly.event_scheduled") {
-        trackInteraction("calendly_event_scheduled", "calendly.com");
+        trackInteraction("calendly_event_scheduled", surface, "calendly.com");
       }
     };
 

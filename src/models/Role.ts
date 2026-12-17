@@ -27,6 +27,7 @@ export interface IRole extends Document {
   requiresTwoFactor: boolean;
   contentPermissions: Map<string, IPermissionSet>;
   analyticsPermissions: IAnalyticsPermissions;
+  featurePermissions: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -59,6 +60,7 @@ const RoleSchema = new Schema<IRole>(
       of: PermissionSetSchema,
       default: () => new Map(),
     },
+    featurePermissions: { type: [String], default: [] },
     analyticsPermissions: {
       viewOwnContentAnalytics: { type: Boolean, default: false },
       viewSiteWideAnalytics: { type: Boolean, default: false },

@@ -5,7 +5,6 @@ import WebsiteAccessControl from "@/models/WebsiteAccessControl";
 import User from "@/models/User";
 import Role from "@/models/Role";
 import { rolloverAnalytics } from "@/lib/analytics/periods";
-import AnalyticsPeriod from "@/models/AnalyticsPeriod";
 import { logAuditAction } from "@/lib/audit/logAction";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
@@ -81,7 +80,7 @@ export async function processDueOperation(operationKey?: string) {
 
   try {
     const creator = await User.findById(operation.createdBy).populate("role");
-    const role = creator?.role as any;
+    const role = creator?.role as unknown as { isFounderRole?: boolean; featurePermissions?: string[] } | undefined;
     const schedulePermission = (operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > new Date(operation.confirmedAt || operation.createdAt).getTime() + 30_000;
     const requiredPermission: Record<string,string> = { analytics_rollover: "founder.analytics.rollover", site_lock: "founder.website.access.manage", site_unlock: "founder.website.access.manage", account_deletion: "founder.accounts.delete" };
     const permissionValid = Boolean(creator && !creator.isBanned && (role?.isFounderRole || role?.featurePermissions?.includes(requiredPermission[operation.kind]) || (schedulePermission && role?.featurePermissions?.includes("founder.website.access.schedule"))));
@@ -99,8 +98,9 @@ export async function processDueOperation(operationKey?: string) {
       ).lean();
       result = { mode: access?.mode, changedAt: now.toISOString() };
     } else if (operation.kind === "account_deletion") {
-      const rawIds = Array.isArray((operation.payload as any)?.userIds) ? (operation.payload as any).userIds : [];
-      const ids = [...new Set(rawIds.filter((id: unknown): id is string => typeof id === "string" && Types.ObjectId.isValid(id)))];
+      const payload = operation.payload as Record<string, unknown>;
+      const rawIds = Array.isArray(payload.userIds) ? payload.userIds : [];
+      const ids = [...new Set(rawIds.filter((id): id is string => typeof id === "string" && Types.ObjectId.isValid(id)))];
       if (!ids.length) throw new Error("No valid account IDs were selected.");
       const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
       if (!founderRole?._id) throw new Error("Founder role could not be resolved; account deletion was blocked.");

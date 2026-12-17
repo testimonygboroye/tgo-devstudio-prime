@@ -12,6 +12,7 @@ interface RoleData {
   canDeleteUsers: boolean;
   requiresTwoFactor: boolean;
   contentPermissions: Record<string, { create: boolean; edit: boolean; publish: boolean; delete: boolean; viewAnalytics: boolean }>;
+  featurePermissions?: string[];
 }
 
 export default function EditRoleClient() {
@@ -32,6 +33,7 @@ export default function EditRoleClient() {
           canDeleteUsers: data.role.canDeleteUsers,
           requiresTwoFactor: data.role.requiresTwoFactor,
           contentPermissions: data.role.contentPermissions || {},
+          featurePermissions: data.role.featurePermissions || [],
         });
       }
       setIsLoading(false);

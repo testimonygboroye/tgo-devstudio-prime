@@ -273,7 +273,7 @@ export default function AnalyticsClient() {
   const queryString = useMemo(() => {
     const params = new URLSearchParams();
 
-    params.set("limit", "250");
+    params.set("limit", "250");\n    params.set("surface", surface);
 
     if (host) params.set("host", host);
     if (provider) params.set("provider", provider);
@@ -407,7 +407,7 @@ export default function AnalyticsClient() {
 
   return (
     <div className="space-y-8">
-      <p className="text-xs leading-relaxed text-neutral-500">Unique visitor counts represent browser profiles, not verified individual people. A person using another browser, private browsing, a different domain, or cleared site storage can appear as a separate visitor.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-800 bg-base-900/60 p-3">\n        <label className="text-sm font-medium text-neutral-300">Analytics source <select value={surface} onChange={(event) => setSurface(event.target.value)} className="ml-2 rounded-lg border border-base-700 bg-base-950 px-3 py-2 text-sm text-white"><option value="all">Overall · all client-facing areas</option><option value="public">Public website</option><option value="client">Client portal</option><option value="client_workforce">Client workforce portal</option></select></label>\n        <span className="text-xs text-neutral-500">Admin pages and admin workforce activity are excluded.</span>\n      </div>\n      <p className="text-xs leading-relaxed text-neutral-500">Unique visitor counts represent browser profiles, not verified individual people. A person using another browser, private browsing, a different domain, or cleared site storage can appear as a separate visitor.</p>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-800/80 bg-base-900/70 px-4 py-3" aria-live="polite">
         <span className="text-xs text-neutral-500">
           {lastUpdatedAt ? `Live data · Updated ${formatDate(lastUpdatedAt.toISOString())} · Auto-refreshes every 30 seconds` : "Loading live analytics…"}

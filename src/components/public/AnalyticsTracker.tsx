@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useReportWebVitals } from "next/web-vitals";
 
-type AnalyticsSurface = "public" | "client" | "client_workforce";
+type AnalyticsSurface = "public" | "client" | "admin";
 type QueuedView = { eventId: string; visitorId: string; sessionId: string; path: string; url: string; surface: AnalyticsSurface; metadata: Record<string, unknown> };
 const QUEUE_KEY = "tgo-analytics-queue-v1";
 const VISITOR_KEY = "tgo-analytics-visitor-v1";

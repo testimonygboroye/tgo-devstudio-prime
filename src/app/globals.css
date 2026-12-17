@@ -3178,3 +3178,117 @@ main > section[class*="-intro"]:first-of-type p {
     border-radius:14px!important;
   }
 }
+
+
+/* =========================================================
+   TGO RESPONSIVE ART DIRECTION + CROSS-PORTAL OVERFLOW GUARDS
+   ========================================================= */
+.tgo-public-art-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(34rem, 76svh, 56rem);
+  overflow: clip;
+  background: #0a1020;
+}
+.tgo-public-art-hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tgo-public-art-hero__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  object-fit: cover;
+  object-position: var(--tgo-hero-position, center center);
+}
+.tgo-public-art-hero__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5,8,18,.86) 0%, rgba(5,8,18,.60) 48%, rgba(5,8,18,.16) 100%),
+    linear-gradient(0deg, rgba(5,8,18,.58), transparent 38%, rgba(5,8,18,.12));
+}
+.tgo-public-art-hero__content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-width: 0;
+}
+.tgo-public-art-hero :where(h1,h2,p,a,button,span) { overflow-wrap: anywhere; }
+.tgo-public-art-hero :where(h1,h2) { text-wrap: balance; }
+.tgo-public-art-hero :where(.home-container) { min-width: 0; }
+.home-hero { isolation: isolate; }
+.home-hero-cms-background {
+  display: block !important;
+  visibility: visible !important;
+  z-index: 0 !important;
+  opacity: .22 !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+  will-change: auto;
+}
+.home-hero-cms-background::after {
+  background:
+    linear-gradient(90deg, rgba(7,9,16,.78) 0%, rgba(7,9,16,.48) 52%, rgba(7,9,16,.22) 100%),
+    linear-gradient(0deg, rgba(9,12,19,.82) 0%, rgba(9,12,19,.04) 64%) !important;
+}
+.home-hero > :not(.home-hero-cms-background) { position: relative; }
+.home-hero-grid { min-width: 0; }
+.home-hero-copy, .home-visual-wrap, .home-product-window { min-width: 0; }
+.tgo-admin-root, .tgo-admin-root main, .tgo-admin-root section,
+.tgo-workforce-root, .tgo-client-root,
+.tgo-admin-sidebar, .tgo-admin-sidebar nav { min-width: 0; }
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) :where(input,select,textarea,button) {
+  max-width: 100%;
+}
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) :where(input,textarea,select) {
+  min-width: 0;
+}
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) input::placeholder,
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) :where(h1,h2,h3,p,a,span,label,small,strong,b) {
+  overflow-wrap: anywhere;
+}
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) :where(.grid > *, .flex > *) {
+  min-width: 0;
+}
+.tgo-admin-nav-search { width: 100%; min-width: 0; }
+.tgo-admin-nav-search input { width: 100%; min-width: 0; }
+@media (max-width: 760px) {
+  .tgo-public-art-hero { min-height: clamp(36rem, 78svh, 48rem); align-items: flex-end; }
+  .tgo-public-art-hero__media img { object-position: var(--tgo-hero-position, 62% center); }
+  .tgo-public-art-hero__shade {
+    background:
+      linear-gradient(180deg, rgba(5,8,18,.12) 0%, rgba(5,8,18,.32) 34%, rgba(5,8,18,.88) 100%),
+      linear-gradient(90deg, rgba(5,8,18,.22), rgba(5,8,18,.04));
+  }
+  .home-hero { min-height: 0; }
+  .home-hero-cms-background { background-position: center 32% !important; opacity: .19 !important; }
+  .home-hero-cms-background::after {
+    background: linear-gradient(180deg, rgba(7,9,16,.18) 0%, rgba(7,9,16,.36) 38%, rgba(9,12,19,.92) 100%) !important;
+  }
+  .tgo-admin-root :where(.overflow-hidden) { min-width: 0; }
+}
+@media (max-width: 390px) {
+  .tgo-public-art-hero { min-height: 34rem; }
+  .tgo-public-art-hero__content .home-container { width: calc(100% - 2rem); }
+  .tgo-admin-nav-search { gap: .4rem; padding-inline: .65rem; }
+  .tgo-admin-nav-search input { font-size: 11px; }
+}

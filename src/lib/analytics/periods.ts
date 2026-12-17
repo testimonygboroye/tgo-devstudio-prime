@@ -7,6 +7,12 @@ import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
 
 const SURFACES: AnalyticsSurface[] = ["public", "client", "client_workforce"];
 export async function ensureActiveAnalyticsPeriod(surface: AnalyticsSurface) {
+  if (surface === "public") {
+    await Promise.all([
+      PageView.updateMany({ surface: { $exists: false } }, { $set: { surface: "public" } }),
+      AnalyticsEvent.updateMany({ surface: { $exists: false } }, { $set: { surface: "public" } }),
+    ]);
+  }
   let period = await AnalyticsPeriod.findOne({ surface, status: "active" }).sort({ startedAt: -1 });
   if (!period) {
     const [firstView, firstEvent] = await Promise.all([

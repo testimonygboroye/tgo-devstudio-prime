@@ -6,7 +6,6 @@ import AnalyticsEvent from "@/models/AnalyticsEvent";
 import ContactSubmission from "@/models/ContactSubmission";
 import NewsletterSubscriber from "@/models/NewsletterSubscriber";
 import ConsultationBooking from "@/models/ConsultationBooking";
-import Visitor from "@/models/Visitor";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER } from "@/lib/analytics/reporting";
 import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
 

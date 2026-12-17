@@ -27,7 +27,8 @@ export async function GET(request: NextRequest) {
     } else if (due.kind === "account_deletion") {
       const ids = Array.isArray((due.payload as any)?.userIds) ? (due.payload as any).userIds : [];
       const founderRole = await (await import("@/models/Role")).default.findOne({ isFounderRole: true }).select("_id").lean();
-      const safeIds = ids.filter((id: string) => String(id) && (!founderRole || String(id) !== String(founderRole._id)));
+      if (!founderRole?._id) throw new Error("Founder role could not be resolved; account deletion was blocked for safety.");
+      const safeIds = ids.filter((id: string) => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id));
       await User.updateMany({ _id: { $in: safeIds } }, { $inc: { refreshTokenVersion: 1 } });
       await User.deleteMany({ _id: { $in: safeIds }, role: { $ne: founderRole?._id } });
     }

@@ -14,8 +14,10 @@ export default function FounderConfirmationClient() {
       const response = await fetch("/api/founder/operations/confirm", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({operationKey,token,password}) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Confirmation failed.");
-      setMessage("Operation confirmed and scheduled. You can return to the Founder Operations page.");
+      const completed = result.status === "executed";
+      setMessage(completed ? "Confirmed successfully. The operation has completed. Redirecting you to the updated control page…" : "Confirmed successfully. The operation is scheduled. Redirecting you to Scheduled Operations…");
       setPassword("");
+      if (typeof result.redirectTo === "string" && result.redirectTo.startsWith("/")) window.setTimeout(() => window.location.assign(result.redirectTo), 1800);
     } catch(error) { setMessage(error instanceof Error ? error.message : "Confirmation failed."); }
     finally { setBusy(false); }
   }

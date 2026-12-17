@@ -16,7 +16,7 @@ const MAX_ATTEMPTS = 5;
 export async function processDueOperation(operationKey?: string) {
   const now = new Date();
   const eligible = operationKey
-    ? { operationKey, status: { $in: ["scheduled", "processing"] } }
+    ? { operationKey, status: "scheduled" }
     : {
         executeAt: { $lte: now },
         $or: [
@@ -85,6 +85,8 @@ export async function processDueOperation(operationKey?: string) {
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 1000) : "Operation failed.";
     operation.lastError = message;
+    await logAuditAction({ actorId: operation.createdBy, method: "POST", path: `/api/founder/operations/${operation.kind}/failed` });
+    void notifyFounders({ category: "system", title: "Scheduled operation failed", body: `${operation.kind.replace(/_/g, " ")} did not complete successfully: ${message}`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "Review failure", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation._id) }).catch(() => undefined);
     if (Number(operation.attempts || 0) < MAX_ATTEMPTS) {
       operation.status = "scheduled";
       operation.executeAt = new Date(Date.now() + Math.min(15, Number(operation.attempts || 1) * 2) * 60 * 1000);

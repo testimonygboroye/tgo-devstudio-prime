@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     const userAgent = request.headers.get("user-agent") || "";
     const host = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
       .split(",")[0].trim().toLowerCase().split(":")[0];
-    const isPreview = /^tgo-devstudio-prime-[a-z0-9]+-testimonygboroye\.vercel\.app$/.test(host);
+    const isPreview = host.endsWith(".vercel.app") && !["tgo-devstudio-prime.vercel.app", "tgo-devstudio-prime-testimonygboroye.vercel.app"].includes(host);
     if (isPreview || new RegExp(ANALYTICS_BOT_USER_AGENT_PATTERN, "i").test(userAgent)) {
       return NextResponse.json({ status: "ok", ignored: true }, { headers: { "Cache-Control": "no-store" } });
     }

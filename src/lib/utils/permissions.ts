@@ -46,3 +46,14 @@ export function sanitizeAnalyticsPermissions(input: unknown) {
     viewFormSubmissionData: Boolean(permissions.viewFormSubmissionData),
   };
 }
+
+
+const FOUNDER_FEATURE_PERMISSIONS = new Set([
+  "founder.analytics.view", "founder.analytics.archive", "founder.analytics.rollover",
+  "founder.website.access.manage", "founder.website.access.schedule",
+  "founder.accounts.delete", "founder.operations.manage",
+]);
+export function sanitizeFeaturePermissions(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  return [...new Set(input.filter((value): value is string => typeof value === "string" && FOUNDER_FEATURE_PERMISSIONS.has(value)))];
+}

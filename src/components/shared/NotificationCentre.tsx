@@ -183,6 +183,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const requestSequence = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
   const loadedHistoryRef = useRef(false);
@@ -280,10 +281,11 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
       const response = await fetch("/api/platform/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(id ? { id, action } : { markAllRead: true }),
+        body: JSON.stringify(id ? { id, action } : action === "selected-read" ? { action, ids: selectedIds } : { markAllRead: true }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Update failed.");
+      setSelectedIds([]);
       window.dispatchEvent(new Event("tgo:notifications-updated"));
       await load();
     } catch (cause) {
@@ -318,7 +320,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
             Refreshes quietly while this page is active.
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2"><button type="button" onClick={()=>setSelectedIds(visibleNotifications.filter(item=>!item.readAt).map(item=>item.id))} className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]">Select unread</button>{selectedIds.length>0&&<button type="button" onClick={()=>void update(null,"selected-read")} className="inline-flex min-h-10 items-center rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-semibold text-cyan-300">Mark selected ({selectedIds.length}) read</button>}<button type="button" onClick={()=>void update(null,"read")} disabled={!visibleNotifications.some(item=>!item.readAt)} className="inline-flex min-h-10 items-center rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-semibold text-cyan-300 disabled:opacity-40">Mark all unread read</button>
           <button
             type="button"
             onClick={() => void load()}
@@ -526,6 +528,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
           <div className="divide-y divide-[var(--border-subtle)]">
             {visibleNotifications.map((notice) => (
               <article key={notice.id} className="flex gap-3 p-4 transition hover:bg-[var(--bg-surface-2)]/50 sm:gap-4 sm:p-5">
+                <label className="mt-1 flex shrink-0 items-start" aria-label={"Select notification: "+notice.title}><input type="checkbox" checked={selectedIds.includes(notice.id)} onChange={event=>setSelectedIds(ids=>event.target.checked?[...ids,notice.id]:ids.filter(id=>id!==notice.id))}/></label>
                 <span
                   aria-label={notice.readAt ? "Read" : "Unread"}
                   className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${
@@ -568,9 +571,6 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
                     {notice.href && (
                       <Link
                         href={notice.href}
-                        onClick={() => {
-                          if (!notice.readAt) void update(notice.id, "read");
-                        }}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-cyan-200"
                       >
                         {notice.actionLabel || "Open details"}

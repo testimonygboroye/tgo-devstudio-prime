@@ -55,7 +55,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
   await migrateLegacySurfaces();
   if (operationKey) {
     const previous = await AnalyticsPeriod.find({ rolloverOperationKey: operationKey, status: "archived" }).sort({ surface: 1 }).lean();
-    if (previous.length === SURFACES.length) return { archivedAt: previous[0].archivedAt?.toISOString(), archives: previous.map((item) => ({ archiveId: String(item._id), surface: item.surface, archivedAt: item.archivedAt?.toISOString(), startedAt: item.startedAt.toISOString(), endedAt: item.endedAt?.toISOString(), reporting: item.reporting })) };
+    if (previous.length === SURFACES.length + 1) return { archivedAt: previous[0].archivedAt?.toISOString(), archives: previous.map((item) => ({ archiveId: String(item._id), surface: item.surface, archivedAt: item.archivedAt?.toISOString(), startedAt: item.startedAt.toISOString(), endedAt: item.endedAt?.toISOString(), reporting: item.reporting })) };
     if (previous.length) throw new Error("A partial analytics rollover was detected; automatic replay was stopped for safety.");
   }
   const archivedAt = new Date();
@@ -159,6 +159,89 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
           nextPeriodId: String(next._id),
         });
       }
+    });
+
+    // Preserve a combined all-platform report as well as the three source reports.
+    const windows = archives.map((archive) => ({
+      surface: archive.surface as AnalyticsSurface,
+      startedAt: new Date(String(archive.startedAt)),
+    }));
+    const overallTraffic = await getPublicTrafficAggregate({
+      ...TRUSTED_ANALYTICS_TRAFFIC_FILTER,
+      surface: { $in: SURFACES },
+      $or: windows.map((window) => ({ surface: window.surface, createdAt: { $gte: window.startedAt, $lt: archivedAt } })),
+    }, { bucketFormat: "%Y-%m-%d" });
+    const reports = archives.map((archive) => archive.reporting as Record<string, any>);
+    const sumField = (field: string) => reports.reduce((total, report) => total + Number(report[field] || 0), 0);
+    const mergeRows = (field: string, keyFields: string[], numericFields: string[]) => {
+      const merged = new Map<string, Record<string, any>>();
+      for (const report of reports) {
+        const values = Array.isArray(report[field]) ? report[field] as Array<Record<string, any>> : [];
+        for (const row of values) {
+          const key = keyFields.map((key) => String(row[key] ?? "")).join("|");
+          const current = merged.get(key) || Object.fromEntries(keyFields.map((name) => [name, row[name]]));
+          for (const numeric of numericFields) current[numeric] = Number(current[numeric] || 0) + Number(row[numeric] || 0);
+          merged.set(key, current);
+        }
+      }
+      return [...merged.values()].sort((a, b) => Number(b[numericFields[0]] || 0) - Number(a[numericFields[0]] || 0));
+    };
+    const overallConversions = sumField("conversions");
+    const overallReporting = {
+      pageViews: overallTraffic.pageViews,
+      uniqueVisitors: overallTraffic.uniqueVisitors,
+      sessions: overallTraffic.sessions,
+      dailyVisitors: overallTraffic.dailyVisitors,
+      topPages: mergeRows("topPages", ["path"], ["views", "visitors"]).slice(0, 20),
+      countries: mergeRows("countries", ["country"], ["views", "visitors"]),
+      devices: mergeRows("devices", ["device"], ["views", "visitors"]),
+      browsers: mergeRows("browsers", ["browser"], ["views", "visitors"]),
+      operatingSystems: mergeRows("operatingSystems", ["operatingSystem"], ["views", "visitors"]),
+      sources: mergeRows("sources", ["source"], ["views", "visitors"]),
+      campaigns: mergeRows("campaigns", ["source", "medium", "campaign"], ["views", "visitors"]).slice(0, 50),
+      eventBreakdown: mergeRows("eventBreakdown", ["eventName"], ["count"]),
+      conversionEvents: mergeRows("conversionEvents", ["eventName"], ["count"]),
+      analyticsEvents: sumField("analyticsEvents"),
+      webVitals: (() => {
+        const values = new Map<string, Record<string, any>>();
+        for (const report of reports) for (const row of Array.isArray(report.webVitals) ? report.webVitals as Array<Record<string, any>> : []) {
+          const key = String(row.metricName || "") + "|" + String(row.deviceType || "");
+          const current = values.get(key) || { metricName: row.metricName, deviceType: row.deviceType, samples: 0, weightedTotal: 0, worst: 0 };
+          const samples = Number(row.samples || 0);
+          current.samples += samples;
+          current.weightedTotal += Number(row.average || 0) * samples;
+          current.worst = Math.max(Number(current.worst || 0), Number(row.worst || 0));
+          values.set(key, current);
+        }
+        return [...values.values()].map((row) => ({ metricName: row.metricName, deviceType: row.deviceType, samples: row.samples, average: row.samples ? Number((row.weightedTotal / row.samples).toFixed(2)) : 0, worst: row.worst }));
+      })(),
+      contactSubmissions: sumField("contactSubmissions"),
+      newsletterSubscriptions: sumField("newsletterSubscriptions"),
+      completedBookings: sumField("completedBookings"),
+      conversions: overallConversions,
+      conversionRate: overallTraffic.uniqueVisitors ? Number(((overallConversions / overallTraffic.uniqueVisitors) * 100).toFixed(2)) : 0,
+      includedSurfaces: SURFACES,
+    };
+    const overallStartedAt = windows.reduce((earliest, item) => item.startedAt < earliest ? item.startedAt : earliest, archivedAt);
+    const [overallArchive] = await AnalyticsPeriod.create([{
+      periodKey: randomUUID(),
+      surface: "all",
+      startedAt: overallStartedAt,
+      endedAt: archivedAt,
+      archivedAt,
+      archivedBy,
+      archiveReason: reason,
+      rolloverOperationKey: operationKey,
+      status: "archived",
+      reporting: overallReporting,
+    }], { session });
+    archives.push({
+      archiveId: String(overallArchive._id),
+      surface: "all",
+      archivedAt: archivedAt.toISOString(),
+      startedAt: overallStartedAt.toISOString(),
+      endedAt: archivedAt.toISOString(),
+      reporting: overallReporting,
     });
   } finally {
     await session.endSession();

@@ -84,7 +84,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
             <div className="space-y-3 px-6 py-5">
               <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] p-3"><Sparkles size={17} className="shrink-0 text-violet-300"/><span className="text-sm text-slate-200">A focused workspace with less browser clutter.</span></div>
               <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] p-3"><ShieldCheck size={17} className="shrink-0 text-cyan-200"/><span className="text-sm text-slate-200">Your sign-in and device permissions remain protected.</span></div>
-              <p className="text-xs leading-5 text-slate-400">Your browser or operating system controls the final installation confirmation. Websites cannot replace or customise that system-owned prompt.</p>
+              <p className="text-xs leading-5 text-slate-400">This is TGO DevStudio’s own installation confirmation. When you continue, your browser securely completes the installation on this device.</p>
             </div>
             <div className="flex flex-col gap-2 border-t border-white/10 px-6 py-5 sm:flex-row">
               <button type="button" onClick={() => void continueInstall()} disabled={busy} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-[#071126] hover:bg-cyan-200 disabled:opacity-60">{busy ? "Opening device installer…" : "Continue to install"} <Download size={16}/></button>

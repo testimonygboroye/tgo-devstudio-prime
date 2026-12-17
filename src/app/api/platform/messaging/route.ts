@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ status: "ok", position });
   }
 
-  if (["markMessageRead", "markMessageUnread", "markSelectedRead", "markAllUnreadRead"].includes(String(body.action))) {
+  if (["markMessageRead", "markMessageUnread", "markSelectedRead", "markSelectedUnread", "markAllUnreadRead"].includes(String(body.action))) {
     const conversationId = String(body.conversationId || "");
     if (!Types.ObjectId.isValid(conversationId)) return fail("A valid conversation ID is required.");
     const conversation = await UnifiedConversation.findOne({ _id: conversationId, memberIds: actorId }).select("_id").lean();
@@ -185,10 +185,13 @@ export async function POST(request: NextRequest) {
       const message = await UnifiedMessage.findOne(filter).select("_id").lean();
       if (!message) return forbiddenResponse("That message cannot be updated by this account.");
       result = await UnifiedMessage.updateOne(filter, body.action === "markMessageRead" ? { $addToSet: { readBy: actorId }, $set: { status: "read" } } : { $pull: { readBy: actorId }, $set: { status: "sent" } });
-    } else if (body.action === "markSelectedRead") {
+    } else if (body.action === "markSelectedRead" || body.action === "markSelectedUnread") {
       const ids = Array.isArray(body.messageIds) ? [...new Set(body.messageIds.filter((id): id is string => typeof id === "string" && Types.ObjectId.isValid(id)))].slice(0, 300) : [];
-      if (!ids.length) return fail("Select at least one unread message.");
-      result = await UnifiedMessage.updateMany({ ...baseFilter, _id: { $in: ids.map(id => new Types.ObjectId(id)) }, readBy: { $ne: actorId } }, { $addToSet: { readBy: actorId }, $set: { status: "read" } });
+      if (!ids.length) return fail("Select at least one message.");
+      const selectedFilter = { ...baseFilter, _id: { $in: ids.map(id => new Types.ObjectId(id)) } };
+      result = body.action === "markSelectedRead"
+        ? await UnifiedMessage.updateMany({ ...selectedFilter, readBy: { $ne: actorId } }, { $addToSet: { readBy: actorId }, $set: { status: "read" } })
+        : await UnifiedMessage.updateMany({ ...selectedFilter, readBy: actorId }, { $pull: { readBy: actorId }, $set: { status: "sent" } });
     } else {
       result = await UnifiedMessage.updateMany({ ...baseFilter, readBy: { $ne: actorId } }, { $addToSet: { readBy: actorId }, $set: { status: "read" } });
     }

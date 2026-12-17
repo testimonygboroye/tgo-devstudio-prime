@@ -1,6 +1,6 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
 
-export type ConversationKind = "direct" | "group" | "channel" | "whatsapp" | "ai";
+export type ConversationKind = "direct" | "group" | "channel" | "whatsapp" | "ai" | "automation";
 export interface IUnifiedConversation extends Document {
   kind: ConversationKind;
   title: string;
@@ -17,7 +17,7 @@ export interface IUnifiedConversation extends Document {
   updatedAt: Date;
 }
 const ConversationSchema = new Schema<IUnifiedConversation>({
-  kind: { type: String, enum: ["direct", "group", "channel", "whatsapp", "ai"], required: true, index: true },
+  kind: { type: String, enum: ["direct", "group", "channel", "whatsapp", "ai", "automation"], required: true, index: true },
   title: { type: String, trim: true, maxlength: 160, default: "" },
   createdBy: { type: Schema.Types.ObjectId, ref: "User", index: true },
   memberIds: [{ type: Schema.Types.ObjectId, ref: "User" }],

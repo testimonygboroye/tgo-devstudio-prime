@@ -5,6 +5,7 @@ import { logAuditAction } from "@/lib/audit/logAction";
 import jwt from "jsonwebtoken";
 import { connectToDatabase } from "@/lib/db";
 import PrelaunchControl from "@/models/PrelaunchControl";
+import WebsiteAccessControl from "@/models/WebsiteAccessControl";
 
 const INTERNAL_ADMIN_SEGMENT = "admin";
 const STATE_CHANGING_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
@@ -26,6 +27,14 @@ const PUBLIC_SUBMISSION_PATTERNS = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  let accessMode: "legacy" | "locked" | "unlocked" = "legacy";
+  try {
+    await connectToDatabase();
+    const access = await WebsiteAccessControl.findOne().select("mode").lean();
+    if (access?.mode === "locked" || access?.mode === "unlocked") accessMode = access.mode;
+  } catch {
+    // Preserve the existing environment-controlled gate if the access state cannot be read.
+  }
 
   if (pathname.startsWith("/api/")) {
     if (STATE_CHANGING_METHODS.includes(request.method) && !verifyRequestOrigin(request)) {
@@ -57,7 +66,12 @@ export async function proxy(request: NextRequest) {
     /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webmanifest|webp|woff2?|ttf|xml)$/i.test(pathname) ||
     ["/opengraph-image", "/twitter-image", "/apple-icon", "/icon", "/favicon.ico", "/manifest.json", "/offline.html", "/robots.txt", "/sitemap.xml"].includes(pathname);
 
-  if (!isPublicGatePath && !isStaticAsset && process.env.PRELAUNCH_GATE_ENABLED !== "false") {
+  if (accessMode === "unlocked" && isPublicGatePath) {
+    return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+  }
+
+  const gateEnabled = accessMode === "locked" || (accessMode === "legacy" && process.env.PRELAUNCH_GATE_ENABLED !== "false");
+  if (!isPublicGatePath && !isStaticAsset && gateEnabled) {
     const token = request.cookies.get("tgo_founder_device_access")?.value;
     let validDevice = false;
 

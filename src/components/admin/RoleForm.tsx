@@ -23,6 +23,7 @@ const EMPTY_PERMISSION: PermissionSet = {
 interface RoleFormProps {
   mode: "create" | "edit";
   roleId?: string;
+  canDelegateFounderPermissions?: boolean;
   initialData?: {
     name: string;
     hierarchyLevel: number;
@@ -35,7 +36,7 @@ interface RoleFormProps {
   };
 }
 
-export default function RoleForm({ mode, roleId, initialData }: RoleFormProps) {
+export default function RoleForm({ mode, roleId, initialData, canDelegateFounderPermissions = false }: RoleFormProps) {
   const router = useRouter();
   const [name, setName] = useState(initialData?.name || "");
   const [hierarchyLevel, setHierarchyLevel] = useState(initialData?.hierarchyLevel ?? 100);
@@ -178,7 +179,7 @@ export default function RoleForm({ mode, roleId, initialData }: RoleFormProps) {
           </div>
         </div>
 
-        <div className="rounded-lg border border-brand-cyan-400/20 bg-base-950 p-5 space-y-3">
+        {canDelegateFounderPermissions ? <div className="rounded-lg border border-brand-cyan-400/20 bg-base-950 p-5 space-y-3">
           <div>
             <p className="text-sm font-semibold text-neutral-100">Founder-controlled feature permissions</p>
             <p className="mt-1 text-xs text-neutral-400">These sensitive capabilities are assigned to the Founder by default. Only the Founder can delegate them. Grant only to trusted team members.</p>
@@ -201,7 +202,7 @@ export default function RoleForm({ mode, roleId, initialData }: RoleFormProps) {
               </label>
             ))}
           </div>
-        </div>
+        </div> : null}
 
         <div className="space-y-3">
           <p className="text-sm font-semibold text-neutral-200">Content Permissions</p>

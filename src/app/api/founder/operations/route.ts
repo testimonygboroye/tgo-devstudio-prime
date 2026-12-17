@@ -20,7 +20,7 @@ const permissionByKind: Record<string,string> = {
 };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 function canManageKind(session: AuthenticatedSession, kind: string, executeAt?: Date, createdAt?: Date) {
-  if (session?.role?.isFounderRole) return true;
+  if (session?.role?.isFounderRole || session?.role?.featurePermissions?.includes("founder.operations.manage")) return true;
   const permissions: string[] = session?.role?.featurePermissions || [];
   if (kind === "site_lock" || kind === "site_unlock") {
     return permissions.includes("founder.website.access.manage") || (Boolean(executeAt && executeAt.getTime() > (createdAt?.getTime() ?? Date.now())) && permissions.includes("founder.website.access.schedule"));

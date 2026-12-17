@@ -8,6 +8,7 @@ import {
 
 export interface IPageView extends Document {
   path: string;
+  analyticsSurface?: "public" | "client" | "workforce" | "admin";
   eventId?: string;
   visitorId: string;
   isInternal?: boolean;
@@ -41,6 +42,7 @@ export interface IPageView extends Document {
 
 const PageViewSchema = new Schema<IPageView>(
   {
+    analyticsSurface: { type: String, enum: ["public", "client", "workforce", "admin"], default: "public", index: true },
     path: {
       type: String,
       required: true,
@@ -120,9 +122,8 @@ const PageViewSchema = new Schema<IPageView>(
   }
 );
 
-PageViewSchema.index({
-  createdAt: -1,
-});
+PageViewSchema.index({ createdAt: -1, analyticsSurface: 1 });
+PageViewSchema.index({ analyticsSurface: 1, createdAt: -1, isInternal: 1 });
 
 PageViewSchema.index({
   visitorId: 1,

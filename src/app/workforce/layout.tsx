@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, Settings2, ArrowLeft, Bell } from "lucide-react";
 import { getAdminBasePath } from "@/lib/adminPath";
-import AnalyticsTracker from "@/components/public/AnalyticsTracker";
 
 export const metadata: Metadata = { title: "Workforce Portal | TGO DevStudio", applicationName: "TGO DevStudio Workforce Portal", manifest: "/api/manifest-workforce", robots: { index: false, follow: false }, appleWebApp: { capable: true, title: "TGO Workforce", statusBarStyle: "black-translucent" } };
 
@@ -18,7 +17,6 @@ const links = [
 
 export default function WorkforceLayout({ children }: { children: React.ReactNode }) {
   return <div className="min-h-dvh bg-[var(--bg-page)] text-[var(--text-primary)]">
-    <AnalyticsTracker surface="admin" />
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur">
       <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link href="/workforce" className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 font-bold text-white">T</span><span className="min-w-0"><span className="block break-words text-sm font-bold">TGO DevStudio</span><span className="block text-[10px] font-semibold uppercase tracking-[.18em] text-cyan-400">Workforce Portal</span></span></Link>

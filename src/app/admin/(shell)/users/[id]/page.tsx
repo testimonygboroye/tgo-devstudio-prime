@@ -17,7 +17,7 @@ export default async function UserEditPage() {
       <p className="font-mono text-xs uppercase tracking-widest text-neutral-400">Admin</p>
       <h1 className="mt-1 text-3xl font-bold brand-gradient-text">Edit User</h1>
       <div className="mt-8">
-        <UserEditClient canRequestDeletion={session.role.isFounderRole || Boolean(session.role.featurePermissions?.includes("founder.accounts.delete"))} />
+        <UserEditClient canRequestDeletion={session.role.isFounderRole || Boolean(session.role.featurePermissions?.includes("founder.accounts.delete"))} accountManagementHref={getAdminBasePath()+"/account-management"} />
       </div>
     </div>
   );

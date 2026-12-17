@@ -189,7 +189,7 @@ export async function POST(request: NextRequest) {
       path,
     });
 
-    const now = new Date();
+    const now = new Date();\n    const analyticsSurface = getAnalyticsSurface(path, deploymentHost);
 
     await connectToDatabase();
 
@@ -208,7 +208,7 @@ export async function POST(request: NextRequest) {
       const result = await PageView.updateOne(
         { eventId },
         { $setOnInsert: {
-          eventId, path, visitorId, sessionId, userAgent, referrer, isInternal: Boolean(existingVisitor?.isInternal), isSuspectedAutomation,
+          eventId, path, visitorId, sessionId, userAgent, referrer, analyticsSurface, isInternal: Boolean(existingVisitor?.isInternal), isSuspectedAutomation,
           host: deploymentHost, deploymentProvider, language: client.language,
           deviceType: parsedUserAgent.deviceType, browser: parsedUserAgent.browser,
           operatingSystem: parsedUserAgent.operatingSystem, country: geo.country,

@@ -12,6 +12,7 @@ import NewsletterSubscriber from "@/models/NewsletterSubscriber";
 import ConsultationBooking from "@/models/ConsultationBooking";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER, getDefaultAnalyticsRange, getUtcDayRange } from "@/lib/analytics/reporting";
 import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
+import { ensureActiveAnalyticsPeriod, SURFACES } from "@/lib/analytics/periods";
 
 export const dynamic = "force-dynamic";
 
@@ -152,7 +153,7 @@ export async function GET(request: NextRequest) {
   const surfaceParam = new URL(request.url).searchParams.get("surface") || "all";
   const allowedSurfaces = ["public", "client", "client_workforce"];
   const surfaceFilter = allowedSurfaces.includes(surfaceParam) ? { surface: surfaceParam } : { surface: { $in: allowedSurfaces } };
-  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, ...surfaceFilter };
+  const selectedSurfaces = allowedSurfaces.includes(surfaceParam) ? [surfaceParam] : SURFACES;\n  const activePeriods = await Promise.all(selectedSurfaces.map((surface) => ensureActiveAnalyticsPeriod(surface as any)));\n  const activePeriodMatch = { $or: activePeriods.map((period) => ({ surface: period.surface, createdAt: { $gte: period.startedAt } })) };\n  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, ...surfaceFilter, ...activePeriodMatch };
   const match = { ...trustedTrafficFilter, createdAt: { $gte: start, $lt: end } };
   const bucketFormat = durationMs <= 48 * 60 * 60 * 1000 ? "%Y-%m-%d %H:00" : "%Y-%m-%d";
 

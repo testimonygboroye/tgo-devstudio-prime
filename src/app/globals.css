@@ -3323,7 +3323,7 @@ main > section[class*="-intro"]:first-of-type p {
   z-index: 0 !important;
   overflow: hidden;
   pointer-events: none;
-  opacity: var(--tgo-home-hero-opacity, .18) !important;
+  opacity: var(--tgo-home-hero-opacity, .28) !important;
   background: transparent !important;
   mix-blend-mode: normal !important;
   mask-image: none !important;

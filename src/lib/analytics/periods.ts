@@ -218,8 +218,8 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
           const key = String(row.metricName || "") + "|" + String(row.deviceType || "");
           const current = values.get(key) || { metricName: row.metricName, deviceType: row.deviceType, samples: 0, weightedTotal: 0, worst: 0 };
           const samples = Number(row.samples || 0);
-          current.samples += samples;
-          current.weightedTotal += Number(row.average || 0) * samples;
+          current.samples = Number(current.samples || 0) + samples;
+          current.weightedTotal = Number(current.weightedTotal || 0) + Number(row.average || 0) * samples;
           current.worst = Math.max(Number(current.worst || 0), Number(row.worst || 0));
           values.set(key, current);
         }

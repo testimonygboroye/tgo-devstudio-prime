@@ -98,7 +98,19 @@ export async function GET(request: NextRequest) {
     { $group: { _id: "$conversationId", count: { $sum: 1 } } },
   ]) : [];
   const unreadByConversation = new Map(unreadRows.map((row) => [String(row._id), Number(row.count || 0)]));
-  const conversationsWithUnread = conversations.map((conversation) => ({ ...conversation, unreadCount: unreadByConversation.get(String(conversation._id)) || 0 }));
+  const latestMessages = conversations.length ? await UnifiedMessage.aggregate([
+    { $match: { conversationId: { $in: conversations.map((conversation) => conversation._id) }, deletedAt: { $exists: false } } },
+    { $sort: { createdAt: -1 } },
+    { $group: { _id: "$conversationId", body: { $first: "$body" }, senderLabel: { $first: "$senderLabel" }, senderType: { $first: "$senderType" }, createdAt: { $first: "$createdAt" } } },
+  ]) : [];
+  const latestByConversation = new Map(latestMessages.map((row) => [String(row._id), row]));
+  const conversationsWithUnread = conversations.map((conversation) => {
+    const latest = latestByConversation.get(String(conversation._id));
+    return { ...conversation, unreadCount: unreadByConversation.get(String(conversation._id)) || 0,
+      lastMessagePreview: String(latest?.body || "").slice(0, 180),
+      lastMessageSender: String(latest?.senderLabel || ""),
+      lastMessageAt: latest?.createdAt || conversation.lastMessageAt };
+  });
   const humanTeamMemberIds = await getHumanTeamMemberIds();
   const people = await User.find({ _id: { $in: [...humanTeamMemberIds] }, accountType: "staff", isBanned: { $ne: true } }).select("name email role").sort({ name: 1 }).limit(300).lean();
   const agentFilter = await getAccessibleAIAgentFilter(session);

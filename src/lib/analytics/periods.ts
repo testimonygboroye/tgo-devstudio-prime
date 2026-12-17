@@ -222,7 +222,11 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
           current.worst = Math.max(Number(current.worst || 0), Number(row.worst || 0));
           values.set(key, current);
         }
-        return [...values.values()].map((row) => ({ metricName: row.metricName, deviceType: row.deviceType, samples: row.samples, average: row.samples ? Number((row.weightedTotal / row.samples).toFixed(2)) : 0, worst: row.worst }));
+        return [...values.values()].map((row) => {
+          const samples = Number(row.samples || 0);
+          const weightedTotal = Number(row.weightedTotal || 0);
+          return { metricName: row.metricName, deviceType: row.deviceType, samples, average: samples ? Number((weightedTotal / samples).toFixed(2)) : 0, worst: Number(row.worst || 0) };
+        });
       })(),
       contactSubmissions: sumField("contactSubmissions"),
       newsletterSubscriptions: sumField("newsletterSubscriptions"),

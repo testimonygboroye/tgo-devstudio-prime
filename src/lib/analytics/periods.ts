@@ -159,7 +159,6 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
           nextPeriodId: String(next._id),
         });
       }
-    });
 
     // Preserve a combined all-platform report as well as the three source reports.
     const windows = archives.map((archive) => ({
@@ -252,6 +251,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
       startedAt: overallStartedAt.toISOString(),
       endedAt: archivedAt.toISOString(),
       reporting: overallReporting,
+    });
     });
   } finally {
     await session.endSession();

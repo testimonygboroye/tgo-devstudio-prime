@@ -166,11 +166,21 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
       surface: archive.surface as AnalyticsSurface,
       startedAt: new Date(String(archive.startedAt)),
     }));
-    const overallTraffic = await getPublicTrafficAggregate({
+    const overallMatch = {
       ...TRUSTED_ANALYTICS_TRAFFIC_FILTER,
       surface: { $in: SURFACES },
       $or: windows.map((window) => ({ surface: window.surface, createdAt: { $gte: window.startedAt, $lt: archivedAt } })),
-    }, { bucketFormat: "%Y-%m-%d" });
+    };
+    const [overallTraffic, overallCampaigns] = await Promise.all([
+      getPublicTrafficAggregate(overallMatch, { bucketFormat: "%Y-%m-%d" }),
+      PageView.aggregate([
+        { $match: { ...overallMatch, $and: [{ $or: [{ utmSource: { $exists: true, $ne: "" } }, { utmMedium: { $exists: true, $ne: "" } }, { utmCampaign: { $exists: true, $ne: "" } }] }] } },
+        { $group: { _id: { source: "$utmSource", medium: "$utmMedium", campaign: "$utmCampaign" }, visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } },
+        { $project: { _id: 0, source: "$_id.source", medium: "$_id.medium", campaign: "$_id.campaign", visitors: { $size: "$visitors" }, views: 1 } },
+        { $sort: { visitors: -1 } },
+        { $limit: 50 },
+      ]),
+    ]);
     const reports = archives.map((archive) => archive.reporting as Record<string, any>);
     const sumField = (field: string) => reports.reduce((total, report) => total + Number(report[field] || 0), 0);
     const mergeRows = (field: string, keyFields: string[], numericFields: string[]) => {
@@ -192,13 +202,13 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
       uniqueVisitors: overallTraffic.uniqueVisitors,
       sessions: overallTraffic.sessions,
       dailyVisitors: overallTraffic.dailyVisitors,
-      topPages: mergeRows("topPages", ["path"], ["views", "visitors"]).slice(0, 20),
-      countries: mergeRows("countries", ["country"], ["views", "visitors"]),
-      devices: mergeRows("devices", ["device"], ["views", "visitors"]),
-      browsers: mergeRows("browsers", ["browser"], ["views", "visitors"]),
-      operatingSystems: mergeRows("operatingSystems", ["operatingSystem"], ["views", "visitors"]),
-      sources: mergeRows("sources", ["source"], ["views", "visitors"]),
-      campaigns: mergeRows("campaigns", ["source", "medium", "campaign"], ["views", "visitors"]).slice(0, 50),
+      topPages: overallTraffic.topPages,
+      countries: overallTraffic.countries,
+      devices: overallTraffic.devices,
+      browsers: overallTraffic.browsers,
+      operatingSystems: overallTraffic.operatingSystems,
+      sources: overallTraffic.sources,
+      campaigns: overallCampaigns,
       eventBreakdown: mergeRows("eventBreakdown", ["eventName"], ["count"]),
       conversionEvents: mergeRows("conversionEvents", ["eventName"], ["count"]),
       analyticsEvents: sumField("analyticsEvents"),

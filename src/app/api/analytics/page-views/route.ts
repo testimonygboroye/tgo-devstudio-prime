@@ -109,7 +109,10 @@ export async function GET(request: NextRequest) {
 
   const dateFilter = getDateRange(searchParams);
   // Preview deployments and automated headless checks are infrastructure traffic, not people visiting the public site.
-  const trustedTrafficFilter = TRUSTED_ANALYTICS_TRAFFIC_FILTER;
+  const surfaceParam = searchParams.get("surface") || "all";
+  const allowedSurfaces = ["public", "client", "client_workforce"];
+  const surfaceFilter = allowedSurfaces.includes(surfaceParam) ? { surface: surfaceParam } : { surface: { $in: allowedSurfaces } };
+  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, ...surfaceFilter };
   const recordedHosts = await PageView.distinct("host", trustedTrafficFilter);
   const regionPairs = await PageView.aggregate([
     { $match: { ...trustedTrafficFilter, region: { $exists: true, $nin: [null, ""] } } },

@@ -87,8 +87,15 @@ export async function GET(request: NextRequest) {
       const escapedQuery = query.split("").map((character) => ["\\", ".", "+", "*", "?", "^", "$", "(", ")", "[", "]", "{", "}", "|"].includes(character) ? "\\" + character : character).join("");
       messageFilter.body = { $regex: escapedQuery, $options: "i" };
     }
-    if (firstUnread?.createdAt) messageFilter.createdAt = { $gte: firstUnread.createdAt };
-    const messages = await UnifiedMessage.find(messageFilter).sort({ createdAt: 1 }).limit(300).lean();
+    // Unread conversations open at the earliest unread item; read conversations open at the newest page.
+    let messages;
+    if (firstUnread?.createdAt) {
+      messageFilter.createdAt = { $gte: firstUnread.createdAt };
+      messages = await UnifiedMessage.find(messageFilter).sort({ createdAt: 1, _id: 1 }).limit(300).lean();
+    } else {
+      const newest = await UnifiedMessage.find(messageFilter).sort({ createdAt: -1, _id: -1 }).limit(300).lean();
+      messages = newest.reverse();
+    }
     return NextResponse.json({ status: "ok", conversation, messages, firstUnreadMessageId: firstUnread?._id ? String(firstUnread._id) : null, isFounder: session.role.isFounderRole, currentUserId: String(session.user._id) }, { headers: { "Cache-Control": "private, no-store" } });
   }
   const filter = { memberIds: session.user._id, archivedAt: { $exists: false } };

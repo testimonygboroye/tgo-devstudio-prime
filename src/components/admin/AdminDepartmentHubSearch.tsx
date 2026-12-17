@@ -38,9 +38,9 @@ export default function AdminDepartmentHubSearch({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="tgo-admin-department-hub-search w-full min-w-0 space-y-3">
       <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 text-[var(--text-muted)] focus-within:border-[var(--accent-primary)]">
+        <label className="flex min-h-11 w-full min-w-0 flex-1 items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 text-[var(--text-muted)] focus-within:border-[var(--accent-primary)]">
           <Search size={16} className="shrink-0" aria-hidden="true" />
           <input
             type="search"
@@ -48,7 +48,7 @@ export default function AdminDepartmentHubSearch({
             onChange={(event) => applyFilter(event.target.value)}
             placeholder={`Find a workspace…` }
             aria-label={`Search ${title} workspaces`}
-            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+            className="w-full min-w-0 flex-1 bg-transparent py-2 text-sm text-ellipsis text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
           />
           {query && (
             <button

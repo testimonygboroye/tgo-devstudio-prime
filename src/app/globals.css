@@ -3178,3 +3178,363 @@ main > section[class*="-intro"]:first-of-type p {
     border-radius:14px!important;
   }
 }
+
+
+/* =========================================================
+   TGO RESPONSIVE ART DIRECTION + CROSS-PORTAL OVERFLOW GUARDS
+   ========================================================= */
+.tgo-public-art-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(34rem, 76svh, 56rem);
+  overflow: clip;
+  background: #0a1020;
+}
+.tgo-public-art-hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tgo-public-art-hero__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  object-fit: cover;
+  object-position: var(--tgo-hero-position, center center);
+}
+.tgo-public-art-hero__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5,8,18,.86) 0%, rgba(5,8,18,.60) 48%, rgba(5,8,18,.16) 100%),
+    linear-gradient(0deg, rgba(5,8,18,.58), transparent 38%, rgba(5,8,18,.12));
+}
+.tgo-public-art-hero__content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-width: 0;
+}
+.tgo-public-art-hero :where(h1,h2,p,a,button,span) { overflow-wrap: anywhere; }
+.tgo-public-art-hero :where(h1,h2) { text-wrap: balance; }
+.tgo-public-art-hero :where(.home-container) { min-width: 0; }
+.home-hero { isolation: isolate; }
+.home-hero-cms-background {
+  display: block !important;
+  visibility: visible !important;
+  z-index: 0 !important;
+  opacity: .22 !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+  will-change: auto;
+}
+.home-hero-cms-background::after {
+  background:
+    linear-gradient(90deg, rgba(7,9,16,.78) 0%, rgba(7,9,16,.48) 52%, rgba(7,9,16,.22) 100%),
+    linear-gradient(0deg, rgba(9,12,19,.82) 0%, rgba(9,12,19,.04) 64%) !important;
+}
+.home-hero > :not(.home-hero-cms-background) { position: relative; }
+.home-hero-grid { min-width: 0; }
+.home-hero-copy, .home-visual-wrap, .home-product-window { min-width: 0; }
+.tgo-admin-root, .tgo-admin-root main, .tgo-admin-root section,
+.tgo-workforce-root, .tgo-client-root,
+.tgo-admin-sidebar, .tgo-admin-sidebar nav { min-width: 0; }
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) :where(input,select,textarea,button) {
+  max-width: 100%;
+}
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) :where(input,textarea,select) {
+  min-width: 0;
+}
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) input::placeholder,
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) :where(h1,h2,h3,p,a,span,label,small,strong,b) {
+  overflow-wrap: anywhere;
+}
+:where(.tgo-admin-root,.tgo-workforce-root,.tgo-client-root) :where(.grid > *, .flex > *) {
+  min-width: 0;
+}
+.tgo-admin-nav-search { width: 100%; min-width: 0; }
+.tgo-admin-nav-search input { width: 100%; min-width: 0; }
+@media (max-width: 760px) {
+  .tgo-public-art-hero { min-height: clamp(36rem, 78svh, 48rem); align-items: flex-end; }
+  .tgo-public-art-hero__media img { object-position: var(--tgo-hero-position, 62% center); }
+  .tgo-public-art-hero__shade {
+    background:
+      linear-gradient(180deg, rgba(5,8,18,.12) 0%, rgba(5,8,18,.32) 34%, rgba(5,8,18,.88) 100%),
+      linear-gradient(90deg, rgba(5,8,18,.22), rgba(5,8,18,.04));
+  }
+  .home-hero { min-height: 0; }
+  .home-hero-cms-background { background-position: center 32% !important; opacity: .19 !important; }
+  .home-hero-cms-background::after {
+    background: linear-gradient(180deg, rgba(7,9,16,.18) 0%, rgba(7,9,16,.36) 38%, rgba(9,12,19,.92) 100%) !important;
+  }
+  .tgo-admin-root :where(.overflow-hidden) { min-width: 0; }
+}
+@media (max-width: 390px) {
+  .tgo-public-art-hero { min-height: 34rem; }
+  .tgo-public-art-hero__content .home-container { width: calc(100% - 2rem); }
+  .tgo-admin-nav-search { gap: .4rem; padding-inline: .65rem; }
+  .tgo-admin-nav-search input { font-size: 11px; }
+}
+
+/* The homepage CMS artwork is an actual <img>, so size it as an image rather than a background layer. */
+.home-hero-cms-background {
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center center;
+  opacity: .22 !important;
+}
+@media (max-width: 640px) {
+  .home-hero-cms-background { object-position: 64% center; opacity: .19 !important; }
+}
+
+
+/* =========================================================
+   TGO HERO PERSISTENCE + RESPONSIVE PORTAL HARDENING
+   ========================================================= */
+
+/* The CMS artwork is a real picture/image pair, never a transient background layer. */
+.home-hero { position: relative; isolation: isolate; }
+.home-hero-cms-background {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 0 !important;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--tgo-home-hero-opacity, .28) !important;
+  background: transparent !important;
+  mix-blend-mode: normal !important;
+  mask-image: none !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+  filter: none !important;
+}
+.home-hero-cms-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+.home-hero::after {
+  z-index: 1 !important;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5,8,18,.40) 0%, rgba(5,8,18,.22) 48%, rgba(5,8,18,.08) 100%),
+    linear-gradient(0deg, rgba(5,8,18,.38) 0%, rgba(5,8,18,.05) 58%, rgba(5,8,18,.08) 100%) !important;
+}
+.home-hero > canvas { position: absolute; inset: 0; z-index: 2 !important; }
+.home-hero-grid { position: relative; z-index: 3 !important; }
+.home-hero-bottom { position: relative; z-index: 3; }
+@media (max-width: 767px) {
+  .home-hero { min-height: 0; }
+  .home-hero-cms-image { object-position: 64% center; }
+  .home-hero::after {
+    background:
+      linear-gradient(180deg, rgba(5,8,18,.12) 0%, rgba(5,8,18,.28) 36%, rgba(5,8,18,.82) 100%),
+      linear-gradient(90deg, rgba(5,8,18,.20), rgba(5,8,18,.04)) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-cms-background, .home-hero-cms-image { animation: none !important; transition: none !important; }
+}
+
+/* Shared responsive constraints for every portal: keep grid/flex children and fields shrinkable. */
+:where(.tgo-admin-shell,.tgo-client-sidebar,.tgo-workforce-root,.tgo-workspaces-root) {
+  min-width: 0;
+  max-width: 100%;
+}
+:where(.tgo-admin-shell,.tgo-workforce-root,.tgo-workspaces-root) :where(main,section,article,aside,header,footer,form,fieldset) {
+  min-width: 0;
+  max-width: 100%;
+}
+:where(.tgo-admin-shell,.tgo-workforce-root,.tgo-workspaces-root) :where(.grid > *, .flex > *) {
+  min-width: 0;
+}
+:where(.tgo-admin-shell,.tgo-workforce-root,.tgo-workspaces-root) :where(input,select,textarea,button) {
+  max-width: 100%;
+}
+:where(.tgo-admin-shell,.tgo-workforce-root,.tgo-workspaces-root) :where(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  min-width: 0;
+  box-sizing: border-box;
+}
+:where(.tgo-admin-shell,.tgo-workforce-root,.tgo-workspaces-root) :where(input,textarea)::placeholder {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.tgo-admin-shell,.tgo-workforce-root,.tgo-workspaces-root) :where(h1,h2,h3,h4,p,a,label,span,strong,small) {
+  overflow-wrap: anywhere;
+}
+.tgo-workspaces-root .workspace-card,
+.tgo-workspaces-root [data-workspace-card] { min-width: 0; }
+.tgo-workspaces-root input { width: 100%; }
+.tgo-workspaces-root form:has(input[type=search]) { width: 100%; min-width: 0; }
+.tgo-workspaces-root form:has(input[type=search]) input { flex: 1 1 12rem; width: auto; min-width: 0; }
+.tgo-workspaces-root textarea { width: 100%; }
+.tgo-admin-department-hub-search,
+.tgo-admin-department-hub-search label { width: 100%; min-width: 0; }
+.tgo-admin-department-hub-search input { width: 100%; min-width: 0; font-size: clamp(.75rem, 2.6vw, .875rem); }
+.tgo-admin-topbar { min-width: 0; }
+.tgo-admin-context-title { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .tgo-admin-shell #admin-scroll-area { padding-inline: 10px !important; }
+  .tgo-admin-department-hub-search { padding: 10px; }
+  .tgo-workspaces-root { padding-inline: 12px; }
+  .tgo-workspaces-root h1 { font-size: clamp(1.65rem, 8vw, 2.25rem); line-height: 1.12; }
+  .tgo-workspaces-root form { flex-wrap: wrap; }
+  .tgo-workspaces-root form > input { flex: 1 1 100%; }
+}
+
+/* All first-party confirmation surfaces remain inside the viewport on compact phones. */
+[role="alertdialog"], [role="dialog"] {
+  max-width: min(100%, 32rem);
+}
+[role="alertdialog"] > section, [role="dialog"] > section { min-width: 0; }
+
+/* =========================================================
+   TGO DEVSTUDIO — PREMIUM INSTALLED-APP LAUNCH EXPERIENCE
+   ========================================================= */
+.tgo-pwa-launch {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: clamp(22px, 6vw, 64px);
+  color: #f5f4f1;
+  background: #0a102a;
+  animation: tgo-pwa-launch-in 260ms ease-out both;
+}
+.tgo-pwa-launch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .18;
+  background-image:
+    linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: linear-gradient(180deg, black, transparent 88%);
+}
+.tgo-pwa-launch__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: min(100%, 540px);
+  min-height: min(72svh, 590px);
+  padding: clamp(22px, 5vw, 42px);
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 5px;
+  background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(255,255,255,.008) 58%);
+  box-shadow: 0 32px 90px rgba(0,0,0,.22);
+}
+.tgo-pwa-launch__topline,
+.tgo-pwa-launch__identity,
+.tgo-pwa-launch__loading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.tgo-pwa-launch__index,
+.tgo-pwa-launch__code,
+.tgo-pwa-launch__eyebrow,
+.tgo-pwa-launch__loading,
+.tgo-pwa-launch__folio {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .2em;
+  color: rgba(226,232,240,.62);
+}
+.tgo-pwa-launch__code { text-align: right; }
+.tgo-pwa-launch__identity {
+  justify-content: flex-start;
+  gap: clamp(18px, 5vw, 30px);
+  margin-block: auto;
+  padding-block: 54px;
+}
+.tgo-pwa-launch__mark {
+  display: grid;
+  place-items: center;
+  width: clamp(78px, 21vw, 112px);
+  height: clamp(78px, 21vw, 112px);
+  flex: 0 0 auto;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 24px;
+  background: rgba(255,255,255,.035);
+}
+.tgo-pwa-launch__mark img {
+  display: block;
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+.tgo-pwa-launch__wordmark { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.tgo-pwa-launch__eyebrow { color: #8b79ee; font-size: 11px; letter-spacing: .34em; }
+.tgo-pwa-launch__name {
+  max-width: 100%;
+  font-family: "Cabinet Grotesk", var(--font-jetbrains-mono), sans-serif;
+  font-size: clamp(23px, 6vw, 39px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.tgo-pwa-launch__rule { width: 100%; height: 1px; background: linear-gradient(90deg, rgba(139,121,238,.9), rgba(46,197,240,.5), rgba(255,255,255,.08)); }
+.tgo-pwa-launch__bottom { padding-top: 24px; }
+.tgo-pwa-launch__descriptor {
+  max-width: 340px;
+  margin: 0;
+  color: rgba(241,245,249,.82);
+  font-size: clamp(15px, 3.8vw, 19px);
+  line-height: 1.55;
+  letter-spacing: -.015em;
+}
+.tgo-pwa-launch__loading { justify-content: flex-start; flex-wrap: wrap; margin-top: 32px; font-size: 8px; letter-spacing: .16em; }
+.tgo-pwa-launch__track { display: block; width: 76px; height: 2px; overflow: hidden; background: rgba(255,255,255,.16); }
+.tgo-pwa-launch__track i { display: block; width: 42%; height: 100%; background: #8b79ee; animation: tgo-pwa-launch-progress 1050ms cubic-bezier(.4,0,.2,1) both; }
+.tgo-pwa-launch__folio { position: absolute; right: clamp(22px, 5vw, 42px); bottom: 12px; font-size: 7px; letter-spacing: .16em; }
+@keyframes tgo-pwa-launch-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tgo-pwa-launch-progress { from { transform: translateX(-110%); } to { transform: translateX(240%); } }
+@media (max-width: 380px) {
+  .tgo-pwa-launch__frame { min-height: min(66svh, 520px); padding: 20px; }
+  .tgo-pwa-launch__identity { gap: 15px; }
+  .tgo-pwa-launch__mark { width: 72px; height: 72px; border-radius: 18px; }
+  .tgo-pwa-launch__name { font-size: clamp(21px, 6vw, 27px); }
+  .tgo-pwa-launch__code { max-width: 52%; font-size: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tgo-pwa-launch, .tgo-pwa-launch__track i { animation: none !important; }
+}

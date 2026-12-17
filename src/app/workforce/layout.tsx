@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, Settings2, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, Settings2, ArrowLeft, Bell } from "lucide-react";
 import { getAdminBasePath } from "@/lib/adminPath";
-import { NotificationBell } from "@/components/shared/NotificationCentre";
 
 export const metadata: Metadata = { title: "Workforce Portal | TGO DevStudio", applicationName: "TGO DevStudio Workforce Portal", manifest: "/api/manifest-workforce", robots: { index: false, follow: false }, appleWebApp: { capable: true, title: "TGO Workforce", statusBarStyle: "black-translucent" } };
 
@@ -11,6 +10,7 @@ const links = [
   { href: "/workforce/onboarding", label: "Onboarding", icon: ClipboardCheck },
   { href: "/workforce/profile", label: "My profile", icon: UserRoundCog },
   { href: "/workforce/settings", label: "Settings", icon: Settings2 },
+  { href: "/workforce/notifications", label: "Notifications", icon: Bell },
   { href: "/workforce/reviews", label: "Performance", icon: CalendarCheck },
   { href: "/workspaces", label: "Team collaboration", icon: BriefcaseBusiness },
 ];
@@ -19,8 +19,8 @@ export default function WorkforceLayout({ children }: { children: React.ReactNod
   return <div className="min-h-dvh bg-[var(--bg-page)] text-[var(--text-primary)]">
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur">
       <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Link href="/workforce" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 font-bold text-white">T</span><span><span className="block text-sm font-bold">TGO DevStudio Prime</span><span className="block text-[10px] font-semibold uppercase tracking-[.18em] text-cyan-400">Workforce Portal</span></span></Link>
-        <div className="flex items-center gap-2"><NotificationBell href="/workforce/notifications" className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"/><Link href={getAdminBasePath()+"/dashboard"} className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-cyan-400/40">Administration <ArrowLeft size={13} className="ml-1 inline"/></Link></div>
+        <Link href="/workforce" className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 font-bold text-white">T</span><span className="min-w-0"><span className="block break-words text-sm font-bold">TGO DevStudio</span><span className="block text-[10px] font-semibold uppercase tracking-[.18em] text-cyan-400">Workforce Portal</span></span></Link>
+        <div className="flex items-center gap-2"><Link href={getAdminBasePath()+"/dashboard"} className="shrink-0 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-cyan-400/40">Administration <ArrowLeft size={13} className="ml-1 inline"/></Link></div>
       </div>
     </header>
     <div className="mx-auto grid max-w-[1600px] gap-6 px-4 py-5 sm:px-6 md:grid-cols-[230px_minmax(0,1fr)] md:py-7">

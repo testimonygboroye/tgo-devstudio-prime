@@ -8,7 +8,9 @@ const FIELD_GROUPS = [
     title: "Hero Section",
     fields: [
       { key: "heroHeadline", label: "Headline", type: "input" },
-      { key: "heroBackgroundImage", label: "Hero Background Image URL (optional; use a subtle, wide image)", type: "input" },
+      { key: "heroBackgroundImage", label: "Desktop hero artwork URL", type: "input" },
+      { key: "heroMobileBackgroundImage", label: "Mobile hero artwork URL (portrait composition)", type: "input" },
+      { key: "heroBackgroundOpacity", label: "Hero artwork visibility", type: "range" },
       { key: "heroSubheadline", label: "Subheadline", type: "textarea" },
       { key: "primaryCtaLabel", label: "Primary Button Text", type: "input" },
       { key: "primaryCtaHref", label: "Primary Button Link", type: "input" },
@@ -137,7 +139,7 @@ export default function HomeSettingsClient() {
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         cache: "no-store",
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, heroBackgroundOpacity: Number(form.heroBackgroundOpacity || 0.28) }),
       });
       const data = await res.json();
       if (!res.ok || data.status !== "ok") throw new Error(data.message || "Failed to save homepage settings.");
@@ -186,39 +188,94 @@ export default function HomeSettingsClient() {
                         rows={3}
                         value={form[field.key] ?? ""}
                         onChange={(e) => updateField(field.key, e.target.value)}
-                        className="mt-1 w-full rounded-md border border-base-800 bg-base-900 px-3 py-2 text-neutral-100 outline-none focus:border-brand-cyan-400"
+                        className="mt-1 w-full min-w-0 rounded-md border border-base-800 bg-base-900 px-3 py-2 text-neutral-100 outline-none focus:border-brand-cyan-400"
                       />
+                    ) : field.type === "range" ? (
+                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-3">
+                        <input
+                          type="range"
+                          min="0.05"
+                          max="0.55"
+                          step="0.01"
+                          value={Number(form[field.key] || "0.28")}
+                          onChange={(e) => updateField(field.key, e.target.value)}
+                          className="min-w-0 flex-1 accent-cyan-400"
+                        />
+                        <output className="w-14 shrink-0 text-right text-sm font-semibold text-cyan-300">
+                          {Math.round(Number(form[field.key] || "0.28") * 100)}%
+                        </output>
+                      </div>
                     ) : (
                       <input
                         value={form[field.key] ?? ""}
                         onChange={(e) => updateField(field.key, e.target.value)}
-                        className="mt-1 w-full rounded-md border border-base-800 bg-base-900 px-3 py-2 text-neutral-100 outline-none focus:border-brand-cyan-400"
+                        className="mt-1 w-full min-w-0 rounded-md border border-base-800 bg-base-900 px-3 py-2 text-neutral-100 outline-none focus:border-brand-cyan-400"
                       />
                     )}
-                    {field.key === "heroBackgroundImage" && (
+                    {(field.key === "heroBackgroundImage" || field.key === "heroMobileBackgroundImage") && (
                       <div className="mt-3 space-y-2">
-                        <label className="block text-xs text-neutral-500">Or upload a wide background image</label>
-                        <label className="inline-flex cursor-pointer items-center rounded-lg border border-base-700 bg-base-800 px-4 py-2 text-sm text-neutral-100 hover:bg-base-700">{uploadingHero ? "Uploading…" : "Choose or replace background image"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploadingHero} onChange={async (event) => {
-                          const input = event.currentTarget;
-                          const file = input.files?.[0]; if (!file) return;
-                          setError(""); setSavedMessage(""); setUploadingHero(true);
-                          try {
-                            if (!file.type.startsWith("image/")) throw new Error("Choose a valid image file.");
-                            if (file.size > 10 * 1024 * 1024) throw new Error("Hero images must be 10 MB or smaller.");
-                            const uploaded = await uploadMediaDirect(file, "homepage-media");
-                            const nextForm = { ...form, heroBackgroundImage: uploaded.url };
-                            const saveResponse = await fetch("/api/home-settings", { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify(nextForm) });
-                            const saveData = await saveResponse.json();
-                            if (!saveResponse.ok || saveData.status !== "ok") throw new Error(saveData.message || "Image uploaded, but homepage settings could not be saved.");
-                            setForm((prev) => ({ ...prev, ...saveData.settings }));
-                            setIsDefault(false);
-                            setSavedMessage("Hero background uploaded and saved successfully.");
-                          }
-                          catch (uploadError) { setError(uploadError instanceof Error ? uploadError.message : "Background image upload failed."); }
-                          finally { setUploadingHero(false); input.value = ""; }
-                        }} className="sr-only" /></label>
-                        {uploadingHero && <p className="text-xs text-cyan-300">Uploading image…</p>}
-                        {form.heroBackgroundImage && <div className="mt-2 space-y-2"><p className="text-xs text-emerald-300">Saved background image — ready for the public hero</p><div className="relative h-40 overflow-hidden rounded-xl border border-base-700 bg-base-900"><img src={form.heroBackgroundImage} alt="Saved homepage hero background preview" className="absolute inset-0 h-full w-full object-cover"/><div className="absolute inset-0 bg-gradient-to-r from-[#050818]/65 via-[#050818]/45 to-[#050818]/55"/><div className="relative z-10 flex h-full flex-col justify-center px-5"><span className="text-[10px] uppercase tracking-widest text-cyan-200">TGO DevStudio</span><strong className="mt-2 max-w-xs text-xl font-bold text-white">{form.heroHeadline||"Your homepage headline"}</strong><p className="mt-1 max-w-xs text-xs text-white/90">{form.heroSubheadline||"Your supporting text"}</p></div></div></div>}
+                        <p className="text-xs leading-5 text-neutral-500">
+                          {field.key === "heroBackgroundImage"
+                            ? "Desktop artwork: landscape 16:9, ideally 2560 × 1440."
+                            : "Mobile artwork: portrait 4:5, ideally 1600 × 2000. Create a dedicated mobile composition rather than cropping desktop artwork."}
+                        </p>
+                        <label className="inline-flex max-w-full cursor-pointer items-center rounded-lg border border-base-700 bg-base-800 px-4 py-2 text-sm text-neutral-100 hover:bg-base-700">
+                          <span className="truncate">{uploadingHero ? "Uploading…" : field.key === "heroBackgroundImage" ? "Upload desktop artwork" : "Upload mobile artwork"}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/avif"
+                            disabled={uploadingHero}
+                            onChange={async (event) => {
+                              const input = event.currentTarget;
+                              const file = input.files?.[0];
+                              if (!file) return;
+                              setError("");
+                              setSavedMessage("");
+                              setUploadingHero(true);
+                              try {
+                                if (!file.type.startsWith("image/")) throw new Error("Choose a valid image file.");
+                                if (file.size > 10 * 1024 * 1024) throw new Error("Hero images must be 10 MB or smaller.");
+                                const uploaded = await uploadMediaDirect(file, "homepage-media");
+                                const nextForm = {
+                                  ...form,
+                                  [field.key]: uploaded.url,
+                                  heroBackgroundOpacity: Number(form.heroBackgroundOpacity || "0.28"),
+                                };
+                                const saveResponse = await fetch("/api/home-settings", {
+                                  method: "PUT",
+                                  headers: { "Content-Type": "application/json" },
+                                  credentials: "same-origin",
+                                  cache: "no-store",
+                                  body: JSON.stringify(nextForm),
+                                });
+                                const saveData = await saveResponse.json();
+                                if (!saveResponse.ok || saveData.status !== "ok") {
+                                  throw new Error(saveData.message || "Image uploaded, but homepage settings could not be saved.");
+                                }
+                                setForm((prev) => ({ ...prev, ...saveData.settings }));
+                                setIsDefault(false);
+                                setSavedMessage(field.key === "heroBackgroundImage" ? "Desktop hero artwork uploaded and saved." : "Mobile hero artwork uploaded and saved.");
+                              } catch (uploadError) {
+                                setError(uploadError instanceof Error ? uploadError.message : "Hero artwork upload failed.");
+                              } finally {
+                                setUploadingHero(false);
+                                input.value = "";
+                              }
+                            }}
+                            className="sr-only"
+                          />
+                        </label>
+                        {form[field.key] && (
+                          <div className="relative h-36 w-full max-w-xl overflow-hidden rounded-xl border border-base-700 bg-base-900">
+                            <img src={form[field.key]} alt={field.key === "heroBackgroundImage" ? "Desktop hero artwork preview" : "Mobile hero artwork preview"} className="absolute inset-0 h-full w-full object-cover" />
+                            <div className="absolute inset-0 bg-gradient-to-r from-[#050818]/65 via-[#050818]/40 to-[#050818]/55" />
+                            <div className="relative z-10 flex h-full flex-col justify-center px-5">
+                              <span className="text-[10px] uppercase tracking-widest text-cyan-200">TGO DevStudio</span>
+                              <strong className="mt-2 max-w-xs break-words text-xl font-bold text-white">{form.heroHeadline || "Your homepage headline"}</strong>
+                              <p className="mt-1 max-w-xs break-words text-xs text-white/90">{form.heroSubheadline || "Your supporting text"}</p>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

@@ -4,6 +4,8 @@ import type { Model } from "mongoose";
 export interface IHomeSettings extends Document {
   heroHeadline: string;
   heroBackgroundImage?: string;
+  heroMobileBackgroundImage?: string;
+  heroBackgroundOpacity?: number;
   heroSubheadline: string;
   primaryCtaLabel: string;
   primaryCtaHref: string;
@@ -43,6 +45,8 @@ const HomeSettingsSchema = new Schema<IHomeSettings>(
   {
     heroHeadline: { type: String, required: true, trim: true, maxlength: 150 },
     heroBackgroundImage: { type: String, default: "", maxlength: 1000 },
+    heroMobileBackgroundImage: { type: String, default: "", maxlength: 1000 },
+    heroBackgroundOpacity: { type: Number, default: 0.28, min: 0.05, max: 0.55 },
     heroSubheadline: { type: String, required: true, trim: true, maxlength: 300 },
     primaryCtaLabel: { type: String, required: true, trim: true, maxlength: 50 },
     primaryCtaHref: { type: String, required: true, trim: true },

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import {
   ArrowRight, ArrowUpRight, BrainCircuit, Cloud, Code2, Compass,
@@ -106,13 +107,21 @@ export default async function HomePage() {
   const reviews = featuredReviews.map((item) => localize(item, TRANSLATABLE_FIELDS.Review));
   const stack = rawStack.map((item) => localize(item, TRANSLATABLE_FIELDS.StackItem));
   const stackCategories = Array.from(new Set(stack.map((item) => item.category))).slice(0, 4);
+  const cleanHeroImage = (value: string) => value.replace(/["'()\\\r\n]/g, "");
   const safeHeroBackground = typeof hero.heroBackgroundImage === "string" && hero.heroBackgroundImage.trim()
-    ? hero.heroBackgroundImage.replace(/["'()\\\r\n]/g, "")
+    ? cleanHeroImage(hero.heroBackgroundImage)
     : "/images/tgo-hero-ambient.svg";
+  const safeMobileHeroBackground = typeof hero.heroMobileBackgroundImage === "string" && hero.heroMobileBackgroundImage.trim()
+    ? cleanHeroImage(hero.heroMobileBackgroundImage)
+    : "";
+  const heroArtworkOpacity = Number.isFinite(Number(hero.heroBackgroundOpacity))
+    ? Math.min(0.55, Math.max(0.05, Number(hero.heroBackgroundOpacity)))
+    : 0.28;
+  const heroArtworkStyle = { "--tgo-home-hero-opacity": String(heroArtworkOpacity) } as CSSProperties;
 
   return (
     <main className="home-page">
-      <section className="home-hero ambient-glow">{safeHeroBackground && <img className="home-hero-cms-background" src={safeHeroBackground} alt="" aria-hidden="true" fetchPriority="high" decoding="async" />}
+      <section className="home-hero ambient-glow" style={heroArtworkStyle}>{safeHeroBackground && <picture className="home-hero-cms-background">{safeMobileHeroBackground && <source media="(max-width: 640px)" srcSet={safeMobileHeroBackground} />}<img className="home-hero-cms-image" src={safeHeroBackground} alt="" aria-hidden="true" fetchPriority="high" decoding="async" /></picture>}
         <HeroMoment />
         <div className="home-hero-grid">
           <div className="home-hero-copy">

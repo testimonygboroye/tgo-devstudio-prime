@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import ServiceWorkerRegistration from "@/components/shared/ServiceWorkerRegistration";
 import PWAInstallPromptCapture from "@/components/shared/PWAInstallPromptCapture";
+import PWALaunchExperience from "@/components/shared/PWALaunchExperience";
 import NetworkStatus from "@/components/shared/NetworkStatus";
 import PublicNavigationScrollReset from "@/components/shared/PublicNavigationScrollReset";
 import GlobalScrollControls from "@/components/shared/GlobalScrollControls";
@@ -222,6 +223,7 @@ export default async function RootLayout({
             <SeoSchemas />
             <ServiceWorkerRegistration />
             <PWAInstallPromptCapture />
+            <PWALaunchExperience />
             <NetworkStatus />
             <PublicNavigationScrollReset />
             <PlatformToastHost />

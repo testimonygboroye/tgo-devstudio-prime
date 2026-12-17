@@ -94,11 +94,12 @@ export async function GET(request: NextRequest) {
   const now = new Date();
   // Chatbot-only retention sweep. This never touches human/AI team messaging.
   const chatbotConfigs = await AIChatbotConfig.find({}).select("scope retentionDays").lean();
-  const chatbotRetention = await Promise.all(["public", "client", "admin", "workforce"].map(async (scope) => {
+  const chatbotScopes = ["public", "client", "admin", "workforce"] as const;
+  const chatbotRetention = await Promise.all(chatbotScopes.map(async (scope) => {
     const configured = chatbotConfigs.find((item) => item.scope === scope);
     const days = Math.max(7, Math.min(90, Number(configured?.retentionDays) || 90));
     const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-    const result = await AIChatSession.deleteMany({ scope, updatedAt: { $lt: cutoff } });
+    const result = await AIChatSession.deleteMany({ scope: scope as import("@/models/AIChatbot").AIChatbotScope, updatedAt: { $lt: cutoff } });
     return { scope, retentionDays: days, deletedSessions: result.deletedCount || 0 };
   }));
 

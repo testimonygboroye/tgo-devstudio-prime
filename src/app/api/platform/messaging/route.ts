@@ -87,6 +87,7 @@ export async function GET(request: NextRequest) {
       const escapedQuery = query.split("").map((character) => ["\\", ".", "+", "*", "?", "^", "$", "(", ")", "[", "]", "{", "}", "|"].includes(character) ? "\\" + character : character).join("");
       messageFilter.body = { $regex: escapedQuery, $options: "i" };
     }
+    if (firstUnread?.createdAt) messageFilter.createdAt = { $gte: firstUnread.createdAt };
     const messages = await UnifiedMessage.find(messageFilter).sort({ createdAt: 1 }).limit(300).lean();
     return NextResponse.json({ status: "ok", conversation, messages, firstUnreadMessageId: firstUnread?._id ? String(firstUnread._id) : null, isFounder: session.role.isFounderRole, currentUserId: String(session.user._id) }, { headers: { "Cache-Control": "private, no-store" } });
   }

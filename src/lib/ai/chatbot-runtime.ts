@@ -258,12 +258,12 @@ export async function handleAIChat(request:NextRequest,scope:Scope,method:"GET"|
   return attachPublicCookie(response,scope,token);
  }
  if(method==="DELETE"){
-  const {row,token}=await getSession(scope,request,auth.session);
+  const {row,token}=await getSession(scope,request,auth.session,config?.retentionDays);
   await row.deleteOne();
   const response=json({message:"This assistant conversation history has been cleared."});
   return attachPublicCookie(response,scope,token);
  }
- const {row,token}=await getSession(scope,request,auth.session);
+ const {row,token}=await getSession(scope,request,auth.session,config?.retentionDays);
  if(method==="PATCH"){
   const body=await request.json().catch(()=>null) as null|Record<string,unknown>;
   const messageId=String(body?.messageId||""),feedback=String(body?.feedback||"");

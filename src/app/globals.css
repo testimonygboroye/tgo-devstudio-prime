@@ -3323,7 +3323,7 @@ main > section[class*="-intro"]:first-of-type p {
   z-index: 0 !important;
   overflow: hidden;
   pointer-events: none;
-  opacity: var(--tgo-home-hero-opacity, .22) !important;
+  opacity: var(--tgo-home-hero-opacity, .28) !important;
   background: transparent !important;
   mix-blend-mode: normal !important;
   mask-image: none !important;
@@ -3346,8 +3346,8 @@ main > section[class*="-intro"]:first-of-type p {
   z-index: 1 !important;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(5,8,18,.72) 0%, rgba(5,8,18,.48) 48%, rgba(5,8,18,.20) 100%),
-    linear-gradient(0deg, rgba(5,8,18,.72) 0%, rgba(5,8,18,.08) 58%, rgba(5,8,18,.12) 100%) !important;
+    linear-gradient(90deg, rgba(5,8,18,.40) 0%, rgba(5,8,18,.22) 48%, rgba(5,8,18,.08) 100%),
+    linear-gradient(0deg, rgba(5,8,18,.38) 0%, rgba(5,8,18,.05) 58%, rgba(5,8,18,.08) 100%) !important;
 }
 .home-hero > canvas { position: absolute; inset: 0; z-index: 2 !important; }
 .home-hero-grid { position: relative; z-index: 3 !important; }

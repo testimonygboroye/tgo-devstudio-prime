@@ -1,11 +1,11 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useCallback,useEffect,useState} from "react";
 type Op={operationKey:string;kind:string;status:string;executeAt:string;lastError?:string;payload?:{selectedCount?:number};initiator?:{name:string;email:string}};
 function localDateTime(value:string){const d=new Date(value);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,19)}
 export default function FounderOperationsClient(){
  const [rows,setRows]=useState<Op[]>([]);const [error,setError]=useState("");const [notice,setNotice]=useState("");const [now,setNow]=useState(Date.now());const [editing,setEditing]=useState<string|null>(null);const [executeAt,setExecuteAt]=useState("");const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [busy,setBusy]=useState(false);
- async function load(){try{const r=await fetch("/api/founder/operations",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Load failed.");setRows(d.operations||[]);setError("")}catch(e){setError(e instanceof Error?e.message:"Load failed.")}}
- useEffect(()=>{void load();const t=setInterval(()=>{setNow(Date.now());void load()},15000);return()=>clearInterval(t)},[]);
+ const load=useCallback(async()=>{try{const r=await fetch("/api/founder/operations",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Load failed.");setRows(d.operations||[]);setError("")}catch(e){setError(e instanceof Error?e.message:"Load failed.")}},[]);
+ useEffect(()=>{void load();const t=setInterval(()=>{setNow(Date.now());void load()},15000);return()=>clearInterval(t)},[load]);
  async function cancel(operationKey:string){if(!window.confirm("Cancel this pending operation and invalidate its confirmation link?"))return;const r=await fetch("/api/founder/operations",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({operationKey})});const d=await r.json();if(!r.ok){setError(d.error||"Cancellation failed.");return}setNotice("Operation cancelled and any unused confirmation link invalidated.");void load()}
  function beginEdit(op:Op){setEditing(op.operationKey);setExecuteAt(localDateTime(op.executeAt));setEmail("");setPassword("");setNotice("");setError("")}
  async function saveEdit(event:React.FormEvent){event.preventDefault();if(!editing)return;setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/founder/operations",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({operationKey:editing,executeAt:new Date(executeAt).toISOString(),email,password})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not update operation.");setNotice("Updated schedule submitted. A new confirmation email was sent; the previous link is now invalid.");setEditing(null);setPassword("");await load()}catch(e){setError(e instanceof Error?e.message:"Could not update operation.")}finally{setBusy(false)}}

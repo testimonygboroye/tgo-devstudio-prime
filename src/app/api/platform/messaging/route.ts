@@ -19,7 +19,7 @@ import { getAdminBasePath } from "@/lib/adminPath";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const fail = (message: string, status = 400) => NextResponse.json({ status: "error", message }, { status });
-const validKinds = ["direct", "group", "channel", "ai"] as const;
+const validKinds = ["direct", "group", "channel", "ai", "automation"] as const;
 
 type MessagingSession = NonNullable<Awaited<ReturnType<typeof getAuthenticatedSession>>>;
 
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
     if (!conversation) return fail("Conversation not found.", 404);
     const isMember = conversation.memberIds.some((member: unknown) => String((member as {_id?: unknown})._id || member) === String(session.user._id));
     if (!isMember) return forbiddenResponse("You are not a member of this private conversation.");
-    if (conversation.kind === "ai" && conversation.aiAgentId) {
+    if ((conversation.kind === "ai" || conversation.kind === "automation") && conversation.aiAgentId) {
       const agentFilter = await getAccessibleAIAgentFilter(session);
       const populatedAgent = conversation.aiAgentId as unknown as { _id?: unknown };
       const aiAgentId = populatedAgent && typeof populatedAgent === "object" && "_id" in populatedAgent ? populatedAgent._id : conversation.aiAgentId;
@@ -133,11 +133,11 @@ export async function POST(request: NextRequest) {
     const kind = requestedKind as typeof validKinds[number];
     const ids = Array.isArray(body.memberIds) ? body.memberIds.filter((id): id is string => typeof id === "string" && Types.ObjectId.isValid(id)).slice(0, 100) : [];
     if (kind === "direct" && ids.length !== 1) return fail("A direct conversation requires exactly one other team member.");
-    if (kind === "ai" && (!body.aiAgentId || !Types.ObjectId.isValid(String(body.aiAgentId)))) return fail("Select a valid AI employee.");
+    if ((kind === "ai" || kind === "automation") && (!body.aiAgentId || !Types.ObjectId.isValid(String(body.aiAgentId)))) return fail("Select a valid AI employee.");
     if (ids.length) { const humanTeamMemberIds = await getHumanTeamMemberIds(); const validStaff = ids.filter((id) => humanTeamMemberIds.has(id)).length; if (validStaff !== ids.length) return fail("Only the founder and active workforce employees can be added to team conversations."); }
     const members = Array.from(new Set([String(actorId), ...ids])).map((id) => new Types.ObjectId(id));
     const aiAgentId = String(body.aiAgentId || "");
-    if (kind === "ai") {
+    if (kind === "ai" || kind === "automation") {
       const agentFilter = await getAccessibleAIAgentFilter(session);
       const agent = agentFilter ? await AIAgent.findOne({ _id: aiAgentId, ...agentFilter }).select("name") : null;
       if (!agent) return forbiddenResponse("That AI employee is outside your assigned role or private workspace.");
@@ -145,7 +145,7 @@ export async function POST(request: NextRequest) {
     const conversation = await UnifiedConversation.create({
       kind, title: String(body.title || "").trim().slice(0, 160),
       createdBy: actorId, memberIds: members,
-      aiAgentId: kind === "ai" ? new Types.ObjectId(aiAgentId) : undefined,
+      aiAgentId: kind === "ai" || kind === "automation" ? new Types.ObjectId(aiAgentId) : undefined,
     });
     await writePlatformAuditEvent({ actorType: "human", actorId: String(actorId), actorLabel: actorName, action: "communications.conversation.created", module: "communications", targetType: "UnifiedConversation", targetId: String(conversation._id), outcome: "success", metadata: { kind, memberCount: members.length } });
     return NextResponse.json({ status: "ok", conversationId: String(conversation._id) }, { status: 201 });

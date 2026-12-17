@@ -53,6 +53,7 @@ async function runJobs(env) {
         payload.status === "error" ||
         payload.success === false ||
         Number(payload.failed || 0) > 0 ||
+        Number(payload.failures || 0) > 0 ||
         (Array.isArray(payload.results) && payload.results.some((item) => item.status === "failed" || item.status === "error"))
       ));
       return {

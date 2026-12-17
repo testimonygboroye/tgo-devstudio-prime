@@ -19,6 +19,7 @@ export interface IAIChatbotConfig extends Document {
   fallbackModelName?: string;
   enabled: boolean;
   welcomeMessage: string;
+  retentionDays: number;
   updatedBy: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -32,6 +33,7 @@ const ConfigSchema = new Schema<IAIChatbotConfig>({
   fallbackModelName: { type: String, maxlength: 120 },
   enabled: { type: Boolean, default: false },
   welcomeMessage: { type: String, default: "Hello. How can I help?", maxlength: 300 },
+  retentionDays: { type: Number, default: 90, min: 7, max: 90 },
   updatedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
 }, { timestamps: true });
 

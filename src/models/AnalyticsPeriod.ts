@@ -10,6 +10,7 @@ export interface IAnalyticsPeriod extends Document {
   archivedAt?: Date;
   archivedBy?: string;
   archiveReason?: "manual" | "scheduled";
+  rolloverOperationKey?: string;
   reporting: Record<string, unknown>;
   createdAt: Date;
   updatedAt: Date;
@@ -23,6 +24,7 @@ const S = new Schema<IAnalyticsPeriod>({
   archivedAt: Date,
   archivedBy: String,
   archiveReason: { type: String, enum: ["manual", "scheduled"] },
+  rolloverOperationKey: { type: String, sparse: true, unique: true, index: true },
   reporting: { type: Schema.Types.Mixed, default: () => ({}) },
 }, { timestamps: true });
 S.index({ surface: 1, status: 1, startedAt: -1 });

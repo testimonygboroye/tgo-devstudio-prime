@@ -59,3 +59,45 @@
 .tgo-public-art-hero__content{position:relative;z-index:2;width:100%;}
 @media(max-width:640px){.tgo-public-art-hero{min-height:460px;}.tgo-public-art-hero__shade{background:linear-gradient(90deg,rgba(5,8,24,.86),rgba(5,8,24,.58)),linear-gradient(0deg,rgba(5,8,24,.42),transparent 75%);}.tgo-public-art-hero__media img{object-position:center center;}}
 @media(prefers-reduced-motion:reduce){.tgo-public-art-hero *{animation:none!important;transition:none!important;}}
+\n\n/* Responsive homepage artwork: constrain the actual IMG (not just its <picture> wrapper).
+   Mobile uses the dedicated CMS mobile asset when present; without one, contain the
+   landscape artwork so the subject is not enlarged beyond recognition or cropped away. */
+.home-hero-cms-background {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  opacity: var(--tgo-home-hero-opacity, .28) !important;
+  background: #0A102A !important;
+  mix-blend-mode: normal !important;
+  mask-image: none !important;
+  filter: none !important;
+}
+.home-hero-cms-image {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center 45% !important;
+}
+@media (max-width: 767px) {
+  .home-hero-cms-background { background: #0A102A !important; }
+  .home-hero-cms-image {
+    object-fit: contain !important;
+    object-position: center center !important;
+  }
+}
+@media (max-width: 420px) {
+  .home-hero-cms-image { object-position: center 48% !important; }
+}
+@media (orientation: landscape) and (max-width: 900px) {
+  .home-hero-cms-image { object-fit: cover !important; object-position: center 42% !important; }
+}

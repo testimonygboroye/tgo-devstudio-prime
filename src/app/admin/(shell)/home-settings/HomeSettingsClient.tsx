@@ -139,7 +139,7 @@ export default function HomeSettingsClient() {
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         cache: "no-store",
-        body: JSON.stringify({ ...form, heroBackgroundOpacity: Number(form.heroBackgroundOpacity || 0.18) }),
+        body: JSON.stringify({ ...form, heroBackgroundOpacity: Number(form.heroBackgroundOpacity || 0.28) }),
       });
       const data = await res.json();
       if (!res.ok || data.status !== "ok") throw new Error(data.message || "Failed to save homepage settings.");
@@ -197,12 +197,12 @@ export default function HomeSettingsClient() {
                           min="0.05"
                           max="0.55"
                           step="0.01"
-                          value={Number(form[field.key] || "0.18")}
+                          value={Number(form[field.key] || "0.28")}
                           onChange={(e) => updateField(field.key, e.target.value)}
                           className="min-w-0 flex-1 accent-cyan-400"
                         />
                         <output className="w-14 shrink-0 text-right text-sm font-semibold text-cyan-300">
-                          {Math.round(Number(form[field.key] || "0.18") * 100)}%
+                          {Math.round(Number(form[field.key] || "0.28") * 100)}%
                         </output>
                       </div>
                     ) : (
@@ -239,7 +239,7 @@ export default function HomeSettingsClient() {
                                 const nextForm = {
                                   ...form,
                                   [field.key]: uploaded.url,
-                                  heroBackgroundOpacity: Number(form.heroBackgroundOpacity || "0.18"),
+                                  heroBackgroundOpacity: Number(form.heroBackgroundOpacity || "0.28"),
                                 };
                                 const saveResponse = await fetch("/api/home-settings", {
                                   method: "PUT",

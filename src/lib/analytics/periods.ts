@@ -109,6 +109,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
           newsletterSubscriptions,
           completedBookings,
           conversions: contactSubmissions + newsletterSubscriptions + completedBookings + eventConversionTotal,
+          conversionRate: trafficReport.uniqueVisitors ? Number((((contactSubmissions + newsletterSubscriptions + completedBookings + eventConversionTotal) / trafficReport.uniqueVisitors) * 100).toFixed(2)) : 0,
         };
         const archived = await AnalyticsPeriod.findOneAndUpdate(
           { _id: active._id, status: "active" },

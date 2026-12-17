@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/passwords";
 import ScheduledOperation from "@/models/ScheduledOperation";
 import User from "@/models/User";
+import { processDueOperation } from "@/lib/operations/runner";
 export const dynamic = "force-dynamic";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 export async function POST(request: NextRequest) {
@@ -17,5 +18,9 @@ export async function POST(request: NextRequest) {
   if (!user || !(await verifyPassword(body.password, user.passwordHash))) return NextResponse.json({ error: "Founder account password verification failed." }, { status: 403 });
   operation.status = "scheduled"; operation.confirmedAt = now; operation.confirmationUsedAt = now; operation.confirmationTokenHash = undefined;
   await operation.save();
+  if (operation.executeAt.getTime() <= Date.now()) {
+    const result = await processDueOperation(operation.operationKey);
+    return NextResponse.json({ status: "executed", operationKey: operation.operationKey, result });
+  }
   return NextResponse.json({ status: "scheduled", operationKey: operation.operationKey, executeAt: operation.executeAt.toISOString() });
 }

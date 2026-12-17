@@ -27,15 +27,6 @@ const PUBLIC_SUBMISSION_PATTERNS = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  let accessMode: "legacy" | "locked" | "unlocked" = "legacy";
-  try {
-    await connectToDatabase();
-    const access = await WebsiteAccessControl.findOne().select("mode").lean();
-    if (access?.mode === "locked" || access?.mode === "unlocked") accessMode = access.mode;
-  } catch {
-    // Preserve the existing environment-controlled gate if the access state cannot be read.
-  }
-
   if (pathname.startsWith("/api/")) {
     if (STATE_CHANGING_METHODS.includes(request.method) && !verifyRequestOrigin(request)) {
       return csrfRejectionResponse();
@@ -56,6 +47,15 @@ export async function proxy(request: NextRequest) {
       }
     }
     return NextResponse.next();
+  }
+
+  let accessMode: "legacy" | "locked" | "unlocked" = "legacy";
+  try {
+    await connectToDatabase();
+    const access = await WebsiteAccessControl.findOne().select("mode").lean();
+    if (access?.mode === "locked" || access?.mode === "unlocked") accessMode = access.mode;
+  } catch {
+    // Preserve the existing environment-controlled gate if the access state cannot be read.
   }
 
   // The prelaunch page and access exchange must remain reachable without a device grant.

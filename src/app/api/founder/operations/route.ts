@@ -90,11 +90,11 @@ export async function PATCH(request: NextRequest) {
   await connectToDatabase();
   const operation = await ScheduledOperation.findOne({ operationKey: body.operationKey, status: { $in: ["scheduled","pending_confirmation"] } }).select("+confirmationTokenHash");
   if (!operation) return NextResponse.json({ error: "Only pending or scheduled operations can be edited." }, { status: 409 });
+  const executeAt = parseExecutionTime(body.executeAt);
+  if (!executeAt) return NextResponse.json({ error: "Choose a valid future execution date and time." }, { status: 400 });
   if (!canManageKind(session, operation.kind, executeAt)) return forbiddenResponse("You do not have permission to edit this operation at the selected time.");
   if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
   if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
-  const executeAt = parseExecutionTime(body.executeAt);
-  if (!executeAt) return NextResponse.json({ error: "Choose a valid future execution date and time." }, { status: 400 });
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
   operation.status = "pending_confirmation";

@@ -11,3 +11,13 @@ export function getAnalyticsSurface(pathname: string, host = ""): AnalyticsSurfa
   if (normalizedHost.startsWith("admin.")) return "admin";
   return "public";
 }
+
+
+export function parseAnalyticsSurface(value: string | null | undefined): AnalyticsSurface {
+  switch (value) {
+    case "client": return "client";
+    case "workforce": return "workforce";
+    case "admin": return "admin";
+    default: return "public";
+  }
+}

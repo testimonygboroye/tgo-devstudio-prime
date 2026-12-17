@@ -13,6 +13,36 @@ import { getAdminBasePath } from "@/lib/adminPath";
 const STALE_PROCESSING_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
+export async function notifyUpcomingOperations() {
+  const now = new Date();
+  const horizon = new Date(now.getTime() + 60 * 60 * 1000);
+  const upcoming = await ScheduledOperation.find({
+    status: "scheduled",
+    executeAt: { $gt: now, $lte: horizon },
+    upcomingNotificationSentAt: { $exists: false },
+  }).select("_id operationKey kind executeAt");
+  let notified = 0;
+  for (const item of upcoming) {
+    const claimed = await ScheduledOperation.updateOne(
+      { _id: item._id, status: "scheduled", upcomingNotificationSentAt: { $exists: false } },
+      { $set: { upcomingNotificationSentAt: new Date() } },
+    );
+    if (!claimed.modifiedCount) continue;
+    void notifyFounders({
+      category: "system",
+      title: "Scheduled operation is approaching",
+      body: `${item.kind.replace(/_/g, " ")} is due at ${item.executeAt.toLocaleString("en-GB", { timeZone: "Africa/Lagos" })} (Africa/Lagos).`,
+      href: `${getAdminBasePath()}/founder-operations`,
+      actionLabel: "Review operation",
+      priority: "high",
+      sourceType: "ScheduledOperation",
+      sourceId: String(item._id),
+    }).catch(() => undefined);
+    notified += 1;
+  }
+  return { notified };
+}
+
 export async function processDueOperation(operationKey?: string) {
   const now = new Date();
   const eligible = operationKey

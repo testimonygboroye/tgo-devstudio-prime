@@ -114,6 +114,7 @@ export async function PATCH(request: NextRequest) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
   operation.status = "pending_confirmation";
+  operation.createdBy = String(session.user._id);
   operation.executeAt = executeAt;
   operation.confirmationTokenHash = hash(token);
   operation.confirmationExpiresAt = expiresAt;

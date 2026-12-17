@@ -10,7 +10,7 @@ export default async function WebsiteAccessPage(){
  if(!session)redirect(getAdminBasePath()+"/login");
  if(!session.role.isFounderRole&&!session.role.featurePermissions?.includes("founder.website.access.manage")&&!session.role.featurePermissions?.includes("founder.website.access.schedule"))redirect(getAdminBasePath()+"/dashboard");
  await connectToDatabase();
- const control=await WebsiteAccessControl.findOne().sort({updatedAt:-1}).lean();
+ const control=await WebsiteAccessControl.findOne({key:"global"}).sort({updatedAt:-1}).lean();
  const mode=control?.mode||"legacy";
  const label=mode==="locked"?"Locked":mode==="unlocked"?"Unlocked":"Legacy environment-controlled gate";
  const tone=mode==="locked"?"border-amber-500/40 bg-amber-500/10 text-amber-300":mode==="unlocked"?"border-emerald-500/40 bg-emerald-500/10 text-emerald-300":"border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]";

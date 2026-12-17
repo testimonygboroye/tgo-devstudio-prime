@@ -6,6 +6,7 @@ const JOBS = [
   "/api/cron/support-escalation",
   "/api/cron/engagement-expiry",
   "/api/cron/analytics-snapshot",
+  "/api/cron/scheduled-operations",
   "/api/cron/ai-workforce-bootstrap",
   "/api/cron/ai-task-execution",
   "/api/cron/ai-workforce",
@@ -27,14 +28,15 @@ async function runJobs(env) {
   if (!statusResponse.ok || !statusPayload || typeof statusPayload.schedulerEnabled !== "boolean") {
     throw new Error("Could not verify the founder-controlled automation scheduler state.");
   }
-  if (!statusPayload.schedulerEnabled) {
-    return { ok: true, paused: true, checkedAt: new Date().toISOString(), reason: "Founder paused the Cloudflare automation scheduler." };
-  }
+  const paused = !statusPayload.schedulerEnabled;
+  // Sensitive date/time operations (rollovers, lock/unlock, protected deletions)
+  // continue even when the founder pauses AI/workforce automation.
+  const selectedJobs = paused ? ["/api/cron/scheduled-operations"] : JOBS;
   const results = [];
   // Workers Free permits six simultaneous outgoing connections per invocation.
   // Keep one connection of headroom for retries/runtime activity.
-  for (let offset = 0; offset < JOBS.length; offset += 5) {
-    const batch = await Promise.all(JOBS.slice(offset, offset + 5).map(async (path) => {
+  for (let offset = 0; offset < selectedJobs.length; offset += 5) {
+    const batch = await Promise.all(selectedJobs.slice(offset, offset + 5).map(async (path) => {
     try {
       const response = await fetch(base + path, {
         method: "GET",
@@ -66,7 +68,7 @@ async function runJobs(env) {
     }));
     results.push(...batch);
   }
-  return { ok: results.every((item) => item.ok), checkedAt: new Date().toISOString(), results };
+  return { ok: results.every((item) => item.ok), paused, checkedAt: new Date().toISOString(), results };
 }
 
 export default {

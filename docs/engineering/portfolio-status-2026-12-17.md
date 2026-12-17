@@ -63,8 +63,4 @@ Camverse remains review-only. Its blueprint's separate explicit product-owner de
 7. Recheck Flow transaction and client quality gates.
 
 ## Notification delivery
-- Model-visible parent notification attempted twice after publication; both attempts failed before invocation with HTTP 404 — `Action not found`. No notification was accepted; delivery is unconfirmed.
-
-
-## Notification delivery result — 17 December 2026
-- Attempted the model-visible parent notification twice after report publication using the discovered automation notification action. Both attempts failed before invocation with HTTP 404 — `Action not found`. No notification was accepted; delivery is unconfirmed. The report and blocker links remain available in this master status and the six repository continuation reports.
+- Model-visible parent notification was attempted twice after publication; both attempts failed before invocation with HTTP 404 — `Action not found`. No notification was accepted; delivery is unconfirmed.

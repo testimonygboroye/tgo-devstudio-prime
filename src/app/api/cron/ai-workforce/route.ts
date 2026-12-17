@@ -10,6 +10,7 @@ import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 import { getSiteUrl } from "@/lib/siteUrl";
+import { AIChatSession, AIChatbotConfig } from "@/models/AIChatbot";
 import ClientProfile from "@/models/ClientProfile";
 import ClientEnquiry from "@/models/ClientEnquiry";
 import SupportTicket from "@/models/SupportTicket";
@@ -91,6 +92,16 @@ export async function GET(request: NextRequest) {
   if (!(await authorizePlatformCron(request))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   await connectToDatabase();
   const now = new Date();
+  // Chatbot-only retention sweep. This never touches human/AI team messaging.
+  const chatbotConfigs = await AIChatbotConfig.find({}).select("scope retentionDays").lean();
+  const chatbotRetention = await Promise.all(["public", "client", "admin", "workforce"].map(async (scope) => {
+    const configured = chatbotConfigs.find((item) => item.scope === scope);
+    const days = Math.max(7, Math.min(90, Number(configured?.retentionDays) || 90));
+    const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+    const result = await AIChatSession.deleteMany({ scope, updatedAt: { $lt: cutoff } });
+    return { scope, retentionDays: days, deletedSessions: result.deletedCount || 0 };
+  }));
+
   const automationControl = await AIAutomationControl.findOne({ key: "global" }).select("automationEnabled reportingEnabled").lean();
   if (automationControl?.automationEnabled === false) return NextResponse.json({ status: "paused", processed: 0, reason: "Founder paused all scheduled AI employee automation." });
   const providerCooldown = await AIMemory.findOne({ title: PROVIDER_COOLDOWN_TITLE, source: PROVIDER_COOLDOWN_SOURCE, active: true, expiresAt: { $gt: now } }).select("content expiresAt").lean();
@@ -246,5 +257,5 @@ export async function GET(request: NextRequest) {
       if (providerQuotaFailure) break;
     }
   }
-  return NextResponse.json({ status: "ok", processed: results.length, results });
+  return NextResponse.json({ status: "ok", processed: results.length, results, chatbotRetention });
 }

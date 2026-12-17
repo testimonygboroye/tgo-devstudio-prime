@@ -30,8 +30,8 @@ Changed files:
 
 Verification:
 - [Semgrep #50078503388](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50078503388) passed on the previous corrected head.
-- [CI #50078503305](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50078503305) exposed one missing import plus the main-branch runner dependency errors. The import has been corrected in head [4073778](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/4073778f4e15ec04e49661368b205bec4ec45464); fresh [CI #50079203888](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50079203888) and [Semgrep #50079203921](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50079203921) were running at report preparation.
-- Earlier CI confirmed unit tests and lint passed; production typecheck/build remains blocked by the missing runner dependencies below.
+- [CI #50078503305](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50078503305) exposed one missing import plus the main-branch runner dependency errors. The import was corrected in head [4073778](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/4073778f4e15ec04e49661368b205bec4ec45464). The final [CI #50079203888](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50079203888) passed unit tests/lint and failed only on the three main-runner imports; [Semgrep #50079203921](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50079203921) passed.
+- Latest [CI #50079203888](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50079203888) completed: unit tests and lint passed; production typecheck/build failed only on the three unresolved imports in `src/lib/operations/runner.ts` listed below. Latest [Semgrep #50079203921](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50079203921) passed.
 
 ### Main-branch build blocker
 

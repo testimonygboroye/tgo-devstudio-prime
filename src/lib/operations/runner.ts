@@ -156,3 +156,28 @@ export async function processDueOperation(operationKey?: string) {
     throw error;
   }
 }
+
+
+/** Drain all due operations in one scheduler invocation without allowing one
+ * failed operation to prevent unrelated due operations from being processed. */
+export async function processDueOperations(limit = 25) {
+  const processed: Array<{ operationKey?: string; status?: string; error?: string }> = [];
+  const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+  for (let index = 0; index < safeLimit; index += 1) {
+    try {
+      const result = await processDueOperation();
+      if (!result.processed) break;
+      processed.push({ operationKey: result.operationKey, status: result.status });
+    } catch (error) {
+      processed.push({ status: "failed_or_rescheduled", error: error instanceof Error ? error.message : "Operation failed." });
+      // processDueOperation releases/requeues or marks the failed item before throwing.
+      // Continue so other due operations are not blocked behind it.
+    }
+  }
+  return {
+    processed: processed.length,
+    completed: processed.filter((item) => item.status === "completed").length,
+    failures: processed.filter((item) => item.status === "failed_or_rescheduled").length,
+    operations: processed,
+  };
+}

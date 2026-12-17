@@ -51,6 +51,7 @@ function trackInteraction(eventName: TrackedEventName, surface: AnalyticsSurface
         visitorId,
         sessionId,
         eventName,
+        surface,
         path: window.location.pathname,
         target,
       }),

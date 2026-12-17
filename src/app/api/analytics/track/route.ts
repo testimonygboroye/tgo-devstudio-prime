@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
     }
     const requestedSurface = body?.surface === "client" || body?.surface === "client_workforce" ? body.surface : "public";
     const authenticatedSession = await getAuthenticatedSession(request);
-    if (authenticatedSession) {
+    if (authenticatedSession && authenticatedSession.user.accountType !== "client") {
       await connectToDatabase();
       await Visitor.updateOne({ visitorId }, { $set: { isInternal: true } });
       await PageView.updateMany({ visitorId }, { $set: { isInternal: true } });

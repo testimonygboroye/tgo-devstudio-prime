@@ -42,8 +42,15 @@ export async function POST(request: NextRequest) {
   const now = new Date();
   const operation = await ScheduledOperation.findOne({ operationKey: body.operationKey, status: "pending_confirmation", confirmationTokenHash: hash(body.token), confirmationExpiresAt: { $gt: now }, confirmationUsedAt: { $exists: false } }).select("+confirmationTokenHash");
   if (!operation) return NextResponse.json({ error: "This confirmation link is invalid, expired, already used, or no longer pending." }, { status: 410 });
-  const user = await User.findById(operation.createdBy);
-  if (!user || !(await verifyPassword(body.password, user.passwordHash))) return NextResponse.json({ error: "Authorized account password verification failed." }, { status: 403 });
+  const user = await User.findById(operation.createdBy).populate("role");
+  if (!user || user.isBanned || !(await verifyPassword(body.password, user.passwordHash))) return NextResponse.json({ error: "Authorized account password verification failed." }, { status: 403 });
+  const currentRole = user.role as any;
+  const permissionByKind: Record<string,string> = { analytics_rollover: "founder.analytics.rollover", site_lock: "founder.website.access.manage", site_unlock: "founder.website.access.manage", account_deletion: "founder.accounts.delete" };
+  const hasCurrentPermission = Boolean(currentRole?.isFounderRole || currentRole?.featurePermissions?.includes(permissionByKind[operation.kind]) || ((operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > Date.now() + 30_000 && currentRole?.featurePermissions?.includes("founder.website.access.schedule")));
+  if (!hasCurrentPermission) {
+    operation.status = "cancelled"; operation.cancelledAt = now; operation.confirmationTokenHash = undefined; await operation.save();
+    return NextResponse.json({ error: "Your permission for this operation has been revoked. The operation was cancelled." }, { status: 403 });
+  }
   operation.status = "scheduled";
   operation.confirmedAt = now;
   operation.confirmationUsedAt = now;

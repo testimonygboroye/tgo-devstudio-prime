@@ -13,11 +13,14 @@ export default function PWALaunchExperience() {
   const [visible, setVisible] = useState(true);
   const [standalone, setStandalone] = useState(false);
 
-  const app = /\\/(client)(\\/|$)/.test(pathname)
+  const isClient = pathname === "/client" || pathname.startsWith("/client/");
+  const isWorkforce = pathname === "/workforce" || pathname.startsWith("/workforce/");
+  const isAdmin = ["/admin", "/control-panel", "/studio-admin", "/command-deck"].some((base) => pathname === base || pathname.startsWith(base + "/"));
+  const app = isClient
     ? { name: "Client Portal", descriptor: "Your work. Clearly connected.", code: "CLIENT EXPERIENCE" }
-    : /\\/(workforce)(\\/|$)/.test(pathname)
+    : isWorkforce
       ? { name: "Workforce", descriptor: "People and progress, in sync.", code: "WORKFORCE EXPERIENCE" }
-      : /\\/(admin|control-panel|studio-admin|command-deck)(\\/|$)/.test(pathname)
+      : isAdmin
         ? { name: "Administration", descriptor: "Clarity. Control. Continuity.", code: "FOUNDER EXPERIENCE" }
         : { name: "TGO DevStudio", descriptor: "Digital experiences, engineered with intent.", code: "DIGITAL ENGINEERING" };
 

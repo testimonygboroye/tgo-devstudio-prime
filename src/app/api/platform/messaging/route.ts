@@ -146,6 +146,29 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ status: "ok", markedRead: true });
   }
 
+  if (body.action === "handover") {
+    const conversationId = String(body.conversationId || "");
+    const requestedIds = Array.isArray(body.memberIds) ? body.memberIds.filter((id): id is string => typeof id === "string" && Types.ObjectId.isValid(id)).slice(0, 25) : [];
+    if (!Types.ObjectId.isValid(conversationId) || requestedIds.length === 0) return fail("Choose at least one authorised team member for handover.");
+    const conversation = await UnifiedConversation.findOne({ _id: conversationId, memberIds: actorId });
+    if (!conversation) return forbiddenResponse("You can only hand over a conversation you belong to.");
+    const eligible = await getHumanTeamMemberIds();
+    const validIds = [...new Set(requestedIds)].filter(id => eligible.has(id) && id !== String(actorId));
+    if (validIds.length !== new Set(requestedIds).size) return forbiddenResponse("One or more selected recipients are not active, authorised workforce members.");
+    const recipients = await User.find({ _id: { $in: validIds }, accountType: "staff", isBanned: { $ne: true } }).select("name").lean();
+    if (recipients.length !== validIds.length) return fail("One or more handover recipients could not be verified.");
+    await UnifiedConversation.updateOne({ _id: conversationId }, { $addToSet: { memberIds: { $each: validIds.map(id => new Types.ObjectId(id)) } } });
+    const labels = recipients.map(person => person.name || "Team member");
+    await UnifiedMessage.create({
+      conversationId: new Types.ObjectId(conversationId), senderType: "system", senderId: actorId,
+      senderLabel: actorName, body: "Conversation handed over to " + labels.join(", ") + ".",
+      messageType: "system", status: "sent", readBy: [actorId], reactions: [], attachments: [],
+    });
+    await UnifiedConversation.updateOne({ _id: conversationId }, { $set: { lastMessageAt: new Date() } });
+    await writePlatformAuditEvent({ actorType: "human", actorId: String(actorId), actorLabel: actorName, action: "communications.conversation.handed_over", module: "communications", targetType: "UnifiedConversation", targetId: conversationId, outcome: "success", metadata: { recipientIds: validIds } });
+    return NextResponse.json({ status: "ok", handedOverTo: labels, message: "Conversation access handed over successfully." });
+  }
+
   if (body.action === "create") {
     const requestedKind = String(body.kind || "direct");
     if (!validKinds.includes(requestedKind as typeof validKinds[number])) return fail("Unsupported conversation type.");

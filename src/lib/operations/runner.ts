@@ -13,6 +13,20 @@ import { getAdminBasePath } from "@/lib/adminPath";
 const STALE_PROCESSING_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
+export async function expireUnconfirmedOperations() {
+  const now = new Date();
+  const expired = await ScheduledOperation.find({
+    status: "pending_confirmation",
+    confirmationExpiresAt: { $lte: now },
+  }).select("_id");
+  if (!expired.length) return { expired: 0 };
+  await ScheduledOperation.updateMany(
+    { _id: { $in: expired.map((item) => item._id) }, status: "pending_confirmation" },
+    { $set: { status: "expired", lastError: "Confirmation link expired before approval." }, $unset: { confirmationTokenHash: 1 } },
+  );
+  return { expired: expired.length };
+}
+
 export async function notifyUpcomingOperations() {
   const now = new Date();
   const horizon = new Date(now.getTime() + 60 * 60 * 1000);

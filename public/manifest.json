@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "TGO DevStudio — Digital Engineering",
+  "name": "TGO DevStudio",
   "short_name": "TGO DevStudio",
-  "description": "Your TGO DevStudio digital engineering experience.",
+  "description": "Premium digital engineering by TGO DevStudio.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0A102A",
-  "theme_color": "#5B2EE8",
+  "theme_color": "#0A102A",
   "categories": [
     "business",
     "productivity",

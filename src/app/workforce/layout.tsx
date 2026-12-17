@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, Settings2, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, Settings2, ArrowLeft, Bell } from "lucide-react";
 import { getAdminBasePath } from "@/lib/adminPath";
 
 export const metadata: Metadata = { title: "Workforce Portal | TGO DevStudio", applicationName: "TGO DevStudio Workforce Portal", manifest: "/api/manifest-workforce", robots: { index: false, follow: false }, appleWebApp: { capable: true, title: "TGO Workforce", statusBarStyle: "black-translucent" } };
@@ -10,7 +10,7 @@ const links = [
   { href: "/workforce/onboarding", label: "Onboarding", icon: ClipboardCheck },
   { href: "/workforce/profile", label: "My profile", icon: UserRoundCog },
   { href: "/workforce/settings", label: "Settings", icon: Settings2 },
-  { href: "/workforce/notifications", label: "Notifications", icon: CalendarCheck },
+  { href: "/workforce/notifications", label: "Notifications", icon: Bell },
   { href: "/workforce/reviews", label: "Performance", icon: CalendarCheck },
   { href: "/workspaces", label: "Team collaboration", icon: BriefcaseBusiness },
 ];

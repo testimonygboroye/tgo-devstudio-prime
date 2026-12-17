@@ -19,7 +19,8 @@ function zipEntries(buffer: Buffer) {
   if (eocd < 0) throw new Error("Office document archive directory is missing.");
   const count = buffer.readUInt16LE(eocd + 10);
   let offset = buffer.readUInt32LE(eocd + 16);
-  for (let i = 0; i < count && i < 4000; i++) {
+  let totalExpanded = 0;
+  for (let i = 0; i < count && i < 500 && offset + 46 <= buffer.length; i++) {
     if (buffer.readUInt32LE(offset) !== 0x02014b50) break;
     const method = buffer.readUInt16LE(offset + 10);
     const compressedSize = buffer.readUInt32LE(offset + 20);
@@ -28,14 +29,14 @@ function zipEntries(buffer: Buffer) {
     const commentLength = buffer.readUInt16LE(offset + 32);
     const localOffset = buffer.readUInt32LE(offset + 42);
     const name = buffer.subarray(offset + 46, offset + 46 + nameLength).toString("utf8");
-    if (buffer.readUInt32LE(localOffset) === 0x04034b50) {
+    if (localOffset + 30 <= buffer.length && buffer.readUInt32LE(localOffset) === 0x04034b50) {
       const localName = buffer.readUInt16LE(localOffset + 26);
       const localExtra = buffer.readUInt16LE(localOffset + 28);
       const start = localOffset + 30 + localName + localExtra;
       const compressed = buffer.subarray(start, start + compressedSize);
       try {
         const data = method === 0 ? compressed : method === 8 ? inflateRawSync(compressed, { maxOutputLength: 8 * 1024 * 1024 }) : null;
-        if (data) entries.set(name, data);
+        if (data && totalExpanded + data.length <= 12 * 1024 * 1024) { entries.set(name, data); totalExpanded += data.length; }
       } catch { /* Ignore malformed or oversized individual parts. */ }
     }
     offset += 46 + nameLength + extraLength + commentLength;
@@ -108,7 +109,7 @@ export async function extractCloudinaryAttachmentText(attachments: Array<{ name:
     try {
       const url = new URL(item.url);
       if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com") continue;
-      const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+      const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(12000) });
       if (!response.ok) continue;
       const declared = Number(response.headers.get("content-length") || 0);
       if (declared > MAX_SOURCE_BYTES) continue;

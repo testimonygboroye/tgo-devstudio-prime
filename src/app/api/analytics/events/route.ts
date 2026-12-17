@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const session = await getAuthenticatedSession(request);
   if (!session) return unauthorizedResponse();
-  if (!requireContentPermission(session, "contactSubmissions", "viewAnalytics")) {
+  if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.analytics.view") && !requireContentPermission(session, "contactSubmissions", "viewAnalytics")) {
     return forbiddenResponse("You do not have permission to view analytics.");
   }
 

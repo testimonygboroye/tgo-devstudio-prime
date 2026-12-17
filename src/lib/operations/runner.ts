@@ -105,8 +105,8 @@ export async function processDueOperation(operationKey?: string) {
       const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
       if (!founderRole?._id) throw new Error("Founder role could not be resolved; account deletion was blocked.");
       const protectedIds = await User.find({ _id: { $in: ids }, role: founderRole._id }).distinct("_id");
-      const deletableIds = ids.filter((id) => !protectedIds.some((protectedId) => String(protectedId) === id) && id !== operation.createdBy);
-      if (!deletableIds.length) throw new Error("The selected accounts contain no deletable accounts. Founder and operation-initiator accounts are protected.");
+      const deletableIds = ids.filter((id) => !protectedIds.some((protectedId) => String(protectedId) === id));
+      if (!deletableIds.length) throw new Error("The selected accounts contain no deletable accounts. Founder accounts are protected.");
       const session = await mongoose.startSession();
       let deletedCount = 0;
       let deletedAccountIds: string[] = [];

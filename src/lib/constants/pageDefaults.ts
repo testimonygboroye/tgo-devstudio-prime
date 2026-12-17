@@ -16,6 +16,9 @@ export const PAGE_DEFAULTS: Record<PageContentType, PageDefault> = {
 export const ACCESSIBILITY_DEFAULT = PAGE_DEFAULTS.accessibility;
 export const HOME_DEFAULTS = {
   heroHeadline: "Software Built Like It Matters",
+  heroBackgroundImage: "",
+  heroMobileBackgroundImage: "",
+  heroBackgroundOpacity: 0.22,
   heroSubheadline: "TGO DevStudio is a full-stack engineering studio building production-grade products with real ownership, from first conversation to launch day.",
   primaryCtaLabel: "View Our Work", primaryCtaHref: "/portfolio",
   secondaryCtaLabel: "Start a Project", secondaryCtaHref: "/contact",

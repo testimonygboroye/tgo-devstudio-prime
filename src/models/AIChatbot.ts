@@ -1,6 +1,6 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
 
-export type AIChatbotScope = "public" | "client" | "admin";
+export type AIChatbotScope = "public" | "client" | "admin" | "workforce";
 export interface IAIChatbotFallback {
   providerId: Types.ObjectId;
   modelName: string;
@@ -24,7 +24,7 @@ export interface IAIChatbotConfig extends Document {
   updatedAt: Date;
 }
 const ConfigSchema = new Schema<IAIChatbotConfig>({
-  scope: { type: String, enum: ["public","client","admin"], required: true, unique: true },
+  scope: { type: String, enum: ["public","client","admin","workforce"], required: true, unique: true },
   providerId: { type: Schema.Types.ObjectId, ref: "AIProvider", required: true },
   modelName: { type: String, required: true, maxlength: 120 },
   fallbacks: { type: [FallbackSchema], default: [] },
@@ -73,7 +73,7 @@ export interface IAIChatSession extends Document {
   updatedAt: Date;
 }
 const SessionSchema = new Schema<IAIChatSession>({
-  scope: { type: String, enum: ["public","client","admin"], required: true, index: true },
+  scope: { type: String, enum: ["public","client","admin","workforce"], required: true, index: true },
   ownerId: { type: Schema.Types.ObjectId, ref: "User", index: true },
   publicTokenHash: { type: String, select: false, index: true },
   messages: { type: [MessageSchema], default: [] },
@@ -82,6 +82,8 @@ const SessionSchema = new Schema<IAIChatSession>({
   dailyTokens: { type: Number, default: 0, min: 0 },
 }, { timestamps: true });
 SessionSchema.index({ scope: 1, ownerId: 1, updatedAt: -1 });
+// Chatbot-only inactivity retention; does not affect team messaging.
+SessionSchema.index({ updatedAt: 1 }, { expireAfterSeconds: 7776000 });
 const AIChatbotConfig: Model<IAIChatbotConfig> = models.AIChatbotConfig || model<IAIChatbotConfig>("AIChatbotConfig", ConfigSchema);
 const AIChatSession: Model<IAIChatSession> = models.AIChatSession || model<IAIChatSession>("AIChatSession", SessionSchema);
 export { AIChatbotConfig, AIChatSession };

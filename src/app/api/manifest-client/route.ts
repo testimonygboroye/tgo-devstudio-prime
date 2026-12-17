@@ -11,7 +11,7 @@ export async function GET() {
     display: "standalone",
     orientation: "any",
     background_color: "#0A102A",
-    theme_color: "#5B2EE8",
+    theme_color: "#0A102A",
     categories: ["business", "productivity"],
     icons: [
       { src: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },

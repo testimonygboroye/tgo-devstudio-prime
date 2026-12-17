@@ -139,3 +139,11 @@
     object-position: center 48% !important;
   }
 }
+
+/* Respect the founder-configured artwork opacity so imagery cannot overpower hero copy. */
+.home-hero-cms-background {
+  opacity: var(--tgo-home-hero-opacity, .28) !important;
+}
+.home-hero-cms-background .home-hero-cms-image {
+  filter: saturate(1.04) contrast(1.03) brightness(1.02) !important;
+}

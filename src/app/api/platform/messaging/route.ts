@@ -195,6 +195,8 @@ export async function POST(request: NextRequest) {
     const remainingUnread = await UnifiedMessage.countDocuments({ ...baseFilter, readBy: { $ne: actorId } });
     if (remainingUnread === 0) {
       await PlatformNotification.updateMany({ recipientId: actorId, href: { $regex: "conversationId=" + conversationId }, readAt: { $exists: false }, status: { $ne: "dismissed" } }, { $set: { readAt: new Date() } });
+    } else if (body.action === "markMessageUnread") {
+      await PlatformNotification.updateMany({ recipientId: actorId, href: { $regex: "conversationId=" + conversationId }, status: { $ne: "dismissed" } }, { $unset: { readAt: 1 } });
     }
     await writePlatformAuditEvent({ actorType: "human", actorId: String(actorId), actorLabel: actorName, action: "communications.messages." + String(body.action).toLowerCase(), module: "communications", targetType: "UnifiedConversation", targetId: conversationId, outcome: "success", metadata: { modifiedCount: result.modifiedCount, remainingUnread } });
     return NextResponse.json({ status: "ok", modifiedCount: result.modifiedCount, remainingUnread });

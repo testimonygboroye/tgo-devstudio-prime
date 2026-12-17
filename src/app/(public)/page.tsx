@@ -121,7 +121,7 @@ export default async function HomePage() {
 
   return (
     <main className="home-page">
-      <section className="home-hero ambient-glow" style={heroArtworkStyle}>{safeHeroBackground && <picture className="home-hero-cms-background">{safeMobileHeroBackground && <source media="(max-width: 640px)" srcSet={safeMobileHeroBackground} />}<img className="home-hero-cms-image" src={safeHeroBackground} alt="" aria-hidden="true" fetchPriority="high" decoding="async" /></picture>}
+      <section className="home-hero ambient-glow" style={heroArtworkStyle}>{safeHeroBackground && <picture className={`home-hero-cms-background${safeMobileHeroBackground ? " has-mobile-artwork" : ""}`}>{safeMobileHeroBackground && <source media="(max-width: 767px)" srcSet={safeMobileHeroBackground} />}<img className="home-hero-cms-image" src={safeHeroBackground} alt="" aria-hidden="true" fetchPriority="high" decoding="async" /></picture>}
         <HeroMoment />
         <div className="home-hero-grid">
           <div className="home-hero-copy">

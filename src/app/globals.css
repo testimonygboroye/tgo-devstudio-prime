@@ -3292,3 +3292,17 @@ main > section[class*="-intro"]:first-of-type p {
   .tgo-admin-nav-search { gap: .4rem; padding-inline: .65rem; }
   .tgo-admin-nav-search input { font-size: 11px; }
 }
+
+/* The homepage CMS artwork is an actual <img>, so size it as an image rather than a background layer. */
+.home-hero-cms-background {
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center center;
+  opacity: .22 !important;
+}
+@media (max-width: 640px) {
+  .home-hero-cms-background { object-position: 64% center; opacity: .19 !important; }
+}

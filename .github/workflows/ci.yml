@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, phase-1/core-platform-foundation, phase-2/founder-control-centre, phase-3/business-ecosystem-administration, platform/phase-4-client-crm-portal, platform/phase-5-workforce-management, platform/phase-6-universal-workspace, platform/client-portal-phase-7, feature/phase-14-executive-intelligence, feature/advertising-media-engine-refinements, feat/portal-scroll-speed-and-notification-analytics]
+    branches: [main, phase-1/core-platform-foundation, phase-2/founder-control-centre, phase-3/business-ecosystem-administration, platform/phase-4-client-crm-portal, platform/phase-5-workforce-management, platform/phase-6-universal-workspace, platform/client-portal-phase-7, feature/phase-14-executive-intelligence, feature/advertising-media-engine-refinements, feat/portal-scroll-speed-and-notification-analytics, feature/founder-operations-analytics-segmentation]
   workflow_dispatch:
     inputs:
       base_url:
@@ -292,6 +292,31 @@ jobs:
           src/models/MediaCollectionEvent.ts
           src/app/client/partners/page.tsx
           src/components/client/ClientPortalNav.tsx
+
+      - name: Lint founder operations and segmented analytics
+        run: >-
+          npx eslint
+          src/lib/analytics
+          src/lib/operations
+          src/models/AnalyticsPeriod.ts
+          src/models/ScheduledOperation.ts
+          src/models/WebsiteAccessControl.ts
+          src/app/api/analytics
+          src/app/api/founder/operations
+          src/app/api/founder/accounts
+          src/app/api/cron/scheduled-operations
+          'src/app/admin/(shell)/analytics'
+          'src/app/admin/(shell)/account-management'
+          'src/app/admin/(shell)/founder-operations'
+          'src/app/admin/(shell)/website-access'
+          src/app/founder-confirmation
+          src/components/admin/OperationRequestForm.tsx
+          src/components/admin/RoleForm.tsx
+          src/components/public/AnalyticsTracker.tsx
+          src/app/admin/layout.tsx
+          src/app/workforce/layout.tsx
+          src/app/workspaces/page.tsx
+          proxy.ts
 
       - name: Type check and production build
         run: npm run build

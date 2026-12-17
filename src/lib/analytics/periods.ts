@@ -181,12 +181,12 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
         { $limit: 50 },
       ]),
     ]);
-    const reports = archives.map((archive) => archive.reporting as Record<string, any>);
+    const reports = archives.map((archive) => archive.reporting as Record<string, unknown>);
     const sumField = (field: string) => reports.reduce((total, report) => total + Number(report[field] || 0), 0);
     const mergeRows = (field: string, keyFields: string[], numericFields: string[]) => {
-      const merged = new Map<string, Record<string, any>>();
+      const merged = new Map<string, Record<string, unknown>>();
       for (const report of reports) {
-        const values = Array.isArray(report[field]) ? report[field] as Array<Record<string, any>> : [];
+        const values = Array.isArray(report[field]) ? report[field] as Array<Record<string, unknown>> : [];
         for (const row of values) {
           const key = keyFields.map((key) => String(row[key] ?? "")).join("|");
           const current = merged.get(key) || Object.fromEntries(keyFields.map((name) => [name, row[name]]));
@@ -213,8 +213,8 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
       conversionEvents: mergeRows("conversionEvents", ["eventName"], ["count"]),
       analyticsEvents: sumField("analyticsEvents"),
       webVitals: (() => {
-        const values = new Map<string, Record<string, any>>();
-        for (const report of reports) for (const row of Array.isArray(report.webVitals) ? report.webVitals as Array<Record<string, any>> : []) {
+        const values = new Map<string, Record<string, unknown>>();
+        for (const report of reports) for (const row of Array.isArray(report.webVitals) ? report.webVitals as Array<Record<string, unknown>> : []) {
           const key = String(row.metricName || "") + "|" + String(row.deviceType || "");
           const current = values.get(key) || { metricName: row.metricName, deviceType: row.deviceType, samples: 0, weightedTotal: 0, worst: 0 };
           const samples = Number(row.samples || 0);

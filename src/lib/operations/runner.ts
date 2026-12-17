@@ -8,6 +8,7 @@ import { rolloverAnalytics } from "@/lib/analytics/periods";
 import AnalyticsPeriod from "@/models/AnalyticsPeriod";
 import { logAuditAction } from "@/lib/audit/logAction";
 import { notifyFounders } from "@/lib/platform/notifications";
+import { getAdminBasePath } from "@/lib/adminPath";
 
 const STALE_PROCESSING_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -74,7 +75,7 @@ export async function processDueOperation(operationKey?: string) {
       category: "system",
       title: "Scheduled operation completed",
       body: `${operation.kind.replace(/_/g, " ")} completed successfully.`,
-      href: "/command-deck/founder-operations",
+      href: `${getAdminBasePath()}/founder-operations`,
       actionLabel: "View operations",
       priority: "normal",
       sourceType: "ScheduledOperation",

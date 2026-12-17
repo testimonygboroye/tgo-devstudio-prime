@@ -6,6 +6,7 @@ import AnalyticsEvent from "@/models/AnalyticsEvent";
 import ContactSubmission from "@/models/ContactSubmission";
 import NewsletterSubscriber from "@/models/NewsletterSubscriber";
 import ConsultationBooking from "@/models/ConsultationBooking";
+import Visitor from "@/models/Visitor";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER } from "@/lib/analytics/reporting";
 import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
 
@@ -78,7 +79,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
             { visitorId: { $in: traffic.visitorIds } },
           ],
         };
-        const [eventBreakdown, conversionEvents, analyticsEvents, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings] = await Promise.all([
+        const [eventBreakdown, conversionEvents, analyticsEvents, webVitals, campaigns, contactSubmissions, newsletterSubscriptions, completedBookings] = await Promise.all([
           AnalyticsEvent.aggregate([
             { $match: { ...eventMatch, eventName: { $ne: "web_vital" } } },
             { $group: { _id: "$eventName", count: { $sum: 1 } } },
@@ -97,6 +98,14 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
             { $project: { _id: 0, metricName: "$_id.metricName", deviceType: "$_id.deviceType", samples: 1, average: { $round: ["$average", 2] }, worst: { $round: ["$worst", 2] } } },
             { $sort: { metricName: 1, deviceType: 1 } },
           ]),
+          Visitor.aggregate([
+            { $match: { visitorId: { $in: traffic.visitorIds } } },
+            { $match: { $or: [{ utmSource: { $exists: true, $ne: "" } }, { utmMedium: { $exists: true, $ne: "" } }, { utmCampaign: { $exists: true, $ne: "" } }] } },
+            { $group: { _id: { source: "$utmSource", medium: "$utmMedium", campaign: "$utmCampaign" }, visitors: { $sum: 1 } } },
+            { $project: { _id: 0, source: "$_id.source", medium: "$_id.medium", campaign: "$_id.campaign", visitors: 1 } },
+            { $sort: { visitors: -1 } },
+            { $limit: 50 },
+          ]),
           surface === "public" ? ContactSubmission.countDocuments({ createdAt: { $gte: active.startedAt, $lt: archivedAt } }) : Promise.resolve(0),
           surface === "public" ? NewsletterSubscriber.countDocuments({ status: "subscribed", $or: [{ createdAt: { $gte: active.startedAt, $lt: archivedAt } }, { updatedAt: { $gte: active.startedAt, $lt: archivedAt } }] }) : Promise.resolve(0),
           surface === "public" ? ConsultationBooking.countDocuments({ status: { $in: ["confirmed", "completed"] }, createdAt: { $gte: active.startedAt, $lt: archivedAt } }) : Promise.resolve(0),
@@ -107,6 +116,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
           ...trafficReport,
           eventBreakdown,
           conversionEvents,
+          campaigns,
           analyticsEvents,
           webVitals,
           contactSubmissions,

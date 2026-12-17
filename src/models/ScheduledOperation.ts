@@ -15,6 +15,8 @@ export interface IScheduledOperation extends Document {
   completedAt?: Date;
   cancelledAt?: Date;
   lastError?: string;
+  attempts: number;
+  result?: Record<string, unknown>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,6 +35,8 @@ const S = new Schema<IScheduledOperation>({
   completedAt: Date,
   cancelledAt: Date,
   lastError: { type: String, maxlength: 1000 },
+  attempts: { type: Number, default: 0 },
+  result: { type: Schema.Types.Mixed, default: () => ({}) },
 }, { timestamps: true });
 S.index({ status: 1, executeAt: 1 });
 const M: Model<IScheduledOperation> = models.ScheduledOperation || model<IScheduledOperation>("ScheduledOperation", S);

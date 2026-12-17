@@ -16,9 +16,12 @@ let migration: Promise<void> | null = null;
 async function migrateLegacySurfaces() {
   if (!migration) {
     migration = Promise.all([
-      PageView.updateMany({ surface: "client_workforce" }, { $set: { surface: "client" } }),
-      AnalyticsEvent.updateMany({ surface: "client_workforce" }, { $set: { surface: "client" } }),
-      AnalyticsPeriod.updateMany({ surface: "client_workforce" }, { $set: { surface: "client" } }),
+      PageView.updateMany({ surface: { $in: ["client_workforce", "client-workforce"] } }, { $set: { surface: "client" } }),
+      AnalyticsEvent.updateMany({ surface: { $in: ["client_workforce", "client-workforce"] } }, { $set: { surface: "client" } }),
+      AnalyticsPeriod.updateMany({ surface: { $in: ["client_workforce", "client-workforce"] } }, { $set: { surface: "client" } }),
+      PageView.updateMany({ surface: { $in: ["admin_workforce", "admin-workforce", "workforce"] } }, { $set: { surface: "admin" } }),
+      AnalyticsEvent.updateMany({ surface: { $in: ["admin_workforce", "admin-workforce", "workforce"] } }, { $set: { surface: "admin" } }),
+      AnalyticsPeriod.updateMany({ surface: { $in: ["admin_workforce", "admin-workforce", "workforce"] } }, { $set: { surface: "admin" } }),
       PageView.updateMany({ surface: { $exists: false } }, { $set: { surface: "public" } }),
       AnalyticsEvent.updateMany({ surface: { $exists: false } }, { $set: { surface: "public" } }),
     ]).then(() => undefined).catch((error) => {
@@ -98,11 +101,10 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
             { $project: { _id: 0, metricName: "$_id.metricName", deviceType: "$_id.deviceType", samples: 1, average: { $round: ["$average", 2] }, worst: { $round: ["$worst", 2] } } },
             { $sort: { metricName: 1, deviceType: 1 } },
           ]),
-          Visitor.aggregate([
-            { $match: { visitorId: { $in: traffic.visitorIds } } },
-            { $match: { $or: [{ utmSource: { $exists: true, $ne: "" } }, { utmMedium: { $exists: true, $ne: "" } }, { utmCampaign: { $exists: true, $ne: "" } }] } },
-            { $group: { _id: { source: "$utmSource", medium: "$utmMedium", campaign: "$utmCampaign" }, visitors: { $sum: 1 } } },
-            { $project: { _id: 0, source: "$_id.source", medium: "$_id.medium", campaign: "$_id.campaign", visitors: 1 } },
+          PageView.aggregate([
+            { $match: { ...match, $or: [{ utmSource: { $exists: true, $ne: "" } }, { utmMedium: { $exists: true, $ne: "" } }, { utmCampaign: { $exists: true, $ne: "" } }] } },
+            { $group: { _id: { source: "$utmSource", medium: "$utmMedium", campaign: "$utmCampaign" }, visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } },
+            { $project: { _id: 0, source: "$_id.source", medium: "$_id.medium", campaign: "$_id.campaign", visitors: { $size: "$visitors" }, views: 1 } },
             { $sort: { visitors: -1 } },
             { $limit: 50 },
           ]),

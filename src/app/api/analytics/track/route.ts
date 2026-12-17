@@ -110,6 +110,7 @@ export async function POST(request: NextRequest) {
     if (isVercelPreview || /HeadlessChrome|PhantomJS|Playwright|Puppeteer/i.test(userAgent) || /bot|crawler|spider|slurp|facebookexternalhit|TelegramBot|Twitterbot|LinkedInBot|Discordbot|Google-InspectionTool/i.test(userAgent)) {
       return NextResponse.json({ status: "ok", ignored: true });
     }
+    const requestedSurface = body?.surface === "client" || body?.surface === "client_workforce" ? body.surface : "public";
     const authenticatedSession = await getAuthenticatedSession(request);
     if (authenticatedSession) {
       await connectToDatabase();
@@ -208,7 +209,7 @@ export async function POST(request: NextRequest) {
       const result = await PageView.updateOne(
         { eventId },
         { $setOnInsert: {
-          eventId, path, visitorId, sessionId, userAgent, referrer, isInternal: Boolean(existingVisitor?.isInternal), isSuspectedAutomation,
+          eventId, path, visitorId, sessionId, userAgent, referrer, surface: requestedSurface, isInternal: Boolean(existingVisitor?.isInternal), isSuspectedAutomation,
           host: deploymentHost, deploymentProvider, language: client.language,
           deviceType: parsedUserAgent.deviceType, browser: parsedUserAgent.browser,
           operatingSystem: parsedUserAgent.operatingSystem, country: geo.country,

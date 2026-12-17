@@ -61,7 +61,7 @@ function Rows({ title, rows, nameKey }: { title: string; rows: Row[]; nameKey: "
 }
 
 export default function ConversionInsightsPage() {
-  const [range, setRange] = useState("30d");
+  const [range, setRange] = useState("30d");\n  const [surface, setSurface] = useState("all");
   const [customFrom, setCustomFrom] = useState(() => toLocalInputValue(new Date(Date.now() - 30 * 86400000)));
   const [customTo, setCustomTo] = useState(() => toLocalInputValue(new Date()));
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -73,7 +73,7 @@ export default function ConversionInsightsPage() {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams();\n      params.set("surface", surface);
       if (range === "custom") {
         const from = new Date(customFrom);
         const to = new Date(customTo);
@@ -95,7 +95,7 @@ export default function ConversionInsightsPage() {
     } finally {
       setLoading(false);
     }
-  }, [range, customFrom, customTo]);
+  }, [range, customFrom, customTo, surface]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {

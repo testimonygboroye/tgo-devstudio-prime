@@ -213,6 +213,7 @@ export async function GET(request: NextRequest) {
       newsletterSubscriptions,
       completedBookings,
       conversions,
+      conversionRate: sharedTraffic.uniqueVisitors ? Number(((conversions / sharedTraffic.uniqueVisitors) * 100).toFixed(2)) : 0,
     },
     events: eventGroups,
     webVitals,

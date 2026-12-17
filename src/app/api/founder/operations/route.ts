@@ -51,10 +51,21 @@ export async function GET(request: NextRequest) {
   if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.operations.manage") && !hasAnyPermission) return forbiddenResponse("Founder operations access required.");
   await connectToDatabase();
   const records = await ScheduledOperation.find().sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
-  const creatorIds = [...new Set(records.map((operation) => operation.createdBy))];
+  const canViewAll = session.role.isFounderRole || session.role.featurePermissions?.includes("founder.operations.manage");
+  const visibleRecords = records.filter((operation) => canViewAll || canManageKind(session, operation.kind, operation.executeAt));
+  const creatorIds = [...new Set(visibleRecords.map((operation) => operation.createdBy))];
   const creators = await User.find({ _id: { $in: creatorIds } }).select("name email").lean();
   const creatorMap = new Map(creators.map((creator) => [String(creator._id), { name: creator.name, email: creator.email }]));
-  const operations = records.map((operation) => ({ ...operation, initiator: creatorMap.get(operation.createdBy) || { name: "Deleted / unavailable account", email: "" } }));
+  const canViewDeletionDetails = canViewAll || session.role.featurePermissions?.includes("founder.accounts.delete") || session.role.isFounderRole;
+  const operations = visibleRecords.map((operation) => {
+    const payload = operation.kind === "account_deletion"
+      ? { selectedCount: Array.isArray((operation.payload as Record<string, unknown>)?.userIds) ? ((operation.payload as Record<string, unknown>).userIds as unknown[]).length : 0 }
+      : operation.payload;
+    const result = operation.kind === "account_deletion" && !canViewDeletionDetails
+      ? { requested: operation.result?.requested, deleted: operation.result?.deleted, protectedFounderAccounts: operation.result?.protectedFounderAccounts }
+      : operation.result;
+    return { ...operation, payload, result, initiator: creatorMap.get(operation.createdBy) || { name: "Deleted / unavailable account", email: "" } };
+  });
   return NextResponse.json({ status: "ok", operations }, { headers: { "Cache-Control": "no-store" } });
 }
 

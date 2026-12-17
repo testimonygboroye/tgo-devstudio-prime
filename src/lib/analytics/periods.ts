@@ -1,51 +1,134 @@
 import { randomUUID } from "crypto";
+import mongoose from "mongoose";
 import AnalyticsPeriod, { type AnalyticsSurface } from "@/models/AnalyticsPeriod";
 import PageView from "@/models/PageView";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
+import ContactSubmission from "@/models/ContactSubmission";
+import NewsletterSubscriber from "@/models/NewsletterSubscriber";
+import ConsultationBooking from "@/models/ConsultationBooking";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER } from "@/lib/analytics/reporting";
 import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
 
-const SURFACES: AnalyticsSurface[] = ["public", "client", "client_workforce"];
-export async function ensureActiveAnalyticsPeriod(surface: AnalyticsSurface) {
-  if (surface === "public") {
-    await Promise.all([
+export const SURFACES: AnalyticsSurface[] = ["public", "client", "admin"];
+
+let migration: Promise<void> | null = null;
+async function migrateLegacySurfaces() {
+  if (!migration) {
+    migration = Promise.all([
+      PageView.updateMany({ surface: "client_workforce" }, { $set: { surface: "client" } }),
+      AnalyticsEvent.updateMany({ surface: "client_workforce" }, { $set: { surface: "client" } }),
+      AnalyticsPeriod.updateMany({ surface: "client_workforce" }, { $set: { surface: "client" } }),
       PageView.updateMany({ surface: { $exists: false } }, { $set: { surface: "public" } }),
       AnalyticsEvent.updateMany({ surface: { $exists: false } }, { $set: { surface: "public" } }),
-    ]);
+    ]).then(() => undefined).catch((error) => {
+      migration = null;
+      throw error;
+    });
   }
+  await migration;
+}
+
+export async function ensureActiveAnalyticsPeriod(surface: AnalyticsSurface) {
+  await migrateLegacySurfaces();
   let period = await AnalyticsPeriod.findOne({ surface, status: "active" }).sort({ startedAt: -1 });
   if (!period) {
-    const [firstView, firstEvent] = await Promise.all([
+    const [firstView, firstEvent, lastArchive] = await Promise.all([
       PageView.findOne({ surface }).sort({ createdAt: 1 }).select("createdAt").lean(),
       AnalyticsEvent.findOne({ surface }).sort({ createdAt: 1 }).select("createdAt").lean(),
+      AnalyticsPeriod.findOne({ surface, status: "archived" }).sort({ endedAt: -1 }).select("endedAt archivedAt").lean(),
     ]);
     const first = [firstView?.createdAt, firstEvent?.createdAt].filter(Boolean).sort((a,b)=>new Date(a as Date).getTime()-new Date(b as Date).getTime())[0];
-    period = await AnalyticsPeriod.create({ periodKey: randomUUID(), surface, startedAt: first || new Date(0), status: "active" });
+    const start = lastArchive?.endedAt || lastArchive?.archivedAt || first || new Date();
+    period = await AnalyticsPeriod.create({ periodKey: randomUUID(), surface, startedAt: start, status: "active" });
   }
   return period;
 }
+
 export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "scheduled" = "manual") {
   const archivedAt = new Date();
-  const archives = [];
-  for (const surface of SURFACES) {
-    const active = await ensureActiveAnalyticsPeriod(surface);
-    const match = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, surface, createdAt: { $gte: active.startedAt, $lt: archivedAt } };
-    const eventMatch = { surface, isInternal: { $ne: true }, createdAt: { $gte: active.startedAt, $lt: archivedAt } };
-    const [pageViews, uniqueVisitors, conversions, events] = await Promise.all([
-      PageView.countDocuments(match),
-      PageView.distinct("visitorId", match),
-      AnalyticsEvent.aggregate([{ $match: eventMatch }, { $group: { _id: "$eventName", count: { $sum: 1 } } }]),
-      AnalyticsEvent.countDocuments(eventMatch),
-    ]);
-    const archive = await AnalyticsPeriod.findOneAndUpdate(
-      { _id: active._id, status: "active" },
-      { $set: { endedAt: archivedAt, archivedAt, archivedBy, archiveReason: reason, status: "archived", reporting: { ...traffic, visitorIds: undefined, conversionEvents: conversions, analyticsEvents: events } } },
-      { new: true },
-    );
-    if (!archive) throw new Error("Analytics period changed during rollover; retry safely.");
-    const next = await AnalyticsPeriod.create({ periodKey: randomUUID(), surface, startedAt: archivedAt, status: "active" });
-    archives.push({ archiveId: String(archive._id), surface, archivedAt: archivedAt.toISOString(), startedAt: active.startedAt.toISOString(), endedAt: archivedAt.toISOString(), reporting: archive.reporting, nextPeriodId: String(next._id) });
+  const archives: Array<Record<string, unknown>> = [];
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      archives.length = 0;
+      for (const surface of SURFACES) {
+        const active = await ensureActiveAnalyticsPeriod(surface);
+        const match = {
+          ...TRUSTED_ANALYTICS_TRAFFIC_FILTER,
+          surface,
+          createdAt: { $gte: active.startedAt, $lt: archivedAt },
+        };
+        const traffic = await getPublicTrafficAggregate(match, { bucketFormat: "%Y-%m-%d" });
+        const eventMatch = {
+          surface,
+          isInternal: { $ne: true },
+          createdAt: { $gte: active.startedAt, $lt: archivedAt },
+          $or: [
+            { visitorId: { $exists: false } },
+            { visitorId: { $in: traffic.visitorIds } },
+          ],
+        };
+        const [eventBreakdown, conversionEvents, analyticsEvents, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings] = await Promise.all([
+          AnalyticsEvent.aggregate([
+            { $match: { ...eventMatch, eventName: { $ne: "web_vital" } } },
+            { $group: { _id: "$eventName", count: { $sum: 1 } } },
+            { $project: { _id: 0, eventName: "$_id", count: 1 } },
+            { $sort: { count: -1 } },
+          ]),
+          AnalyticsEvent.aggregate([
+            { $match: { ...eventMatch, eventName: { $in: ["contact_form_submitted", "newsletter_subscribed", "calendly_event_scheduled"] } } },
+            { $group: { _id: "$eventName", count: { $sum: 1 } } },
+            { $project: { _id: 0, eventName: "$_id", count: 1 } },
+          ]),
+          AnalyticsEvent.countDocuments(eventMatch),
+          AnalyticsEvent.aggregate([
+            { $match: { ...eventMatch, eventName: "web_vital", metricName: { $exists: true }, metricValue: { $exists: true } } },
+            { $group: { _id: { metricName: "$metricName", deviceType: "$deviceType" }, samples: { $sum: 1 }, average: { $avg: "$metricValue" }, worst: { $max: "$metricValue" } } },
+            { $project: { _id: 0, metricName: "$_id.metricName", deviceType: "$_id.deviceType", samples: 1, average: { $round: ["$average", 2] }, worst: { $round: ["$worst", 2] } } },
+            { $sort: { metricName: 1, deviceType: 1 } },
+          ]),
+          surface === "public" ? ContactSubmission.countDocuments({ createdAt: { $gte: active.startedAt, $lt: archivedAt } }) : Promise.resolve(0),
+          surface === "public" ? NewsletterSubscriber.countDocuments({ status: "subscribed", $or: [{ createdAt: { $gte: active.startedAt, $lt: archivedAt } }, { updatedAt: { $gte: active.startedAt, $lt: archivedAt } }] }) : Promise.resolve(0),
+          surface === "public" ? ConsultationBooking.countDocuments({ status: { $in: ["confirmed", "completed"] }, createdAt: { $gte: active.startedAt, $lt: archivedAt } }) : Promise.resolve(0),
+        ]);
+        const { visitorIds: _visitorIds, ...trafficReport } = traffic;
+        const eventConversionTotal = conversionEvents.reduce((sum: number, row: { count: number }) => sum + Number(row.count || 0), 0);
+        const reporting = {
+          ...trafficReport,
+          eventBreakdown,
+          conversionEvents,
+          analyticsEvents,
+          webVitals,
+          contactSubmissions,
+          newsletterSubscriptions,
+          completedBookings,
+          conversions: contactSubmissions + newsletterSubscriptions + completedBookings + eventConversionTotal,
+        };
+        const archived = await AnalyticsPeriod.findOneAndUpdate(
+          { _id: active._id, status: "active" },
+          { $set: { endedAt: archivedAt, archivedAt, archivedBy, archiveReason: reason, status: "archived", reporting } },
+          { new: true, session },
+        );
+        if (!archived) throw new Error("Analytics period changed during rollover; retry safely.");
+        const [next] = await AnalyticsPeriod.create([{
+          periodKey: randomUUID(),
+          surface,
+          startedAt: archivedAt,
+          status: "active",
+        }], { session });
+        archives.push({
+          archiveId: String(archived._id),
+          surface,
+          archivedAt: archivedAt.toISOString(),
+          startedAt: active.startedAt.toISOString(),
+          endedAt: archivedAt.toISOString(),
+          reporting,
+          nextPeriodId: String(next._id),
+        });
+      }
+    });
+  } finally {
+    await session.endSession();
   }
   return { archivedAt: archivedAt.toISOString(), archives };
 }
-export { SURFACES };

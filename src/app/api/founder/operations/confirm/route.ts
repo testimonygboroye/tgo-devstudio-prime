@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   if (!user || user.isBanned || !(await verifyPassword(body.password, user.passwordHash))) return NextResponse.json({ error: "Authorized account password verification failed." }, { status: 403 });
   const currentRole = user.role as unknown as { isFounderRole?: boolean; featurePermissions?: string[] };
   const permissionByKind: Record<string,string> = { analytics_rollover: "founder.analytics.rollover", site_lock: "founder.website.access.manage", site_unlock: "founder.website.access.manage", account_deletion: "founder.accounts.delete" };
-  const hasCurrentPermission = Boolean(currentRole?.isFounderRole || currentRole?.featurePermissions?.includes(permissionByKind[operation.kind]) || ((operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > operation.createdAt.getTime() + 30_000 && currentRole?.featurePermissions?.includes("founder.website.access.schedule")));
+  const hasCurrentPermission = Boolean(currentRole?.isFounderRole || currentRole?.featurePermissions?.includes(permissionByKind[operation.kind]) || ((operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > Date.now() && currentRole?.featurePermissions?.includes("founder.website.access.schedule")));
   if (!hasCurrentPermission) {
     operation.status = "cancelled"; operation.cancelledAt = now; operation.confirmationTokenHash = undefined; await operation.save();
     return NextResponse.json({ error: "Your permission for this operation has been revoked. The operation was cancelled." }, { status: 403 });

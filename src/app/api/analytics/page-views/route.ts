@@ -5,6 +5,7 @@ import PageView from "@/models/PageView";
 import Visitor from "@/models/Visitor";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER, onlineCutoff, getUtcDayRange } from "@/lib/analytics/reporting";
 import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
+import { ensureActiveAnalyticsPeriod, SURFACES } from "@/lib/analytics/periods";
 import { canonicalizeDeploymentHost, countryName, decodeAnalyticsLabel, formatRegionName, isLikelyGeoMismatch } from "@/lib/analytics/visitor";
 import {
   getAuthenticatedSession,
@@ -112,7 +113,7 @@ export async function GET(request: NextRequest) {
   const surfaceParam = searchParams.get("surface") || "all";
   const allowedSurfaces = ["public", "client", "client_workforce"];
   const surfaceFilter = allowedSurfaces.includes(surfaceParam) ? { surface: surfaceParam } : { surface: { $in: allowedSurfaces } };
-  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, ...surfaceFilter };
+  const selectedSurfaces = allowedSurfaces.includes(surfaceParam) ? [surfaceParam] : SURFACES;\n  const activePeriods = await Promise.all(selectedSurfaces.map((surface) => ensureActiveAnalyticsPeriod(surface as any)));\n  const activePeriodMatch = { $or: activePeriods.map((period) => ({ surface: period.surface, createdAt: { $gte: period.startedAt } })) };\n  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, ...surfaceFilter, ...activePeriodMatch };
   const recordedHosts = await PageView.distinct("host", trustedTrafficFilter);
   const regionPairs = await PageView.aggregate([
     { $match: { ...trustedTrafficFilter, region: { $exists: true, $nin: [null, ""] } } },

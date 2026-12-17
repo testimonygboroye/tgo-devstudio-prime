@@ -156,6 +156,7 @@ export async function GET(request: NextRequest) {
   const selectedSurfaces = allowedSurfaces.includes(surfaceParam) ? [surfaceParam] : SURFACES;
   const activePeriods = await Promise.all(selectedSurfaces.map((surface) => ensureActiveAnalyticsPeriod(surface as any)));
   const activePeriodMatch = { $or: activePeriods.map((period) => ({ surface: period.surface, createdAt: { $gte: period.startedAt } })) };
+  const publicPeriodStart = activePeriods.find((period) => period.surface === "public")?.startedAt || new Date(0);
   const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, ...surfaceFilter, ...activePeriodMatch };
   const match = { ...trustedTrafficFilter, createdAt: { $gte: start, $lt: end } };
   const bucketFormat = durationMs <= 48 * 60 * 60 * 1000 ? "%Y-%m-%d %H:00" : "%Y-%m-%d";
@@ -178,14 +179,14 @@ export async function GET(request: NextRequest) {
     getPublicTrafficAggregate(match, { bucketFormat }),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, eventName: { $ne: "web_vital" } } }, { $group: { _id: "$eventName", count: { $sum: 1 } } }, { $project: { _id: 0, eventName: "$_id", count: 1 } }, { $sort: { count: -1 } }]),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, visitorId: { $in: trustedVisitorIds }, eventName: "web_vital", metricName: { $exists: true }, metricValue: { $exists: true } } }, { $group: { _id: { metricName: "$metricName", deviceType: "$deviceType" }, samples: { $sum: 1 }, average: { $avg: "$metricValue" }, worst: { $max: "$metricValue" } } }, { $project: { _id: 0, metricName: "$_id.metricName", deviceType: "$_id.deviceType", samples: 1, average: { $round: ["$average", 2] }, worst: { $round: ["$worst", 2] } } }, { $sort: { metricName: 1, deviceType: 1 } }]),
-    ContactSubmission.countDocuments({ createdAt: { $gte: start, $lt: end } }),
+    ContactSubmission.countDocuments({ createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }),
     NewsletterSubscriber.countDocuments({
       status: "subscribed",
-      $or: [{ createdAt: { $gte: start, $lt: end } }, { updatedAt: { $gte: start, $lt: end } }],
+      $or: [{ createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }, { updatedAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }],
     }),
     ConsultationBooking.countDocuments({
       status: { $in: ["confirmed", "completed"] },
-      createdAt: { $gte: start, $lt: end },
+      createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end },
     }),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, surface: { $in: ["client", "client_workforce"] }, eventName: { $in: ["contact_form_submitted", "newsletter_subscribed", "calendly_event_scheduled"] } } }, { $group: { _id: "$surface", count: { $sum: 1 } } }]),
   ]);

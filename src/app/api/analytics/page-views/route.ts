@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
   const dateFilter = getDateRange(searchParams);
   // Preview deployments and automated headless checks are infrastructure traffic, not people visiting the public site.
   const surfaceParam = searchParams.get("surface") || "all";
-  const allowedSurfaces = ["public", "client", "client_workforce"];
+  const allowedSurfaces = ["public", "client", "admin"];
   const surfaceFilter = allowedSurfaces.includes(surfaceParam) ? { surface: surfaceParam } : { surface: { $in: allowedSurfaces } };
   const selectedSurfaces = allowedSurfaces.includes(surfaceParam) ? [surfaceParam] : SURFACES;
   const activePeriods = await Promise.all(selectedSurfaces.map((surface) => ensureActiveAnalyticsPeriod(surface as any)));

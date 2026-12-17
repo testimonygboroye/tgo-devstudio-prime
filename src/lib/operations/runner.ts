@@ -41,7 +41,8 @@ export async function processDueOperation(operationKey?: string) {
 
     let result: Record<string, unknown> = {};
     if (operation.kind === "analytics_rollover") {
-      result = await rolloverAnalytics(operation.createdBy, "scheduled", operation.operationKey) as Record<string, unknown>;
+      const isImmediate = operation.executeAt.getTime() <= new Date(operation.confirmedAt || now).getTime() + 30_000;
+      result = await rolloverAnalytics(operation.createdBy, isImmediate ? "manual" : "scheduled", operation.operationKey) as Record<string, unknown>;
     } else if (operation.kind === "site_lock" || operation.kind === "site_unlock") {
       const access = await WebsiteAccessControl.findOneAndUpdate(
         {},

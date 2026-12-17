@@ -23,7 +23,7 @@ function canManageKind(session: AuthenticatedSession, kind: string, executeAt?: 
   if (session?.role?.isFounderRole) return true;
   const permissions: string[] = session?.role?.featurePermissions || [];
   if (kind === "site_lock" || kind === "site_unlock") {
-    return permissions.includes("founder.website.access.manage") || (Boolean(executeAt && executeAt.getTime() > Date.now() + 30_000) && permissions.includes("founder.website.access.schedule"));
+    return permissions.includes("founder.website.access.manage") || (Boolean(executeAt && executeAt.getTime() > Date.now()) && permissions.includes("founder.website.access.schedule"));
   }
   return permissions.includes(permissionByKind[kind]);
 }
@@ -142,7 +142,7 @@ export async function DELETE(request: NextRequest) {
   await connectToDatabase();
   const operation = await ScheduledOperation.findOne({ operationKey, status: { $in: ["pending_confirmation","scheduled"] } });
   if (!operation) return NextResponse.json({ error: "Operation cannot be cancelled because it is no longer pending." }, { status: 409 });
-  const isScheduledSiteChange = (operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > new Date(operation.confirmedAt || operation.createdAt).getTime() + 30_000 && session.role.featurePermissions?.includes("founder.website.access.schedule");
+  const isScheduledSiteChange = (operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > new Date(operation.confirmedAt || operation.createdAt).getTime() && session.role.featurePermissions?.includes("founder.website.access.schedule");
   if (!canManageKind(session, operation.kind, operation.executeAt) && !isScheduledSiteChange && !session.role.featurePermissions?.includes("founder.operations.manage") && !session.role.isFounderRole) return forbiddenResponse("You do not have permission to cancel this operation.");
   operation.status = "cancelled";
   operation.cancelledAt = new Date();

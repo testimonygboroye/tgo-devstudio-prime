@@ -17,7 +17,7 @@ import { ensureActiveAnalyticsPeriod, SURFACES } from "@/lib/analytics/periods";
 export const dynamic = "force-dynamic";
 
 const ALLOWED_EVENTS: AnalyticsEventName[] = [
-  "whatsapp_click", "email_click", "book_call_click", "calendly_event_scheduled",
+  "contact_form_submitted", "newsletter_subscribed", "whatsapp_click", "email_click", "book_call_click", "calendly_event_scheduled",
   "contact_cta_click", "portfolio_click", "service_click", "newsletter_signup_click", "cta_click", "web_vital",
 ];
 const ID_PATTERN = /^[a-zA-Z0-9-]{12,80}$/;
@@ -187,7 +187,7 @@ export async function GET(request: NextRequest) {
       status: { $in: ["confirmed", "completed"] },
       createdAt: { $gte: start, $lt: end },
     }),
-    AnalyticsEvent.aggregate([{ $match: { ...eventMatch, surface: { $in: ["client", "client_workforce"] }, eventName: { $in: ["cta_click", "contact_cta_click", "book_call_click", "calendly_event_scheduled", "newsletter_signup_click"] } } }, { $group: { _id: "$surface", count: { $sum: 1 } } }]),
+    AnalyticsEvent.aggregate([{ $match: { ...eventMatch, surface: { $in: ["client", "client_workforce"] }, eventName: { $in: ["contact_form_submitted", "newsletter_subscribed", "calendly_event_scheduled"] } } }, { $group: { _id: "$surface", count: { $sum: 1 } } }]),
   ]);
 
   const publicConversions = contactSubmissions + newsletterSubscriptions + completedBookings;

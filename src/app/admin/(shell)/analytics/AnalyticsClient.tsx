@@ -212,6 +212,8 @@ export default function AnalyticsClient() {
   const [host, setHost] =
     useState("");
 
+  const [surface, setSurface] = useState("public");
+
   const [provider, setProvider] =
     useState("");
 
@@ -274,6 +276,7 @@ export default function AnalyticsClient() {
     const params = new URLSearchParams();
 
     params.set("limit", "250");
+    params.set("surface", surface);
 
     if (host) params.set("host", host);
     if (provider) params.set("provider", provider);
@@ -302,6 +305,7 @@ export default function AnalyticsClient() {
     return params.toString();
   }, [
     host,
+    surface,
     provider,
     countryCode,
     region,
@@ -487,6 +491,7 @@ export default function AnalyticsClient() {
         </div>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <FilterSelect label="Portal analytics" value={surface} onChange={setSurface} options={["public", "client", "workforce", "admin"]} />
           <FilterSelect
             label="Deployment platform"
             value={provider}

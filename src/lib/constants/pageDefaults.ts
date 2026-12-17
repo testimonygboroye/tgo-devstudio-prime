@@ -18,7 +18,7 @@ export const HOME_DEFAULTS = {
   heroHeadline: "Software Built Like It Matters",
   heroBackgroundImage: "",
   heroMobileBackgroundImage: "",
-  heroBackgroundOpacity: 0.22,
+  heroBackgroundOpacity: 0.28,
   heroSubheadline: "TGO DevStudio is a full-stack engineering studio building production-grade products with real ownership, from first conversation to launch day.",
   primaryCtaLabel: "View Our Work", primaryCtaHref: "/portfolio",
   secondaryCtaLabel: "Start a Project", secondaryCtaHref: "/contact",

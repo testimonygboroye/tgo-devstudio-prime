@@ -174,7 +174,7 @@ export async function GET(request: NextRequest) {
       ] },
     ],
   };
-  const [sharedTraffic, eventGroups, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings] = await Promise.all([
+  const [sharedTraffic, eventGroups, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings, portalConversionGroups] = await Promise.all([
     getPublicTrafficAggregate(match, { bucketFormat }),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, eventName: { $ne: "web_vital" } } }, { $group: { _id: "$eventName", count: { $sum: 1 } } }, { $project: { _id: 0, eventName: "$_id", count: 1 } }, { $sort: { count: -1 } }]),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, visitorId: { $in: trustedVisitorIds }, eventName: "web_vital", metricName: { $exists: true }, metricValue: { $exists: true } } }, { $group: { _id: { metricName: "$metricName", deviceType: "$deviceType" }, samples: { $sum: 1 }, average: { $avg: "$metricValue" }, worst: { $max: "$metricValue" } } }, { $project: { _id: 0, metricName: "$_id.metricName", deviceType: "$_id.deviceType", samples: 1, average: { $round: ["$average", 2] }, worst: { $round: ["$worst", 2] } } }, { $sort: { metricName: 1, deviceType: 1 } }]),
@@ -187,9 +187,12 @@ export async function GET(request: NextRequest) {
       status: { $in: ["confirmed", "completed"] },
       createdAt: { $gte: start, $lt: end },
     }),
+    AnalyticsEvent.aggregate([{ $match: { ...eventMatch, surface: { $in: ["client", "client_workforce"] }, eventName: { $in: ["cta_click", "contact_cta_click", "book_call_click", "calendly_event_scheduled", "newsletter_signup_click"] } } }, { $group: { _id: "$surface", count: { $sum: 1 } } }]),
   ]);
 
-  const conversions = contactSubmissions + newsletterSubscriptions + completedBookings;
+  const publicConversions = contactSubmissions + newsletterSubscriptions + completedBookings;
+  const portalConversions = portalConversionGroups.reduce((sum: number, row: { _id: string; count: number }) => sum + (surfaceParam === "all" || row._id === surfaceParam ? Number(row.count) : 0), 0);
+  const conversions = surfaceParam === "public" ? publicConversions : surfaceParam === "client" || surfaceParam === "client_workforce" ? portalConversions : publicConversions + portalConversions;
   return NextResponse.json({
     status: "ok",
     range,

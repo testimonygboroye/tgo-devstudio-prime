@@ -55,7 +55,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
   await migrateLegacySurfaces();
   if (operationKey) {
     const previous = await AnalyticsPeriod.find({ rolloverOperationKey: operationKey, status: "archived" }).sort({ surface: 1 }).lean();
-    if (previous.length === SURFACES.length + 1) return { archivedAt: previous[0].archivedAt?.toISOString(), archives: previous.map((item) => ({ archiveId: String(item._id), surface: item.surface, archivedAt: item.archivedAt?.toISOString(), startedAt: item.startedAt.toISOString(), endedAt: item.endedAt?.toISOString(), reporting: item.reporting })) };
+    if (previous.length === SURFACES.length + 1) return { archivedAt: previous[0].archivedAt?.toISOString(), archives: previous.map((item) => ({ archiveId: String(item._id), surface: item.surface, archivedAt: item.archivedAt?.toISOString(), startedAt: item.startedAt.toISOString(), endedAt: item.endedAt?.toISOString() })) };
     if (previous.length) throw new Error("A partial analytics rollover was detected; automatic replay was stopped for safety.");
   }
   const archivedAt = new Date();
@@ -246,5 +246,5 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
   } finally {
     await session.endSession();
   }
-  return { archivedAt: archivedAt.toISOString(), archives };
+  return { archivedAt: archivedAt.toISOString(), archives: archives.map(({ archiveId, surface, startedAt, endedAt }) => ({ archiveId, surface, startedAt, endedAt, archivedAt: archivedAt.toISOString() })) };
 }

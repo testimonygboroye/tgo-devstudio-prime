@@ -5,6 +5,7 @@ import { getAuthenticatedSession } from "@/lib/auth/session";
 import { requireContentPermission, unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
 import AnalyticsEvent, { type AnalyticsEventName } from "@/models/AnalyticsEvent";
 import { countryName, parseUserAgent } from "@/lib/analytics/visitor";
+import { getAnalyticsSurface, parseAnalyticsSurface } from "@/lib/analytics/surface";
 import PageView from "@/models/PageView";
 import Visitor from "@/models/Visitor";
 import ContactSubmission from "@/models/ContactSubmission";
@@ -64,6 +65,7 @@ export async function POST(request: NextRequest) {
     const visitorId = request.cookies.get("tgo_visitor_id")?.value || (ID_PATTERN.test(body?.visitorId || "") ? body.visitorId : undefined);
     const sessionId = request.cookies.get("tgo_session_id")?.value || (ID_PATTERN.test(body?.sessionId || "") ? body.sessionId : undefined);
     const eventId = ID_PATTERN.test(body?.eventId || "") ? body.eventId : randomUUID();
+    const analyticsSurface = getAnalyticsSurface(safePath(body?.path), requestHost);
     await connectToDatabase();
 
     if (session) {
@@ -86,6 +88,7 @@ export async function POST(request: NextRequest) {
           visitorId,
           sessionId,
           path: safePath(body?.path),
+          analyticsSurface,
           target: safeTarget(body?.target),
           placement: typeof body?.placement === "string" ? body.placement.slice(0, 80) : undefined,
           itemType: typeof body?.itemType === "string" ? body.itemType.slice(0, 80) : undefined,
@@ -148,7 +151,8 @@ export async function GET(request: NextRequest) {
   }
   const durationMs = end.getTime() - start.getTime();
   const range = isCustomRange ? "custom" : rangeParam;
-  const trustedTrafficFilter = TRUSTED_ANALYTICS_TRAFFIC_FILTER;
+  const analyticsSurface = parseAnalyticsSurface(request.nextUrl.searchParams.get("surface"));
+  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, analyticsSurface };
   const match = { ...trustedTrafficFilter, createdAt: { $gte: start, $lt: end } };
   const bucketFormat = durationMs <= 48 * 60 * 60 * 1000 ? "%Y-%m-%d %H:00" : "%Y-%m-%d";
 
@@ -157,6 +161,7 @@ export async function GET(request: NextRequest) {
   const eventMatch = {
     createdAt: { $gte: start, $lt: end },
     isInternal: { $ne: true },
+    analyticsSurface,
     $or: [
       { visitorId: { $exists: false } },
       { visitorId: { $in: trustedVisitorIds } },

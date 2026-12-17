@@ -20,6 +20,7 @@ export interface IAnalyticsEvent extends Document {
   visitorId?: string;
   sessionId?: string;
   path: string;
+  analyticsSurface?: "public" | "client" | "workforce" | "admin";
   target?: string;
   placement?: string;
   itemType?: string;
@@ -39,6 +40,7 @@ const AnalyticsEventSchema = new Schema<IAnalyticsEvent>(
     visitorId: { type: String, index: true },
     sessionId: { type: String, index: true },
     path: { type: String, required: true, index: true },
+    analyticsSurface: { type: String, enum: ["public", "client", "workforce", "admin"], default: "public", index: true },
     target: { type: String, maxlength: 500 },
     placement: { type: String, maxlength: 80 },
     itemType: { type: String, maxlength: 80 },
@@ -52,7 +54,8 @@ const AnalyticsEventSchema = new Schema<IAnalyticsEvent>(
   { timestamps: { createdAt: true, updatedAt: false } }
 );
 
-AnalyticsEventSchema.index({ createdAt: -1, isInternal: 1 });
+AnalyticsEventSchema.index({ createdAt: -1, isInternal: 1, analyticsSurface: 1 });
+AnalyticsEventSchema.index({ analyticsSurface: 1, createdAt: -1, isInternal: 1 });
 AnalyticsEventSchema.index({ eventName: 1, createdAt: -1, isInternal: 1 });
 
 const AnalyticsEvent: Model<IAnalyticsEvent> =

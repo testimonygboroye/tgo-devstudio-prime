@@ -4,6 +4,7 @@ import { captureAnalyticsSnapshot } from "@/lib/push/analyticsSnapshot";
 import PageView from "@/models/PageView";
 import Visitor from "@/models/Visitor";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER, onlineCutoff, getUtcDayRange } from "@/lib/analytics/reporting";
+import { parseAnalyticsSurface } from "@/lib/analytics/surface";
 import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
 import { canonicalizeDeploymentHost, countryName, decodeAnalyticsLabel, formatRegionName, isLikelyGeoMismatch } from "@/lib/analytics/visitor";
 import {
@@ -108,8 +109,9 @@ export async function GET(request: NextRequest) {
   const sort = searchParams.get("sort") || "recent";
 
   const dateFilter = getDateRange(searchParams);
+  const analyticsSurface = parseAnalyticsSurface(searchParams.get("surface"));
   // Preview deployments and automated headless checks are infrastructure traffic, not people visiting the public site.
-  const trustedTrafficFilter = TRUSTED_ANALYTICS_TRAFFIC_FILTER;
+  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, analyticsSurface };
   const recordedHosts = await PageView.distinct("host", trustedTrafficFilter);
   const regionPairs = await PageView.aggregate([
     { $match: { ...trustedTrafficFilter, region: { $exists: true, $nin: [null, ""] } } },

@@ -156,7 +156,7 @@ export async function GET(request: NextRequest) {
   const durationMs = end.getTime() - start.getTime();
   const range = isCustomRange ? "custom" : rangeParam;
   const surfaceParam = new URL(request.url).searchParams.get("surface") || "all";
-  const allowedSurfaces = ["public", "client", "client_workforce"];
+  const allowedSurfaces = ["public", "client", "admin"];
   const surfaceFilter = allowedSurfaces.includes(surfaceParam) ? { surface: surfaceParam } : { surface: { $in: allowedSurfaces } };
   const selectedSurfaces = allowedSurfaces.includes(surfaceParam) ? [surfaceParam] : SURFACES;
   const activePeriods = await Promise.all(selectedSurfaces.map((surface) => ensureActiveAnalyticsPeriod(surface as any)));
@@ -184,21 +184,21 @@ export async function GET(request: NextRequest) {
     getPublicTrafficAggregate(match, { bucketFormat }),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, eventName: { $ne: "web_vital" } } }, { $group: { _id: "$eventName", count: { $sum: 1 } } }, { $project: { _id: 0, eventName: "$_id", count: 1 } }, { $sort: { count: -1 } }]),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, visitorId: { $in: trustedVisitorIds }, eventName: "web_vital", metricName: { $exists: true }, metricValue: { $exists: true } } }, { $group: { _id: { metricName: "$metricName", deviceType: "$deviceType" }, samples: { $sum: 1 }, average: { $avg: "$metricValue" }, worst: { $max: "$metricValue" } } }, { $project: { _id: 0, metricName: "$_id.metricName", deviceType: "$_id.deviceType", samples: 1, average: { $round: ["$average", 2] }, worst: { $round: ["$worst", 2] } } }, { $sort: { metricName: 1, deviceType: 1 } }]),
-    ContactSubmission.countDocuments({ createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }),
-    NewsletterSubscriber.countDocuments({
+    surfaceParam === "all" || surfaceParam === "public" ? ContactSubmission.countDocuments({ createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }) : Promise.resolve(0),
+    surfaceParam === "all" || surfaceParam === "public" ? NewsletterSubscriber.countDocuments({
       status: "subscribed",
       $or: [{ createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }, { updatedAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }],
-    }),
-    ConsultationBooking.countDocuments({
+    }) : Promise.resolve(0),
+    surfaceParam === "all" || surfaceParam === "public" ? ConsultationBooking.countDocuments({
       status: { $in: ["confirmed", "completed"] },
       createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end },
-    }),
-    AnalyticsEvent.aggregate([{ $match: { ...eventMatch, surface: { $in: ["client", "client_workforce"] }, eventName: { $in: ["contact_form_submitted", "newsletter_subscribed", "calendly_event_scheduled"] } } }, { $group: { _id: "$surface", count: { $sum: 1 } } }]),
+    }) : Promise.resolve(0),
+    AnalyticsEvent.aggregate([{ $match: { ...eventMatch, surface: { $in: ["client", "admin"] }, eventName: { $in: ["contact_form_submitted", "newsletter_subscribed", "calendly_event_scheduled"] } } }, { $group: { _id: "$surface", count: { $sum: 1 } } }]),
   ]);
 
   const publicConversions = contactSubmissions + newsletterSubscriptions + completedBookings;
-  const portalConversions = portalConversionGroups.reduce((sum: number, row: { _id: string; count: number }) => sum + (surfaceParam === "all" || row._id === surfaceParam ? Number(row.count) : 0), 0);
-  const conversions = surfaceParam === "public" ? publicConversions : surfaceParam === "client" || surfaceParam === "client_workforce" ? portalConversions : publicConversions + portalConversions;
+  const portalConversions = portalConversionGroups.reduce((sum: number, row: { _id: string; count: number }) => sum + Number(row.count), 0);
+  const conversions = publicConversions + portalConversions;
   return NextResponse.json({
     status: "ok",
     range,

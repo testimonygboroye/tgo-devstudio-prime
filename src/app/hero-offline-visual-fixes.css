@@ -71,6 +71,7 @@
   width: 100% !important;
   height: 100% !important;
   overflow: hidden !important;
+  background: #0a102a !important;
   z-index: 0 !important;
   pointer-events: none !important;
 }

@@ -13,6 +13,8 @@ export interface IUnifiedConversation extends Document {
   externalLastInboundAt?: Date;
   lastMessageAt?: Date;
   archivedAt?: Date;
+  pinnedBy: Types.ObjectId[];
+  manualOrder: { userId: Types.ObjectId; position: number }[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,6 +30,8 @@ const ConversationSchema = new Schema<IUnifiedConversation>({
   externalLastInboundAt: Date,
   lastMessageAt: Date,
   archivedAt: Date,
+  pinnedBy: [{ type: Schema.Types.ObjectId, ref: "User", index: true }],
+  manualOrder: [{ userId: { type: Schema.Types.ObjectId, ref: "User" }, position: { type: Number, min: 1, max: 9999 } }],
 }, { timestamps: true });
 ConversationSchema.index({ memberIds: 1, lastMessageAt: -1 });
 ConversationSchema.index({ kind: 1, externalContactId: 1 }, { unique: true, partialFilterExpression: { kind: "whatsapp", externalContactId: { $type: "string" } } });

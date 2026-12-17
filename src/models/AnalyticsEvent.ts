@@ -16,6 +16,7 @@ export type AnalyticsEventName =
 
 export interface IAnalyticsEvent extends Document {
   eventId: string;
+  surface: "public" | "client" | "client_workforce";
   eventName: AnalyticsEventName;
   visitorId?: string;
   sessionId?: string;
@@ -34,6 +35,7 @@ export interface IAnalyticsEvent extends Document {
 
 const AnalyticsEventSchema = new Schema<IAnalyticsEvent>(
   {
+    surface: { type: String, enum: ["public", "client", "client_workforce"], default: "public", index: true },
     eventId: { type: String, required: true, unique: true, index: true },
     eventName: { type: String, required: true, index: true },
     visitorId: { type: String, index: true },
@@ -53,6 +55,7 @@ const AnalyticsEventSchema = new Schema<IAnalyticsEvent>(
 );
 
 AnalyticsEventSchema.index({ createdAt: -1, isInternal: 1 });
+AnalyticsEventSchema.index({ surface: 1, createdAt: -1 });
 AnalyticsEventSchema.index({ eventName: 1, createdAt: -1, isInternal: 1 });
 
 const AnalyticsEvent: Model<IAnalyticsEvent> =

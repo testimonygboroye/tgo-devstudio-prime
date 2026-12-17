@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bot, RefreshCw, Save, ShieldCheck, Activity } from "lucide-react";
 import { notify } from "@/lib/platform/toast";
-type Scope = "public" | "client" | "admin";
+type Scope = "public" | "client" | "admin" | "workforce";
 type Row = { scope: Scope; enabled: boolean; welcomeMessage: string };
 type Provider = { id: string; name: string; provider: string; lastTestedModel: string };
 const scopes: Array<{scope:Scope;title:string;description:string;welcome:string}> = [
  {scope:"public",title:"Public website assistant",description:"Answers public website, published services, company information and public navigation questions. It cannot access private client or staff records.",welcome:"Welcome to TGO DevStudio. How can I help?"},
  {scope:"client",title:"Client portal assistant",description:"Answers public questions and the authenticated client's own account information. It cannot access another client's data or perform business actions.",welcome:"Hello. How can I help with your TGO client account?"},
  {scope:"admin",title:"Internal admin assistant",description:"Provides read-only guidance for the signed-in authorised staff member. It cannot perform business operations or disclose another person's private records.",welcome:"Hello. How can I help with TGO operations?"},
+ {scope:"workforce",title:"Workforce portal assistant",description:"A separate read-only assistant for authenticated workforce members, scoped to workforce guidance and authorised personal work context.",welcome:"Hello. How can I help with your workforce tasks?"},
 ];
 export default function AIChatbotSettings(){
  const [rows,setRows]=useState<Row[]>(scopes.map(item=>({scope:item.scope,enabled:false,welcomeMessage:item.welcome})));
@@ -39,8 +40,8 @@ export default function AIChatbotSettings(){
  return <div className="space-y-5">
   <header className="rounded-3xl border border-violet-400/20 bg-[radial-gradient(circle_at_85%_10%,rgba(46,197,240,.2),transparent_30%),linear-gradient(125deg,#10162f,#211647_55%,#101b35)] p-6 text-white sm:p-8">
    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.2em] text-cyan-200"><Bot size={16}/> AI experience governance</div>
-   <h1 className="mt-3 text-3xl font-bold">Three dedicated assistants</h1>
-   <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">Public, client and admin assistants use the same TGO-owned global model ranking. TGO automatically chooses the highest-ranked available model across every enabled, live-tested provider and falls back across providers when a model fails. No assistant is pinned to one primary provider.</p>
+   <h1 className="mt-3 text-3xl font-bold">Four dedicated assistants</h1>
+   <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">Public, client, admin and workforce assistants use the same TGO-owned global model ranking. TGO automatically chooses the highest-ranked available model across every enabled, live-tested provider and falls back across providers when a model fails. No assistant is pinned to one primary provider.</p>
   </header>
   <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
    <div className="flex items-center justify-between gap-3"><div><p className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]"><Activity size={16} className="text-cyan-400"/> Global provider pool</p><p className="mt-1 text-xs text-[var(--text-muted)]">Only enabled providers that passed a live-generation test are eligible.</p></div><button onClick={()=>void load()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-3 text-xs"><RefreshCw size={14}/> Refresh</button></div>

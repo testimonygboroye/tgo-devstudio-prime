@@ -1,0 +1,5 @@
+import {redirect} from "next/navigation";
+import {getServerSession} from "@/lib/auth/serverSession";
+import {getAdminBasePath} from "@/lib/adminPath";
+export const dynamic="force-dynamic";
+export default async function FounderOperationsPage(){const session=await getServerSession();if(!session)redirect(getAdminBasePath()+"/login");if(!session.role.isFounderRole&&!session.role.featurePermissions?.includes("founder.operations.manage"))redirect(getAdminBasePath()+"/dashboard");return <main className="mx-auto max-w-[1440px] space-y-6 pb-10"><header className="admin-page-header"><p className="admin-eyebrow">Founder Control Centre · Governance</p><h1 className="admin-page-title mt-3">Scheduled Operations</h1><p className="admin-page-description mt-3">Pending, confirmed, completed, cancelled and failed sensitive operations.</p></header><section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"><p className="text-sm text-[var(--text-secondary)]">Operations API is available at <code>/api/founder/operations</code>. The countdown and cancellation dashboard is still being completed.</p></section></main>}

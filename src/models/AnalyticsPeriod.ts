@@ -1,6 +1,6 @@
 import { Schema, model, models, type Document, type Model } from "mongoose";
 
-export type AnalyticsSurface = "public" | "client" | "client_workforce";
+export type AnalyticsSurface = "public" | "client" | "admin";
 export interface IAnalyticsPeriod extends Document {
   periodKey: string;
   surface: AnalyticsSurface | "all";
@@ -16,7 +16,7 @@ export interface IAnalyticsPeriod extends Document {
 }
 const S = new Schema<IAnalyticsPeriod>({
   periodKey: { type: String, required: true, unique: true, index: true },
-  surface: { type: String, enum: ["all", "public", "client", "client_workforce"], required: true, index: true },
+  surface: { type: String, enum: ["all", "public", "client", "admin"], required: true, index: true },
   startedAt: { type: Date, required: true, index: true },
   endedAt: { type: Date, index: true },
   status: { type: String, enum: ["active", "archived"], default: "active", index: true },

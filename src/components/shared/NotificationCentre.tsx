@@ -281,7 +281,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
       const response = await fetch("/api/platform/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(id ? { id, action } : action === "selected-read" ? { action, ids: selectedIds } : { markAllRead: true }),
+        body: JSON.stringify(id ? { id, action } : (action === "selected-read" || action === "selected-unread") ? { action, ids: selectedIds } : { markAllRead: true }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Update failed.");
@@ -320,7 +320,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
             Refreshes quietly while this page is active.
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2"><button type="button" onClick={()=>setSelectedIds(visibleNotifications.filter(item=>!item.readAt).map(item=>item.id))} className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]">Select unread</button>{selectedIds.length>0&&<button type="button" onClick={()=>void update(null,"selected-read")} className="inline-flex min-h-10 items-center rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-semibold text-cyan-300">Mark selected ({selectedIds.length}) read</button>}<button type="button" onClick={()=>void update(null,"read")} disabled={!visibleNotifications.some(item=>!item.readAt)} className="inline-flex min-h-10 items-center rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-semibold text-cyan-300 disabled:opacity-40">Mark all unread read</button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2"><button type="button" onClick={()=>setSelectedIds(visibleNotifications.filter(item=>!item.readAt).map(item=>item.id))} className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]">Select unread</button>{selectedIds.length>0&&<><button type="button" onClick={()=>void update(null,"selected-read")} className="inline-flex min-h-10 items-center rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-semibold text-cyan-300">Mark selected ({selectedIds.length}) read</button><button type="button" onClick={()=>void update(null,"selected-unread")} className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/30 px-3 py-2 text-xs font-semibold text-amber-300">Mark selected unread</button></>}<button type="button" onClick={()=>void update(null,"read")} disabled={!visibleNotifications.some(item=>!item.readAt)} className="inline-flex min-h-10 items-center rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-semibold text-cyan-300 disabled:opacity-40">Mark all unread read</button>
           <button
             type="button"
             onClick={() => void load()}

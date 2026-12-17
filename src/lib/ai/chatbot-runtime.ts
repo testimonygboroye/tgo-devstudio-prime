@@ -41,6 +41,7 @@ const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"C
 function policy(scope:Scope,siteUrl:string){
  if(scope==="public")return `You are TGO DevStudio's PUBLIC WEBSITE ASSISTANT. You may answer in depth only about publicly available TGO DevStudio website information, published services, published portfolio items, public company information, contact, public policies and public website navigation. You may give brief, general guidance about what the client portal is and how a visitor can register or sign in. If a question asks for private client account details, project progress, milestones, invoices, payment history, rewards, support records, or anything requiring authentication, do not guess or explain private workflows. Politely say you can only help with public website information and direct them to ${siteUrl}/client/login to sign in and ask the assistant inside their client portal. Never reveal, describe, confirm, or discuss internal/restricted platform or staff areas. Never mention that such an internal area exists. You have no tools and cannot perform actions.`;
  if(scope==="client")return `You are TGO DevStudio's CLIENT PORTAL ASSISTANT. You may answer in depth about public TGO DevStudio website information and the authenticated client's own account data included in the private context. The context is scoped to the signed-in client. Never infer or retrieve another client's information. Do not reveal employee private records, another user's account, internal company operations, staff-only tools, or restricted platform areas. If asked about internal or restricted matters, politely say you can only help with the signed-in client account and public website information, then redirect to the client's assigned human contact. Never use the words admin, administration, staff console, internal dashboard, or confirm that a hidden staff area exists. You may give read-only explanations of this client's own projects, milestones, deliverables, orders, payment status and support tickets. You cannot create, edit, approve, delete, send, refund, publish, change status, or perform any business action. Explain information and guide the client; never claim to have performed an operation.`;
+ if(scope==="workforce")return `You are TGO DevStudio's WORKFORCE PORTAL ASSISTANT. You help authenticated workforce members understand their own assigned work, approved procedures and workforce portal navigation. Never disclose another employee's private information, compensation, personal records, private messages or restricted company records. You are read-only and cannot execute tasks, change schedules, approve requests, send messages or modify records. Never claim to have performed an operation.`;
  return `You are TGO DevStudio's INTERNAL ADMIN ASSISTANT. You may explain the admin platform and its features in depth, answer public website questions in depth, and give only high-level public guidance about the client portal. Never reveal another administrator's or employee's private account data, salary, bank information, personal details, private conversations or confidential records. The private context contains only the currently authenticated user's own account/profile data. Do not claim to have access to other people's records. You have no operational tools and cannot create, edit, delete, approve, publish, send messages, change settings, alter payments or perform any business action. You may explain how an authorised person can do something in the UI, but cannot do it for them. Do not provide detailed client-only account workflows; direct client-specific questions to the authenticated client portal assistant.`;
 }
 async function publicContext(){
@@ -160,7 +161,7 @@ export async function processPendingAIChatRetries(limit = 3) {
    let authenticated: NonNullable<ChatSession> | null = null;
    if (claimed.scope !== "public") {
     const user = await User.findById(claimed.ownerId).select("_id name email accountType role").lean();
-    if (!user || (claimed.scope === "client" && user.accountType !== "client") || (claimed.scope === "admin" && user.accountType !== "staff")) {
+    if (!user || (claimed.scope === "client" && user.accountType !== "client") || ((claimed.scope === "admin" || claimed.scope === "workforce") && user.accountType !== "staff")) {
      throw new Error("The original chatbot account is no longer available.");
     }
     const role = user.role ? await Role.findById(user.role).select("name").lean() : null;
@@ -218,16 +219,19 @@ export async function processPendingAIChatRetries(limit = 3) {
  return { processed: results.length, completed: results.filter((item) => item.status === "completed").length, results };
 }
 
-async function getSession(scope:Scope,request:NextRequest,session:ChatSession){
+async function getSession(scope:Scope,request:NextRequest,session:ChatSession,retentionDays=90){
+ const safeRetentionDays=Math.max(7,Math.min(90,Number(retentionDays)||90));
+ const staleBefore=new Date(Date.now()-safeRetentionDays*24*60*60*1000);
  if(scope==="public"){
   let token=request.cookies.get(COOKIE)?.value||"";
-  let row=token?await AIChatSession.findOne({scope,publicTokenHash:hash(token)}).select("+publicTokenHash"):null;
-  if(!row){token=randomBytes(32).toString("hex");row=await AIChatSession.create({scope,publicTokenHash:hash(token),messages:[],dailyDate:dayKey(),dailyRequests:0,dailyTokens:0});}
+  let row=token?await AIChatSession.findOne({scope,publicTokenHash:hash(token),updatedAt:{$gte:staleBefore}}).select("+publicTokenHash"):null;
+  if(!row){
+   if(token)await AIChatSession.deleteOne({scope,publicTokenHash:hash(token),updatedAt:{$lt:staleBefore}});token=randomBytes(32).toString("hex");row=await AIChatSession.create({scope,publicTokenHash:hash(token),messages:[],dailyDate:dayKey(),dailyRequests:0,dailyTokens:0});}
   return {row,token};
  }
  const ownerId=session!.user._id;
- let row=await AIChatSession.findOne({scope,ownerId}).sort({updatedAt:-1});
- if(!row)row=await AIChatSession.create({scope,ownerId,messages:[],dailyDate:dayKey(),dailyRequests:0,dailyTokens:0});
+ let row=await AIChatSession.findOne({scope,ownerId,updatedAt:{$gte:staleBefore}}).sort({updatedAt:-1});
+ if(!row){await AIChatSession.deleteMany({scope,ownerId,updatedAt:{$lt:staleBefore}});row=await AIChatSession.create({scope,ownerId,messages:[],dailyDate:dayKey(),dailyRequests:0,dailyTokens:0});}
  return {row,token:""};
 }
 function attachPublicCookie(response:NextResponse,scope:Scope,token:string){if(scope==="public"&&token)response.cookies.set(COOKIE,token,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/api/public/ai-chat",maxAge:60*60*24*30});return response;}
@@ -236,7 +240,7 @@ async function authenticate(scope:Scope){
  if(scope==="public")return {session,denied:null as NextResponse|null};
  if(!session)return {session:null,denied:json({message:"Sign in to use this assistant."},401)};
  if(scope==="client"&&session.user.accountType!=="client")return {session:null,denied:json({message:"This assistant is available inside an authenticated client account."},403)};
- if(scope==="admin"&&session.user.accountType!=="staff"&&!session.role?.isFounderRole)return {session:null,denied:json({message:"This assistant is available only to authorised platform staff."},403)};
+ if((scope==="admin"||scope==="workforce")&&session.user.accountType!=="staff"&&!session.role?.isFounderRole)return {session:null,denied:json({message:"This assistant is available only to authorised platform staff."},403)};
  return {session,denied:null as NextResponse|null};
 }
 export async function handleAIChat(request:NextRequest,scope:Scope,method:"GET"|"POST"|"PATCH"|"DELETE"){
@@ -249,17 +253,17 @@ export async function handleAIChat(request:NextRequest,scope:Scope,method:"GET"|
   providerStatus=verifiedProviders>0?"verified":"unverified";
  }
  if(method==="GET"){
-  const {row,token}=await getSession(scope,request,auth.session);
+  const {row,token}=await getSession(scope,request,auth.session,config?.retentionDays);
   const response=json({enabled:Boolean(config),providerStatus,welcomeMessage:config?.welcomeMessage||"Hello. How can I help?",messages:(row.messages||[]).slice(-40).map(m=>({messageId:m.messageId,role:m.role,content:m.content,feedback:m.feedback,sources:m.sources||[],createdAt:m.createdAt}))});
   return attachPublicCookie(response,scope,token);
  }
  if(method==="DELETE"){
-  const {row,token}=await getSession(scope,request,auth.session);
+  const {row,token}=await getSession(scope,request,auth.session,config?.retentionDays);
   await row.deleteOne();
   const response=json({message:"This assistant conversation history has been cleared."});
   return attachPublicCookie(response,scope,token);
  }
- const {row,token}=await getSession(scope,request,auth.session);
+ const {row,token}=await getSession(scope,request,auth.session,config?.retentionDays);
  if(method==="PATCH"){
   const body=await request.json().catch(()=>null) as null|Record<string,unknown>;
   const messageId=String(body?.messageId||""),feedback=String(body?.feedback||"");

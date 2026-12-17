@@ -6,7 +6,7 @@ import cloudinary from "@/lib/cloudinary";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_BYTES = 20 * 1024 * 1024;
-const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm", "audio/mpeg", "audio/mp4", "audio/webm", "audio/ogg", "audio/wav", "application/pdf", "text/plain"]);
+const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm", "audio/mpeg", "audio/mp4", "audio/webm", "audio/ogg", "audio/wav", "audio/aac", "application/pdf", "text/plain", "text/csv", "application/csv", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation"]);
 export async function POST(request: NextRequest) {
   const session = await getAuthenticatedSession(request);
   if (!session) return unauthorizedResponse();
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "Choose a file to upload." }, { status: 400 });
-  if (!ALLOWED.has(file.type)) return NextResponse.json({ error: "This file type is not supported for team chat." }, { status: 415 });
+  if (!ALLOWED.has(file.type)) return NextResponse.json({ error: "This file type is not supported for team chat. Supported files include PDF, Word, Excel, PowerPoint, CSV, text, images, audio and video." }, { status: 415 });
   if (file.size < 1 || file.size > MAX_BYTES) return NextResponse.json({ error: "Chat attachments must be 20 MB or smaller." }, { status: 413 });
   const buffer = Buffer.from(await file.arrayBuffer());
   try {

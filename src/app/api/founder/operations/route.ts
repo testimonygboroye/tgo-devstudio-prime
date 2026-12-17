@@ -1,7 +1,7 @@
 import { randomBytes, createHash, randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
-import { getAuthenticatedSession } from "@/lib/auth/session";
+import { getAuthenticatedSession, type AuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
 import { verifyPassword } from "@/lib/auth/passwords";
 import { sendNotificationEmail } from "@/lib/email/sendEmail";
@@ -19,7 +19,7 @@ const permissionByKind: Record<string,string> = {
   account_deletion: "founder.accounts.delete",
 };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-function canManageKind(session: any, kind: string, executeAt?: Date) {
+function canManageKind(session: AuthenticatedSession, kind: string, executeAt?: Date) {
   if (session?.role?.isFounderRole) return true;
   const permissions: string[] = session?.role?.featurePermissions || [];
   if (kind === "site_lock" || kind === "site_unlock") {

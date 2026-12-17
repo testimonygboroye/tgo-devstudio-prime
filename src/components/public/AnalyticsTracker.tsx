@@ -134,7 +134,7 @@ export default function AnalyticsTracker({ surface = "public" }: { surface?: Ana
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
           keepalive: true,
-          body: JSON.stringify({ visitorId }),
+          body: JSON.stringify({ visitorId, surface }),
         }).catch(() => undefined);
       } catch {
         // Presence reporting must never interrupt the visitor experience.

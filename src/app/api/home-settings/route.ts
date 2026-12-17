@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 const FIELDS = [
   "heroHeadline",
   "heroBackgroundImage",
+  "heroMobileBackgroundImage",
   "heroSubheadline",
   "primaryCtaLabel",
   "primaryCtaHref",
@@ -67,11 +68,12 @@ export async function PUT(request: NextRequest) {
 
   const body = await request.json();
 
-  const update: Record<string, string> = {};
+  const update: Record<string, string | number> = {};
   for (const field of FIELDS) {
-    if (typeof body[field] === "string") {
-      update[field] = body[field].trim();
-    }
+    if (typeof body[field] === "string") update[field] = body[field].trim();
+  }
+  if (typeof body.heroBackgroundOpacity === "number" && Number.isFinite(body.heroBackgroundOpacity)) {
+    update.heroBackgroundOpacity = Math.min(0.55, Math.max(0.05, body.heroBackgroundOpacity));
   }
 
   const requiredFields = [

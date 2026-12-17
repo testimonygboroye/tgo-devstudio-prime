@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   await connectToDatabase();
   const surface = request.nextUrl.searchParams.get("surface");
   const filter: Record<string,unknown> = { status: "archived" };
-  if (["public","client","client_workforce"].includes(surface || "")) filter.surface = surface;
+  if (["public","client","admin"].includes(surface || "")) filter.surface = surface;
   const archives = await AnalyticsPeriod.find(filter).sort({ archivedAt: -1 }).limit(250).lean();
   return NextResponse.json({ status:"ok", archives }, { headers: { "Cache-Control":"no-store" } });
 }

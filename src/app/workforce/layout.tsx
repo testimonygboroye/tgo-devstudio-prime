@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, Settings2, ArrowLeft, Bell } from "lucide-react";
+import { LayoutDashboard, ClipboardCheck, UserRoundCog, CalendarCheck, BriefcaseBusiness, Settings2, ArrowLeft, Bell, Bot } from "lucide-react";
 import { getAdminBasePath } from "@/lib/adminPath";
+import AIChatWidget from "@/components/shared/AIChatWidget";
 
 export const metadata: Metadata = { title: "Workforce Portal | TGO DevStudio", applicationName: "TGO DevStudio Workforce Portal", manifest: "/api/manifest-workforce", robots: { index: false, follow: false }, appleWebApp: { capable: true, title: "TGO Workforce", statusBarStyle: "black-translucent" } };
 
@@ -11,6 +12,7 @@ const links = [
   { href: "/workforce/profile", label: "My profile", icon: UserRoundCog },
   { href: "/workforce/settings", label: "Settings", icon: Settings2 },
   { href: "/workforce/notifications", label: "Notifications", icon: Bell },
+  { href: "/workforce/ai", label: "AI assistant", icon: Bot },
   { href: "/workforce/reviews", label: "Performance", icon: CalendarCheck },
   { href: "/workspaces", label: "Team collaboration", icon: BriefcaseBusiness },
 ];
@@ -33,5 +35,6 @@ export default function WorkforceLayout({ children }: { children: React.ReactNod
       <div className="min-w-0">{children}</div>
     </div>
     <footer className="border-t border-[var(--border-subtle)] px-4 py-5 text-center text-xs text-[var(--text-muted)]">TGO DevStudio Prime · Secure Workforce Environment</footer>
+    <AIChatWidget scope="workforce" showLauncher/>
   </div>;
 }

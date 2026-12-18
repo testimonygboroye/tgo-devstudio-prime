@@ -1,3 +1,4 @@
+import { getHostingRuntime } from "@/lib/platform/hostingRuntime";
 import { NextRequest } from "next/server";
 
 export interface VisitorClientMetadata {
@@ -149,9 +150,7 @@ export function canonicalizeDeploymentHost(value?: string): string | undefined {
   if (!value?.trim()) return undefined;
   const host = value.trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/:?#]/)[0];
   if (!host) return undefined;
-  // Preserve the canonical host for known deployments while allowing custom
-  // domains and future hosting providers to flow through without being dropped.
-  return host;
+  return getHostingRuntime(host).canonicalHost || host;
 }
 
 function clean(value: unknown, maxLength = 500): string | undefined {

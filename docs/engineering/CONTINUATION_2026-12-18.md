@@ -1,65 +1,49 @@
 # Engineering continuation — 18 December 2026
 
-Run started: 15:06 WAT (Africa/Lagos). Report reflects the completed GitHub checks available at publication.
+**Run timestamp:** 15:52 WAT (Africa/Lagos)  
+**Repository:** [testimonygboroye/tgo-devstudio-prime](https://github.com/testimonygboroye/tgo-devstudio-prime)  
+**Inspected main:** [871e59f010cc96cee55b37327d4c6a6710edad46](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/871e59f010cc96cee55b37327d4c6a6710edad46)  
+**Scope:** maintenance and quality improvement only.
 
-## Repository inspection
+## Inspection
 
-- Repository: testimonygboroye/tgo-devstudio-prime
-- Main baseline: 871e59f010cc96cee55b37327d4c6a6710edad46
-- Reviewed README, package scripts, recent main commits, open PRs, CI workflow, proxy/host routing, public 404, hero markup, public AI pricing runtime and public smoke tests.
-- No open issue was returned by the repository issue search.
+Reviewed README, root package scripts, recent main commits, 32 open PRs, zero open issues, current CI, analytics route code and the operations runner. No new page, module or roadmap feature was added.
 
-## Implemented
+## Work and findings
 
-Code branch: fix/prime-public-smoke-and-pricing-safety-20261218  
-Commit: [876605a46e2ddc0894c75d5932eb5ba88afc2721](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/876605a46e2ddc0894c75d5932eb5ba88afc2721)  
-PR: [#181](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/181)
+No Prime application source file was changed in this run. Existing PR #181 was revalidated and its verification record corrected:
 
-Changed files:
-- src/lib/ai/published-pricing.ts — added a pure resolver that returns only enabled, published package prices, validates positive finite amounts and currency codes, and explicitly lists missing records.
-- src/lib/ai/__tests__/published-pricing.test.ts — added five regression tests for complete, partial, absent, invalid-currency and zero-price catalogues.
-- src/lib/ai/chatbot-runtime.ts — public price questions now use the deterministic catalogue resolver and do not fall through to an LLM when price records are missing. Missing prices are disclosed; no estimate is fabricated.
-- e2e/public-smoke.spec.ts — made internal-route checks aware of the active prelaunch redirect, made 404 recovery-link checks independent of CMS copy, tested the actual hero img element after scrolling, skipped portal-login assertions when the production prelaunch gate redirects, and removed hardcoded live price amounts from the smoke assertion.
+- [PR #181](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/181), head [876605a46e2ddc0894c75d5932eb5ba88afc2721](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/876605a46e2ddc0894c75d5932eb5ba88afc2721), adjusts public-smoke assumptions and makes published package pricing fail closed rather than estimate missing catalogue values.
+- [CI #50314283203](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283203) passed unit tests, lint, TypeScript checks and production build.
+- [Semgrep #50314283336](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283336) passed.
+- Browser E2E was skipped on this PR run; live Render/Vercel browser behavior is not claimed as verified.
 
-User-visible result: public AI price questions are grounded in published catalogue records. Missing or disabled package records are explicitly identified and referred for a scoped quotation instead of being guessed by a model. Existing pages and navigation were not expanded or redesigned.
+Main CI [#50260740338](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50260740338) passed unit tests, lint and production typecheck/build but failed 12 live browser E2E checks against the current Render target. Failures included public route/content mismatches, homepage image-fit expectations, public admin-route behavior, CMS hero loading and published pricing. These are live smoke failures, not a TypeScript/build failure.
 
-## Verification
+### Correction to the 17 December report
 
-PR CI: [#50314283203](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283203) — passed.
-Semgrep: [#50314283336](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283336) — passed.
+The prior report stated that main's operations runner imported three missing modules. Those modules now exist on current main, and the current main TypeScript/production build step passes. PR #176 and PR #177 still fail their older CI heads with the missing-import errors because their branches are stale and currently non-mergeable against main. Do not create those new Prime modules under the maintenance-only rule. Their branches need a conflict-aware refresh or owner-directed closure.
 
-Exact checks recorded by CI:
-- npm ci --no-audit --no-fund --prefer-offline — passed.
-- npm test -- --runInBand — passed, 40 suites / 157 tests.
-- ESLint — passed with 0 errors; 15 warnings remain.
-- npm run build — passed.
-- Semgrep — passed.
-- Browser E2E — skipped for pull_request events by the existing workflow condition. The changed Playwright assertions were therefore not executed in this PR run.
+### Remaining blockers
 
-The previous main-branch public smoke run [#50260740338](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50260740338) failed on deployment-aware assertions: the prelaunch gate redirected internal routes, CMS-configured 404 labels differed from hardcoded test text, the hero is an img inside a picture rather than a CSS background, and live package amounts were hardcoded in the test. PR #181 corrects those assumptions, but its E2E changes still need an authorized test run against the existing public deployment.
+- Vercel HTTP 402 remains a deployment-verification blocker. [PR #174](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/174) CI [#49815781012](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/49815781012) and Semgrep [#49815780913](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/49815780913) passed, but the PR is currently non-mergeable.
+- PR #176 and PR #177 remain draft/non-mergeable; their last CI runs failed on stale branch imports. No rebase or merge was attempted.
 
-## Security and privacy review
+## Commands and verification
 
-- No credentials, tokens or secrets were added or logged.
-- No database writes, migrations, permissions changes or deployment actions.
-- The pricing resolver accepts only positive finite published values and never invents missing amounts.
-- No new dependency or paid service.
+No local shell commands were run in this connector session. Verified GitHub Actions evidence:
 
-## Incomplete items and blockers
+- Main CI: [#50260740338](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50260740338) — unit/lint/build pass; browser E2E 12 failures.
+- PR #181 CI: [#50314283203](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283203) — pass; browser E2E steps skipped.
+- PR #181 Semgrep: [#50314283336](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283336) — pass.
 
-- Public browser E2E remains unverified on PR #181 because the workflow skips it for pull_request events. Do not claim browser acceptance until a permitted E2E run completes.
-- The live production catalogue's completeness was not independently verified against the production database; missing records will now be disclosed by the code.
-- Existing unrelated open PRs #174, #176 and #177 remain separate review items.
+## Security, release and continuation
 
-## Release state
+No auth, permission, tenant isolation, user data, secrets, migrations or production settings changed. No merge or deployment occurred.
 
-- Source: committed on fix/prime-public-smoke-and-pricing-safety-20261218.
-- PR: open, unmerged.
-- Deployment: not attempted; undeployed.
-- Production data: unchanged.
+- PR #181: committed, open, ready for review, unmerged, undeployed.
+- PR #174: committed, open, non-mergeable, unmerged, undeployed.
+- PR #176/#177: committed, draft, stale/non-mergeable, unmerged, undeployed.
+- Main: buildable at the inspected commit; live browser smoke and Vercel verification remain outstanding.
 
-## Next actions
-
-1. Review PR #181 and run the public smoke suite against the existing approved public deployment without deploying.
-2. Confirm the enabled catalogue records for the four requested package tiers.
-3. Continue review of the existing operations and CI PRs; do not merge during daily maintenance.
+Next: review PR #181; resolve PR #174's branch conflict and Vercel 402 access; require explicit owner authorization before continuing Prime's new operations/messaging feature work.

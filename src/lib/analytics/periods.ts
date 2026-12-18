@@ -174,7 +174,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
       surface: { $in: SURFACES },
       $or: windows.map((window) => ({ surface: window.surface, createdAt: { $gte: window.startedAt, $lt: archivedAt } })),
     };
-    const [overallTraffic, overallCampaigns] = await Promise.all([
+    const [overallTraffic, overallCampaigns, overallConversionEvents] = await Promise.all([
       getPublicTrafficAggregate(overallMatch, { bucketFormat: "%Y-%m-%d" }),
       PageView.aggregate([
         { $match: { ...overallMatch, $and: [{ $or: [{ utmSource: { $exists: true, $ne: "" } }, { utmMedium: { $exists: true, $ne: "" } }, { utmCampaign: { $exists: true, $ne: "" } }] }] } },
@@ -182,6 +182,12 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
         { $project: { _id: 0, source: "$_id.source", medium: "$_id.medium", campaign: "$_id.campaign", visitors: { $size: "$visitors" }, views: 1 } },
         { $sort: { visitors: -1 } },
         { $limit: 50 },
+      ]),
+      AnalyticsEvent.aggregate([
+        { $match: { ...overallMatch, eventName: { $in: ["contact_form_submitted", "newsletter_subscribed", "calendly_event_scheduled"] } } },
+        { $group: { _id: "$eventName", count: { $sum: 1 }, visitors: { $addToSet: "$visitorId" } } },
+        { $project: { _id: 0, eventName: "$_id", count: 1, uniqueVisitors: { $size: "$visitors" } } },
+        { $sort: { count: -1 } },
       ]),
     ]);
     const reports = archives.map((archive) => archive.reporting as Record<string, unknown>);
@@ -200,7 +206,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
       return [...merged.values()].sort((a, b) => Number(b[numericFields[0]] || 0) - Number(a[numericFields[0]] || 0));
     };
     const overallConversions = sumField("conversions");
-    const overallConversionBreakdown = mergeRows("conversionEvents", ["eventName"], ["count", "uniqueVisitors"]).map((row) => ({ ...row, conversionRate: overallTraffic.uniqueVisitors ? Number(((Number(row.uniqueVisitors || 0) / overallTraffic.uniqueVisitors) * 100).toFixed(2)) : 0 }));
+    const overallConversionBreakdown = overallConversionEvents.map((row: { eventName: string; count: number; uniqueVisitors: number }) => ({ ...row, conversionRate: overallTraffic.uniqueVisitors ? Number(((Number(row.uniqueVisitors || 0) / overallTraffic.uniqueVisitors) * 100).toFixed(2)) : 0 }));
     const overallReporting = {
       pageViews: overallTraffic.pageViews,
       uniqueVisitors: overallTraffic.uniqueVisitors,

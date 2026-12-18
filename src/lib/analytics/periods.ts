@@ -200,6 +200,7 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
       return [...merged.values()].sort((a, b) => Number(b[numericFields[0]] || 0) - Number(a[numericFields[0]] || 0));
     };
     const overallConversions = sumField("conversions");
+    const overallConversionBreakdown = mergeRows("conversionEvents", ["eventName"], ["count", "uniqueVisitors"]).map((row) => ({ ...row, conversionRate: overallTraffic.uniqueVisitors ? Number(((Number(row.uniqueVisitors || 0) / overallTraffic.uniqueVisitors) * 100).toFixed(2)) : 0 }));
     const overallReporting = {
       pageViews: overallTraffic.pageViews,
       uniqueVisitors: overallTraffic.uniqueVisitors,
@@ -213,7 +214,9 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
       sources: overallTraffic.sources,
       campaigns: overallCampaigns,
       eventBreakdown: mergeRows("eventBreakdown", ["eventName"], ["count"]),
-      conversionEvents: mergeRows("conversionEvents", ["eventName"], ["count"]),
+      conversionEvents: overallConversionBreakdown,
+      conversionBreakdown: overallConversionBreakdown,
+      conversionDenominator: overallTraffic.uniqueVisitors,
       analyticsEvents: sumField("analyticsEvents"),
       webVitals: (() => {
         const values = new Map<string, Record<string, unknown>>();

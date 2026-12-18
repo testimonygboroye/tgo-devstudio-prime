@@ -15,6 +15,8 @@ type Breakdown = {
   campaign?: string;
   eventName?: string;
   count?: number;
+  uniqueVisitors?: number;
+  conversionRate?: number;
 };
 
 type Archive = {
@@ -116,9 +118,10 @@ export default function AnalyticsArchivesClient() {
               </div>
               <div className="rounded-xl bg-[var(--bg-surface-2)] p-4">
                 <h3 className="font-semibold">Conversion breakdown</h3>
-                {rows(report.conversionEvents).length ? rows(report.conversionEvents).map((item, index) => (
-                  <p key={item.eventName || index} className="mt-2 flex justify-between gap-3 text-xs"><span>{(item.eventName || "event").replaceAll("_", " ")}</span><b>{formatNumber(item.count)}</b></p>
+                {rows(report.conversionBreakdown || report.conversionEvents).length ? rows(report.conversionBreakdown || report.conversionEvents).map((item, index) => (
+                  <p key={item.eventName || index} className="mt-2 flex justify-between gap-3 text-xs"><span>{(item.eventName || "event").replaceAll("_", " ")}</span><b>{formatNumber(item.count)}</b><span className="ml-2 text-[var(--text-muted)]">{formatNumber(item.uniqueVisitors)} visitors · {Number(item.conversionRate || 0).toFixed(2)}%</span></p>
                 )) : <p className="mt-2 text-xs text-[var(--text-muted)]">No event-based conversions in this archived period.</p>}
+                <p className="mt-3 text-xs text-[var(--text-muted)]">Conversion denominator: {formatNumber(report.conversionDenominator ?? report.uniqueVisitors)} unique visitors</p>
                 <p className="mt-3 text-xs text-[var(--text-muted)]">Newsletter subscriptions: {formatNumber(report.newsletterSubscriptions)} · Completed bookings: {formatNumber(report.completedBookings)}</p>
                 <p className="mt-3 text-xs font-semibold text-[var(--text-muted)]">Campaign attribution</p>
                 {rows(report.campaigns).slice(0, 10).map((item, index) => (

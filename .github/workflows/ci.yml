@@ -317,6 +317,13 @@ jobs:
           src/app/workforce/layout.tsx
           src/app/workspaces/page.tsx
           proxy.ts
+          src/app/api/platform/host-routing/route.ts
+          src/app/api/messages
+          'src/app/admin/(shell)/host-routing'
+          'src/app/admin/(shell)/messages/MessagesClient.tsx'
+          src/components/admin/HostRoutingManager.tsx
+          src/models/HostRoutingConfig.ts
+          src/models/AccountDeletionArchive.ts
 
       - name: Type check and production build
         run: npm run build

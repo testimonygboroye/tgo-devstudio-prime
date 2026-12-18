@@ -82,3 +82,12 @@ Next: review PR #181; resolve PR #174's branch conflict and Vercel 402 access; r
 - PR #177: committed but stale/non-mergeable; not merged or deployed.
 - Main CI live-browser blocker remains; exact owner action is to restore a healthy, explicitly selected public deployment or refresh the prelaunch/live smoke expectations against the intended published state.
 - Next: review PR #182, refresh PR #177 only if its broader feature scope is separately authorized, and continue maintenance checks without merging or deploying.
+
+### Exact CI commands
+
+- npm ci --no-audit --no-fund --prefer-offline
+- npm test -- --runInBand
+- npx eslint
+- npm run build
+- Semgrep: semgrep scan --config p/default --error --metrics=off
+- Live browser E2E commands in the main workflow are npx playwright test and npx playwright test e2e/prelaunch-smoke.spec.ts; they were not executed by PR #182 because no explicitly selected healthy public deployment was available.

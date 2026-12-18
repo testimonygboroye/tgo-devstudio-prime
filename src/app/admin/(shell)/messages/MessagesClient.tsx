@@ -55,12 +55,13 @@ export default function MessagesClient() {
     const response = await fetch(`/api/messages/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
     if (!response.ok) return;
     setMessages(current => current.map(message => message._id === id ? { ...message, status: status as MessageItem["status"] } : message));
+    window.dispatchEvent(new Event("tgo:notifications-updated"));
     void load(true);
   }
 
   async function bulkUpdate(action: "read" | "unread", ids?: string[]) {
     const response = await fetch("/api/messages", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ids?.length ? { action, ids } : { action, markAll: true }) });
-    if (response.ok) { setSelectedIds([]); await load(); }
+    if (response.ok) { setSelectedIds([]); window.dispatchEvent(new Event("tgo:notifications-updated")); await load(); }
   }
 
   async function handleDecision(message: MessageItem, decision: "accept" | "reject") {

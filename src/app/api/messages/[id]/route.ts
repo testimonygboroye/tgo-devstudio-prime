@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import Message from "@/models/Message";
+import PlatformNotification from "@/models/PlatformNotification";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
 
@@ -34,6 +35,11 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
   message.status = status as typeof message.status;
   await message.save();
-
+  if (status === "read" || status === "unread" || status === "new") {
+    await PlatformNotification.updateMany(
+      { recipientId: session.user._id, sourceType: "Message", sourceId: id },
+      status === "read" ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } },
+    );
+  }
   return NextResponse.json({ status: "ok", message: "Status updated." });
 }

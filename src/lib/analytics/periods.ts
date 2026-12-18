@@ -15,14 +15,14 @@ let migration: Promise<void> | null = null;
 async function migrateLegacySurfaces() {
   if (!migration) {
     migration = Promise.all([
-      PageView.updateMany({ surface: { $in: ["client_workforce", "client-workforce"] } }, { $set: { surface: "client" } }),
-      AnalyticsEvent.updateMany({ surface: { $in: ["client_workforce", "client-workforce"] } }, { $set: { surface: "client" } }),
-      AnalyticsPeriod.updateMany({ surface: { $in: ["client_workforce", "client-workforce"] } }, { $set: { surface: "client" } }),
-      PageView.updateMany({ surface: { $in: ["admin_workforce", "admin-workforce", "workforce"] } }, { $set: { surface: "admin" } }),
-      AnalyticsEvent.updateMany({ surface: { $in: ["admin_workforce", "admin-workforce", "workforce"] } }, { $set: { surface: "admin" } }),
-      AnalyticsPeriod.updateMany({ surface: { $in: ["admin_workforce", "admin-workforce", "workforce"] } }, { $set: { surface: "admin" } }),
-      PageView.updateMany({ surface: { $exists: false } }, { $set: { surface: "public" } }),
-      AnalyticsEvent.updateMany({ surface: { $exists: false } }, { $set: { surface: "public" } }),
+      PageView.updateMany({ surface: { $in: ["client_workforce", "client-workforce"] } } as never, { $set: { surface: "client" } }),
+      AnalyticsEvent.updateMany({ surface: { $in: ["client_workforce", "client-workforce"] } } as never, { $set: { surface: "client" } }),
+      AnalyticsPeriod.updateMany({ surface: { $in: ["client_workforce", "client-workforce"] } } as never, { $set: { surface: "client" } }),
+      PageView.updateMany({ surface: { $in: ["admin_workforce", "admin-workforce", "workforce"] } } as never, { $set: { surface: "admin" } }),
+      AnalyticsEvent.updateMany({ surface: { $in: ["admin_workforce", "admin-workforce", "workforce"] } } as never, { $set: { surface: "admin" } }),
+      AnalyticsPeriod.updateMany({ surface: { $in: ["admin_workforce", "admin-workforce", "workforce"] } } as never, { $set: { surface: "admin" } }),
+      PageView.updateMany({ surface: { $exists: false } } as never, { $set: { surface: "public" } }),
+      AnalyticsEvent.updateMany({ surface: { $exists: false } } as never, { $set: { surface: "public" } }),
     ]).then(() => undefined).catch((error) => {
       migration = null;
       throw error;

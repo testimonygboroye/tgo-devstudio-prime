@@ -1,10 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
-type Direction = "disabled" | "vercel_to_render" | "render_to_vercel";
+type Direction = "disabled" | "vercel_to_render" | "render_to_vercel" | "vercel_to_netlify" | "netlify_to_vercel" | "render_to_netlify" | "netlify_to_render";
 const options: Array<{value:Direction;title:string;detail:string}> = [
  {value:"disabled",title:"Disabled (default)",detail:"Both domains serve their own pages. No automatic redirect is applied."},
  {value:"vercel_to_render",title:"Vercel → Render",detail:"Every Vercel URL redirects to the exact same path and query string on Render."},
  {value:"render_to_vercel",title:"Render → Vercel",detail:"Every Render URL redirects to the exact same path and query string on Vercel."},
+ {value:"vercel_to_netlify",title:"Vercel → Netlify",detail:"Vercel requests redirect to the matching Netlify path and query string."},
+ {value:"netlify_to_vercel",title:"Netlify → Vercel",detail:"Netlify requests redirect to the matching Vercel path and query string."},
+ {value:"render_to_netlify",title:"Render → Netlify",detail:"Render requests redirect to the matching Netlify path and query string."},
+ {value:"netlify_to_render",title:"Netlify → Render",detail:"Netlify requests redirect to the matching Render path and query string."},
 ];
 export default function HostRoutingManager(){
  const [direction,setDirection]=useState<Direction>("disabled"),[saved,setSaved]=useState<Direction>("disabled"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[updatedAt,setUpdatedAt]=useState<string|null>(null);

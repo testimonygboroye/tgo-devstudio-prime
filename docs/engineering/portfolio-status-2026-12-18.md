@@ -162,3 +162,16 @@ Release state: committed, unmerged, undeployed.
 | Paid dependencies/services added | 0 |
 
 All new code and documentation remain committed on review branches. No item is claimed complete until its acceptance checks pass on the intended main/release branch and production environment.
+
+
+## Documentation commit index — 18 December 2026
+
+| Repository | Dated report commit | Rolling continuation-log commit |
+|---|---|---|
+| Prime | [38eae20](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/38eae20b55249b5aef982696f1fec2bd11a62da2) | [f4cf5d9](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/f4cf5d9bdfd96c9c95764653f5a54ac249ebffb8) |
+| Flow | [d95a6a0](https://github.com/testimonygboroye/tgo-flow/commit/d95a6a055a9665ed95474e6d07865785dd2408ff) | [a965634](https://github.com/testimonygboroye/tgo-flow/commit/a965634395523de970a9e2155ef921661dbf3539) |
+| Airmark | [2b9a8b9](https://github.com/testimonygboroye/airmark-app/commit/2b9a8b97e9d6091f05d571e55658e2cc685f1c41) | [68c36af](https://github.com/testimonygboroye/airmark-app/commit/68c36af15d91ff9e3f3cee0e0f51611368b3b4c6) |
+| TruVote | [6e9ce8a](https://github.com/testimonygboroye/truvote-election-platform/commit/6e9ce8aa5fe9340eddf581cd741d474afbf15e24) | [48afb43](https://github.com/testimonygboroye/truvote-election-platform/commit/48afb436a101e68255b4de10c240feadeadd45d1) |
+| Inkorbit | [dc43b3a](https://github.com/testimonygboroye/tgo-inkorbit/commit/dc43b3a12dbea4e5e998cb41be8a82d5cbb62abc) | [5161f66](https://github.com/testimonygboroye/tgo-inkorbit/commit/5161f66ff7e9448a0e28146c1351d4b36b3f0d34) |
+| Camverse | [893077a](https://github.com/TGO-DevStudio/camverse/commit/893077a195042474d9308a9d724219428c18c722) | [16e5f7d](https://github.com/TGO-DevStudio/camverse/commit/16e5f7de2019ca5e43d23c9f50efcff783eca8fb) |
+| Master portfolio | [1abf83a](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/1abf83ac8eb1152ca4a3e81d02fbc05b7c3b9ae5) | [5ac8b8e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/5ac8b8e1d54d49ec1a5f88f72f5893fc84711e77) |

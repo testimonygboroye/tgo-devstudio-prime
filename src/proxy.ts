@@ -49,6 +49,34 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Optional one-way production host routing. Disabled unless the founder explicitly enables it.
+  // The shared config is read from Render so both production hosts use one source of truth.
+  const hostname = request.nextUrl.hostname.toLowerCase();
+  const isVercelProduction = hostname === "tgo-devstudio-prime.vercel.app";
+  const isRenderProduction = hostname === "tgo-devstudio-prime.onrender.com";
+  if ((isVercelProduction || isRenderProduction) && !pathname.startsWith("/_next/")) {
+    try {
+      const routingResponse = await fetch("https://tgo-devstudio-prime.onrender.com/api/platform/host-routing", {
+        cache: "no-store",
+        headers: { accept: "application/json", "x-tgo-routing-check": "1" },
+        signal: AbortSignal.timeout(2500),
+      });
+      if (routingResponse.ok) {
+        const routing = await routingResponse.json() as { direction?: string };
+        const shouldRedirect = (isVercelProduction && routing.direction === "vercel_to_render")
+          || (isRenderProduction && routing.direction === "render_to_vercel");
+        if (shouldRedirect) {
+          const target = isVercelProduction
+            ? "https://tgo-devstudio-prime.onrender.com"
+            : "https://tgo-devstudio-prime.vercel.app";
+          return NextResponse.redirect(new URL(pathname + request.nextUrl.search, target), 307);
+        }
+      }
+    } catch {
+      // Fail open: host-routing outages must not block either production site.
+    }
+  }
+
   // The prelaunch page and access exchange must remain reachable without a device grant.
   const publicGatePaths = ["/prelaunch", "/page-locked", "/preview-access"];
   const isPublicGatePath = publicGatePaths.some((path) => pathname === path || pathname.startsWith(path + "/"));

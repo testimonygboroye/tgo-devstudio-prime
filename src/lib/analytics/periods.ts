@@ -90,8 +90,9 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
           ]),
           AnalyticsEvent.aggregate([
             { $match: { ...eventMatch, eventName: { $in: ["contact_form_submitted", "newsletter_subscribed", "calendly_event_scheduled"] } } },
-            { $group: { _id: "$eventName", count: { $sum: 1 } } },
-            { $project: { _id: 0, eventName: "$_id", count: 1 } },
+            { $group: { _id: "$eventName", count: { $sum: 1 }, visitors: { $addToSet: "$visitorId" } } },
+            { $project: { _id: 0, eventName: "$_id", count: 1, uniqueVisitors: { $size: "$visitors" } } },
+            { $sort: { count: -1 } },
           ]),
           AnalyticsEvent.countDocuments(eventMatch),
           AnalyticsEvent.aggregate([
@@ -123,11 +124,14 @@ export async function rolloverAnalytics(archivedBy: string, reason: "manual" | "
           operatingSystems: traffic.operatingSystems,
           sources: traffic.sources,
         };
+        const conversionBreakdown = conversionEvents.map((row: { eventName: string; count: number; uniqueVisitors: number }) => ({ ...row, conversionRate: trafficReport.uniqueVisitors ? Number(((Number(row.uniqueVisitors || 0) / trafficReport.uniqueVisitors) * 100).toFixed(2)) : 0 }));
         const eventConversionTotal = surface === "public" ? 0 : conversionEvents.reduce((sum: number, row: { count: number }) => sum + Number(row.count || 0), 0);
         const reporting = {
           ...trafficReport,
           eventBreakdown,
           conversionEvents,
+          conversionBreakdown,
+          conversionDenominator: trafficReport.uniqueVisitors,
           campaigns,
           analyticsEvents,
           webVitals,

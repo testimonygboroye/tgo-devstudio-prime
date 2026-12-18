@@ -286,6 +286,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Update failed.");
       window.dispatchEvent(new Event("tgo:notifications-updated"));
+      setSelectedIds([]);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Update failed.");

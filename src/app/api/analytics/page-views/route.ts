@@ -118,7 +118,7 @@ export async function GET(request: NextRequest) {
   const activePeriods = await Promise.all(selectedSurfaces.map((surface) => ensureActiveAnalyticsPeriod(surface as AnalyticsSurface)));
   const activePeriodMatch = { $or: activePeriods.map((period) => ({ surface: period.surface, createdAt: { $gte: period.startedAt } })) };
   const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, ...surfaceFilter, ...activePeriodMatch };
-  const recordedHosts = await PageView.distinct("host", trustedTrafficFilter);
+  const recordedHosts = await PageView.distinct("host", trustedTrafficFilter as never);
   const regionPairs = await PageView.aggregate([
     { $match: { ...trustedTrafficFilter, region: { $exists: true, $nin: [null, ""] } } },
     { $group: { _id: { region: "$region", countryCode: "$countryCode", timezone: "$timezone" } } },
@@ -231,14 +231,14 @@ export async function GET(request: NextRequest) {
 
     Promise.resolve(sharedTraffic.dailyVisitors),
 
-    PageView.distinct("host", trustedTrafficFilter),
-    PageView.distinct("deploymentProvider", trustedTrafficFilter),
-    PageView.distinct("countryCode", trustedTrafficFilter),
-    PageView.distinct("region", trustedTrafficFilter),
-    PageView.distinct("city", trustedTrafficFilter),
-    PageView.distinct("deviceType", trustedTrafficFilter),
-    PageView.distinct("browser", trustedTrafficFilter),
-    PageView.distinct("operatingSystem", trustedTrafficFilter),
+    PageView.distinct("host", trustedTrafficFilter as never),
+    PageView.distinct("deploymentProvider", trustedTrafficFilter as never),
+    PageView.distinct("countryCode", trustedTrafficFilter as never),
+    PageView.distinct("region", trustedTrafficFilter as never),
+    PageView.distinct("city", trustedTrafficFilter as never),
+    PageView.distinct("deviceType", trustedTrafficFilter as never),
+    PageView.distinct("browser", trustedTrafficFilter as never),
+    PageView.distinct("operatingSystem", trustedTrafficFilter as never),
   ]);
 
   const visitors = await Visitor.find(visitorQuery)

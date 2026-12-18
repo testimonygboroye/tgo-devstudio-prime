@@ -1,0 +1,164 @@
+# Multi-project engineering portfolio — 18 December 2026
+
+Run started: 15:06 WAT (Africa/Lagos). This report records the completed repository inspection, code/CI work and GitHub evidence available at publication.
+
+## Executive summary
+
+Six active product repositories were inspected. Three received new source/workflow changes and three received maintenance review with no additional source edits justified. Six per-repository continuation reports and continuation-log entries were published.
+
+- New implementation PRs: Prime #181, Inkorbit #50, Camverse #20.
+- Existing fixes revalidated: Flow #10/#6, Airmark #4/#10, TruVote #1, Inkorbit #49.
+- No PRs merged.
+- No production deployments completed.
+- No production database writes, migrations or destructive operations.
+- No paid dependencies or services added.
+- No secrets exposed or committed.
+
+Repository inventory found the six active user-owned products in scope. The Supabase mirror/fork was excluded from product maintenance. No open issues were returned by the issue search; outstanding work is tracked through open PRs.
+
+## Repository-by-repository status
+
+### 1. TGO DevStudio Prime
+
+- Main baseline: 871e59f010cc96cee55b37327d4c6a6710edad46.
+- New branch: fix/prime-public-smoke-and-pricing-safety-20261218.
+- Commit: [876605a46e2ddc0894c75d5932eb5ba88afc2721](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/876605a46e2ddc0894c75d5932eb5ba88afc2721).
+- PR: [#181](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/181).
+
+Implemented deterministic published-pricing resolution. Public price questions no longer fall through to an LLM when package records are missing; missing records are explicitly disclosed. Added five unit tests and corrected public smoke assertions for prelaunch-gated admin routes, CMS-controlled 404 labels, the actual hero img element and portal login visibility.
+
+Verification:
+- [CI #50314283203](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283203) passed: 40 suites / 157 tests, lint with 0 errors (15 warnings), production build.
+- [Semgrep #50314283336](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283336) passed.
+- Browser E2E was skipped on pull_request by the existing workflow condition. The main-branch public smoke run [#50260740338](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50260740338) failed on stale deployment-aware assertions. PR #181 corrects those assertions, but the updated browser tests remain unverified until an authorized E2E run against the existing public deployment.
+
+Per-repository report: [Prime continuation](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-18.md).
+
+Release state: committed, unmerged, undeployed.
+
+### 2. TGO Flow
+
+- Main baseline: 3c5bda54aed2526a71bd7179ab4588ebf8147ff9.
+- No new source edit was justified; existing transactional fixes were re-inspected.
+- [PR #10 — atomic workspace creation](https://github.com/testimonygboroye/tgo-flow/pull/10), head [339b2b2fe883ddc0971a9840e99e0221c0ad3928](https://github.com/testimonygboroye/tgo-flow/commit/339b2b2fe883ddc0971a9840e99e0221c0ad3928), CI [#49308968654](https://github.com/testimonygboroye/tgo-flow/actions/runs/49308968654) passed.
+- [PR #6 — invitation acceptance/test email isolation](https://github.com/testimonygboroye/tgo-flow/pull/6), head [f54833d6485babab4a4f2c28ab82cc17af17240c](https://github.com/testimonygboroye/tgo-flow/commit/f54833d6485babab4a4f2c28ab82cc17af17240c), CI [#49119861218](https://github.com/testimonygboroye/tgo-flow/actions/runs/49119861218) passed.
+- Backend workflow commands: npm install --include=dev; npm test; npm run build.
+
+The activity logging path already catches post-commit failures, so no duplicate or speculative patch was added. Both fixes remain unmerged.
+
+Per-repository report: [Flow continuation](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-18.md).
+
+Release state: existing fixes committed, unmerged, undeployed.
+
+### 3. Airmark
+
+- Main baseline: 417e81d2fb4967f80503e17f8211b113dca624d0.
+- No new source edit was justified; public socket isolation is already implemented in the focused security PR.
+- [PR #4 — public socket event isolation](https://github.com/testimonygboroye/airmark-app/pull/4), head [090517e34869a379413d77be3dbc7efb98fb0f9e](https://github.com/testimonygboroye/airmark-app/commit/090517e34869a379413d77be3dbc7efb98fb0f9e), CI [#49573140774](https://github.com/testimonygboroye/airmark-app/actions/runs/49573140774) passed 25/25 targeted tests and build checks.
+- [PR #10 — Jest root/build reliability](https://github.com/testimonygboroye/airmark-app/pull/10), head [cebb2cc2d2573ad0502bf976781bcf4a5cee1912](https://github.com/testimonygboroye/airmark-app/commit/cebb2cc2d2573ad0502bf976781bcf4a5cee1912), CI [#49307464144](https://github.com/testimonygboroye/airmark-app/actions/runs/49307464144) passed.
+- Build/test commands include npm ci --include=dev, npm run build, npx tsc -p tsconfig.jest.json --noEmit, npm run test:unit; frontend npm ci and npm run build.
+
+PR #4 remains unmerged and is stacked on PR #1. The public socket security correction is therefore not yet active on main.
+
+Per-repository report: [Airmark continuation](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-18.md).
+
+Release state: existing security fixes committed, unmerged, undeployed.
+
+### 4. TruVote
+
+- Main baseline: b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2.
+- No new source edit was justified.
+- [PR #1 — second-factor lockout and quality gates](https://github.com/testimonygboroye/truvote-election-platform/pull/1), head [898903b18b80ffabfea8700674a5ed5c411eea94](https://github.com/testimonygboroye/truvote-election-platform/commit/898903b18b80ffabfea8700674a5ed5c411eea94).
+- [Quality Gates #50078847887](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/50078847887) passed: backend TypeScript build and six second-factor tests; frontend ESLint and production build.
+- Commands: npm ci --no-audit --no-fund; npm run build; npm test; frontend npm run lint and npm run build.
+
+The monotonic lockout persistence remains on the open PR. The quality workflow is on the PR branch, not main; main is not protected by these gates until integration.
+
+Per-repository report: [TruVote continuation](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-18.md).
+
+Release state: committed, unmerged, undeployed.
+
+### 5. TGO Inkorbit
+
+- Main baseline: dfaed051cb53737a32f07d0c50c3a2abc96c420b.
+- Retrieved the Writing Studio Flagship Blueprint v1.0; maintenance followed its data-preservation requirements.
+- New branch: fix/inkorbit-backup-fail-closed-20261218.
+- Commit: [7710f235287ce7b2079e16aa004ea10be4ccabdc](https://github.com/testimonygboroye/tgo-inkorbit/commit/7710f235287ce7b2079e16aa004ea10be4ccabdc).
+- PR: [#50](https://github.com/testimonygboroye/tgo-inkorbit/pull/50).
+
+Changed backup, quality and Cloudflare preview workflows:
+- Backup now fails before database connection when the production worker, lockfile, verification/restore scripts or required MongoDB secrets are absent.
+- Quality Gate fails on non-foundation branches when package.json is absent. Only explicit foundation branches may use dependency-free validation.
+- Cloudflare preview no longer runs automatically on pull_request; manual workflow_dispatch is required.
+
+Verification and blockers:
+- Dependency-free Node checks: 14 passed, 0 failed.
+- Quality Gate [#50314926113](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50314926113) and [#50314939727](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50314939727) failed at the new fail-closed step because main has no package.json. This is an intentional blocker, not a passing full application build.
+- The full dependency install, MongoDB replica-set suite and production build did not run.
+- Scheduled backup run [#50298885730](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50298885730) previously reported success while skipping Node setup, dependency installation and the mirror operation. No snapshot was created.
+- Earlier automatic Cloudflare preview [#50314673402](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50314673402) failed during setup because the current main revision lacks the npm lockfile; deploy was not reached. No deployment completed. PR #50 now makes future previews manual-only.
+- Foundation PR [#2](https://github.com/testimonygboroye/tgo-inkorbit/pull/2) contains the package manifest and backup worker but has merge conflicts. Required existing secrets are MONGODB_URI, MONGODB_BACKUP_URI and BACKUP_ENCRYPTION_KEY; their values cannot be inspected through GitHub metadata.
+- Existing Writing Studio traversal PR [#49](https://github.com/testimonygboroye/tgo-inkorbit/pull/49), commit [f113e71916f116ca225b546dedc81b2d0f61d42b](https://github.com/testimonygboroye/tgo-inkorbit/commit/f113e71916f116ca225b546dedc81b2d0f61d42b), passed 16 core tests and its quality gate.
+
+Per-repository report: [Inkorbit continuation](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-18.md).
+
+Release state: PR #50 open and unmerged; no backup snapshot verified; no database operation or deployment completed.
+
+### 6. Camverse
+
+- Main baseline: 5b1d655bbb0f17e791dbe4b8886cab1f39d1e243.
+- Retrieved Camverse Flagship Product Blueprint v1.2 and followed its Phase 0 security/integrity priorities.
+- New branch: fix/camverse-anonymous-review-atomicity-20261218.
+- Commit: [8b11e90dc81e341fbdcf525931bf59b30d279e72](https://github.com/TGO-DevStudio/camverse/commit/8b11e90dc81e341fbdcf525931bf59b30d279e72).
+- PR: [#20](https://github.com/TGO-DevStudio/camverse/pull/20), stacked on [PR #17](https://github.com/TGO-DevStudio/camverse/pull/17).
+
+Anonymous flagged-post reveal/dismiss now uses one MongoDB transaction for moderator-scope authorization, conditional review update and audit insertion. Concurrent review returns 409; audit failure rolls back review state. Four replica-set integration tests were added.
+
+Verification:
+- [Camverse CI #50314830805](https://github.com/TGO-DevStudio/camverse/actions/runs/50314830805) and push run [#50314820275](https://github.com/TGO-DevStudio/camverse/actions/runs/50314820275) passed.
+- 28 suites / 129 tests passed.
+- Server TypeScript build and ESLint passed.
+- Client production build and ESLint passed.
+
+PR #20 depends on PR #17 for the replica-set CI fixture. Both remain unmerged. Camverse deployment authorization remains unsatisfied; no deployment was attempted.
+
+Per-repository report: [Camverse continuation](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-18.md).
+
+Release state: committed, unmerged, undeployed.
+
+## Cross-project security, privacy and release review
+
+- No credentials or secret values were committed, printed or included in reports.
+- No authentication, authorization, tenant isolation, RLS, validation or audit controls were weakened.
+- No production database connections or data mutations were performed by this run.
+- No destructive migrations.
+- No paid services or dependencies.
+- No merges.
+- No production deployments.
+- One automatic Inkorbit Cloudflare preview workflow was invoked by an earlier PR event but failed at Node setup before any deployment step. The review branch now requires manual dispatch. This is not recorded as a deployment.
+
+## Required owner actions
+
+1. **Inkorbit:** reconcile foundation PR #2 with current main; then verify the three MongoDB Actions secrets and perform an actual encrypted snapshot plus isolated restore drill. Until then, main has no verified backup and cannot pass full application build checks.
+2. **Airmark:** integrate the CI base in dependency order and review/merge public socket isolation PR #4; main does not yet contain the fix.
+3. **Prime:** run the updated public browser smoke suite against the existing authorized deployment. The PR build is green, but browser E2E is skipped on pull_request.
+4. **Flow:** review PR #10 and PR #6; both are green but not on main.
+5. **TruVote:** review PR #1 and enable its quality gates on main.
+6. **Camverse:** integrate PR #17 before PR #20; do not deploy without a separate explicit authorization satisfying the blueprint.
+
+## Portfolio release accounting
+
+| Status | Count |
+|---|---:|
+| Active products inspected | 6 |
+| Products with new source/workflow PRs | 3 |
+| Products revalidated without new source edits | 3 |
+| Per-repository reports published | 6 |
+| Master report | Updated |
+| PRs merged | 0 |
+| Production deployments completed | 0 |
+| Production data changes | 0 |
+| Destructive migrations | 0 |
+| Paid dependencies/services added | 0 |
+
+All new code and documentation remain committed on review branches. No item is claimed complete until its acceptance checks pass on the intended main/release branch and production environment.

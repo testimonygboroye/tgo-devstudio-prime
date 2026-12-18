@@ -1,10 +1,31 @@
 # Engineering portfolio status
 
-**Latest update:** 2026-12-16  
-**Detailed run report:** [portfolio-status-2026-12-16.md](./portfolio-status-2026-12-16.md)  
+**Latest update:** 2026-12-18 16:03 WAT  
+**Detailed run report:** [portfolio-status-2026-12-18.md](./portfolio-status-2026-12-18.md)  
 **Documentation review:** [Prime PR #169](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/169)
 
-## Current cross-project state
+
+## Current cross-project state — 18 December 2026
+
+- Active products: 6 of 7 accessible repositories; Supabase fork excluded.
+- Open PRs: 91 across the six active products; open standalone issues: 0.
+- New implementation PRs: Prime [#182](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/182), Inkorbit [#53](https://github.com/testimonygboroye/tgo-inkorbit/pull/53), Camverse [#21](https://github.com/TGO-DevStudio/camverse/pull/21). Inkorbit operations safety PR [#52](https://github.com/testimonygboroye/tgo-inkorbit/pull/52) was expanded with manual-only previews and fail-closed backup checks.
+- Passing verification: Prime CI #50323094779 and Semgrep #50323095048; Inkorbit core tests #50322720270 (21/21) and Quality Gate #50325295759; Camverse CI #50325988277 (30 suites / 151 tests, server/client builds and lint).
+- Main blockers: Prime live browser smoke mismatch; Airmark socket/WebRTC fix awaits PR #1 then #4; Inkorbit has no verified backup snapshot and foundation PR #2 needs architecture reconciliation; Camverse scoped-admin correction is tested but remains unmerged.
+- No merges, deployments, production data changes, destructive migrations, paid dependencies or secret exposure.
+
+### Latest per-repository reports
+
+- Prime: [dated report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-18.md)
+- Flow: [dated report](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-18.md)
+- Airmark: [dated report](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-18.md)
+- TruVote: [dated report](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-18/docs/engineering/CONTINUATION_2026-12-18.md)
+- Inkorbit: [dated report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-18.md)
+- Camverse: [dated report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-18.md)
+
+Documentation PRs updated: Prime #169, Flow #8, Airmark #9, TruVote #5, Inkorbit #40 and Camverse #19. Airmark documentation PR #9 remains non-mergeable; the other report PRs are still open for review.
+
+## Historical cross-project state — 16 December 2026 (retained for audit)
 
 | Repository | Current review branch / PR | Latest verification | Production |
 |---|---|---|---|

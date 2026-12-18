@@ -336,11 +336,12 @@ test("homepage AI chat is usable on mobile and gives catalogue-grounded pricing 
   if (await transcript.getByText(/temporarily unavailable|couldn't reach the AI service/i).count()) {
     test.skip(true, "Live AI provider is not operational in this deployment; configure and pass a provider generation test before running the real-response assertions.");
   }
-  await expect(transcript).toContainText("Launch");
-  await expect(transcript).toContainText("Application MVP");
-  await expect(transcript).toContainText("Knowledge Assistant");
-  await expect(transcript).toContainText("Essential Care");
-  await expect(transcript).toContainText(/price|catalogue|quotation|₦/i);
+  const answer = transcript.locator("div.mr-3.rounded-2xl").last();
+  await expect(answer).toContainText("Launch");
+  await expect(answer).toContainText("Application MVP");
+  await expect(answer).toContainText("Knowledge Assistant");
+  await expect(answer).toContainText("Essential Care");
+  await expect(answer).toContainText(/price|catalogue|quotation|₦/i);
 });
 
 test("client finance and payment endpoints reject unauthenticated access", async ({ page }) => {

@@ -128,6 +128,10 @@ export async function processDueOperation(operationKey?: string) {
           if (existingAccounts.length) await AccountDeletionArchive.create(existingAccounts.map((account) => ({ originalUserId: account._id, name: account.name, email: account.email, accountType: account.accountType || "staff", roleId: account.role, originalCreatedAt: account.createdAt, deletedAt: new Date(), deletedBy: operation.createdBy, relationshipSummary })), { session });
           await WorkspaceMembership.updateMany({ userId: { $in: deletingIds } }, { $set: { status: "removed" } }, { session });
           await WorkspaceMembership.updateMany({ invitedBy: { $in: deletingIds } }, { $unset: { invitedBy: 1 } }, { session });
+          await ClientProfile.updateMany({ userId: { $in: deletingIds } }, { $set: { lifecycle: "inactive" }, $unset: { assignedTo: 1 } }, { session });
+          await ClientProfile.updateMany({ assignedTo: { $in: deletingIds } }, { $unset: { assignedTo: 1 } }, { session });
+          await EmployeeProfile.updateMany({ userId: { $in: deletingIds } }, { $set: { employmentStatus: "terminated", endDate: new Date() }, $unset: { managerId: 1 } }, { session });
+          await EmployeeProfile.updateMany({ managerId: { $in: deletingIds } }, { $unset: { managerId: 1 } }, { session });
           const ownedWorkspaces = await Workspace.find({ ownerId: { $in: deletingIds }, status: "active" }).session(session);
           for (const workspace of ownedWorkspaces) { const replacement = await WorkspaceMembership.findOne({ workspaceId: workspace._id, userId: { $nin: deletingIds }, memberType: "human", status: "active", role: { $in: ["owner", "admin", "manager"] } }).sort({ role: 1, joinedAt: 1 }).session(session).lean(); if (replacement?.userId) workspace.ownerId = replacement.userId; else workspace.status = "archived"; await workspace.save({ session }); }
           await Message.deleteMany({ recipient: { $in: deletingIds } }, { session });

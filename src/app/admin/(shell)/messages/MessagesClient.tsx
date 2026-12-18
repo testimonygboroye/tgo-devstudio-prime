@@ -78,8 +78,8 @@ export default function MessagesClient() {
   return (
     <div className="max-w-xl">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => void bulkUpdate("read")} disabled={!messages.some(m => m.status === "new" || m.status === "unread")} className="rounded-md border border-cyan-400/30 px-3 py-2 text-xs text-cyan-300 disabled:opacity-40">Mark all unread as read</button>
-        <button type="button" onClick={() => void bulkUpdate("unread")} disabled={!messages.some(m => m.status === "read")} className="rounded-md border border-amber-400/30 px-3 py-2 text-xs text-amber-300 disabled:opacity-40">Mark all read as unread</button>
+        <button type="button" onClick={() => void bulkUpdate("read")}  className="rounded-md border border-cyan-400/30 px-3 py-2 text-xs text-cyan-300 disabled:opacity-40">Mark all unread as read</button>
+        <button type="button" onClick={() => void bulkUpdate("unread")}  className="rounded-md border border-amber-400/30 px-3 py-2 text-xs text-amber-300 disabled:opacity-40">Mark all read as unread</button>
         <button type="button" onClick={() => setSelectedIds(messages.map(m => m._id))} disabled={!messages.length} className="rounded-md border border-base-700 px-3 py-2 text-xs text-neutral-300 disabled:opacity-40">Select visible</button>
         {selectedIds.length > 0 && <><button type="button" onClick={() => void bulkUpdate("read", selectedIds)} className="rounded-md border border-cyan-400/30 px-3 py-2 text-xs text-cyan-300">Mark selected read ({selectedIds.length})</button><button type="button" onClick={() => void bulkUpdate("unread", selectedIds)} className="rounded-md border border-amber-400/30 px-3 py-2 text-xs text-amber-300">Mark selected unread</button><button type="button" onClick={() => setSelectedIds([])} className="rounded-md border border-base-700 px-3 py-2 text-xs text-neutral-400">Clear</button></>}
         <select

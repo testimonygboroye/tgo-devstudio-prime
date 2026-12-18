@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ status: "ok", ignored: true });
     }
 
-    if (!authenticatedSession && requestedSurface !== "public") return NextResponse.json({ status: "ok", ignored: true });
+    if (!authenticatedSession && requestedSurface === "admin") return NextResponse.json({ status: "ok", ignored: true });
     if (authenticatedSession?.user.accountType === "client" && requestedSurface === "admin") return NextResponse.json({ status: "ok", ignored: true });
 
     const resolvedSurface = authenticatedSession && authenticatedSession.user.accountType !== "client" ? "admin" : requestedSurface;

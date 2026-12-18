@@ -175,3 +175,8 @@ All new code and documentation remain committed on review branches. No item is c
 | Inkorbit | [dc43b3a](https://github.com/testimonygboroye/tgo-inkorbit/commit/dc43b3a12dbea4e5e998cb41be8a82d5cbb62abc) | [5161f66](https://github.com/testimonygboroye/tgo-inkorbit/commit/5161f66ff7e9448a0e28146c1351d4b36b3f0d34) |
 | Camverse | [893077a](https://github.com/TGO-DevStudio/camverse/commit/893077a195042474d9308a9d724219428c18c722) | [16e5f7d](https://github.com/TGO-DevStudio/camverse/commit/16e5f7de2019ca5e43d23c9f50efcff783eca8fb) |
 | Master portfolio | [1abf83a](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/1abf83ac8eb1152ca4a3e81d02fbc05b7c3b9ae5) | [5ac8b8e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/5ac8b8e1d54d49ec1a5f88f72f5893fc84711e77) |
+
+
+## Parent notification attempt
+
+After publishing the reports, the model-visible parent notification action was attempted using the available automation notification capability. The invocation returned HTTP 404 — “Action not found” before the notification was accepted. No parent notification or phone push is confirmed. The exact blocker is that the notification action was listed by discovery but was not invokable in this runtime. The report and GitHub links remain available directly above.

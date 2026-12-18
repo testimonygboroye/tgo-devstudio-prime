@@ -237,7 +237,7 @@ export async function PATCH(request: NextRequest) {
   const auth = await sessionAuth();
   if (auth.response || !auth.session) return auth.response;
 
-  let body: { id?: unknown; action?: unknown; markAllRead?: unknown; scope?: unknown };
+  let body: { id?: unknown; ids?: unknown; action?: unknown; markAllRead?: unknown; markAllUnread?: unknown; scope?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -261,13 +261,19 @@ export async function PATCH(request: NextRequest) {
     );
     modifiedCount = result.modifiedCount;
     action = "notification.ai_chat_read";
-  } else if (body.markAllRead === true) {
-    const result = await PlatformNotification.updateMany(
-      { recipientId, readAt: { $exists: false }, status: { $ne: "dismissed" } },
-      { $set: { readAt: new Date() } },
-    );
+  } else if (body.markAllRead === true || body.markAllUnread === true) {
+    const markRead = body.markAllRead === true;
+    const filter = { recipientId, status: { $ne: "dismissed" }, readAt: markRead ? { $exists: false } : { $exists: true } };
+    const result = await PlatformNotification.updateMany(filter, markRead ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } });
     modifiedCount = result.modifiedCount;
-    action = "notifications.mark_all_read";
+    action = markRead ? "notifications.mark_all_read" : "notifications.mark_all_unread";
+  } else if (Array.isArray(body.ids) && body.ids.length && ["read", "unread"].includes(String(body.action))) {
+    const ids = [...new Set(body.ids.filter((id): id is string => typeof id === "string" && Types.ObjectId.isValid(id)))].slice(0, 100);
+    if (!ids.length) return NextResponse.json({ error: "Select valid notification ids." }, { status: 400 });
+    const markRead = body.action === "read";
+    const result = await PlatformNotification.updateMany({ _id: { $in: ids }, recipientId, status: { $ne: "dismissed" } }, markRead ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } });
+    modifiedCount = result.modifiedCount;
+    action = markRead ? "notifications.bulk_mark_read" : "notifications.bulk_mark_unread";
   } else if (typeof body.id === "string" && Types.ObjectId.isValid(body.id)) {
     const item = await PlatformNotification.findOne({ _id: body.id, recipientId });
     if (!item) return NextResponse.json({ error: "Notification not found." }, { status: 404 });
@@ -298,7 +304,7 @@ export async function PATCH(request: NextRequest) {
     action = "notification." + operation;
   } else {
     return NextResponse.json(
-      { error: "Provide a notification id or markAllRead: true." },
+      { error: "Provide a notification id, selected ids, or a mark-all action." },
       { status: 400 },
     );
   }

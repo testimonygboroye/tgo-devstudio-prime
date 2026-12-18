@@ -1,5 +1,4 @@
 import PageView from "@/models/PageView";
-import type { FilterQuery } from "mongoose";
 
 export interface PublicTrafficMatch {
   [key: string]: unknown;
@@ -29,10 +28,10 @@ export async function getPublicTrafficAggregate(
   options: { includeBreakdowns?: boolean; bucketFormat?: string } = {},
 ): Promise<PublicTrafficAggregate> {
   const includeBreakdowns = options.includeBreakdowns !== false;
-  const filter = match as FilterQuery<Record<string, unknown>>;
+  const filter = match as Record<string, unknown>;
   const [pageViews, visitorIds, sessionRows, dailyVisitors] = await Promise.all([
-    PageView.countDocuments(filter),
-    PageView.distinct("visitorId", filter),
+    PageView.countDocuments(filter as never),
+    PageView.distinct("visitorId", filter as never),
     PageView.aggregate([
       { $match: { ...filter, sessionId: { $exists: true, $nin: [null, ""] } } },
       { $group: { _id: { visitorId: "$visitorId", sessionId: "$sessionId" } } },

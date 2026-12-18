@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import Message from "@/models/Message";
+import PlatformNotification from "@/models/PlatformNotification";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse } from "@/lib/auth/authorize";
 
@@ -19,4 +20,36 @@ export async function GET(request: NextRequest) {
   const messages = await Message.find(filter).sort({ createdAt: -1 }).lean();
 
   return NextResponse.json({ status: "ok", messages });
+}
+
+export async function PATCH(request: NextRequest) {
+  const session = await getAuthenticatedSession(request);
+  if (!session) return unauthorizedResponse();
+  const body = await request.json().catch(() => null);
+  if (!body || !["read", "unread"].includes(String(body.action))) {
+    return NextResponse.json({ status: "error", message: "Choose read or unread." }, { status: 400 });
+  }
+  await connectToDatabase();
+  const markRead = body.action === "read";
+  const filter: Record<string, unknown> = {
+    recipient: session.user._id,
+    status: markRead ? { $in: ["new", "unread"] } : "read",
+  };
+  if (Array.isArray(body.ids)) {
+    const ids = [...new Set(body.ids.filter((id: unknown): id is string => typeof id === "string" && /^[a-f\\d]{24}$/i.test(id)))].slice(0, 100);
+    if (!ids.length) return NextResponse.json({ status: "error", message: "Select valid messages." }, { status: 400 });
+    filter._id = { $in: ids };
+  } else if (body.markAll !== true) {
+    return NextResponse.json({ status: "error", message: "Select messages or use markAll." }, { status: 400 });
+  }
+  const matched = await Message.find(filter).select("_id").lean();
+  const ids = matched.map((item) => String(item._id));
+  const result = await Message.updateMany(filter, { $set: { status: markRead ? "read" : "unread" } });
+  if (ids.length) {
+    await PlatformNotification.updateMany(
+      { recipientId: session.user._id, sourceType: "Message", sourceId: { $in: ids } },
+      markRead ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } },
+    );
+  }
+  return NextResponse.json({ status: "ok", modifiedCount: result.modifiedCount });
 }

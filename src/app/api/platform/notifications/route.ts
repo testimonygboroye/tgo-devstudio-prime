@@ -264,7 +264,7 @@ export async function PATCH(request: NextRequest) {
   } else if (body.markAllRead === true || body.markAllUnread === true) {
     const markRead = body.markAllRead === true;
     const filter = { recipientId, status: { $ne: "dismissed" }, readAt: markRead ? { $exists: false } : { $exists: true } };
-    const result = await PlatformNotification.updateMany(filter, markRead ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } });
+    const result = await PlatformNotification.updateMany(filter as never, markRead ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } });
     modifiedCount = result.modifiedCount;
     action = markRead ? "notifications.mark_all_read" : "notifications.mark_all_unread";
   } else if (Array.isArray(body.ids) && body.ids.length && ["read", "unread"].includes(String(body.action))) {

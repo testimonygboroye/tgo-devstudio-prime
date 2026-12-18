@@ -61,6 +61,7 @@ const NAV_GROUPS = [
   ]},
   { title: "Website & Creative Studio", items: [
     { label: "Prelaunch Control", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
+    { label: "Website Access & Domain Routing", hrefSuffix: "/host-routing", icon: Network, badgeKey: null },
     { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
   ]},
   { title: "Security, Compliance & Administration", items: [
@@ -123,6 +124,7 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
 
 const NAV_SEARCH_TERMS: Record<string, string[]> = {
   "/prelaunch": ["prelaunch", "launch page", "lock page", "countdown", "founder device access", "clear authorised devices", "campaign content"],
+  "/host-routing": ["domain routing", "vercel", "render", "redirect", "host failover", "website access"],
   "/platform": ["founder control centre", "executive intelligence", "business ecosystem", "business roles", "permissions", "visitor analytics", "conversion analytics", "governance", "strategy"],
   "/ai-workforce": ["ai employees", "ai workforce", "agents", "automation", "tasks", "delegation", "provider connections", "ai performance", "chatbot", "assistant", "public assistant", "client assistant", "admin assistant", "knowledge base"],
   "/growth-marketing": ["marketing", "sales", "seo", "search", "campaigns", "growth", "referrals", "rewards", "loyalty", "engagement"],

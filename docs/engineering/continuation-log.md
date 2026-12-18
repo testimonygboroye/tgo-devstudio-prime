@@ -23,3 +23,6 @@
 - Correction: the three operations-runner modules missing on older PR heads now exist on main; main build passes. PR #176/#177 still have stale failing heads and merge conflicts.
 - PR #174 remains non-mergeable; Vercel HTTP 402 still blocks live deployment verification.
 - No source edit, merge, deployment or production data change in this run.
+
+- 2026-12-18 16:03 WAT: inspected main 871e59f and current CI/PR state; created security maintenance PR [#182](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/182) on fix/security-sign-admin-rewrite-marker-20261218. Replaced the spoofable static internal-admin rewrite marker with a short-lived HMAC marker bound to source/target paths; added five tests. CI #50323094779 and Semgrep #50323095048 passed. No merge/deployment.
+- 2026-12-18 follow-up: main CI #50260740338 passed unit/lint/typecheck/build but failed 12 live browser smoke checks against published hosts; PR #181's gate-aware CI passed. PR #177's missing-module failure is on its stale branch; the modules exist on current main. PR #176 was left untouched under the maintenance-only rule.

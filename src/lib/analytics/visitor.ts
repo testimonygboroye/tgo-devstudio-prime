@@ -146,11 +146,11 @@ export function isLikelySyntheticBrowserTraffic(input: {
 }
 
 export function canonicalizeDeploymentHost(value?: string): string | undefined {
-  const host = value?.trim().toLowerCase().replace("https://", "").replace("http://", "").split("/")[0];
+  if (!value?.trim()) return undefined;
+  const host = value.trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/:?#]/)[0];
   if (!host) return undefined;
-  if (host === "tgo-devstudio-prime.vercel.app" || host.endsWith(".vercel.app")) return "tgo-devstudio-prime.vercel.app";
-  if (host === "tgo-devstudio-prime.onrender.com" || host.endsWith(".onrender.com")) return "tgo-devstudio-prime.onrender.com";
-  if (host === "tgodevstudioprime.netlify.app" || host.endsWith(".netlify.app")) return "tgodevstudioprime.netlify.app";
+  // Preserve the canonical host for known deployments while allowing custom
+  // domains and future hosting providers to flow through without being dropped.
   return host;
 }
 

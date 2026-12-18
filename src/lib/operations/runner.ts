@@ -92,7 +92,7 @@ export async function processDueOperation(operationKey?: string) {
         ],
       };
   const operation = await ScheduledOperation.findOneAndUpdate(
-    eligible,
+    eligible as never,
     { $set: { status: "processing", processingStartedAt: now }, $inc: { attempts: 1 } },
     { sort: { executeAt: 1 }, new: true },
   );
@@ -169,7 +169,7 @@ export async function processDueOperation(operationKey?: string) {
           const deletionResult = { requested: ids.length, deleted: deletedCount, deletedAccountIds, protectedFounderAccounts: protectedIds.length, preservedFinancialAndAuditRecords: true };
           committedAt = new Date();
           const completedOperation = await ScheduledOperation.updateOne(
-            { _id: operation._id, status: "processing" },
+            { _id: operation.id, status: "processing" },
             { $set: { status: "completed", completedAt: committedAt, result: deletionResult }, $unset: { lastError: 1 } },
             { session },
           );
@@ -197,18 +197,18 @@ export async function processDueOperation(operationKey?: string) {
       actionLabel: "View operations",
       priority: "normal",
       sourceType: "ScheduledOperation",
-      sourceId: String(operation._id),
+      sourceId: String(operation.id),
     }).catch(() => undefined);
     return { processed: 1, operationKey: operation.operationKey, status: "completed", result };
   } catch (error) {
-    const persisted = await ScheduledOperation.findById(operation._id).lean();
+    const persisted = await ScheduledOperation.findById(operation.id).lean();
     if (persisted?.status === "completed") {
       return { processed: 1, operationKey: operation.operationKey, status: "completed", result: persisted.result || {} };
     }
     const message = error instanceof Error ? error.message.slice(0, 1000) : "Operation failed.";
     operation.lastError = message;
     await logAuditAction({ actorId: operation.createdBy, method: "POST", path: `/api/founder/operations/${operation.kind}/failed` });
-    void notifyFounders({ category: "system", title: "Scheduled operation failed", body: `${operation.kind.replace(/_/g, " ")} did not complete successfully: ${message}`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "Review failure", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation._id) }).catch(() => undefined);
+    void notifyFounders({ category: "system", title: "Scheduled operation failed", body: `${operation.kind.replace(/_/g, " ")} did not complete successfully: ${message}`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "Review failure", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation.id) }).catch(() => undefined);
     if (message.includes("no longer active or no longer has permission")) {
       operation.status = "cancelled";
       operation.cancelledAt = new Date();

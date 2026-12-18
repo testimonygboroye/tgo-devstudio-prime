@@ -1,3 +1,7 @@
 [build]
   command = "npm run build"
   publish = ".next"
+
+# Enable Next.js SSR, App Router routing, image optimization and API route handling.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

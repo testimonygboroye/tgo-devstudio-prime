@@ -1,6 +1,7 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
 import User from "@/models/User";
 import Role from "@/models/Role";
+import PlatformNotification from "@/models/PlatformNotification";
 import { sendAdminPush } from "@/lib/push/server";
 import { getAdminBasePath } from "@/lib/adminPath";
 
@@ -31,6 +32,18 @@ const MessageSchema = new Schema<IMessage>(
 
 MessageSchema.post("save", function (doc) {
   void (async () => {
+    await PlatformNotification.updateOne(
+      { recipientId: doc.recipient, sourceType: "Message", sourceId: String(doc._id) },
+      { $setOnInsert: {
+        category: "messages", title: doc.title || "New message", body: doc.body || "You have a new message.",
+        href: getAdminBasePath() + "/messages",
+        actionLabel: doc.type === "roleChangeRequest" ? "Review request" : "Open message",
+        priority: "normal", requiresAction: doc.type === "roleChangeRequest", status: "open",
+        dedupeKey: "message:" + String(doc._id), sourceType: "Message", sourceId: String(doc._id),
+        metadata: { messageType: doc.type, relatedId: doc.relatedId ? String(doc.relatedId) : undefined },
+      } },
+      { upsert: true },
+    );
     const recipient = await User.findById(doc.recipient).select("role").lean();
     if (!recipient) return;
 

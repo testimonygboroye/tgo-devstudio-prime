@@ -24,7 +24,6 @@ import { getServerLocale } from "@/lib/i18n/serverLocale";
 import { getLocalizedContent } from "@/lib/i18n/translationHelper";
 import { TRANSLATABLE_FIELDS } from "@/lib/i18n/translatableFields";
 import AvailabilityBadge from "@/components/public/AvailabilityBadge";
-import HeroMoment from "@/components/public/HeroMoment";
 import HomepageMediaExperience from "@/components/public/HomepageMediaExperience";
 import SmartImage from "@/components/public/SmartImage";
 import PublicMediaPlacement from "@/components/public/PublicMediaPlacement";
@@ -122,7 +121,6 @@ export default async function HomePage() {
   return (
     <main className="home-page">
       <section className="home-hero ambient-glow" style={heroArtworkStyle}>{safeHeroBackground && <picture className={`home-hero-cms-background${safeMobileHeroBackground ? " has-mobile-artwork" : ""}`}>{safeMobileHeroBackground && <source media="(max-width: 767px)" srcSet={safeMobileHeroBackground} />}<img className="home-hero-cms-image" src={safeHeroBackground} alt="" aria-hidden="true" fetchPriority="high" decoding="async" /></picture>}
-        <HeroMoment />
         <div className="home-hero-grid">
           <div className="home-hero-copy">
             <div className="mb-7 flex flex-wrap items-center gap-3">

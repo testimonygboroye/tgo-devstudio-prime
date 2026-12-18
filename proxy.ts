@@ -50,18 +50,33 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Optional one-way production host routing. Disabled until the founder explicitly enables it.
+  // A rewrite to the private admin route re-enters the proxy. The marker is only
+  // used to distinguish that internal rewrite; the admin layout still enforces auth.
+  const isInternalAdminRewrite = request.headers.get("x-tgo-internal-admin-rewrite") === "1";
+
+  // Optional one-way routing across all three production hosts. Exactly one
+  // source-to-destination direction can be active, preventing redirect loops.
   const hostname = request.nextUrl.hostname.toLowerCase();
-  const isVercelProduction = hostname === "tgo-devstudio-prime.vercel.app";
-  const isRenderProduction = hostname === "tgo-devstudio-prime.onrender.com";
-  if (isVercelProduction || isRenderProduction) {
+  const productionHosts = {
+    vercel: "tgo-devstudio-prime.vercel.app",
+    render: "tgo-devstudio-prime.onrender.com",
+    netlify: "tgodevstudioprime.netlify.app",
+  } as const;
+  const hostKey = (Object.keys(productionHosts) as Array<keyof typeof productionHosts>)
+    .find((key) => productionHosts[key] === hostname);
+  if (hostKey) {
     try {
       await connectToDatabase();
       const routing = await HostRoutingConfig.findOne({ key: "global" }).select("direction").lean();
-      const shouldRedirect = (isVercelProduction && routing?.direction === "vercel_to_render")
-        || (isRenderProduction && routing?.direction === "render_to_vercel");
-      if (shouldRedirect) {
-        const target = isVercelProduction ? "https://tgo-devstudio-prime.onrender.com" : "https://tgo-devstudio-prime.vercel.app";
+      const destinations: Record<string, keyof typeof productionHosts> = {
+        vercel_to_render: "render", render_to_vercel: "vercel",
+        vercel_to_netlify: "netlify", netlify_to_vercel: "vercel",
+        render_to_netlify: "netlify", netlify_to_render: "render",
+      };
+      const [source] = String(routing?.direction || "").split("_to_");
+      const destination = destinations[String(routing?.direction || "")];
+      if (destination && source === hostKey && destination !== hostKey) {
+        const target = `https://${productionHosts[destination]}`;
         return NextResponse.redirect(new URL(pathname + request.nextUrl.search, target), 307);
       }
     } catch {
@@ -137,7 +152,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Keep the internal /admin route hidden while rewriting the configured private entry.
-  if (pathname === `/${INTERNAL_ADMIN_SEGMENT}` || pathname.startsWith(`/${INTERNAL_ADMIN_SEGMENT}/`)) {
+  if (!isInternalAdminRewrite && (pathname === `/${INTERNAL_ADMIN_SEGMENT}` || pathname.startsWith(`/${INTERNAL_ADMIN_SEGMENT}/`))) {
     return new NextResponse(null, { status: 404 });
   }
 
@@ -147,7 +162,9 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     // The internal admin root has no index page; land at the real dashboard route.
     url.pathname = remainder && remainder !== "/" ? `/${INTERNAL_ADMIN_SEGMENT}${remainder}` : `/${INTERNAL_ADMIN_SEGMENT}/dashboard`;
-    const response = NextResponse.rewrite(url);
+    const rewriteHeaders = new Headers(request.headers);
+    rewriteHeaders.set("x-tgo-internal-admin-rewrite", "1");
+    const response = NextResponse.rewrite(url, { request: { headers: rewriteHeaders } });
     response.headers.set("x-current-path", pathname + request.nextUrl.search);
     return response;
   }

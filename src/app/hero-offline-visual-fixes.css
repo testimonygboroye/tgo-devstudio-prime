@@ -147,3 +147,34 @@
 .home-hero-cms-background .home-hero-cms-image {
   filter: saturate(1.04) contrast(1.03) brightness(1.02) !important;
 }
+
+
+/* Final mobile hero correction: keep the copy close to the site header.
+   Older stacked overrides retained a tall desktop min-height and vertical centring,
+   which produced a large empty band before the first hero message on phones. */
+@media (max-width: 767px) {
+  .home-hero {
+    min-height: auto !important;
+    height: auto !important;
+    justify-content: flex-start !important;
+    padding-top: 24px !important;
+    padding-bottom: 42px !important;
+  }
+  .home-hero-grid {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    gap: 20px !important;
+  }
+  .home-hero-copy {
+    margin-top: 0 !important;
+  }
+  .home-hero-cms-background {
+    opacity: var(--tgo-home-hero-opacity, .28) !important;
+    mix-blend-mode: normal !important;
+    mask-image: none !important;
+  }
+  .home-hero-cms-image {
+    object-fit: cover !important;
+    object-position: center 42% !important;
+  }
+}

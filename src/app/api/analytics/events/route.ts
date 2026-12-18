@@ -168,7 +168,7 @@ export async function GET(request: NextRequest) {
   const match = { ...trustedTrafficFilter, createdAt: { $gte: start, $lt: end } };
   const bucketFormat = durationMs <= 48 * 60 * 60 * 1000 ? "%Y-%m-%d %H:00" : "%Y-%m-%d";
 
-  const trustedVisitorIds = await PageView.distinct("visitorId", trustedTrafficFilter);
+  const trustedVisitorIds = await PageView.distinct("visitorId", trustedTrafficFilter as never);
   const eventMatch = {
     ...surfaceFilter,
     createdAt: { $gte: start, $lt: end },

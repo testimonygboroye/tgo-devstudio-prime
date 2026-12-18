@@ -1,8 +1,13 @@
-/* TGO homepage hero artwork: keep the CMS image visible throughout the full hero. */
+/* Homepage hero artwork is a layer owned by the hero section only.
+   The section clips its background at its own boundary; the following media
+   experience remains a separate sibling section with independent artwork. */
 .home-hero {
   position: relative !important;
   isolation: isolate !important;
-  overflow: hidden;
+  overflow: hidden !important;
+  overflow: clip !important;
+  contain: paint;
+  min-height: 0;
   background: linear-gradient(135deg, #0A102A 0%, #17143B 55%, #10233E 100%) !important;
 }
 .home-hero-cms-background {
@@ -12,169 +17,72 @@
   display: block !important;
   width: 100% !important;
   height: 100% !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  mix-blend-mode: normal !important;
-  mask-image: none !important;
-  filter: saturate(1.12) contrast(1.08) brightness(1.12) !important;
-  display: block !important;
-  object-fit: cover !important;
-  object-position: center center !important;
-  background: #0A102A !important;
-  pointer-events: none !important;
-  transform: none !important;
-  transition: none !important;
-  will-change: auto !important;
-}
-.home-hero-cms-background::after {
-  content: "" !important;
-  position: absolute !important;
-  inset: 0 !important;
-  background:
-    linear-gradient(90deg, rgba(5, 8, 24, .30) 0%, rgba(5, 8, 24, .16) 48%, rgba(5, 8, 24, .10) 100%),
-    linear-gradient(0deg, rgba(5, 8, 24, .30) 0%, transparent 66%) !important;
-  pointer-events: none !important;
-}
-.home-hero > canvas { z-index: 1 !important; }
-.home-hero::after { z-index: 1; }
-.home-hero-grid { position: relative; z-index: 2 !important; }
-.home-hero-bottom { position: relative; z-index: 2; }
-@media (max-width: 640px) {
-  .home-hero-cms-background {
-    object-position: center center !important;
-    filter: saturate(1.14) contrast(1.08) brightness(1.16) !important;
-  }
-  .home-hero-cms-background::after {
-    background:
-      linear-gradient(180deg, rgba(5, 8, 24, .24) 0%, rgba(5, 8, 24, .14) 48%, rgba(5, 8, 24, .34) 100%) !important;
-  }
-}
-
-/* Shared CMS-controlled editorial hero artwork for public landing pages. */
-.tgo-public-art-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(125deg,#0A102A,#17143B 58%,#10233E);min-height:clamp(390px,48vw,620px);display:flex;align-items:center;}
-.tgo-public-art-hero__media,.tgo-public-art-hero__shade{position:absolute;inset:0;pointer-events:none;}
-.tgo-public-art-hero__media{z-index:0;}
-.tgo-public-art-hero__media img{display:block;width:100%;height:100%;min-height:inherit;object-fit:cover;object-position:var(--tgo-hero-position,center center);opacity:1;filter:saturate(1.08) contrast(1.05);}
-.tgo-public-art-hero__shade{z-index:1;background:linear-gradient(90deg,rgba(5,8,24,.88),rgba(5,8,24,.62) 48%,rgba(5,8,24,.20)),linear-gradient(0deg,rgba(5,8,24,.35),transparent 65%);}
-.tgo-public-art-hero__content{position:relative;z-index:2;width:100%;}
-@media(max-width:640px){.tgo-public-art-hero{min-height:460px;}.tgo-public-art-hero__shade{background:linear-gradient(90deg,rgba(5,8,24,.86),rgba(5,8,24,.58)),linear-gradient(0deg,rgba(5,8,24,.42),transparent 75%);}.tgo-public-art-hero__media img{object-position:center center;}}
-@media(prefers-reduced-motion:reduce){.tgo-public-art-hero *{animation:none!important;transition:none!important;}}
-
-
-/* TGO homepage hero background — size the actual <img>, not the wrapping <picture>.
-   The previous rules sized the picture but left its image at intrinsic dimensions,
-   which caused extreme zoom/cropping on narrow Android viewports. */
-.home-hero-cms-background {
-  position: absolute !important;
-  inset: 0 !important;
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
   overflow: hidden !important;
-  background: #0a102a !important;
-  z-index: 0 !important;
+  opacity: var(--tgo-home-hero-opacity, .28) !important;
   pointer-events: none !important;
-}
-.home-hero-cms-background .home-hero-cms-image {
-  position: absolute !important;
-  inset: 0 !important;
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  max-width: none !important;
-  max-height: none !important;
-  object-fit: cover !important;
-  object-position: center 48% !important;
   transform: none !important;
-  filter: saturate(1.06) contrast(1.04) brightness(1.04) !important;
+  filter: none !important;
+  mask-image: none !important;
 }
 .home-hero-cms-background::after {
   content: "" !important;
   position: absolute !important;
   inset: 0 !important;
   z-index: 1 !important;
-  background: linear-gradient(90deg, rgba(5,8,24,.34), rgba(5,8,24,.12) 62%, rgba(5,8,24,.08)) !important;
   pointer-events: none !important;
+  background: linear-gradient(90deg, rgba(5,8,24,.38), rgba(5,8,24,.15) 62%, rgba(5,8,24,.12)) !important;
 }
-@media (max-width: 640px) {
-  /* Do not magnify a landscape desktop image into a narrow portrait viewport.
-     The entire mobile composition remains visible; the hero background fills any letterboxing. */
-  .home-hero-cms-background .home-hero-cms-image {
-    object-fit: contain !important;
-    object-position: center center !important;
-    background: #0a102a !important;
-  }
-}
-@media (max-width: 380px) {
-  .home-hero-cms-background .home-hero-cms-image {
-    object-fit: contain !important;
-    object-position: center center !important;
-  }
-}
-@media (orientation: landscape) and (max-height: 520px) {
-  .home-hero-cms-background .home-hero-cms-image {
-    object-position: center 48% !important;
-  }
-}
-
-
-/* Portrait-safe homepage art: never zoom a desktop landscape asset into a phone.
-   When a dedicated mobile asset exists, let that composition fill the viewport. */
-@media (max-width: 767px) and (orientation: portrait) {
-  .home-hero-cms-background .home-hero-cms-image {
-    object-fit: contain !important;
-    object-position: center center !important;
-    background: #0a102a !important;
-  }
-  .home-hero-cms-background.has-mobile-artwork .home-hero-cms-image {
-    object-fit: cover !important;
-    object-position: center center !important;
-  }
-}
-@media (max-width: 767px) and (orientation: landscape) {
-  .home-hero-cms-background .home-hero-cms-image {
-    object-fit: cover !important;
-    object-position: center 48% !important;
-  }
-}
-
-/* Respect the founder-configured artwork opacity so imagery cannot overpower hero copy. */
-.home-hero-cms-background {
-  opacity: var(--tgo-home-hero-opacity, .28) !important;
-}
-.home-hero-cms-background .home-hero-cms-image {
+.home-hero-cms-background .home-hero-cms-image,
+.home-hero-cms-image {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  background: transparent !important;
   filter: saturate(1.04) contrast(1.03) brightness(1.02) !important;
 }
-
-
-/* Final mobile hero correction: keep the copy close to the site header.
-   Older stacked overrides retained a tall desktop min-height and vertical centring,
-   which produced a large empty band before the first hero message on phones. */
+.home-hero > canvas { z-index: 1 !important; }
+.home-hero::after { z-index: 1; pointer-events: none; }
+.home-hero-grid {
+  position: relative !important;
+  z-index: 2 !important;
+}
+.home-hero-bottom {
+  position: relative !important;
+  z-index: 2 !important;
+}
 @media (max-width: 767px) {
   .home-hero {
-    min-height: auto !important;
     height: auto !important;
-    justify-content: flex-start !important;
+    min-height: 0 !important;
     padding-top: 24px !important;
     padding-bottom: 42px !important;
+    justify-content: flex-start !important;
   }
   .home-hero-grid {
+    min-height: 0 !important;
     margin-top: 0 !important;
     margin-bottom: 0 !important;
-    gap: 20px !important;
+    gap: 22px !important;
   }
-  .home-hero-copy {
-    margin-top: 0 !important;
-  }
-  .home-hero-cms-background {
-    opacity: var(--tgo-home-hero-opacity, .28) !important;
-    mix-blend-mode: normal !important;
-    mask-image: none !important;
-  }
-  .home-hero-cms-image {
+  .home-hero-copy { margin-top: 0 !important; }
+  .home-hero-cms-background .home-hero-cms-image {
     object-fit: cover !important;
     object-position: center 42% !important;
   }
+  .home-hero-cms-background.has-mobile-artwork .home-hero-cms-image {
+    object-position: center center !important;
+  }
+}
+@media (max-width: 380px) {
+  .home-hero { padding-top: 18px !important; padding-bottom: 32px !important; }
+  .home-hero-grid { gap: 18px !important; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .home-hero-cms-background .home-hero-cms-image { object-position: center 48% !important; }
 }

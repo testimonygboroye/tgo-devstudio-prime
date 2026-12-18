@@ -49,6 +49,31 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Optional one-way production host routing. Disabled until the founder explicitly enables it.
+  const hostname = request.nextUrl.hostname.toLowerCase();
+  const isVercelProduction = hostname === "tgo-devstudio-prime.vercel.app";
+  const isRenderProduction = hostname === "tgo-devstudio-prime.onrender.com";
+  if (isVercelProduction || isRenderProduction) {
+    try {
+      const routingResponse = await fetch("https://tgo-devstudio-prime.onrender.com/api/platform/host-routing", {
+        cache: "no-store",
+        headers: { accept: "application/json", "x-tgo-routing-check": "1" },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (routingResponse.ok) {
+        const routing = await routingResponse.json() as { direction?: string };
+        const shouldRedirect = (isVercelProduction && routing.direction === "vercel_to_render")
+          || (isRenderProduction && routing.direction === "render_to_vercel");
+        if (shouldRedirect) {
+          const target = isVercelProduction ? "https://tgo-devstudio-prime.onrender.com" : "https://tgo-devstudio-prime.vercel.app";
+          return NextResponse.redirect(new URL(pathname + request.nextUrl.search, target), 307);
+        }
+      }
+    } catch {
+      // Fail open: if shared routing config is unavailable, both hosts keep serving pages.
+    }
+  }
+
   let accessMode: "legacy" | "locked" | "unlocked" = "legacy";
   try {
     await connectToDatabase();

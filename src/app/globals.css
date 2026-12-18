@@ -3354,7 +3354,11 @@ main > section[class*="-intro"]:first-of-type p {
 .home-hero-bottom { position: relative; z-index: 3; }
 @media (max-width: 767px) {
   .home-hero { min-height: 0; }
-  .home-hero-cms-image { object-position: 64% center; }
+  .home-hero-cms-image {
+    object-fit: contain !important;
+    object-position: center center !important;
+    background: #0a102a !important;
+  }
   .home-hero::after {
     background:
       linear-gradient(180deg, rgba(5,8,18,.12) 0%, rgba(5,8,18,.28) 36%, rgba(5,8,18,.82) 100%),

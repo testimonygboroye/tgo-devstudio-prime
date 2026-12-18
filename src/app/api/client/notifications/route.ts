@@ -23,13 +23,22 @@ export async function PATCH(request: NextRequest) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
   await connectToDatabase();
-  if (body.markAllRead === true) {
-    await PlatformNotification.updateMany({ recipientId: session.user._id, readAt: { $exists: false } }, { $set: { readAt: new Date() } });
+  if (body.markAllRead === true || body.markAllUnread === true) {
+    const markRead = body.markAllRead === true;
+    await PlatformNotification.updateMany(
+      { recipientId: session.user._id, readAt: markRead ? { $exists: false } : { $exists: true } },
+      markRead ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } },
+    );
+  } else if (Array.isArray(body.ids) && body.ids.length && ["read", "unread"].includes(String(body.action))) {
+    const ids = [...new Set(body.ids.filter((id): id is string => typeof id === "string" && Types.ObjectId.isValid(id)))].slice(0, 100);
+    if (!ids.length) return NextResponse.json({ error: "Select valid notification ids." }, { status: 400 });
+    const markRead = body.action === "read";
+    await PlatformNotification.updateMany({ _id: { $in: ids }, recipientId: session.user._id }, markRead ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } });
   } else if (typeof body.id === "string" && Types.ObjectId.isValid(body.id)) {
     const action = String(body.action || "read");
     if (action === "read") await PlatformNotification.updateOne({ _id: body.id, recipientId: session.user._id }, { $set: { readAt: new Date() } });
     else if (action === "unread") await PlatformNotification.updateOne({ _id: body.id, recipientId: session.user._id }, { $unset: { readAt: 1 } });
     else return NextResponse.json({ error: "Unsupported notification action." }, { status: 400 });
-  } else return NextResponse.json({ error: "Provide a valid notification id or markAllRead: true." }, { status: 400 });
+  } else return NextResponse.json({ error: "Provide a valid notification id, selected ids, or a mark-all action." }, { status: 400 });
   return NextResponse.json({ ok: true });
 }

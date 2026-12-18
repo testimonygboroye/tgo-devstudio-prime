@@ -1,4 +1,5 @@
 import Image from "next/image";
+import AnalyticsTracker from "@/components/public/AnalyticsTracker";
 
 const socialLinks = [
   { label: "WhatsApp", href: "https://wa.me/2348132429504" },
@@ -10,6 +11,7 @@ const socialLinks = [
 export default function CampaignLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#080d20] text-white">
+      <AnalyticsTracker surface="public" />
       {children}
       <footer className="border-t border-white/10 bg-[#070b1a] px-5 py-9 sm:px-10">
         <div className="mx-auto max-w-6xl">

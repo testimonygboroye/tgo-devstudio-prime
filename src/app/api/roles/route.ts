@@ -4,7 +4,7 @@ import Role from "@/models/Role";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse, forbiddenResponse, requireCanManageRoles } from "@/lib/auth/authorize";
 import { slugify } from "@/lib/utils/slugify";
-import { sanitizeContentPermissions, sanitizeAnalyticsPermissions } from "@/lib/utils/permissions";
+import { sanitizeContentPermissions, sanitizeAnalyticsPermissions, sanitizeFeaturePermissions } from "@/lib/utils/permissions";
 
 export async function GET(request: NextRequest) {
   const session = await getAuthenticatedSession(request);
@@ -38,6 +38,7 @@ export async function POST(request: NextRequest) {
     requiresTwoFactor,
     contentPermissions,
     analyticsPermissions,
+    featurePermissions,
   } = body as {
     name?: string;
     hierarchyLevel?: number;
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
     requiresTwoFactor?: boolean;
     contentPermissions?: unknown;
     analyticsPermissions?: unknown;
+    featurePermissions?: unknown;
   };
 
   if (!name || typeof name !== "string" || name.trim().length === 0) {
@@ -87,6 +89,7 @@ export async function POST(request: NextRequest) {
     requiresTwoFactor: Boolean(requiresTwoFactor),
     contentPermissions: sanitizeContentPermissions(contentPermissions),
     analyticsPermissions: sanitizeAnalyticsPermissions(analyticsPermissions),
+    featurePermissions: session.role.isFounderRole ? sanitizeFeaturePermissions(featurePermissions) : [],
   });
 
   return NextResponse.json({ status: "ok", role: newRole }, { status: 201 });

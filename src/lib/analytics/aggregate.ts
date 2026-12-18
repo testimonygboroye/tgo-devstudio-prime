@@ -13,6 +13,8 @@ export interface PublicTrafficAggregate {
   topPages: Array<{ path: string; views: number; visitors: number }>;
   countries: Array<{ country: string; visitors: number; views: number }>;
   devices: Array<{ device: string; visitors: number; views: number }>;
+  browsers: Array<{ browser: string; visitors: number; views: number }>;
+  operatingSystems: Array<{ operatingSystem: string; visitors: number; views: number }>;
   sources: Array<{ source: string; visitors: number; views: number }>;
 }
 
@@ -26,10 +28,10 @@ export async function getPublicTrafficAggregate(
   options: { includeBreakdowns?: boolean; bucketFormat?: string } = {},
 ): Promise<PublicTrafficAggregate> {
   const includeBreakdowns = options.includeBreakdowns !== false;
-  const filter = match as any;
+  const filter = match as Record<string, unknown>;
   const [pageViews, visitorIds, sessionRows, dailyVisitors] = await Promise.all([
-    PageView.countDocuments(filter),
-    PageView.distinct("visitorId", filter),
+    PageView.countDocuments(filter as never),
+    PageView.distinct("visitorId", filter as never),
     PageView.aggregate([
       { $match: { ...filter, sessionId: { $exists: true, $nin: [null, ""] } } },
       { $group: { _id: { visitorId: "$visitorId", sessionId: "$sessionId" } } },
@@ -53,12 +55,14 @@ export async function getPublicTrafficAggregate(
     topPages: [],
     countries: [],
     devices: [],
+    browsers: [],
+    operatingSystems: [],
     sources: [],
   };
 
   if (!includeBreakdowns) return base;
 
-  const [topPages, countries, devices, sources] = await Promise.all([
+  const [topPages, countries, devices, browsers, operatingSystems, sources] = await Promise.all([
     PageView.aggregate([
       { $match: filter },
       { $group: { _id: "$path", views: { $sum: 1 }, visitors: { $addToSet: "$visitorId" } } },
@@ -92,6 +96,18 @@ export async function getPublicTrafficAggregate(
       { $sort: { visitors: -1 } },
     ]),
     PageView.aggregate([
+      { $match: { ...filter, browser: { $exists: true, $ne: "" } } },
+      { $group: { _id: "$browser", visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } },
+      { $project: { _id: 0, browser: "$_id", visitors: { $size: "$visitors" }, views: 1 } },
+      { $sort: { visitors: -1 } },
+    ]),
+    PageView.aggregate([
+      { $match: { ...filter, operatingSystem: { $exists: true, $ne: "" } } },
+      { $group: { _id: "$operatingSystem", visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } },
+      { $project: { _id: 0, operatingSystem: "$_id", visitors: { $size: "$visitors" }, views: 1 } },
+      { $sort: { visitors: -1 } },
+    ]),
+    PageView.aggregate([
       { $match: { ...filter, referrer: { $exists: true, $ne: "" } } },
       { $project: { host: { $arrayElemAt: [{ $split: ["$referrer", "/"] }, 2] }, visitorId: 1 } },
       { $match: { host: { $not: /(^|\.)tgo-devstudio-prime\.(vercel\.app|onrender\.com)$/i } } },
@@ -102,5 +118,5 @@ export async function getPublicTrafficAggregate(
     ]),
   ]);
 
-  return { ...base, topPages, countries, devices, sources };
+  return { ...base, topPages, countries, devices, browsers, operatingSystems, sources };
 }

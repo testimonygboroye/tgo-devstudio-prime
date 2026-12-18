@@ -23,6 +23,7 @@ const EMPTY_PERMISSION: PermissionSet = {
 interface RoleFormProps {
   mode: "create" | "edit";
   roleId?: string;
+  canDelegateFounderPermissions?: boolean;
   initialData?: {
     name: string;
     hierarchyLevel: number;
@@ -31,10 +32,11 @@ interface RoleFormProps {
     canDeleteUsers: boolean;
     requiresTwoFactor: boolean;
     contentPermissions: Record<string, PermissionSet>;
+    featurePermissions?: string[];
   };
 }
 
-export default function RoleForm({ mode, roleId, initialData }: RoleFormProps) {
+export default function RoleForm({ mode, roleId, initialData, canDelegateFounderPermissions = false }: RoleFormProps) {
   const router = useRouter();
   const [name, setName] = useState(initialData?.name || "");
   const [hierarchyLevel, setHierarchyLevel] = useState(initialData?.hierarchyLevel ?? 100);
@@ -49,6 +51,7 @@ export default function RoleForm({ mode, roleId, initialData }: RoleFormProps) {
     });
     return base;
   });
+  const [featurePermissions, setFeaturePermissions] = useState<string[]>(initialData?.featurePermissions || []);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
@@ -81,6 +84,7 @@ export default function RoleForm({ mode, roleId, initialData }: RoleFormProps) {
           canDeleteUsers,
           requiresTwoFactor,
           contentPermissions: permissions,
+          featurePermissions,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -174,6 +178,31 @@ export default function RoleForm({ mode, roleId, initialData }: RoleFormProps) {
             </label>
           </div>
         </div>
+
+        {canDelegateFounderPermissions ? <div className="rounded-lg border border-brand-cyan-400/20 bg-base-950 p-5 space-y-3">
+          <div>
+            <p className="text-sm font-semibold text-neutral-100">Founder-controlled feature permissions</p>
+            <p className="mt-1 text-xs text-neutral-400">These sensitive capabilities are assigned to the Founder by default. Only the Founder can delegate them. Grant only to trusted team members.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {[
+              ["founder.analytics.view", "View overall and segmented analytics"],
+              ["founder.analytics.archive", "View historical analytics archives"],
+              ["founder.analytics.rollover", "Create and schedule analytics rollovers"],
+              ["founder.website.access.manage", "Lock and unlock website access"],
+              ["founder.website.access.schedule", "Schedule website access changes"],
+              ["founder.accounts.delete", "Request protected account deletion"],
+              ["founder.operations.manage", "Manage scheduled operations"],
+            ].map(([key, label]) => (
+              <label key={key} className="flex items-start gap-3 text-sm text-neutral-300 cursor-pointer">
+                <input type="checkbox" checked={featurePermissions.includes(key)}
+                  onChange={(event) => setFeaturePermissions((current) => event.target.checked ? [...current, key] : current.filter((item) => item !== key))}
+                  className="mt-0.5 h-4 w-4 rounded border-base-800 bg-base-900 text-brand-cyan-400" />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </div> : null}
 
         <div className="space-y-3">
           <p className="text-sm font-semibold text-neutral-200">Content Permissions</p>

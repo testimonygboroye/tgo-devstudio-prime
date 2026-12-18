@@ -36,7 +36,7 @@ Use this only if you prefer an independent scheduler outside GitHub Actions. Do 
 4. In **Settings → Variables and Secrets**, add `APP_BASE_URL` as a normal variable.
 5. Add `PLATFORM_AUTOMATION_CRON_SECRET` as a secret matching the app environment.
 6. Add `MANUAL_TRIGGER_SECRET` as a different random secret.
-7. Under **Settings → Triggers → Cron Triggers**, add `*/15 * * * *`.
+7. Under **Settings → Triggers → Cron Triggers**, add `* * * * *` (every minute, UTC). The Worker processes scheduled operations independently of the AI/workforce scheduler pause switch.
 8. Open the Worker's `/health` URL. Then run the manual test described in `automation/cloudflare-worker/README.md` and inspect Worker logs.
 
 The application remains portable: change only `APP_BASE_URL` when moving between Render, Vercel, Netlify, or another compatible host. Both schedulers call the same protected application endpoints; only one scheduler should be active at a time.

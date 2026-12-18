@@ -17,7 +17,7 @@ export default async function EditRolePage() {
       <p className="font-mono text-xs uppercase tracking-widest text-neutral-400">Admin</p>
       <h1 className="mt-1 text-3xl font-bold brand-gradient-text">Edit Role</h1>
       <div className="mt-8">
-        <EditRoleClient />
+        <EditRoleClient canDelegateFounderPermissions={session.role.isFounderRole === true} />
       </div>
     </div>
   );

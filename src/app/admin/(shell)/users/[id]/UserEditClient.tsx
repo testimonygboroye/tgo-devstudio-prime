@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface RoleOption {
   _id: string;
@@ -16,7 +17,7 @@ interface UserDetail {
   role: { _id: string; name: string; hierarchyLevel: number };
 }
 
-export default function UserEditClient() {
+export default function UserEditClient({ canRequestDeletion = false, accountManagementHref = "" }: { canRequestDeletion?: boolean; accountManagementHref?: string }) {
   const params = useParams();
   const router = useRouter();
   const [user, setUser] = useState<UserDetail | null>(null);
@@ -28,7 +29,7 @@ export default function UserEditClient() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const [confirmAction, setConfirmAction] = useState<"ban" | "unban" | "delete" | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"ban" | "unban" | null>(null);
   const [confirmText, setConfirmText] = useState("");
   const [isConfirming, setIsConfirming] = useState(false);
 
@@ -81,13 +82,9 @@ export default function UserEditClient() {
     load();
   }
 
-  const CONFIRM_WORDS: Record<string, string> = {
-    ban: "SUSPEND",
-    unban: "REINSTATE",
-    delete: "DELETE",
-  };
+  const CONFIRM_WORDS: Record<"ban" | "unban", string> = { ban: "SUSPEND", unban: "REINSTATE" };
 
-  function openConfirm(action: "ban" | "unban" | "delete") {
+  function openConfirm(action: "ban" | "unban") {
     setConfirmAction(action);
     setConfirmText("");
     setError("");
@@ -102,18 +99,6 @@ export default function UserEditClient() {
 
     setIsConfirming(true);
     setError("");
-
-    if (confirmAction === "delete") {
-      const res = await fetch(`/api/users/${params.id}`, { method: "DELETE" });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.message || "Failed to delete user.");
-        setIsConfirming(false);
-        return;
-      }
-      router.push("../users");
-      return;
-    }
 
     const res = await fetch(`/api/users/${params.id}`, {
       method: "PATCH",
@@ -207,12 +192,7 @@ export default function UserEditClient() {
               Reinstate User
             </button>
           )}
-          <button
-            onClick={() => openConfirm("delete")}
-            className="rounded-md border border-red-500/50 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10"
-          >
-            Delete User
-          </button>
+          {canRequestDeletion ? <Link href={accountManagementHref} className="rounded-md border border-red-500/50 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10">Open protected account management</Link> : null}
         </div>
       </div>
 
@@ -220,11 +200,7 @@ export default function UserEditClient() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4">
           <div className="w-full max-w-sm rounded-xl border border-base-800 bg-base-950 p-6">
             <p className="font-semibold text-neutral-100">
-              {confirmAction === "delete"
-                ? "Permanently delete this user?"
-                : confirmAction === "ban"
-                ? "Suspend this user's access?"
-                : "Reinstate this user's access?"}
+              {confirmAction === "ban" ? "Suspend this user’s access?" : "Reinstate this user’s access?"}
             </p>
             <p className="mt-2 text-sm text-neutral-400">
               Type <span className="font-mono font-bold text-red-300">{CONFIRM_WORDS[confirmAction]}</span> below to confirm.

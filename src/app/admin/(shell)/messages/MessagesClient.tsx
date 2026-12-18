@@ -24,6 +24,7 @@ export default function MessagesClient() {
   const [statusFilter, setStatusFilter] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [decidingId, setDecidingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const inFlight = useRef(false);
   const load = useCallback(async (silent = false) => {
@@ -43,20 +44,24 @@ export default function MessagesClient() {
   }, [statusFilter]);
 
   useEffect(() => {
-    void load();
+    const initial = window.setTimeout(() => void load(), 0);
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(true); }, 5000);
     const onVisible = () => { if (document.visibilityState === "visible") void load(true); };
     document.addEventListener("visibilitychange", onVisible);
-    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [load]);
 
   async function updateStatus(id: string, status: string) {
-    await fetch(`/api/messages/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    load();
+    const response = await fetch(`/api/messages/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
+    if (!response.ok) return;
+    setMessages(current => current.map(message => message._id === id ? { ...message, status: status as MessageItem["status"] } : message));
+    window.dispatchEvent(new Event("tgo:notifications-updated"));
+    void load(true);
+  }
+
+  async function bulkUpdate(action: "read" | "unread", ids?: string[]) {
+    const response = await fetch("/api/messages", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ids?.length ? { action, ids } : { action, markAll: true }) });
+    if (response.ok) { setSelectedIds([]); window.dispatchEvent(new Event("tgo:notifications-updated")); await load(); }
   }
 
   async function handleDecision(message: MessageItem, decision: "accept" | "reject") {
@@ -73,7 +78,11 @@ export default function MessagesClient() {
 
   return (
     <div className="max-w-xl">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void bulkUpdate("read")}  className="rounded-md border border-cyan-400/30 px-3 py-2 text-xs text-cyan-300 disabled:opacity-40">Mark all unread as read</button>
+        <button type="button" onClick={() => void bulkUpdate("unread")}  className="rounded-md border border-amber-400/30 px-3 py-2 text-xs text-amber-300 disabled:opacity-40">Mark all read as unread</button>
+        <button type="button" onClick={() => setSelectedIds(messages.map(m => m._id))} disabled={!messages.length} className="rounded-md border border-base-700 px-3 py-2 text-xs text-neutral-300 disabled:opacity-40">Select visible</button>
+        {selectedIds.length > 0 && <><button type="button" onClick={() => void bulkUpdate("read", selectedIds)} className="rounded-md border border-cyan-400/30 px-3 py-2 text-xs text-cyan-300">Mark selected read ({selectedIds.length})</button><button type="button" onClick={() => void bulkUpdate("unread", selectedIds)} className="rounded-md border border-amber-400/30 px-3 py-2 text-xs text-amber-300">Mark selected unread</button><button type="button" onClick={() => setSelectedIds([])} className="rounded-md border border-base-700 px-3 py-2 text-xs text-neutral-400">Clear</button></>}
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -98,8 +107,8 @@ export default function MessagesClient() {
               msg.status === "new" ? "border-brand-cyan-400/50 bg-base-900" : "border-base-800 bg-base-900"
             }`}
           >
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-neutral-100">{msg.title}</span>
+            <div className="flex items-center justify-between gap-3">
+              <label className="flex min-w-0 items-center gap-2"><input type="checkbox" checked={selectedIds.includes(msg._id)} onChange={event => setSelectedIds(current => event.target.checked ? [...current, msg._id] : current.filter(id => id !== msg._id))} className="accent-cyan-400"/><span className="font-semibold text-neutral-100">{msg.title}</span></label>
               <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLES[msg.status]}`}>
                 {msg.status}
               </span>

@@ -216,25 +216,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   const session = await getAuthenticatedSession(request);
   if (!session) return unauthorizedResponse();
-
-  if (!session.role.canDeleteUsers && !session.role.isFounderRole) {
-    return forbiddenResponse("Only the Founder or roles with delete-user permission can delete users.");
+  if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.accounts.delete")) {
+    return forbiddenResponse("Account deletion is reserved for the Founder and explicitly delegated account-deletion permissions.");
   }
-
-  const { id } = await params;
-  await connectToDatabase();
-  const user = await User.findOne({_id:id,accountType:{$ne:"client"}}).populate<{ role: IRole }>("role");
-
-  if (!user) {
-    return NextResponse.json({ status: "error", message: "User not found." }, { status: 404 });
-  }
-  if (user.role.isFounderRole) {
-    return forbiddenResponse("The Founder account cannot be deleted.");
-  }
-  if (user.role.hierarchyLevel <= session.role.hierarchyLevel && !session.role.isFounderRole) {
-    return forbiddenResponse("You cannot delete a user at or above your own hierarchy level.");
-  }
-
-  await user.deleteOne();
-  return NextResponse.json({ status: "ok", message: "User deleted." });
+  return NextResponse.json({ status: "error", message: "Direct account deletion is disabled. Use the protected account-deletion workflow with email confirmation and password verification." }, { status: 409 });
 }

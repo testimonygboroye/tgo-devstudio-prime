@@ -12,9 +12,10 @@ interface RoleData {
   canDeleteUsers: boolean;
   requiresTwoFactor: boolean;
   contentPermissions: Record<string, { create: boolean; edit: boolean; publish: boolean; delete: boolean; viewAnalytics: boolean }>;
+  featurePermissions?: string[];
 }
 
-export default function EditRoleClient() {
+export default function EditRoleClient({ canDelegateFounderPermissions = false }: { canDelegateFounderPermissions?: boolean }) {
   const params = useParams();
   const [role, setRole] = useState<RoleData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,6 +33,7 @@ export default function EditRoleClient() {
           canDeleteUsers: data.role.canDeleteUsers,
           requiresTwoFactor: data.role.requiresTwoFactor,
           contentPermissions: data.role.contentPermissions || {},
+          featurePermissions: data.role.featurePermissions || [],
         });
       }
       setIsLoading(false);
@@ -42,5 +44,5 @@ export default function EditRoleClient() {
   if (isLoading) return <p className="text-neutral-400">Loading...</p>;
   if (!role) return <p className="text-red-400">Role not found.</p>;
 
-  return <RoleForm mode="edit" roleId={params.id as string} initialData={role} />;
+  return <RoleForm mode="edit" roleId={params.id as string} initialData={role} canDelegateFounderPermissions={canDelegateFounderPermissions} />;
 }

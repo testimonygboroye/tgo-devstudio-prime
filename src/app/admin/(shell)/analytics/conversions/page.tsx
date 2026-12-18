@@ -5,7 +5,7 @@ import { BarChart3, Eye, Users, MousePointerClick, MessageSquare, RefreshCw, Glo
 
 type Row = { path?: string; views?: number; visitors?: number; country?: string; device?: string; source?: string; date?: string; eventName?: string; count?: number; metricName?: string; deviceType?: string; average?: number; worst?: number; samples?: number };
 type AnalyticsData = {
-  summary: { visitors: number; pageViews: number; sessions: number; pagesPerVisitor: number; contactSubmissions: number; newsletterSubscriptions?: number; completedBookings?: number; conversions: number };
+  summary: { visitors: number; pageViews: number; sessions: number; pagesPerVisitor: number; contactSubmissions: number; newsletterSubscriptions?: number; completedBookings?: number; conversions: number; conversionRate?: number };
   events: Row[]; webVitals: Row[]; topPages: Row[]; countries: Row[]; devices: Row[]; sources: Row[]; daily: Row[];
   range?: string; since?: string; until?: string;
 };
@@ -62,6 +62,7 @@ function Rows({ title, rows, nameKey }: { title: string; rows: Row[]; nameKey: "
 
 export default function ConversionInsightsPage() {
   const [range, setRange] = useState("30d");
+  const [surface, setSurface] = useState("all");
   const [customFrom, setCustomFrom] = useState(() => toLocalInputValue(new Date(Date.now() - 30 * 86400000)));
   const [customTo, setCustomTo] = useState(() => toLocalInputValue(new Date()));
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -74,6 +75,7 @@ export default function ConversionInsightsPage() {
     setError("");
     try {
       const params = new URLSearchParams();
+      params.set("surface", surface);
       if (range === "custom") {
         const from = new Date(customFrom);
         const to = new Date(customTo);
@@ -95,9 +97,12 @@ export default function ConversionInsightsPage() {
     } finally {
       setLoading(false);
     }
-  }, [range, customFrom, customTo]);
+  }, [range, customFrom, customTo, surface]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const initialLoad = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(initialLoad);
+  }, [load]);
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void load();
@@ -114,12 +119,13 @@ export default function ConversionInsightsPage() {
   const isHourly = range === "1h" || range === "24h" || (range === "custom" && data?.daily.some((item) => (item.date || "").includes(":")));
   return <div className="min-w-0 w-full max-w-full space-y-6 overflow-x-hidden text-[var(--text-primary)]">
     <header className="flex min-w-0 flex-col justify-between gap-4 xl:flex-row xl:items-end">
-      <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-cyan-400">TGO DevStudio · Command Deck</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Conversion Insights</h1><p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">Shared reporting with Visitor Analytics: the same rolling 30-day UTC window, trusted pageview filter and distinct browser-ID definition. Successful enquiries, subscriptions and confirmed/completed bookings are counted from saved records.</p></div>
+      <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-cyan-400">TGO DevStudio · Command Deck</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Conversion Insights</h1><p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">Platform-wide conversion reporting across the public website, client portal and admin portal. Filter the overall view by portal; client workspaces are included in Client and admin workforce activity is included in Admin.</p></div>
       <div className="flex flex-wrap items-center gap-3"><span className="text-xs text-[var(--text-muted)]">{lastUpdatedAt ? "Updated " + lastUpdatedAt.toLocaleTimeString() + " · Auto-refreshes every 30 seconds" : "Loading analytics…"}</span><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex min-h-10 w-fit shrink-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-brand-cyan-400/50 hover:text-brand-cyan-300 disabled:cursor-wait disabled:opacity-70" aria-label="Refresh analytics"><RefreshCw size={16} className={loading ? "animate-spin" : ""}/> Refresh</button></div>
     </header>
 
     <section className="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Reporting period</h2><span className="text-xs text-[var(--text-muted)]">{data?.since ? `From ${new Date(data.since).toLocaleString()} to ${data.until ? new Date(data.until).toLocaleString() : "now"}` : "Choose a preset or an exact custom period"}</span></div>
+      <label className="mb-4 block text-sm font-medium text-[var(--text-secondary)]">Analytics source <select value={surface} onChange={(event) => setSurface(event.target.value)} className="ml-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm text-[var(--text-primary)]"><option value="all">Overall · entire platform</option><option value="public">Public website</option><option value="client">Client portal</option><option value="admin">Admin portal</option></select></label>
       <div className="flex flex-wrap gap-2">
         {RANGE_OPTIONS.map((option) => <button key={option.value} type="button" onClick={() => setRange(option.value)} aria-pressed={range === option.value} className={`rounded-lg border px-3 py-2 text-sm transition-colors ${range === option.value ? "border-brand-cyan-400 bg-brand-cyan-400/10 text-brand-cyan-300" : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-brand-cyan-400/50"}`}>{option.label}</button>)}
         <button type="button" onClick={() => setRange("custom")} aria-pressed={range === "custom"} className={`rounded-lg border px-3 py-2 text-sm transition-colors ${range === "custom" ? "border-brand-cyan-400 bg-brand-cyan-400/10 text-brand-cyan-300" : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-brand-cyan-400/50"}`}>Custom range</button>
@@ -136,14 +142,15 @@ export default function ConversionInsightsPage() {
 
     {summary && <>
       <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <MetricCard label="Unique visitors" value={summary.visitors.toLocaleString()} icon={Users} hint="Public visitors; authenticated admin activity excluded"/>
-        <MetricCard label="Page views" value={summary.pageViews.toLocaleString()} icon={Eye} hint="Recorded public page views"/>
+        <MetricCard label="Unique visitors" value={summary.visitors.toLocaleString()} icon={Users} hint="Unique visitors in the selected portal scope"/>
+        <MetricCard label="Page views" value={summary.pageViews.toLocaleString()} icon={Eye} hint="Recorded page views in the selected portal scope"/>
         <MetricCard label="Sessions" value={summary.sessions.toLocaleString()} icon={BarChart3} hint="Sessions with at least one page view"/>
         <MetricCard label="Views per visitor" value={summary.pagesPerVisitor.toFixed(2)} icon={Globe2} hint="Average pages viewed by each visitor"/>
         <MetricCard label="Contact enquiries" value={summary.contactSubmissions.toLocaleString()} icon={MessageSquare} hint="Saved contact submissions in the selected period"/>
         <MetricCard label="Newsletter subscriptions" value={(summary.newsletterSubscriptions || 0).toLocaleString()} icon={MessageSquare} hint="Persisted subscribed records created or reactivated in the selected period"/>
         <MetricCard label="Booking requests / confirmations" value={(summary.completedBookings || 0).toLocaleString()} icon={BarChart3} hint="Confirmed and completed bookings; cancelled, pending and no-show bookings excluded"/>
         <MetricCard label="Tracked conversions" value={summary.conversions.toLocaleString()} icon={MousePointerClick} hint="Contact submissions, subscriptions and completed bookings"/>
+        <MetricCard label="Conversion rate" value={`${Number(summary.conversionRate || 0).toFixed(2)}%`} icon={BarChart3} hint="Tracked conversions divided by unique visitors in the selected portal scope"/>
       </section>
 
       <section className="grid min-w-0 gap-5 xl:grid-cols-2">

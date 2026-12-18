@@ -5,6 +5,8 @@ import PageView from "@/models/PageView";
 import Visitor from "@/models/Visitor";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER, onlineCutoff, getUtcDayRange } from "@/lib/analytics/reporting";
 import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
+import { ensureActiveAnalyticsPeriod, SURFACES } from "@/lib/analytics/periods";
+import type { AnalyticsSurface } from "@/models/AnalyticsPeriod";
 import { canonicalizeDeploymentHost, countryName, decodeAnalyticsLabel, formatRegionName, isLikelyGeoMismatch } from "@/lib/analytics/visitor";
 import {
   getAuthenticatedSession,
@@ -73,7 +75,7 @@ export async function GET(request: NextRequest) {
     return unauthorizedResponse();
   }
 
-  if (!session.role.isFounderRole) {
+  if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.analytics.view")) {
     return forbiddenResponse(
       "Only the Founder can view visitor analytics."
     );
@@ -109,8 +111,14 @@ export async function GET(request: NextRequest) {
 
   const dateFilter = getDateRange(searchParams);
   // Preview deployments and automated headless checks are infrastructure traffic, not people visiting the public site.
-  const trustedTrafficFilter = TRUSTED_ANALYTICS_TRAFFIC_FILTER;
-  const recordedHosts = await PageView.distinct("host", trustedTrafficFilter);
+  const surfaceParam = searchParams.get("surface") || "all";
+  const allowedSurfaces = ["public", "client", "admin"];
+  const surfaceFilter = allowedSurfaces.includes(surfaceParam) ? { surface: surfaceParam } : { surface: { $in: allowedSurfaces } };
+  const selectedSurfaces = allowedSurfaces.includes(surfaceParam) ? [surfaceParam] : SURFACES;
+  const activePeriods = await Promise.all(selectedSurfaces.map((surface) => ensureActiveAnalyticsPeriod(surface as AnalyticsSurface)));
+  const activePeriodMatch = { $or: activePeriods.map((period) => ({ surface: period.surface, createdAt: { $gte: period.startedAt } })) };
+  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, ...surfaceFilter, ...activePeriodMatch };
+  const recordedHosts = await PageView.distinct("host", trustedTrafficFilter as never);
   const regionPairs = await PageView.aggregate([
     { $match: { ...trustedTrafficFilter, region: { $exists: true, $nin: [null, ""] } } },
     { $group: { _id: { region: "$region", countryCode: "$countryCode", timezone: "$timezone" } } },
@@ -165,7 +173,6 @@ export async function GET(request: NextRequest) {
   const matchingVisitorIds = await PageView.distinct("visitorId", visitorListMatch);
 
   const visitorQuery: Record<string, unknown> = {
-    isInternal: { $ne: true },
     visitorId: { $in: matchingVisitorIds },
   };
 
@@ -224,14 +231,14 @@ export async function GET(request: NextRequest) {
 
     Promise.resolve(sharedTraffic.dailyVisitors),
 
-    PageView.distinct("host", trustedTrafficFilter),
-    PageView.distinct("deploymentProvider", trustedTrafficFilter),
-    PageView.distinct("countryCode", trustedTrafficFilter),
-    PageView.distinct("region", trustedTrafficFilter),
-    PageView.distinct("city", trustedTrafficFilter),
-    PageView.distinct("deviceType", trustedTrafficFilter),
-    PageView.distinct("browser", trustedTrafficFilter),
-    PageView.distinct("operatingSystem", trustedTrafficFilter),
+    PageView.distinct("host", trustedTrafficFilter as never),
+    PageView.distinct("deploymentProvider", trustedTrafficFilter as never),
+    PageView.distinct("countryCode", trustedTrafficFilter as never),
+    PageView.distinct("region", trustedTrafficFilter as never),
+    PageView.distinct("city", trustedTrafficFilter as never),
+    PageView.distinct("deviceType", trustedTrafficFilter as never),
+    PageView.distinct("browser", trustedTrafficFilter as never),
+    PageView.distinct("operatingSystem", trustedTrafficFilter as never),
   ]);
 
   const visitors = await Visitor.find(visitorQuery)

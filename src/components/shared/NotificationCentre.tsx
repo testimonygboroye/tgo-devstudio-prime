@@ -183,6 +183,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const requestSequence = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
   const loadedHistoryRef = useRef(false);
@@ -275,16 +276,17 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
     };
   }, [load, refreshSummary]);
 
-  async function update(id: string | null, action: string) {
+  async function update(id: string | null, action: string, ids?: string[]) {
     try {
       const response = await fetch("/api/platform/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(id ? { id, action } : { markAllRead: true }),
+        body: JSON.stringify(id ? { id, action } : ids?.length ? { ids, action } : action === "unread" ? { markAllUnread: true } : { markAllRead: true }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Update failed.");
       window.dispatchEvent(new Event("tgo:notifications-updated"));
+      setSelectedIds([]);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Update failed.");
@@ -450,15 +452,16 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => void update(null, "read")}
-              disabled={data.unreadCount === 0}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-cyan-400/40 hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <CheckCheck size={14} />
-              Mark all read
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void update(null, "read")} disabled={data.unreadCount === 0} className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] disabled:opacity-40"><CheckCheck size={14} />Mark all read</button>
+              <button type="button" onClick={() => void update(null, "unread")} disabled={data.readCount === 0} className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold text-amber-300 disabled:opacity-40">Mark all unread</button>
+              {selectedIds.length > 0 && <>
+                <button type="button" onClick={() => void update(null, "read", selectedIds)} className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs text-cyan-300">Mark selected read ({selectedIds.length})</button>
+                <button type="button" onClick={() => void update(null, "unread", selectedIds)} className="rounded-xl border border-amber-400/30 px-3 py-2 text-xs text-amber-300">Mark selected unread</button>
+              </>}
+              <button type="button" onClick={() => setSelectedIds(visibleNotifications.map(n=>n.id))} disabled={!visibleNotifications.length} className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)] disabled:opacity-40">Select visible</button>
+              {selectedIds.length>0&&<button type="button" onClick={()=>setSelectedIds([])} className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-muted)]">Clear selection</button>}
+            </div>
           </div>
 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -526,6 +529,7 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
           <div className="divide-y divide-[var(--border-subtle)]">
             {visibleNotifications.map((notice) => (
               <article key={notice.id} className="flex gap-3 p-4 transition hover:bg-[var(--bg-surface-2)]/50 sm:gap-4 sm:p-5">
+                <input type="checkbox" aria-label={`Select notification: ${notice.title}`} checked={selectedIds.includes(notice.id)} onChange={event=>setSelectedIds(current=>event.target.checked?[...current,notice.id]:current.filter(id=>id!==notice.id))} className="mt-2 h-4 w-4 shrink-0 accent-cyan-400" />
                 <span
                   aria-label={notice.readAt ? "Read" : "Unread"}
                   className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${

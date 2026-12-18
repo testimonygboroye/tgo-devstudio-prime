@@ -5,6 +5,7 @@ import SiteHeader from "@/components/public/SiteHeader";
 import SiteFooter from "@/components/public/SiteFooter";
 import WorkspacesClient from "@/components/workspaces/WorkspacesClient";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
+import AnalyticsTracker from "@/components/public/AnalyticsTracker";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Universal Workspaces | TGO DevStudio", robots: { index: false, follow: false, noarchive: true } };
@@ -23,6 +24,7 @@ export default async function UniversalWorkspacesPage() {
       {isClient
         ? <><ClientPortalNav name={session.user.name} email={session.user.email} /><NotificationBell href="/client/notifications" /></>
         : <><SiteHeader /><NotificationBell href="/workforce/notifications" /></>}
+      <AnalyticsTracker surface={isClient ? "client" : "admin"} />
       <WorkspacesClient />
       <SiteFooter />
     </div>

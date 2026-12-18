@@ -49,6 +49,7 @@ jobs:
             "/api/cron/support-escalation"
             "/api/cron/engagement-expiry"
             "/api/cron/analytics-snapshot"
+            "/api/cron/scheduled-operations"
             "/api/cron/ai-workforce"
             "/api/cron/ai-chat-recovery"
           )

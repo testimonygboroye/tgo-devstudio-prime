@@ -5,6 +5,8 @@ import { logAuditAction } from "@/lib/audit/logAction";
 import jwt from "jsonwebtoken";
 import { connectToDatabase } from "@/lib/db";
 import PrelaunchControl from "@/models/PrelaunchControl";
+import WebsiteAccessControl from "@/models/WebsiteAccessControl";
+import HostRoutingConfig from "@/models/HostRoutingConfig";
 
 const INTERNAL_ADMIN_SEGMENT = "admin";
 const STATE_CHANGING_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
@@ -26,7 +28,6 @@ const PUBLIC_SUBMISSION_PATTERNS = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-
   if (pathname.startsWith("/api/")) {
     if (STATE_CHANGING_METHODS.includes(request.method) && !verifyRequestOrigin(request)) {
       return csrfRejectionResponse();
@@ -49,6 +50,34 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Optional one-way production host routing. Disabled until the founder explicitly enables it.
+  const hostname = request.nextUrl.hostname.toLowerCase();
+  const isVercelProduction = hostname === "tgo-devstudio-prime.vercel.app";
+  const isRenderProduction = hostname === "tgo-devstudio-prime.onrender.com";
+  if (isVercelProduction || isRenderProduction) {
+    try {
+      await connectToDatabase();
+      const routing = await HostRoutingConfig.findOne({ key: "global" }).select("direction").lean();
+      const shouldRedirect = (isVercelProduction && routing?.direction === "vercel_to_render")
+        || (isRenderProduction && routing?.direction === "render_to_vercel");
+      if (shouldRedirect) {
+        const target = isVercelProduction ? "https://tgo-devstudio-prime.onrender.com" : "https://tgo-devstudio-prime.vercel.app";
+        return NextResponse.redirect(new URL(pathname + request.nextUrl.search, target), 307);
+      }
+    } catch {
+      // Fail open: if shared routing config is unavailable, both hosts keep serving pages.
+    }
+  }
+
+  let accessMode: "legacy" | "locked" | "unlocked" = "legacy";
+  try {
+    await connectToDatabase();
+    const access = await WebsiteAccessControl.findOne({ key: "global" }).select("mode").lean();
+    if (access?.mode === "locked" || access?.mode === "unlocked") accessMode = access.mode;
+  } catch {
+    // Preserve the existing environment-controlled gate if the access state cannot be read.
+  }
+
   // The prelaunch page and access exchange must remain reachable without a device grant.
   const publicGatePaths = ["/prelaunch", "/page-locked", "/preview-access"];
   const isPublicGatePath = publicGatePaths.some((path) => pathname === path || pathname.startsWith(path + "/"));
@@ -57,7 +86,12 @@ export async function proxy(request: NextRequest) {
     /\.(?:avif|css|gif|ico|jpe?g|js|json|map|png|svg|txt|webmanifest|webp|woff2?|ttf|xml)$/i.test(pathname) ||
     ["/opengraph-image", "/twitter-image", "/apple-icon", "/icon", "/favicon.ico", "/manifest.json", "/offline.html", "/robots.txt", "/sitemap.xml"].includes(pathname);
 
-  if (!isPublicGatePath && !isStaticAsset && process.env.PRELAUNCH_GATE_ENABLED !== "false") {
+  if (accessMode === "unlocked" && isPublicGatePath) {
+    return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+  }
+
+  const gateEnabled = accessMode === "locked" || (accessMode === "legacy" && process.env.PRELAUNCH_GATE_ENABLED !== "false");
+  if (!isPublicGatePath && !isStaticAsset && gateEnabled) {
     const token = request.cookies.get("tgo_founder_device_access")?.value;
     let validDevice = false;
 

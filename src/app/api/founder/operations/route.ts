@@ -1,0 +1,154 @@
+import { randomBytes, createHash, randomUUID } from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { connectToDatabase } from "@/lib/db";
+import { getAuthenticatedSession, type AuthenticatedSession } from "@/lib/auth/session";
+import { unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
+import { verifyPassword } from "@/lib/auth/passwords";
+import { sendNotificationEmail } from "@/lib/email/sendEmail";
+import { logAuditAction } from "@/lib/audit/logAction";
+import { notifyFounders } from "@/lib/platform/notifications";
+import { getAdminBasePath } from "@/lib/adminPath";
+import ScheduledOperation, { type ScheduledOperationKind } from "@/models/ScheduledOperation";
+import User from "@/models/User";
+
+export const dynamic = "force-dynamic";
+const permissionByKind: Record<string,string> = {
+  analytics_rollover: "founder.analytics.rollover",
+  site_lock: "founder.website.access.manage",
+  site_unlock: "founder.website.access.manage",
+  account_deletion: "founder.accounts.delete",
+};
+const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+function canManageKind(session: AuthenticatedSession, kind: string, executeAt?: Date, createdAt?: Date) {
+  if (session?.role?.isFounderRole || session?.role?.featurePermissions?.includes("founder.operations.manage")) return true;
+  const permissions: string[] = session?.role?.featurePermissions || [];
+  if (kind === "site_lock" || kind === "site_unlock") {
+    return permissions.includes("founder.website.access.manage") || (Boolean(executeAt && executeAt.getTime() > (createdAt?.getTime() ?? Date.now())) && permissions.includes("founder.website.access.schedule"));
+  }
+  return permissions.includes(permissionByKind[kind]);
+}
+function parseExecutionTime(value: unknown) {
+  const date = new Date(String(value || ""));
+  if (Number.isNaN(date.getTime()) || date.getTime() < Date.now() - 30_000) return null;
+  return date;
+}
+async function sendConfirmation(request: NextRequest, email: string, name: string, kind: string, operationKey: string, token: string, executeAt: Date) {
+  const confirmUrl = new URL("/founder-confirmation", request.nextUrl.origin);
+  confirmUrl.searchParams.set("operation", operationKey);
+  confirmUrl.searchParams.set("token", token);
+  return sendNotificationEmail({
+    toEmail: email,
+    toName: name,
+    subject: "Confirm a sensitive TGO DevStudio operation",
+    htmlContent: `<p>A sensitive operation was requested for your TGO DevStudio account.</p><p>Operation: <strong>${kind.replace(/_/g," ")}</strong></p><p>Scheduled time: <strong>${executeAt.toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} (Africa/Lagos)</strong></p><p>This link expires in 20 minutes, is single-use and is tied to this exact operation.</p><p><a href="${confirmUrl.toString()}">Review and confirm operation</a></p><p>Your password is never included in this email. If you did not request this, ignore the email and cancel the operation in Scheduled Operations.</p>`,
+  });
+}
+
+export async function GET(request: NextRequest) {
+  const session = await getAuthenticatedSession(request);
+  if (!session) return unauthorizedResponse();
+  const hasAnyPermission = [...Object.values(permissionByKind), "founder.website.access.schedule"].some((permission) => session.role.featurePermissions?.includes(permission));
+  if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.operations.manage") && !hasAnyPermission) return forbiddenResponse("Founder operations access required.");
+  await connectToDatabase();
+  const records = await ScheduledOperation.find().sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
+  const canViewAll = session.role.isFounderRole || session.role.featurePermissions?.includes("founder.operations.manage");
+  const visibleRecords = records.filter((operation) => canViewAll || canManageKind(session, operation.kind, operation.executeAt, operation.createdAt));
+  const creatorIds = [...new Set(visibleRecords.map((operation) => operation.createdBy))];
+  const creators = await User.find({ _id: { $in: creatorIds } }).select("name email").lean();
+  const creatorMap = new Map(creators.map((creator) => [String(creator._id), { name: creator.name, email: creator.email }]));
+  const canViewDeletionDetails = canViewAll || session.role.featurePermissions?.includes("founder.accounts.delete") || session.role.isFounderRole;
+  const operations = visibleRecords.map((operation) => {
+    const payload = operation.kind === "account_deletion"
+      ? { selectedCount: Array.isArray((operation.payload as Record<string, unknown>)?.userIds) ? ((operation.payload as Record<string, unknown>).userIds as unknown[]).length : 0 }
+      : operation.payload;
+    const result = operation.kind === "account_deletion" && !canViewDeletionDetails
+      ? { requested: operation.result?.requested, deleted: operation.result?.deleted, protectedFounderAccounts: operation.result?.protectedFounderAccounts }
+      : operation.result;
+    return { ...operation, payload, result, initiator: creatorMap.get(operation.createdBy) || { name: "Deleted / unavailable account", email: "" } };
+  });
+  return NextResponse.json({ status: "ok", operations }, { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(request: NextRequest) {
+  const session = await getAuthenticatedSession(request);
+  if (!session) return unauthorizedResponse();
+  const body = await request.json().catch(() => null);
+  const kind = body?.kind as ScheduledOperationKind;
+  if (!permissionByKind[kind]) return NextResponse.json({ error: "Unsupported operation." }, { status: 400 });
+  const requestedTime = parseExecutionTime(body.executeAt);
+  if (!requestedTime) return NextResponse.json({ error: "Choose a valid execution date and time." }, { status: 400 });
+  if (!canManageKind(session, kind, requestedTime)) return forbiddenResponse("You have not been granted permission for this operation at the selected time.");
+  if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
+  if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
+  const executeAt = requestedTime;
+  if (kind === "account_deletion" && (!Array.isArray(body.payload?.userIds) || !body.payload.userIds.length)) return NextResponse.json({ error: "Select at least one account." }, { status: 400 });
+
+  await connectToDatabase();
+  const operationKey = randomUUID();
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
+  const operation = await ScheduledOperation.create({ operationKey, kind, status: "pending_confirmation", executeAt, payload: body.payload || {}, createdBy: String(session.user._id), confirmationTokenHash: hash(token), confirmationExpiresAt: expiresAt });
+  const mail = await sendConfirmation(request, session.user.email, session.user.name, kind, operationKey, token, executeAt);
+  if (!mail.success) {
+    await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Confirmation email could not be delivered." }, $unset: { confirmationTokenHash: 1 } });
+    return NextResponse.json({ error: "Confirmation email could not be sent. The operation was not scheduled.", detail: mail.error }, { status: 503 });
+  }
+  await logAuditAction({ actorId: String(session.user._id), method: "POST", path: "/api/founder/operations" });
+  void notifyFounders({ category: "system", title: "Sensitive operation awaiting confirmation", body: `${kind.replace(/_/g," ")} was requested for ${executeAt.toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} (Africa/Lagos).`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "Review operation", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation.id) }).catch(() => undefined);
+  return NextResponse.json({ status: "confirmation_sent", operationKey, confirmationExpiresAt: expiresAt.toISOString() }, { status: 201 });
+}
+
+export async function PATCH(request: NextRequest) {
+  const session = await getAuthenticatedSession(request);
+  if (!session) return unauthorizedResponse();
+  const body = await request.json().catch(() => null);
+  if (typeof body?.operationKey !== "string") return NextResponse.json({ error: "Operation key required." }, { status: 400 });
+  await connectToDatabase();
+  const operation = await ScheduledOperation.findOne({ operationKey: body.operationKey, status: { $in: ["scheduled","pending_confirmation"] } }).select("+confirmationTokenHash");
+  if (!operation) return NextResponse.json({ error: "Only pending or scheduled operations can be edited." }, { status: 409 });
+  const executeAt = parseExecutionTime(body.executeAt);
+  if (!executeAt) return NextResponse.json({ error: "Choose a valid future execution date and time." }, { status: 400 });
+  if (!canManageKind(session, operation.kind, executeAt)) return forbiddenResponse("You do not have permission to edit this operation at the selected time.");
+  if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
+  if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
+  operation.status = "pending_confirmation";
+  operation.createdBy = String(session.user._id);
+  operation.executeAt = executeAt;
+  operation.confirmationTokenHash = hash(token);
+  operation.confirmationExpiresAt = expiresAt;
+  operation.confirmationUsedAt = undefined;
+  operation.confirmedAt = undefined;
+  operation.lastError = undefined;
+  await operation.save();
+  const mail = await sendConfirmation(request, session.user.email, session.user.name, operation.kind, operation.operationKey, token, executeAt);
+  if (!mail.success) {
+    operation.status = "failed";
+    operation.confirmationTokenHash = undefined;
+    operation.lastError = "Updated confirmation email could not be delivered.";
+    await operation.save();
+    return NextResponse.json({ error: "The new confirmation email could not be sent. The old confirmation link has been invalidated and this operation was stopped.", detail: mail.error }, { status: 503 });
+  }
+  await logAuditAction({ actorId: String(session.user._id), method: "PATCH", path: "/api/founder/operations" });
+  return NextResponse.json({ status: "confirmation_sent", operationKey: operation.operationKey, confirmationExpiresAt: expiresAt.toISOString() });
+}
+
+export async function DELETE(request: NextRequest) {
+  const session = await getAuthenticatedSession(request);
+  if (!session) return unauthorizedResponse();
+  const { operationKey } = await request.json().catch(() => ({}));
+  if (typeof operationKey !== "string") return NextResponse.json({ error: "Operation key required." }, { status: 400 });
+  await connectToDatabase();
+  const operation = await ScheduledOperation.findOne({ operationKey, status: { $in: ["pending_confirmation","scheduled"] } });
+  if (!operation) return NextResponse.json({ error: "Operation cannot be cancelled because it is no longer pending." }, { status: 409 });
+  const isScheduledSiteChange = (operation.kind === "site_lock" || operation.kind === "site_unlock") && operation.executeAt.getTime() > operation.createdAt.getTime() && session.role.featurePermissions?.includes("founder.website.access.schedule");
+  if (!canManageKind(session, operation.kind, operation.executeAt, operation.createdAt) && !isScheduledSiteChange && !session.role.featurePermissions?.includes("founder.operations.manage") && !session.role.isFounderRole) return forbiddenResponse("You do not have permission to cancel this operation.");
+  operation.status = "cancelled";
+  operation.cancelledAt = new Date();
+  operation.confirmationTokenHash = undefined;
+  await operation.save();
+  await logAuditAction({ actorId: String(session.user._id), method: "DELETE", path: "/api/founder/operations" });
+  void notifyFounders({ category: "system", title: "Scheduled operation cancelled", body: `${operation.kind.replace(/_/g," ")} was cancelled.`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "View operations", priority: "normal", sourceType: "ScheduledOperation", sourceId: String(operation.id) }).catch(() => undefined);
+  return NextResponse.json({ status: "cancelled" });
+}

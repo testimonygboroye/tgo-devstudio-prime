@@ -17,7 +17,7 @@ export default async function NewRolePage() {
       <p className="font-mono text-xs uppercase tracking-widest text-neutral-400">Admin</p>
       <h1 className="mt-1 text-3xl font-bold brand-gradient-text">New Role</h1>
       <div className="mt-8">
-        <RoleForm mode="create" />
+        <RoleForm mode="create" canDelegateFounderPermissions={session.role.isFounderRole === true} />
       </div>
     </div>
   );

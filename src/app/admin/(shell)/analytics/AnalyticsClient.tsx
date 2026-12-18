@@ -203,6 +203,8 @@ export default function AnalyticsClient() {
   const [data, setData] =
     useState<AnalyticsResponse | null>(null);
 
+  const [surface, setSurface] = useState("all");
+
   const [isLoading, setIsLoading] =
     useState(true);
 
@@ -274,6 +276,7 @@ export default function AnalyticsClient() {
     const params = new URLSearchParams();
 
     params.set("limit", "250");
+    params.set("surface", surface);
 
     if (host) params.set("host", host);
     if (provider) params.set("provider", provider);
@@ -315,6 +318,7 @@ export default function AnalyticsClient() {
     search,
     from,
     to,
+    surface,
   ]);
 
   useEffect(() => {
@@ -407,6 +411,10 @@ export default function AnalyticsClient() {
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-800 bg-base-900/60 p-3">
+        <label className="text-sm font-medium text-neutral-300">Analytics source <select value={surface} onChange={(event) => setSurface(event.target.value)} className="ml-2 rounded-lg border border-base-700 bg-base-950 px-3 py-2 text-sm text-white"><option value="all">Overall · entire platform</option><option value="public">Public website</option><option value="client">Client portal</option><option value="admin">Admin portal</option></select></label>
+        <span className="text-xs text-neutral-500">Admin pages and admin workforce activity are included in Admin portal analytics.</span>
+      </div>
       <p className="text-xs leading-relaxed text-neutral-500">Unique visitor counts represent browser profiles, not verified individual people. A person using another browser, private browsing, a different domain, or cleared site storage can appear as a separate visitor.</p>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-800/80 bg-base-900/70 px-4 py-3" aria-live="polite">
         <span className="text-xs text-neutral-500">

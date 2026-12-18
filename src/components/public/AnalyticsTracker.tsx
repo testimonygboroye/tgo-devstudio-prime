@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useReportWebVitals } from "next/web-vitals";
 
-type QueuedView = { eventId: string; visitorId: string; sessionId: string; path: string; url: string; metadata: Record<string, unknown> };
+type AnalyticsSurface = "public" | "client" | "admin";
+type QueuedView = { eventId: string; visitorId: string; sessionId: string; path: string; url: string; surface: AnalyticsSurface; metadata: Record<string, unknown> };
 const QUEUE_KEY = "tgo-analytics-queue-v1";
 const VISITOR_KEY = "tgo-analytics-visitor-v1";
 const SESSION_KEY = "tgo-analytics-session-v1";
@@ -35,7 +36,7 @@ async function flushQueue() {
 
 type TrackedEventName = "whatsapp_click" | "email_click" | "book_call_click" | "calendly_event_scheduled" | "contact_cta_click" | "portfolio_click" | "service_click" | "newsletter_signup_click" | "cta_click";
 
-function trackInteraction(eventName: TrackedEventName, target?: string) {
+function trackInteraction(eventName: TrackedEventName, surface: AnalyticsSurface, target?: string) {
   try {
     const visitorId = stableId(localStorage, VISITOR_KEY);
     const sessionId = stableId(sessionStorage, SESSION_KEY);
@@ -50,6 +51,7 @@ function trackInteraction(eventName: TrackedEventName, target?: string) {
         visitorId,
         sessionId,
         eventName,
+        surface,
         path: window.location.pathname,
         target,
       }),
@@ -59,7 +61,7 @@ function trackInteraction(eventName: TrackedEventName, target?: string) {
   }
 }
 
-export default function AnalyticsTracker() {
+export default function AnalyticsTracker({ surface = "public" }: { surface?: AnalyticsSurface }) {
   const pathname = usePathname();
 
   useReportWebVitals((metric) => {
@@ -77,6 +79,7 @@ export default function AnalyticsTracker() {
           visitorId,
           sessionId,
           eventName: "web_vital",
+          surface,
           metricName: metric.name,
           metricValue: metric.value,
           metricRating: "rating" in metric ? metric.rating : undefined,
@@ -101,7 +104,7 @@ export default function AnalyticsTracker() {
       const params = url.searchParams;
       const isStandalonePwa = window.matchMedia?.("(display-mode: standalone)").matches || Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
       const entry: QueuedView = {
-        eventId: makeId(), visitorId, sessionId, path: decodeURIComponent(pathname), url: window.location.href,
+        eventId: makeId(), visitorId, sessionId, path: decodeURIComponent(pathname), url: window.location.href, surface,
         metadata: {
           language: navigator.language || undefined, languages: Array.isArray(navigator.languages) ? navigator.languages : undefined,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
@@ -113,7 +116,7 @@ export default function AnalyticsTracker() {
       };
       const queue = readQueue(); queue.push(entry); localStorage.setItem(QUEUE_KEY, JSON.stringify(queue.slice(-100))); void flushQueue();
     } catch { /* Tracking must never disrupt page rendering. */ }
-  }, [pathname]);
+  }, [pathname, surface]);
   useEffect(() => {
     const retry = () => void flushQueue();
     window.addEventListener("online", retry); window.addEventListener("pageshow", retry); document.addEventListener("visibilitychange", retry);
@@ -131,7 +134,7 @@ export default function AnalyticsTracker() {
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
           keepalive: true,
-          body: JSON.stringify({ visitorId }),
+          body: JSON.stringify({ visitorId, surface }),
         }).catch(() => undefined);
       } catch {
         // Presence reporting must never interrupt the visitor experience.
@@ -148,7 +151,7 @@ export default function AnalyticsTracker() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", heartbeat);
     };
-  }, []);
+  }, [surface]);
 
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
@@ -192,14 +195,14 @@ export default function AnalyticsTracker() {
       const customEvent = target.getAttribute("data-analytics-event");
       if (customEvent === "newsletter_signup_click") eventName = "newsletter_signup_click";
       if (customEvent === "cta_click") eventName = "cta_click";
-      if (eventName) trackInteraction(eventName, eventTarget);
+      if (eventName) trackInteraction(eventName, surface, eventTarget);
     };
 
     const handleCalendlyMessage = (event: MessageEvent) => {
       if (!event.origin.endsWith("calendly.com")) return;
       const payload = event.data as { event?: string } | null;
       if (payload?.event === "calendly.event_scheduled") {
-        trackInteraction("calendly_event_scheduled", "calendly.com");
+        trackInteraction("calendly_event_scheduled", surface, "calendly.com");
       }
     };
 
@@ -209,7 +212,7 @@ export default function AnalyticsTracker() {
       document.removeEventListener("click", handleClick, true);
       window.removeEventListener("message", handleCalendlyMessage);
     };
-  }, []);
+  }, [surface]);
 
   return null;
 }

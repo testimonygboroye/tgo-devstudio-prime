@@ -110,8 +110,9 @@ export async function POST(request: NextRequest) {
     if (isVercelPreview || /HeadlessChrome|PhantomJS|Playwright|Puppeteer/i.test(userAgent) || /bot|crawler|spider|slurp|facebookexternalhit|TelegramBot|Twitterbot|LinkedInBot|Discordbot|Google-InspectionTool/i.test(userAgent)) {
       return NextResponse.json({ status: "ok", ignored: true });
     }
+    const requestedSurface = body?.surface === "client" || body?.surface === "admin" ? body.surface : "public";
     const authenticatedSession = await getAuthenticatedSession(request);
-    if (authenticatedSession) {
+    if (authenticatedSession && authenticatedSession.user.accountType !== "client" && requestedSurface !== "admin") {
       await connectToDatabase();
       await Visitor.updateOne({ visitorId }, { $set: { isInternal: true } });
       await PageView.updateMany({ visitorId }, { $set: { isInternal: true } });
@@ -119,6 +120,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ status: "ok", ignored: true });
     }
 
+    if (!authenticatedSession && requestedSurface === "admin") return NextResponse.json({ status: "ok", ignored: true });
+    if (authenticatedSession?.user.accountType === "client" && requestedSurface === "admin") return NextResponse.json({ status: "ok", ignored: true });
+
+    const resolvedSurface = authenticatedSession && authenticatedSession.user.accountType !== "client" ? "admin" : requestedSurface;
     const parsedUserAgent =
       parseUserAgent(userAgent);
 
@@ -208,7 +213,7 @@ export async function POST(request: NextRequest) {
       const result = await PageView.updateOne(
         { eventId },
         { $setOnInsert: {
-          eventId, path, visitorId, sessionId, userAgent, referrer, isInternal: Boolean(existingVisitor?.isInternal), isSuspectedAutomation,
+          eventId, path, visitorId, sessionId, userAgent, referrer, surface: resolvedSurface, isInternal: resolvedSurface === "admin" ? false : Boolean(existingVisitor?.isInternal), isSuspectedAutomation,
           host: deploymentHost, deploymentProvider, language: client.language,
           deviceType: parsedUserAgent.deviceType, browser: parsedUserAgent.browser,
           operatingSystem: parsedUserAgent.operatingSystem, country: geo.country,

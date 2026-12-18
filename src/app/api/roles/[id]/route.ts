@@ -4,7 +4,7 @@ import Role from "@/models/Role";
 import User from "@/models/User";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse, forbiddenResponse, requireCanManageRoles } from "@/lib/auth/authorize";
-import { sanitizeContentPermissions, sanitizeAnalyticsPermissions } from "@/lib/utils/permissions";
+import { sanitizeContentPermissions, sanitizeAnalyticsPermissions, sanitizeFeaturePermissions } from "@/lib/utils/permissions";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -65,6 +65,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     requiresTwoFactor,
     contentPermissions,
     analyticsPermissions,
+    featurePermissions,
   } = body as {
     name?: string;
     hierarchyLevel?: number;
@@ -74,6 +75,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     requiresTwoFactor?: boolean;
     contentPermissions?: unknown;
     analyticsPermissions?: unknown;
+    featurePermissions?: unknown;
   };
 
   if (name && typeof name === "string" && name.trim().length > 0) {
@@ -107,6 +109,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   }
   if (analyticsPermissions !== undefined) {
     role.analyticsPermissions = sanitizeAnalyticsPermissions(analyticsPermissions);
+  }
+  if (featurePermissions !== undefined) {
+    if (session.role.isFounderRole) role.featurePermissions = sanitizeFeaturePermissions(featurePermissions);
   }
 
   await role.save();

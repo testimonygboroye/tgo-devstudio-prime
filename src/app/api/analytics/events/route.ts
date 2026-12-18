@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { requireContentPermission, unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
 import AnalyticsEvent, { type AnalyticsEventName } from "@/models/AnalyticsEvent";
+import type { AnalyticsSurface } from "@/models/AnalyticsPeriod";
 import { countryName, parseUserAgent } from "@/lib/analytics/visitor";
 import PageView from "@/models/PageView";
 import Visitor from "@/models/Visitor";
@@ -12,11 +13,12 @@ import NewsletterSubscriber from "@/models/NewsletterSubscriber";
 import ConsultationBooking from "@/models/ConsultationBooking";
 import { TRUSTED_ANALYTICS_TRAFFIC_FILTER, getDefaultAnalyticsRange, getUtcDayRange } from "@/lib/analytics/reporting";
 import { getPublicTrafficAggregate } from "@/lib/analytics/aggregate";
+import { ensureActiveAnalyticsPeriod, SURFACES } from "@/lib/analytics/periods";
 
 export const dynamic = "force-dynamic";
 
 const ALLOWED_EVENTS: AnalyticsEventName[] = [
-  "whatsapp_click", "email_click", "book_call_click", "calendly_event_scheduled",
+  "contact_form_submitted", "newsletter_subscribed", "whatsapp_click", "email_click", "book_call_click", "calendly_event_scheduled",
   "contact_cta_click", "portfolio_click", "service_click", "newsletter_signup_click", "cta_click", "web_vital",
 ];
 const ID_PATTERN = /^[a-zA-Z0-9-]{12,80}$/;
@@ -64,14 +66,19 @@ export async function POST(request: NextRequest) {
     const visitorId = request.cookies.get("tgo_visitor_id")?.value || (ID_PATTERN.test(body?.visitorId || "") ? body.visitorId : undefined);
     const sessionId = request.cookies.get("tgo_session_id")?.value || (ID_PATTERN.test(body?.sessionId || "") ? body.sessionId : undefined);
     const eventId = ID_PATTERN.test(body?.eventId || "") ? body.eventId : randomUUID();
+    const requestedSurface = body?.surface === "client" || body?.surface === "admin" ? body.surface : "public";
     await connectToDatabase();
 
-    if (session) {
+    if (session && session.user.accountType !== "client" && requestedSurface !== "admin") {
       if (visitorId) {
         await AnalyticsEvent.updateMany({ visitorId }, { $set: { isInternal: true } });
       }
       return NextResponse.json({ status: "ok", ignored: true });
     }
+
+    if (!session && requestedSurface === "admin") return NextResponse.json({ status: "ok", ignored: true });
+    if (session?.user.accountType === "client" && requestedSurface === "admin") return NextResponse.json({ status: "ok", ignored: true });
+    const resolvedSurface = session && session.user.accountType !== "client" ? "admin" : requestedSurface;
 
     const knownVisitor = visitorId
       ? await Visitor.findOne({ visitorId }).select("isInternal").lean()
@@ -83,6 +90,7 @@ export async function POST(request: NextRequest) {
         $setOnInsert: {
           eventId,
           eventName,
+          surface: resolvedSurface,
           visitorId,
           sessionId,
           path: safePath(body?.path),
@@ -94,7 +102,7 @@ export async function POST(request: NextRequest) {
           metricValue,
           metricRating,
           deviceType: eventName === "web_vital" ? parseUserAgent(userAgent).deviceType : undefined,
-          isInternal: Boolean(knownVisitor?.isInternal),
+          isInternal: resolvedSurface === "admin" ? false : Boolean(knownVisitor?.isInternal),
         },
       },
       { upsert: true, setDefaultsOnInsert: true }
@@ -110,7 +118,7 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const session = await getAuthenticatedSession(request);
   if (!session) return unauthorizedResponse();
-  if (!requireContentPermission(session, "contactSubmissions", "viewAnalytics")) {
+  if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.analytics.view") && !requireContentPermission(session, "contactSubmissions", "viewAnalytics")) {
     return forbiddenResponse("You do not have permission to view analytics.");
   }
 
@@ -148,36 +156,50 @@ export async function GET(request: NextRequest) {
   }
   const durationMs = end.getTime() - start.getTime();
   const range = isCustomRange ? "custom" : rangeParam;
-  const trustedTrafficFilter = TRUSTED_ANALYTICS_TRAFFIC_FILTER;
+  const surfaceParam = new URL(request.url).searchParams.get("surface") || "all";
+  const allowedSurfaces = ["public", "client", "admin"];
+  await connectToDatabase();
+  const surfaceFilter = allowedSurfaces.includes(surfaceParam) ? { surface: surfaceParam } : { surface: { $in: allowedSurfaces } };
+  const selectedSurfaces = allowedSurfaces.includes(surfaceParam) ? [surfaceParam] : SURFACES;
+  const activePeriods = await Promise.all(selectedSurfaces.map((surface) => ensureActiveAnalyticsPeriod(surface as AnalyticsSurface)));
+  const activePeriodMatch = { $or: activePeriods.map((period) => ({ surface: period.surface, createdAt: { $gte: period.startedAt } })) };
+  const publicPeriodStart = activePeriods.find((period) => period.surface === "public")?.startedAt || new Date(0);
+  const trustedTrafficFilter = { ...TRUSTED_ANALYTICS_TRAFFIC_FILTER, ...surfaceFilter, ...activePeriodMatch };
   const match = { ...trustedTrafficFilter, createdAt: { $gte: start, $lt: end } };
   const bucketFormat = durationMs <= 48 * 60 * 60 * 1000 ? "%Y-%m-%d %H:00" : "%Y-%m-%d";
 
-  await connectToDatabase();
-  const trustedVisitorIds = await PageView.distinct("visitorId", trustedTrafficFilter);
+  const trustedVisitorIds = await PageView.distinct("visitorId", trustedTrafficFilter as never);
   const eventMatch = {
+    ...surfaceFilter,
     createdAt: { $gte: start, $lt: end },
     isInternal: { $ne: true },
-    $or: [
-      { visitorId: { $exists: false } },
-      { visitorId: { $in: trustedVisitorIds } },
+    $and: [
+      activePeriodMatch,
+      { $or: [
+        { visitorId: { $exists: false } },
+        { visitorId: { $in: trustedVisitorIds } },
+      ] },
     ],
   };
-  const [sharedTraffic, eventGroups, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings] = await Promise.all([
+  const [sharedTraffic, eventGroups, webVitals, contactSubmissions, newsletterSubscriptions, completedBookings, portalConversionGroups] = await Promise.all([
     getPublicTrafficAggregate(match, { bucketFormat }),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, eventName: { $ne: "web_vital" } } }, { $group: { _id: "$eventName", count: { $sum: 1 } } }, { $project: { _id: 0, eventName: "$_id", count: 1 } }, { $sort: { count: -1 } }]),
     AnalyticsEvent.aggregate([{ $match: { ...eventMatch, visitorId: { $in: trustedVisitorIds }, eventName: "web_vital", metricName: { $exists: true }, metricValue: { $exists: true } } }, { $group: { _id: { metricName: "$metricName", deviceType: "$deviceType" }, samples: { $sum: 1 }, average: { $avg: "$metricValue" }, worst: { $max: "$metricValue" } } }, { $project: { _id: 0, metricName: "$_id.metricName", deviceType: "$_id.deviceType", samples: 1, average: { $round: ["$average", 2] }, worst: { $round: ["$worst", 2] } } }, { $sort: { metricName: 1, deviceType: 1 } }]),
-    ContactSubmission.countDocuments({ createdAt: { $gte: start, $lt: end } }),
-    NewsletterSubscriber.countDocuments({
+    surfaceParam === "all" || surfaceParam === "public" ? ContactSubmission.countDocuments({ createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }) : Promise.resolve(0),
+    surfaceParam === "all" || surfaceParam === "public" ? NewsletterSubscriber.countDocuments({
       status: "subscribed",
-      $or: [{ createdAt: { $gte: start, $lt: end } }, { updatedAt: { $gte: start, $lt: end } }],
-    }),
-    ConsultationBooking.countDocuments({
+      $or: [{ createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }, { updatedAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end } }],
+    }) : Promise.resolve(0),
+    surfaceParam === "all" || surfaceParam === "public" ? ConsultationBooking.countDocuments({
       status: { $in: ["confirmed", "completed"] },
-      createdAt: { $gte: start, $lt: end },
-    }),
+      createdAt: { $gte: start > publicPeriodStart ? start : publicPeriodStart, $lt: end },
+    }) : Promise.resolve(0),
+    AnalyticsEvent.aggregate([{ $match: { ...eventMatch, surface: { $in: ["client", "admin"] }, eventName: { $in: ["contact_form_submitted", "newsletter_subscribed", "calendly_event_scheduled"] } } }, { $group: { _id: "$surface", count: { $sum: 1 } } }]),
   ]);
 
-  const conversions = contactSubmissions + newsletterSubscriptions + completedBookings;
+  const publicConversions = contactSubmissions + newsletterSubscriptions + completedBookings;
+  const portalConversions = portalConversionGroups.reduce((sum: number, row: { _id: string; count: number }) => sum + Number(row.count), 0);
+  const conversions = publicConversions + portalConversions;
   return NextResponse.json({
     status: "ok",
     range,
@@ -192,6 +214,7 @@ export async function GET(request: NextRequest) {
       newsletterSubscriptions,
       completedBookings,
       conversions,
+      conversionRate: sharedTraffic.uniqueVisitors ? Number(((conversions / sharedTraffic.uniqueVisitors) * 100).toFixed(2)) : 0,
     },
     events: eventGroups,
     webVitals,

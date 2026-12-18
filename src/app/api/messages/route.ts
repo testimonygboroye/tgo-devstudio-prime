@@ -19,18 +19,29 @@ export async function GET(request: NextRequest) {
   if (status) filter.status = status;
 
   const messages = await Message.find(filter).sort({ createdAt: -1 }).lean();
-  await Promise.all(messages.filter((message) => message.status !== "archived").map((message) => PlatformNotification.updateOne(
-    { recipientId: message.recipient, sourceType: "Message", sourceId: String(message._id) },
-    { $setOnInsert: {
-      category: "messages", title: message.title || "New message", body: message.body || "You have a new message.",
-      href: getAdminBasePath() + "/messages", actionLabel: message.type === "roleChangeRequest" ? "Review request" : "Open message",
-      priority: "normal", requiresAction: message.type === "roleChangeRequest", status: "open",
+  const legacyMessages = messages.filter((message) => message.status !== "archived");
+  if (legacyMessages.length) {
+    const sourceIds = legacyMessages.map((message) => String(message._id));
+    const existing = await PlatformNotification.find({ recipientId: session.user._id, sourceType: "Message", sourceId: { $in: sourceIds } }).select("sourceId").lean();
+    const existingIds = new Set(existing.map((notification) => String(notification.sourceId)));
+    const missing = legacyMessages.filter((message) => !existingIds.has(String(message._id)));
+    await Promise.all(missing.map((message) => PlatformNotification.create({
+      recipientId: message.recipient,
+      category: "messages",
+      title: message.title || "New message",
+      body: message.body || "You have a new message.",
+      href: getAdminBasePath() + "/messages",
+      actionLabel: message.type === "roleChangeRequest" ? "Review request" : "Open message",
+      priority: "normal",
+      requiresAction: message.type === "roleChangeRequest",
+      status: "open",
       readAt: message.status === "read" ? message.updatedAt : undefined,
-      dedupeKey: "message:" + String(message._id), sourceType: "Message", sourceId: String(message._id),
+      dedupeKey: "message:" + String(message._id),
+      sourceType: "Message",
+      sourceId: String(message._id),
       metadata: { messageType: message.type, relatedId: message.relatedId ? String(message.relatedId) : undefined },
-    } },
-    { upsert: true },
-  )));
+    })));
+  }
 
   return NextResponse.json({ status: "ok", messages });
 }

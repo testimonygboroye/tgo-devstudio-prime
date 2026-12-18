@@ -76,12 +76,18 @@ export function getHostingRuntime(hostValue?: string): HostingRuntime {
 }
 
 export function getHostingProviderOrder(): string[] {
+  // Preserve the founder's deployment preference. Future providers are
+  // appended after the three current hosts unless explicitly registered
+  // with a lower operational priority by the platform owner.
   const defaults = ["vercel", "render", "netlify"];
   try {
     const configured = JSON.parse(process.env.TGO_HOST_PRIORITY_ORDER || "[]");
     if (!Array.isArray(configured)) return defaults;
-    const order = configured.filter((item): item is string => typeof item === "string" && item.trim()).map((item) => item.trim());
-    return [...new Set([...order, ...defaults])];
+    const futureProviders = configured
+      .filter((item): item is string => typeof item === "string" && item.trim())
+      .map((item) => item.trim())
+      .filter((item) => !defaults.includes(item));
+    return [...defaults, ...new Set(futureProviders)];
   } catch {
     return defaults;
   }

@@ -8,6 +8,8 @@ import WorkspaceMembership from "@/models/WorkspaceMembership";
 import Message from "@/models/Message";
 import PlatformNotification from "@/models/PlatformNotification";
 import AccountDeletionArchive from "@/models/AccountDeletionArchive";
+import ClientProfile from "@/models/ClientProfile";
+import EmployeeProfile from "@/models/EmployeeProfile";
 import Role from "@/models/Role";
 import { rolloverAnalytics } from "@/lib/analytics/periods";
 import { logAuditAction } from "@/lib/audit/logAction";

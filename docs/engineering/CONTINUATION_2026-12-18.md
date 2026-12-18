@@ -47,3 +47,38 @@ No auth, permission, tenant isolation, user data, secrets, migrations or product
 - Main: buildable at the inspected commit; live browser smoke and Vercel verification remain outstanding.
 
 Next: review PR #181; resolve PR #174's branch conflict and Vercel 402 access; require explicit owner authorization before continuing Prime's new operations/messaging feature work.
+
+## Follow-on engineering run — 18 December 2026, 16:03 WAT
+
+### Repository baseline and implementation
+
+- Inspected default branch main at [871e59f010cc96cee55b37327d4c6a6710edad46](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/871e59f010cc96cee55b37327d4c6a6710edad46), README, package scripts, current proxy/admin routing, security helpers, open PR inventory and CI.
+- New maintenance branch: fix/security-sign-admin-rewrite-marker-20261218.
+- New review PR: [#182](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/182), head [2f533960271f84153f7f2e1d3595bee98c249bc4](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/2f533960271f84153f7f2e1d3595bee98c249bc4).
+- Changed files:
+  - proxy.ts — replaced the caller-spoofable static internal-admin rewrite marker with a signed marker bound to the configured public admin path and exact internal target.
+  - src/lib/security/adminRewrite.ts — added short-lived HMAC-SHA256 marker creation/verification and strict source-to-target mapping, using the existing JWT_ACCESS_SECRET.
+  - src/lib/security/adminRewrite.test.ts — added five tests for signature integrity, altered paths, missing secrets, expiry/future timestamps and route mapping.
+- User-visible/security result: a client-supplied x-tgo-internal-admin-rewrite: 1 header can no longer bypass the hidden /admin path guard. Existing admin session checks are unchanged. No dependency or new product page/module was added.
+
+### Verification
+
+- [CI #50323094779](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50323094779): passed — unit tests, ESLint, TypeScript check and production build.
+- [Semgrep #50323095048](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50323095048): passed.
+- Browser E2E steps were skipped by the existing gate-aware CI path because no explicitly selected live public deployment was available; this PR does not claim live browser verification.
+- Existing [PR #181](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/181), head 876605a46e2ddc0894c75d5932eb5ba88afc2721, passed CI [#50314283203](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283203) and Semgrep [#50314283336](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50314283336).
+
+### Existing failures and corrected diagnosis
+
+- Main CI [#50260740338](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50260740338) passed unit tests, lint, typecheck and production build, then failed 12 live Playwright smoke tests against the currently published Render/Vercel sites. This is a live-environment/browser-smoke mismatch, not a failed local production build. PR #181's gate-aware path passes when no explicit healthy public deployment is available.
+- Existing [PR #177](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/177) remains non-mergeable and fails its production build on its stale head 4073778f4e15ec04e49661368b205bec4ec45464 (base SHA b55e441a616bb314bb59816df1254efa8336609c). Its branch cannot resolve ScheduledOperation, WebsiteAccessControl and analytics periods imports. Those files are present on current main; the earlier report's claim that they were missing from current main is superseded. Refresh/rebase the old branch before further review.
+- [PR #176](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/176) remains an existing feature-expansion PR and was not modified under Prime's maintenance-only scope.
+
+### Security, release state and continuation
+
+- No credentials, secret values or production data were exposed or changed. No database migration, merge, deployment or paid dependency.
+- PR #182: committed on the review branch, open/unmerged/undeployed.
+- PR #181: committed, open/unmerged/undeployed.
+- PR #177: committed but stale/non-mergeable; not merged or deployed.
+- Main CI live-browser blocker remains; exact owner action is to restore a healthy, explicitly selected public deployment or refresh the prelaunch/live smoke expectations against the intended published state.
+- Next: review PR #182, refresh PR #177 only if its broader feature scope is separately authorized, and continue maintenance checks without merging or deploying.

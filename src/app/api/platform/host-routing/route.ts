@@ -4,7 +4,7 @@ import { getServerSession } from "@/lib/auth/serverSession";
 import HostRoutingConfig, { type HostRoutingDirection } from "@/models/HostRoutingConfig";
 
 export const dynamic = "force-dynamic";
-const DIRECTIONS: HostRoutingDirection[] = ["disabled", "vercel_to_render", "render_to_vercel"];
+const DIRECTIONS: HostRoutingDirection[] = ["disabled", "vercel_to_render", "render_to_vercel", "vercel_to_netlify", "netlify_to_vercel", "render_to_netlify", "netlify_to_render"];
 
 export async function GET() {
   await connectToDatabase();
@@ -22,7 +22,7 @@ export async function PATCH(request: NextRequest) {
   if (!canManage) return NextResponse.json({ error: "Website access management permission required." }, { status: 403 });
   const body = await request.json().catch(() => null);
   const direction = body?.direction as HostRoutingDirection;
-  if (!DIRECTIONS.includes(direction)) return NextResponse.json({ error: "Choose one routing direction or disable routing." }, { status: 400 });
+  if (!DIRECTIONS.includes(direction)) return NextResponse.json({ error: "Choose one source-to-destination routing direction or disable routing." }, { status: 400 });
   await connectToDatabase();
   const config = await HostRoutingConfig.findOneAndUpdate(
     { key: "global" },

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createAdminRewriteMarker, getInternalAdminRewriteTarget, verifyAdminRewriteMarker } from "@/lib/security/adminRewrite";
 import { verifyRequestOrigin, csrfRejectionResponse } from "@/lib/security/csrf";
 import { verifyAccessToken } from "@/lib/auth/jwt";
 import { logAuditAction } from "@/lib/audit/logAction";
@@ -49,10 +50,6 @@ export async function proxy(request: NextRequest) {
     }
     return NextResponse.next();
   }
-
-  // A rewrite to the private admin route re-enters the proxy. The marker is only
-  // used to distinguish that internal rewrite; the admin layout still enforces auth.
-  const isInternalAdminRewrite = request.headers.get("x-tgo-internal-admin-rewrite") === "1";
 
   // Optional one-way routing across all three production hosts. Exactly one
   // source-to-destination direction can be active, preventing redirect loops.
@@ -151,6 +148,18 @@ export async function proxy(request: NextRequest) {
     throw new Error("ADMIN_PATH must be a private path segment.");
   }
 
+  const internalRewriteSource = request.headers.get("x-tgo-internal-admin-source") || "";
+  const expectedInternalTarget = getInternalAdminRewriteTarget(internalRewriteSource, normalizedAdminPath);
+  const isInternalAdminRewrite = Boolean(
+    expectedInternalTarget === pathname &&
+    verifyAdminRewriteMarker(
+      request.headers.get("x-tgo-internal-admin-rewrite"),
+      internalRewriteSource,
+      pathname,
+      process.env.JWT_ACCESS_SECRET,
+    ),
+  );
+
   // Keep the internal /admin route hidden while rewriting the configured private entry.
   if (!isInternalAdminRewrite && (pathname === `/${INTERNAL_ADMIN_SEGMENT}` || pathname.startsWith(`/${INTERNAL_ADMIN_SEGMENT}/`))) {
     return new NextResponse(null, { status: 404 });
@@ -163,7 +172,10 @@ export async function proxy(request: NextRequest) {
     // The internal admin root has no index page; land at the real dashboard route.
     url.pathname = remainder && remainder !== "/" ? `/${INTERNAL_ADMIN_SEGMENT}${remainder}` : `/${INTERNAL_ADMIN_SEGMENT}/dashboard`;
     const rewriteHeaders = new Headers(request.headers);
-    rewriteHeaders.set("x-tgo-internal-admin-rewrite", "1");
+    const rewriteMarker = createAdminRewriteMarker(normalizedPathname, url.pathname, process.env.JWT_ACCESS_SECRET);
+    rewriteHeaders.set("x-tgo-internal-admin-source", normalizedPathname);
+    if (rewriteMarker) rewriteHeaders.set("x-tgo-internal-admin-rewrite", rewriteMarker);
+    else rewriteHeaders.delete("x-tgo-internal-admin-rewrite");
     const response = NextResponse.rewrite(url, { request: { headers: rewriteHeaders } });
     response.headers.set("x-current-path", pathname + request.nextUrl.search);
     return response;

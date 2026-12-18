@@ -87,6 +87,8 @@ export async function processDueOperation(operationKey?: string) {
     if (!permissionValid) throw new Error("The initiating account is no longer active or no longer has permission for this operation.");
 
     let result: Record<string, unknown> = {};
+    let completionCommitted = false;
+    let committedAt: Date | undefined;
     if (operation.kind === "analytics_rollover") {
       const isImmediate = operation.executeAt.getTime() <= operation.createdAt.getTime();
       result = await rolloverAnalytics(operation.createdBy, isImmediate ? "manual" : "scheduled", operation.operationKey) as Record<string, unknown>;
@@ -117,6 +119,16 @@ export async function processDueOperation(operationKey?: string) {
           await User.updateMany({ _id: { $in: deletedAccountIds }, role: { $ne: founderRole._id } }, { $inc: { refreshTokenVersion: 1 } }, { session });
           const deleted = await User.deleteMany({ _id: { $in: deletedAccountIds }, role: { $ne: founderRole._id } }, { session });
           deletedCount = deleted.deletedCount || 0;
+          const deletionResult = { requested: ids.length, deleted: deletedCount, deletedAccountIds, protectedFounderAccounts: protectedIds.length, preservedFinancialAndAuditRecords: true };
+          committedAt = new Date();
+          const completedOperation = await ScheduledOperation.updateOne(
+            { _id: operation._id, status: "processing" },
+            { $set: { status: "completed", completedAt: committedAt, result: deletionResult }, $unset: { lastError: 1 } },
+            { session },
+          );
+          if (!completedOperation.modifiedCount) throw new Error("Could not atomically record the account deletion outcome.");
+          result = deletionResult;
+          completionCommitted = true;
         });
       } finally {
         await session.endSession();
@@ -125,10 +137,10 @@ export async function processDueOperation(operationKey?: string) {
     }
 
     operation.status = "completed";
-    operation.completedAt = new Date();
+    operation.completedAt = committedAt || new Date();
     operation.result = result;
     operation.lastError = undefined;
-    await operation.save();
+    if (!completionCommitted) await operation.save();
     await logAuditAction({ actorId: operation.createdBy, method: "POST", path: `/api/founder/operations/${operation.kind}` });
     void notifyFounders({
       category: "system",
@@ -142,6 +154,10 @@ export async function processDueOperation(operationKey?: string) {
     }).catch(() => undefined);
     return { processed: 1, operationKey: operation.operationKey, status: "completed", result };
   } catch (error) {
+    const persisted = await ScheduledOperation.findById(operation._id).lean();
+    if (persisted?.status === "completed") {
+      return { processed: 1, operationKey: operation.operationKey, status: "completed", result: persisted.result || {} };
+    }
     const message = error instanceof Error ? error.message.slice(0, 1000) : "Operation failed.";
     operation.lastError = message;
     await logAuditAction({ actorId: operation.createdBy, method: "POST", path: `/api/founder/operations/${operation.kind}/failed` });

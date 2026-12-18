@@ -3,6 +3,11 @@ import { Types } from "mongoose";
 import ScheduledOperation from "@/models/ScheduledOperation";
 import WebsiteAccessControl from "@/models/WebsiteAccessControl";
 import User from "@/models/User";
+import Workspace from "@/models/Workspace";
+import WorkspaceMembership from "@/models/WorkspaceMembership";
+import Message from "@/models/Message";
+import PlatformNotification from "@/models/PlatformNotification";
+import AccountDeletionArchive from "@/models/AccountDeletionArchive";
 import Role from "@/models/Role";
 import { rolloverAnalytics } from "@/lib/analytics/periods";
 import { logAuditAction } from "@/lib/audit/logAction";
@@ -114,8 +119,17 @@ export async function processDueOperation(operationKey?: string) {
       let deletedAccountIds: string[] = [];
       try {
         await session.withTransaction(async () => {
-          const existingAccounts = await User.find({ _id: { $in: deletableIds }, role: { $ne: founderRole._id } }).select("_id").session(session).lean();
+          const existingAccounts = await User.find({ _id: { $in: deletableIds }, role: { $ne: founderRole._id } }).select("_id name email accountType role createdAt").session(session).lean();
           deletedAccountIds = existingAccounts.map((account) => String(account._id));
+          const deletingIds = existingAccounts.map((account) => account._id);
+          const relationshipSummary = { workspaceMemberships: await WorkspaceMembership.countDocuments({ userId: { $in: deletingIds } }).session(session), ownedWorkspaces: await Workspace.countDocuments({ ownerId: { $in: deletingIds } }).session(session), messages: await Message.countDocuments({ recipient: { $in: deletingIds } }).session(session), notifications: await PlatformNotification.countDocuments({ recipientId: { $in: deletingIds } }).session(session) };
+          if (existingAccounts.length) await AccountDeletionArchive.create(existingAccounts.map((account) => ({ originalUserId: account._id, name: account.name, email: account.email, accountType: account.accountType || "staff", roleId: account.role, originalCreatedAt: account.createdAt, deletedAt: new Date(), deletedBy: operation.createdBy, relationshipSummary })), { session });
+          await WorkspaceMembership.updateMany({ userId: { $in: deletingIds } }, { $set: { status: "removed" } }, { session });
+          await WorkspaceMembership.updateMany({ invitedBy: { $in: deletingIds } }, { $unset: { invitedBy: 1 } }, { session });
+          const ownedWorkspaces = await Workspace.find({ ownerId: { $in: deletingIds }, status: "active" }).session(session);
+          for (const workspace of ownedWorkspaces) { const replacement = await WorkspaceMembership.findOne({ workspaceId: workspace._id, userId: { $nin: deletingIds }, memberType: "human", status: "active", role: { $in: ["owner", "admin", "manager"] } }).sort({ role: 1, joinedAt: 1 }).session(session).lean(); if (replacement?.userId) workspace.ownerId = replacement.userId; else workspace.status = "archived"; await workspace.save({ session }); }
+          await Message.deleteMany({ recipient: { $in: deletingIds } }, { session });
+          await PlatformNotification.deleteMany({ recipientId: { $in: deletingIds } }, { session });
           await User.updateMany({ _id: { $in: deletedAccountIds }, role: { $ne: founderRole._id } }, { $inc: { refreshTokenVersion: 1 } }, { session });
           const deleted = await User.deleteMany({ _id: { $in: deletedAccountIds }, role: { $ne: founderRole._id } }, { session });
           deletedCount = deleted.deletedCount || 0;

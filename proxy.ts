@@ -6,6 +6,7 @@ import jwt from "jsonwebtoken";
 import { connectToDatabase } from "@/lib/db";
 import PrelaunchControl from "@/models/PrelaunchControl";
 import WebsiteAccessControl from "@/models/WebsiteAccessControl";
+import HostRoutingConfig from "@/models/HostRoutingConfig";
 
 const INTERNAL_ADMIN_SEGMENT = "admin";
 const STATE_CHANGING_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
@@ -55,19 +56,13 @@ export async function proxy(request: NextRequest) {
   const isRenderProduction = hostname === "tgo-devstudio-prime.onrender.com";
   if (isVercelProduction || isRenderProduction) {
     try {
-      const routingResponse = await fetch("https://tgo-devstudio-prime.onrender.com/api/platform/host-routing", {
-        cache: "no-store",
-        headers: { accept: "application/json", "x-tgo-routing-check": "1" },
-        signal: AbortSignal.timeout(4000),
-      });
-      if (routingResponse.ok) {
-        const routing = await routingResponse.json() as { direction?: string };
-        const shouldRedirect = (isVercelProduction && routing.direction === "vercel_to_render")
-          || (isRenderProduction && routing.direction === "render_to_vercel");
-        if (shouldRedirect) {
-          const target = isVercelProduction ? "https://tgo-devstudio-prime.onrender.com" : "https://tgo-devstudio-prime.vercel.app";
-          return NextResponse.redirect(new URL(pathname + request.nextUrl.search, target), 307);
-        }
+      await connectToDatabase();
+      const routing = await HostRoutingConfig.findOne({ key: "global" }).select("direction").lean();
+      const shouldRedirect = (isVercelProduction && routing?.direction === "vercel_to_render")
+        || (isRenderProduction && routing?.direction === "render_to_vercel");
+      if (shouldRedirect) {
+        const target = isVercelProduction ? "https://tgo-devstudio-prime.onrender.com" : "https://tgo-devstudio-prime.vercel.app";
+        return NextResponse.redirect(new URL(pathname + request.nextUrl.search, target), 307);
       }
     } catch {
       // Fail open: if shared routing config is unavailable, both hosts keep serving pages.

@@ -8,7 +8,7 @@ import { sendNotificationEmail } from "@/lib/email/sendEmail";
 import { logAuditAction } from "@/lib/audit/logAction";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
-import ScheduledOperation from "@/models/ScheduledOperation";
+import ScheduledOperation, { type ScheduledOperationKind } from "@/models/ScheduledOperation";
 import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
   const session = await getAuthenticatedSession(request);
   if (!session) return unauthorizedResponse();
   const body = await request.json().catch(() => null);
-  const kind = body?.kind as string;
+  const kind = body?.kind as ScheduledOperationKind;
   if (!permissionByKind[kind]) return NextResponse.json({ error: "Unsupported operation." }, { status: 400 });
   const requestedTime = parseExecutionTime(body.executeAt);
   if (!requestedTime) return NextResponse.json({ error: "Choose a valid execution date and time." }, { status: 400 });
@@ -90,11 +90,11 @@ export async function POST(request: NextRequest) {
   const operation = await ScheduledOperation.create({ operationKey, kind, status: "pending_confirmation", executeAt, payload: body.payload || {}, createdBy: String(session.user._id), confirmationTokenHash: hash(token), confirmationExpiresAt: expiresAt });
   const mail = await sendConfirmation(request, session.user.email, session.user.name, kind, operationKey, token, executeAt);
   if (!mail.success) {
-    await ScheduledOperation.updateOne({ _id: operation._id }, { $set: { status: "failed", lastError: "Confirmation email could not be delivered." }, $unset: { confirmationTokenHash: 1 } });
+    await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Confirmation email could not be delivered." }, $unset: { confirmationTokenHash: 1 } });
     return NextResponse.json({ error: "Confirmation email could not be sent. The operation was not scheduled.", detail: mail.error }, { status: 503 });
   }
   await logAuditAction({ actorId: String(session.user._id), method: "POST", path: "/api/founder/operations" });
-  void notifyFounders({ category: "system", title: "Sensitive operation awaiting confirmation", body: `${kind.replace(/_/g," ")} was requested for ${executeAt.toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} (Africa/Lagos).`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "Review operation", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation._id) }).catch(() => undefined);
+  void notifyFounders({ category: "system", title: "Sensitive operation awaiting confirmation", body: `${kind.replace(/_/g," ")} was requested for ${executeAt.toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} (Africa/Lagos).`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "Review operation", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation.id) }).catch(() => undefined);
   return NextResponse.json({ status: "confirmation_sent", operationKey, confirmationExpiresAt: expiresAt.toISOString() }, { status: 201 });
 }
 
@@ -149,6 +149,6 @@ export async function DELETE(request: NextRequest) {
   operation.confirmationTokenHash = undefined;
   await operation.save();
   await logAuditAction({ actorId: String(session.user._id), method: "DELETE", path: "/api/founder/operations" });
-  void notifyFounders({ category: "system", title: "Scheduled operation cancelled", body: `${operation.kind.replace(/_/g," ")} was cancelled.`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "View operations", priority: "normal", sourceType: "ScheduledOperation", sourceId: String(operation._id) }).catch(() => undefined);
+  void notifyFounders({ category: "system", title: "Scheduled operation cancelled", body: `${operation.kind.replace(/_/g," ")} was cancelled.`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "View operations", priority: "normal", sourceType: "ScheduledOperation", sourceId: String(operation.id) }).catch(() => undefined);
   return NextResponse.json({ status: "cancelled" });
 }

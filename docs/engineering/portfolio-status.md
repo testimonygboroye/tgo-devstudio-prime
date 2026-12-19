@@ -168,3 +168,8 @@ Documentation review PRs updated: Prime #169, Flow #8, Airmark #9, TruVote #5, I
 - Prime PR #187 and Flow PR #6/#10 were revalidated without speculative source edits. Prime CI/Semgrep passed; live browser E2E was skipped. Flow backend tests/build and client lint/build passed.
 - Six per-repository continuation reports and logs were updated. No merges, deployments, preview deployments, production data changes or destructive migrations.
 - Open blockers: Airmark dependency advisories (40 reported), Inkorbit backup/manifest foundation, Prime live host smoke, and the normal review/integration order for open PRs.
+
+
+### Correction — Netlify automatic preview
+
+The Prime documentation branch push triggered an automatic Netlify deploy preview for PR #169 (deploy ID 6b26a95e2e6f087decb1e09c). It was still building at the latest check; the previous preview 6b26a8f5bfeaf362065432c9 was ready. No manual or production deploy was initiated. The available Netlify connector exposes read-only deploy inspection and no cancellation action, so the active preview could not be canceled. Vercel reported zero deployments for the branch. Further pushes to this Prime docs branch are paused; the latest documentation commits include the [skip netlify] marker to suppress additional preview builds.

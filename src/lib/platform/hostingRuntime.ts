@@ -84,7 +84,7 @@ export function getHostingProviderOrder(): string[] {
     const configured = JSON.parse(process.env.TGO_HOST_PRIORITY_ORDER || "[]");
     if (!Array.isArray(configured)) return defaults;
     const futureProviders = configured
-      .filter((item): item is string => typeof item === "string" && item.trim())
+      .filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
       .map((item) => item.trim())
       .filter((item) => !defaults.includes(item));
     return [...defaults, ...new Set(futureProviders)];

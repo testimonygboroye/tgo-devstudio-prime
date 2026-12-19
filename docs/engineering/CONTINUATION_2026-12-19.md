@@ -49,3 +49,8 @@ Keep PR #187 reviewable. Re-run live browser smoke only when an explicitly autho
 - npx eslint on the platform/client/public portal path set in .github/workflows/ci.yml, then npx eslint on the founder operations/segmented analytics path set in that workflow
 - npm run build
 - Browser E2E: npx playwright test (skipped in this PR run because no explicitly selected deployment target was supplied)
+
+
+## Netlify preview side effect and release safeguard
+
+The documentation branch push triggered Netlify's automatic deploy-preview pipeline for PR #169 even though this run did not invoke a deployment action. Netlify deploy [6b26a95e2e6f087decb1e09c](https://app.netlify.com/sites/5efecf4a-9e07-434d-bbe7-151aa398c60f/deploys/6b26a95e2e6f087decb1e09c) was still building when inspected; a previous preview [6b26a8f5bfeaf362065432c9](https://6b26a8f5bfeaf362065432c9--tgodevstudioprime.netlify.app/) was already ready. This is a deploy-preview side effect, not a production deployment. The connected Netlify actions available in this run are read-only for deploys and expose no cancel operation, so the active preview could not be canceled. Vercel deployment lookup for this branch returned zero deployments. Further commits to this Prime documentation branch are paused; future pushes must use a verified Netlify skip-build control or have deploy previews disabled before they are made.

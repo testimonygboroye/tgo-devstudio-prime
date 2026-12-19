@@ -84,5 +84,5 @@ PR [#187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187), lat
 
 ### Incomplete items and next actions
 - Manual browser E2E remains outstanding until a separately authorized release is available.
-- Existing incomplete Prime operations-runner imports remain a known main-branch production-build blocker, documented in the earlier report and PR #176; they were not changed because implementing missing scheduled-operation/account-deletion modules would exceed maintenance-only scope.
-- Next: owner-review PR #187; separately resolve the operations-runner blocker only under an approved scope; run browser E2E after an authorized release.
+- Correction to the earlier 15:26 report: a fresh inspection of main [6b9d0fb](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729) confirms `src/models/ScheduledOperation.ts`, `src/models/WebsiteAccessControl.ts` and `src/lib/analytics/periods.ts` are present. PR #187's current source-head TypeScript/Next build also passed in [CI #50503036653](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50503036653). The earlier missing-import blocker is therefore stale and is not carried forward as a current issue.
+- Next: owner-review PR #187 and run browser E2E after an authorized release.

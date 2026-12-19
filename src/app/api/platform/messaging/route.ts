@@ -75,10 +75,8 @@ export async function GET(request: NextRequest) {
       const accessible = agentFilter ? await AIAgent.exists({ _id: String(aiAgentId || ""), ...agentFilter }) : null;
       if (!accessible) return forbiddenResponse("This AI employee is outside your assigned role or private workspace.");
     }
-    await Promise.all([
-      UnifiedMessage.updateMany({ conversationId, senderId: { $ne: session.user._id }, readBy: { $ne: session.user._id } }, { $addToSet: { readBy: session.user._id }, $set: { status: "read" } }),
-      PlatformNotification.updateMany({ recipientId: session.user._id, href: { $regex: "conversationId=" + conversationId }, readAt: { $exists: false }, status: { $ne: "dismissed" } }, { $set: { readAt: new Date() } }),
-    ]);
+    // Reading a conversation is intentionally read-only. Message and notification
+    // read states change only through explicit mark-read controls below.
     const query = searchParams.get("q")?.trim().slice(0, 100) || "";
     const messageFilter: Record<string, unknown> = { conversationId };
     if (query) {
@@ -111,6 +109,61 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({})) as Record<string, unknown>;
   const actorId = session.user._id as Types.ObjectId;
   const actorName = String(session.user.name || session.user.email || "Team member").slice(0, 160);
+
+  if (body.action === "mark-read" || body.action === "mark-unread") {
+    const conversationId = String(body.conversationId || "");
+    if (!Types.ObjectId.isValid(conversationId)) return fail("A valid conversation is required.");
+    const conversation = await UnifiedConversation.findById(conversationId).select("memberIds").lean();
+    if (!conversation) return fail("Conversation not found.", 404);
+    if (!conversation.memberIds.some((id: unknown) => String(id) === String(actorId))) {
+      return forbiddenResponse("You are not a member of this private conversation.");
+    }
+    const markRead = body.action === "mark-read";
+    const markAll = markRead && body.markAll === true;
+    if (body.action === "mark-unread" && body.markAll === true) {
+      return fail("Mark-all-unread is disabled. Select individual messages instead.");
+    }
+    const ids = Array.isArray(body.messageIds)
+      ? [...new Set(body.messageIds.filter((id: unknown): id is string => typeof id === "string" && Types.ObjectId.isValid(id)))].slice(0, 100)
+      : [];
+    if (!markAll && !ids.length) return fail("Select one or more messages.");
+    const filter: Record<string, unknown> = {
+      conversationId,
+      senderId: { $ne: actorId },
+      deletedAt: { $exists: false },
+    };
+    if (!markAll) filter._id = { $in: ids };
+    const update = markRead
+      ? { $addToSet: { readBy: actorId } }
+      : { $pull: { readBy: actorId } };
+    const result = await UnifiedMessage.updateMany(filter, update);
+    if (markRead) {
+      const remainingUnread = await UnifiedMessage.countDocuments({
+        conversationId,
+        senderId: { $ne: actorId },
+        readBy: { $ne: actorId },
+        deletedAt: { $exists: false },
+      });
+      if (markAll || remainingUnread === 0) {
+        await PlatformNotification.updateMany(
+          { recipientId: actorId, href: { $regex: "conversationId=" + conversationId }, status: { $ne: "dismissed" }, readAt: { $exists: false } },
+          { $set: { readAt: new Date() } },
+        );
+      }
+    } else {
+      await PlatformNotification.updateMany(
+        { recipientId: actorId, href: { $regex: "conversationId=" + conversationId }, status: { $ne: "dismissed" } },
+        { $unset: { readAt: 1 } },
+      );
+    }
+    await writePlatformAuditEvent({
+      actorType: "human", actorId: String(actorId), actorLabel: actorName,
+      action: markRead ? "communications.messages.marked_read" : "communications.messages.marked_unread",
+      module: "communications", targetType: "UnifiedConversation", targetId: conversationId,
+      outcome: "success", metadata: { count: result.modifiedCount, markAll },
+    });
+    return NextResponse.json({ status: "ok", modifiedCount: result.modifiedCount, action: body.action });
+  }
 
   if (body.action === "create") {
     const requestedKind = String(body.kind || "direct");

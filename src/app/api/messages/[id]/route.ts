@@ -16,10 +16,13 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   if (!session) return unauthorizedResponse();
 
   const { id } = await params;
-  const body = await request.json();
-  const { status } = body as { status?: string };
+  if (!/^[a-f0-9]{24}$/i.test(id)) {
+    return NextResponse.json({ status: "error", message: "Invalid message identifier." }, { status: 400 });
+  }
+  const body = await request.json().catch(() => null);
+  const status = body && typeof body === "object" ? (body as { status?: unknown }).status : undefined;
 
-  if (!status || !VALID_STATUSES.includes(status)) {
+  if (typeof status !== "string" || !VALID_STATUSES.includes(status)) {
     return NextResponse.json({ status: "error", message: "Invalid status." }, { status: 400 });
   }
 

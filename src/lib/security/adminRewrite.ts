@@ -53,13 +53,23 @@ export function verifyAdminRewriteMarker(
  * authorizing an unrelated internal route.
  */
 export function getInternalAdminRewriteTarget(sourcePath: string, adminBasePath: string): string | null {
-  if (!sourcePath.startsWith("/") || sourcePath.includes("?") || sourcePath.includes("#")) return null;
-  if (!adminBasePath.startsWith("/") || adminBasePath === "/" || adminBasePath.includes("..")) return null;
+  if (!sourcePath.startsWith("/") || sourcePath.includes("?") || sourcePath.includes("#") || sourcePath.includes("\\")) return null;
+  if (!adminBasePath.startsWith("/") || adminBasePath === "/" || adminBasePath.includes("..") || adminBasePath.includes("%")) return null;
 
-  const normalizedSource = sourcePath.endsWith("/") ? sourcePath.slice(0, -1) || "/" : sourcePath;
+  // Reject encoded separators and dot segments before route mapping because
+  // hosting providers and Next.js may decode paths at different stages.
+  let decodedSource: string;
+  try { decodedSource = decodeURIComponent(sourcePath); } catch { return null; }
+  if (decodedSource.includes("\\") || decodedSource.includes("//") ||
+      decodedSource.split("/").some((part) => part === "." || part === "..") ||
+      /%2f|%5c|%2e/i.test(sourcePath) || /%2f|%5c|%2e/i.test(decodedSource)) return null;
+
+  const normalizedSource = decodedSource.endsWith("/") ? decodedSource.slice(0, -1) || "/" : decodedSource;
   if (normalizedSource === adminBasePath) return "/admin/dashboard";
   if (normalizedSource.startsWith(adminBasePath + "/")) {
-    return "/admin" + normalizedSource.slice(adminBasePath.length);
+    const remainder = normalizedSource.slice(adminBasePath.length);
+    if (remainder.split("/").some((part) => part === "." || part === "..")) return null;
+    return "/admin" + remainder;
   }
   return null;
 }

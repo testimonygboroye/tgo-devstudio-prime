@@ -55,7 +55,7 @@ function customAdapter(host: string): ProviderAdapter | undefined {
 
 export function getHostingRuntime(hostValue?: string): HostingRuntime {
   const host = normalizeHost(hostValue || process.env.TGO_CANONICAL_HOST || process.env.VERCEL_URL || process.env.RENDER_EXTERNAL_HOSTNAME || process.env.URL || process.env.DEPLOY_PRIME_URL);
-  const adapter = customAdapter(host) || adapters.find((item) => item.detect(host));
+  const adapter = adapters.find((item) => item.detect(host)) || customAdapter(host);
   const provider = adapter?.id || (host ? "custom" : "self-hosted");
   const priorityConfig = process.env.TGO_HOST_PRIORITY;
   let priority = adapter?.defaultPriority ?? 100;

@@ -112,5 +112,5 @@ Each report was appended on its existing review branch:
 1. Verify final-head CI for the six report commits.
 2. Review Airmark's prerequisite branch and perform a controlled staging WebRTC smoke test.
 3. Resolve the Inkorbit MongoDB foundation/backup worker and prove a real encrypted snapshot plus isolated restore.
-4. Keep Prime's missing operations-runner imports blocked from speculative implementation; resolve under a separately approved scope.
+4. Prime follow-up: verify current operations-runner imports against main; the three referenced modules are present and PR #187's TypeScript/Next build passed, so the earlier missing-import warning is stale.
 5. Continue Camverse Phase 0 auth/session and tenant-isolation checks; do not deploy without the blueprint's separate explicit authorization.

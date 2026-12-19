@@ -41,3 +41,7 @@ The earlier report's operations-runner missing-import warning was not reproducib
 - **Camverse:** immediate messaging socket revocation after logout, ban, account deletion and ineligible refresh. [PR #22](https://github.com/TGO-DevStudio/camverse/pull/22), final CI [#50505000730](https://github.com/TGO-DevStudio/camverse/actions/runs/50505000730) passed 126 tests.
 - Prime's earlier missing-import warning is superseded: the referenced model/helper files exist on main and the latest PR #187 TypeScript/Next build passed.
 - All PRs remain unmerged and undeployed. Inkorbit backup/restore remains unverified; Airmark PR #4 depends on PR #1; Camverse deployment remains separately blueprint-authorized only.
+
+## Inkorbit preview-workflow clarification — 19 December 2026, 15:36 WAT
+
+PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50318749198) failed at setup-node because the repository root lockfile is absent; install, credential checks and deploy were skipped. No preview was deployed. PR #52's manual-only preview guard remains open/unmerged, so the automatic workflow risk is not yet removed from main.

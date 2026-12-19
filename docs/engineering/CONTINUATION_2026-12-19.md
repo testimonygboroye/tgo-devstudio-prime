@@ -3,7 +3,7 @@
 **Run time:** 2026-12-19 15:45 WAT  
 **Default branch baseline:** [main — 6b9d0fb54bd01eefe74d7b3e08bd168515eca729](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729)  
 **Review branch:** `fix/prime-public-smoke-contracts-20261219`  
-**Review head before this report:** [7d1180290f4b498a6082c0fe09d8dccaaea1c0d7](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/7d1180290f4b498a6082c0fe09d8dccaaea1c0d7)  
+**Latest code head:** [9ab7aa1980ad3b1e28aa8ef72c0d5453a6cda338](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/9ab7aa1980ad3b1e28aa8ef72c0d5453a6cda338)  
 **PR:** [#187 — preserve legal footer links and align browser regression checks](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187)
 
 ## Inspection
@@ -30,13 +30,14 @@ A separate footer issue was confirmed in `SiteFooter.tsx`: custom footer setting
 
 ## Verification
 
-PR [#187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187), head [7d118029](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/7d1180290f4b498a6082c0fe09d8dccaaea1c0d7):
+PR [#187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187), latest code head [9ab7aa19](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/9ab7aa1980ad3b1e28aa8ef72c0d5453a6cda338):
 - `npm ci --no-audit --no-fund --prefer-offline` — passed in CI.
 - `npm test -- --runInBand` — **45 suites, 178 tests passed**.
 - `npx eslint` on the configured platform/client/public paths — passed.
 - `npx eslint` on the configured founder-operations/analytics paths — passed.
 - `npm run build` — Next.js production build and TypeScript validation passed.
-- Semgrep [#50501393103](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50501393103) — passed.
+- Semgrep [#50502748675](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50502748675) — passed.
+- Latest follow-up CI [#50502748695](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50502748695) — **45 suites / 178 tests passed**, both scoped ESLint jobs passed, Next.js production build and TypeScript validation passed. Playwright install/run steps were skipped as intended for a pull request.
 - Playwright was **skipped by design** on this source-only PR; it remains available through manual dispatch after the intended commit reaches the chosen host. This is not reported as an E2E pass.
 
 ## Security, privacy and data integrity

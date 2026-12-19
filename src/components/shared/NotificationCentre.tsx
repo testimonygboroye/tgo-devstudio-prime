@@ -572,9 +572,6 @@ export default function NotificationCentre({ homeHref }: { homeHref: string }) {
                     {notice.href && (
                       <Link
                         href={notice.href}
-                        onClick={() => {
-                          if (!notice.readAt) void update(notice.id, "read");
-                        }}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-cyan-200"
                       >
                         {notice.actionLabel || "Open details"}

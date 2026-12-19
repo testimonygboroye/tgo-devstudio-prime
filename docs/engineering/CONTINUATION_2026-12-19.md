@@ -41,3 +41,11 @@ No auth, tenant, role, data-retention or secret changes. No credentials were exp
 ## Next actions
 
 Keep PR #187 reviewable. Re-run live browser smoke only when an explicitly authorized, already-published target is available; otherwise leave deployment untouched.
+
+## Exact CI commands
+
+- npm ci --no-audit --no-fund --prefer-offline
+- npm test -- --runInBand
+- npx eslint on the platform/client/public portal path set in .github/workflows/ci.yml, then npx eslint on the founder operations/segmented analytics path set in that workflow
+- npm run build
+- Browser E2E: npx playwright test (skipped in this PR run because no explicitly selected deployment target was supplied)

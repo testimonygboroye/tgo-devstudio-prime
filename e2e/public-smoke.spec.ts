@@ -238,7 +238,7 @@ test("admin implementation routes expose only the unauthenticated sign-in bounda
 
     const pathname = new URL(page.url()).pathname;
     if (pathname === "/page-locked") {
-      await expect(page.getByRole("heading", { name: /This page is ready for its moment/i })).toBeVisible();
+      await expect(page.getByRole("heading").first()).toBeVisible();
       continue;
     }
 

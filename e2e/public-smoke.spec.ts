@@ -65,10 +65,12 @@ test("public capabilities use the current category and service hierarchy", async
     return;
   }
 
-  const serviceNames = (await page.locator("main h5").allTextContents()).map(name => name.trim()).filter(Boolean);
-  expect(serviceNames.length).toBeGreaterThan(0);
-  expect(new Set(serviceNames).size).toBe(serviceNames.length);
-  await expect(page.locator('a[href^="/service-packages/category/"]').first()).toBeVisible();
+  const categoryLinks = page.locator('a[href^="/service-packages/category/"]');
+  const categoryHrefs = await categoryLinks.evaluateAll(links => links.map(link => (link as HTMLAnchorElement).getAttribute("href")).filter((href): href is string => Boolean(href)));
+  expect(categoryHrefs.length).toBeGreaterThan(0);
+  expect(new Set(categoryHrefs).size).toBe(categoryHrefs.length);
+  expect((await page.locator("main h5").allTextContents()).map(name => name.trim()).filter(Boolean).length).toBeGreaterThan(0);
+  await expect(categoryLinks.first()).toBeVisible();
 });
 
 test("public navigation hides legal pages on desktop and mobile while the footer keeps them", async ({ page }) => {

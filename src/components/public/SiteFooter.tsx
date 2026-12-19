@@ -6,6 +6,7 @@ import { GitHubIcon, WhatsAppIcon, FacebookIcon, InstagramIcon } from "./SocialI
 import NewsletterForm from "./NewsletterForm";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
 import type { PublicSiteChromeSettings } from "@/lib/publicSite/types";
+import { ensureRequiredLegalFooterLinks } from "@/lib/publicSite/footerLinks";
 
 const isTeamPublicHref = (href: string) => { const path = href.split(/[?#]/, 1)[0].replace(/\/$/, "") || "/"; return path === "/team" || path.startsWith("/team/"); };
 
@@ -51,12 +52,14 @@ export default function SiteFooter({ settings }: { settings?: PublicSiteChromeSe
     ] },
   ];
 
-  const footerSections = (settings ? settings.footerSections : fallbackSections).map(section => {
-    const normalized = section.links
-      .filter(link => !(settings?.teamPageEnabled === false && isTeamPublicHref(link.href)))
-      .map(link => link.href === "/services/catalogue" ? { ...link, label: "Service packages", href: "/service-packages" } : link);
-    return { ...section, links: normalized.filter((link, index) => normalized.findIndex(candidate => candidate.href === link.href) === index) };
-  }).filter(section => section.links.length > 0);
+  const footerSections = ensureRequiredLegalFooterLinks(
+    (settings ? settings.footerSections : fallbackSections).map(section => {
+      const normalized = section.links
+        .filter(link => !(settings?.teamPageEnabled === false && isTeamPublicHref(link.href)))
+        .map(link => link.href === "/services/catalogue" ? { ...link, label: "Service packages", href: "/service-packages" } : link);
+      return { ...section, links: normalized.filter((link, index) => normalized.findIndex(candidate => candidate.href === link.href) === index) };
+    }).filter(section => section.links.length > 0)
+  );
   const socialLinks = settings
     ? settings.socialLinks
     : [

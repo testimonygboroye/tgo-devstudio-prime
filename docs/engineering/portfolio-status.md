@@ -33,3 +33,11 @@ Notification attempt on 2026-12-19: the model-visible parent notification return
 ## Prime blocker correction — 19 December 2026, 16:14 WAT
 
 The earlier report's operations-runner missing-import warning was not reproducible on the current main baseline [6b9d0fb](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729). The referenced `ScheduledOperation.ts`, `WebsiteAccessControl.ts` and `analytics/periods.ts` files are present, and PR #187's TypeScript/Next build passed in [CI #50503036653](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50503036653). Do not treat the previous missing-import warning as a current blocker.
+
+## Final 19 December 2026 follow-up
+
+- **Airmark:** immediate Socket.IO revocation on member removal/leave/approved exit; full account socket disconnection on account deletion. [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4), final CI [#50505416761](https://github.com/testimonygboroye/airmark-app/actions/runs/50505416761) passed 28 tests.
+- **Inkorbit:** preserve ordered Markdown list start numbers through import/export. [PR #53](https://github.com/testimonygboroye/tgo-inkorbit/pull/53), core tests [#50505107230](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50505107230) passed 22/22; Quality Gate [#50505107194](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50505107194) passed.
+- **Camverse:** immediate messaging socket revocation after logout, ban, account deletion and ineligible refresh. [PR #22](https://github.com/TGO-DevStudio/camverse/pull/22), final CI [#50505000730](https://github.com/TGO-DevStudio/camverse/actions/runs/50505000730) passed 126 tests.
+- Prime's earlier missing-import warning is superseded: the referenced model/helper files exist on main and the latest PR #187 TypeScript/Next build passed.
+- All PRs remain unmerged and undeployed. Inkorbit backup/restore remains unverified; Airmark PR #4 depends on PR #1; Camverse deployment remains separately blueprint-authorized only.

@@ -1,3 +1,4 @@
+import { getHostingRuntime } from "@/lib/platform/hostingRuntime";
 import { NextRequest } from "next/server";
 
 export interface VisitorClientMetadata {
@@ -146,12 +147,10 @@ export function isLikelySyntheticBrowserTraffic(input: {
 }
 
 export function canonicalizeDeploymentHost(value?: string): string | undefined {
-  const host = value?.trim().toLowerCase().replace("https://", "").replace("http://", "").split("/")[0];
+  if (!value?.trim()) return undefined;
+  const host = value.trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/:?#]/)[0];
   if (!host) return undefined;
-  if (host === "tgo-devstudio-prime.vercel.app" || host.endsWith(".vercel.app")) return "tgo-devstudio-prime.vercel.app";
-  if (host === "tgo-devstudio-prime.onrender.com" || host.endsWith(".onrender.com")) return "tgo-devstudio-prime.onrender.com";
-  if (host === "tgodevstudioprime.netlify.app" || host.endsWith(".netlify.app")) return "tgodevstudioprime.netlify.app";
-  return host;
+  return getHostingRuntime(host).canonicalHost || host;
 }
 
 function clean(value: unknown, maxLength = 500): string | undefined {

@@ -19,3 +19,5 @@ See the [complete 19 December portfolio report](./portfolio-status-2026-12-19.md
 | Camverse | [PR #22](https://github.com/TGO-DevStudio/camverse/pull/22) | Refresh-token eligibility strengthened; 26 suites / 124 tests and both builds passed. Blueprint Phase 0 continues. |
 
 Daily runs do not merge or deploy. No production data or credentials are modified. Camverse remains subject to its separate blueprint deployment authorization gate.
+
+Notification attempt on 2026-12-19: the model-visible parent notification returned HTTP 404 (`Action not found`) before acceptance; delivery is unconfirmed and no phone push is claimed.

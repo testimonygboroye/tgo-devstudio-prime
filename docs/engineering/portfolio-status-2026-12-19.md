@@ -41,7 +41,7 @@
 ## Key blockers and incomplete work
 
 1. **Prime:** manual Playwright verification remains pending until the intended code reaches the selected host and the workflow is explicitly dispatched. Main run [#50476316334](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50476316334) had four stale browser assertions; the new PR's unit/lint/build/Semgrep checks pass.
-2. **Flow:** the new client lint/build job and the frontend type/hook corrections now pass in [CI #50502278872](https://github.com/testimonygboroye/tgo-flow/actions/runs/50502278872); PR #10 remains unmerged.
+2. **Flow:** the client lint/build job and all frontend type/hook corrections pass in [CI #50502278872](https://github.com/testimonygboroye/tgo-flow/actions/runs/50502278872); PR #10 remains unmerged.
 3. **Airmark:** PR #4 is based on `fix/backend-jest-tsconfig-rootdir-20261126`; retain dependency order and complete isolated WebRTC staging verification before release.
 4. **TruVote:** quality gates and second-factor tests pass on PR #1, but the workflow and changes are not on main. Ballot secrecy, election lifecycle and audit-immutability integration coverage remain incomplete.
 5. **Inkorbit:** main's scheduled backup run [#50491946364](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50491946364) did not create a snapshot. The backup worker/package is absent from main; the old workflow skipped after credential checks and returned a misleading green status. PR #52 makes this fail visibly, but is still draft/unmerged. Required Actions secret names are `MONGODB_URI`, `MONGODB_BACKUP_URI` and `BACKUP_ENCRYPTION_KEY`; never share their values in chat.
@@ -57,6 +57,10 @@
 - Credentials or secret values committed/logged: **0**.
 - Prime Vercel review branch: no preview deployment returned for this branch; production remains associated with main commit 6b9d0fb.
 - Inkorbit Netlify: no new deploy was initiated by this run; the report is on a branch without a PR.
+
+## Notification attempt
+
+A model-visible parent notification was attempted after publishing the reports. The connected notification action returned **HTTP 404 — Action not found** before accepting the payload. Delivery is unconfirmed; no phone push notification is claimed. No retry was attempted.
 
 ## Next run priorities
 

@@ -1,0 +1,60 @@
+# TGO DevStudio Prime — engineering continuation (2026-12-19)
+
+**Run time:** 2026-12-19 15:45 WAT  
+**Default branch baseline:** [main — 6b9d0fb54bd01eefe74d7b3e08bd168515eca729](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729)  
+**Review branch:** `fix/prime-public-smoke-contracts-20261219`  
+**Review head before this report:** [7d1180290f4b498a6082c0fe09d8dccaaea1c0d7](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/7d1180290f4b498a6082c0fe09d8dccaaea1c0d7)  
+**PR:** [#187 — preserve legal footer links and align browser regression checks](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187)
+
+## Inspection
+
+Maintenance-only scope. Reviewed README, package scripts, relevant public-site docs and implementation, recent main commit, open PRs/issues, CI workflow, Playwright failures, and the Vercel project/deployment state. No open GitHub issues were returned. The Vercel project has no preview deployment for this review branch; production remains on main commit 6b9d0fb.
+
+## Reproducible findings and implementation
+
+The latest main CI browser run [#50476316334](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50476316334) reached the live Render target but failed four public smoke assertions because the suite no longer matched the current app:
+- the service catalogue test expected removed `/services/catalogue/family` and legacy service-card selectors/counts, while the current route redirects to `/service-packages`;
+- the capabilities test expected the removed `.services-card` markup and a fixed count of 41;
+- the homepage media test expected `object-fit: cover`, while the current image component intentionally uses `contain` to keep the full artwork visible;
+- the admin-route test treated the unauthenticated `/admin/login` screen as a protected dashboard leak, although it is only the sign-in boundary.
+
+A separate footer issue was confirmed in `SiteFooter.tsx`: custom footer settings replaced fallback sections wholesale, so required legal/privacy routes could disappear when a Founder saved a shorter custom footer.
+
+**Changed files**
+- `src/lib/publicSite/footerLinks.ts` — added a pure, non-mutating helper that restores missing required legal links without duplicating configured links.
+- `src/lib/publicSite/__tests__/footerLinks.test.ts` — added tests for custom sections, duplicate prevention and empty footer configuration.
+- `src/components/public/SiteFooter.tsx` — preserve all five existing legal/privacy routes while retaining custom footer links and the current layout.
+- `e2e/public-smoke.spec.ts` — follow the current service-package route hierarchy, test the current category/service structure without hard-coded counts, assert the existing image-fit contract, and treat an unauthenticated sign-in screen as the authentication boundary rather than an authenticated admin page.
+- `.github/workflows/ci.yml` — run live-production Playwright checks only through explicit `workflow_dispatch` against a selected already-deployed host. Daily source-only pushes continue to run unit tests, scoped lint and production build without waiting on a production deployment.
+- `README.md` — document the manual post-release browser verification contract.
+
+## Verification
+
+PR [#187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187), head [7d118029](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/7d1180290f4b498a6082c0fe09d8dccaaea1c0d7):
+- `npm ci --no-audit --no-fund --prefer-offline` — passed in CI.
+- `npm test -- --runInBand` — **45 suites, 178 tests passed**.
+- `npx eslint` on the configured platform/client/public paths — passed.
+- `npx eslint` on the configured founder-operations/analytics paths — passed.
+- `npm run build` — Next.js production build and TypeScript validation passed.
+- Semgrep [#50501393103](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50501393103) — passed.
+- Playwright was **skipped by design** on this source-only PR; it remains available through manual dispatch after the intended commit reaches the chosen host. This is not reported as an E2E pass.
+
+## Security, privacy and data integrity
+
+- No authentication, authorization, tenant, payment, integration or data-retention rule was weakened.
+- Required legal routes remain reachable; configured footer links are preserved and duplicates are avoided.
+- The admin login page remains unauthenticated sign-in only; this change does not expose an admin session or dashboard.
+- No credentials, secrets, production records, migrations or database writes were introduced.
+
+## Status
+
+- Code and tests: committed on the review branch.
+- PR #187: open, mergeable, unmerged.
+- Deployment: not deployed. Vercel returned zero preview deployments for this branch; latest production deployment is associated with main commit 6b9d0fb.
+- Main's earlier browser run remains failed on stale assertions; the new PR's unit/lint/build/Semgrep checks pass. Manual browser verification remains incomplete until a release is intentionally deployed and the workflow is dispatched against that host.
+
+## Next actions
+
+1. Review PR #187 and merge only through the normal owner review process.
+2. After a weekly release reaches its intended host, manually dispatch Playwright against that exact host.
+3. Continue maintenance-only review of the remaining public journeys and admin access boundaries.

@@ -59,3 +59,30 @@ PR [#187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187), lat
 1. Review PR #187 and merge only through the normal owner review process.
 2. After a weekly release reaches its intended host, manually dispatch Playwright against that exact host.
 3. Continue maintenance-only review of the remaining public journeys and admin access boundaries.
+
+## Follow-up run — 2026-12-19 16:12 WAT
+
+### Repository and review state
+- Main baseline: [6b9d0fb](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb).
+- Review branch: `fix/prime-public-smoke-contracts-20261219`; source head before this documentation update: [0933e7a](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/0933e7ac1ff5f265cc005970129ae04e05a9bb57).
+- PR [#187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187) remains open, mergeable and unmerged. No open GitHub issues were returned.
+- Rechecked README, root package scripts, current PR diff, recent main history, CI and Semgrep. Maintenance-only scope retained.
+
+### Work and user-visible result
+- No new product-source edit was justified in this pass. Existing PR #187 continues to preserve legal footer links and correct the public browser smoke-test contract without adding pages or changing product direction.
+- This run adds only this continuation record; no new public/admin UI behavior is claimed.
+
+### Verification
+- [CI #50503036653](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50503036653): passed unit tests, both scoped ESLint jobs and TypeScript/Next production build.
+- [Semgrep #50503036745](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/50503036745): passed.
+- Playwright browser E2E was intentionally skipped because no deployment was created for this review branch. It must be manually dispatched against a deliberately selected reachable host after a release.
+- No local commands were run in this connected session.
+
+### Security, data and release
+- No credentials, secrets, production records, migrations or database writes were introduced.
+- No deployment or preview deployment was triggered. PR #187 is committed but unmerged and undeployed.
+
+### Incomplete items and next actions
+- Manual browser E2E remains outstanding until a separately authorized release is available.
+- Existing incomplete Prime operations-runner imports remain a known main-branch production-build blocker, documented in the earlier report and PR #176; they were not changed because implementing missing scheduled-operation/account-deletion modules would exceed maintenance-only scope.
+- Next: owner-review PR #187; separately resolve the operations-runner blocker only under an approved scope; run browser E2E after an authorized release.

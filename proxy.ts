@@ -166,6 +166,19 @@ export async function proxy(request: NextRequest) {
   }
 
   const normalizedPathname = pathname.endsWith("/") ? (pathname.slice(0, -1) || "/") : pathname;
+
+  // Serve the two concrete entry routes directly. Their filesystem pages are
+  // deliberately explicit so the admin root and sign-in remain available even
+  // on hosts where the internal rewrite is not applied consistently.
+  if (
+    normalizedPathname === normalizedAdminPath ||
+    normalizedPathname === `${normalizedAdminPath}/login`
+  ) {
+    const response = NextResponse.next();
+    response.headers.set("x-current-path", pathname + request.nextUrl.search);
+    return response;
+  }
+
   if (normalizedPathname === normalizedAdminPath || normalizedPathname.startsWith(`${normalizedAdminPath}/`)) {
     const remainder = normalizedPathname.slice(normalizedAdminPath.length);
     const url = request.nextUrl.clone();

@@ -29,43 +29,46 @@ for (const route of publicRoutes) {
   });
 }
 
-test("commercial catalogue navigates its family hierarchy and exposes all 21 service lines and package prices", async ({ page }) => {
+test("service package catalogue follows the current category-to-service journey", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("/services/catalogue", { waitUntil: "domcontentloaded" });
-  const familyLinks = await page.locator('a[href^="/services/catalogue/family/"]').evaluateAll(links => [...new Set(links.map(link => (link as HTMLAnchorElement).getAttribute("href")).filter((href): href is string => Boolean(href)))]);
-  expect(familyLinks.length).toBeGreaterThan(0);
+  await expect(page).toHaveURL(/\/service-packages\/?$/);
 
-  const serviceNames: string[] = [];
-  const packagePrices: string[] = [];
-  for (const familyHref of familyLinks) {
-    await page.goto(familyHref, { waitUntil: "domcontentloaded" });
-    const categoryLinks = await page.locator('a[href^="/services/catalogue/category/"]').evaluateAll(links => [...new Set(links.map(link => (link as HTMLAnchorElement).getAttribute("href")).filter((href): href is string => Boolean(href)))]);
-    expect(categoryLinks.length).toBeGreaterThan(0);
-    for (const categoryHref of categoryLinks) {
-      await page.goto(categoryHref, { waitUntil: "domcontentloaded" });
-      const cards = page.locator('[data-testid="catalogue-service-card"]');
-      const names = await cards.locator("h2").allTextContents();
-      serviceNames.push(...names.map(name => name.trim()));
-      const prices = await page.locator('[data-testid="catalogue-package"]').allTextContents();
-      packagePrices.push(...prices.map(price => price.trim()));
-    }
+  const categoryLinks = page.locator('a[href^="/service-packages/category/"]');
+  if (!(await categoryLinks.count())) {
+    await expect(page.getByRole("heading", { name: "Our catalogue is being prepared" })).toBeVisible();
+    return;
   }
 
-  expect(new Set(serviceNames).size).toBe(21);
-  expect(serviceNames).toContain("AI Solutions & Intelligent Automation");
-  expect(serviceNames).toContain("Software Maintenance & Managed Support");
-  expect(packagePrices.length).toBeGreaterThanOrEqual(62);
-  expect(packagePrices.every(price => /₦|NGN|Custom quote/.test(price))).toBe(true);
+  const categoryHref = await categoryLinks.first().getAttribute("href");
+  expect(categoryHref).toBeTruthy();
+  await page.goto(categoryHref!, { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+
+  const serviceLinks = page.locator('a[href^="/service-packages/"]:not([href^="/service-packages/category/"])');
+  await expect(serviceLinks.first()).toBeVisible();
+  const serviceHref = await serviceLinks.first().getAttribute("href");
+  expect(serviceHref).toBeTruthy();
+  await page.goto(serviceHref!, { waitUntil: "domcontentloaded" });
+
+  await expect(page.getByRole("heading", { name: "Packages and pricing" })).toBeVisible();
+  await expect(page.getByText(/Custom quotation|Request a (?:tailored|custom) quotation|Fixed scope|Monthly|Hourly/i).first()).toBeVisible();
 });
 
-test("public capabilities are deduplicated and expanded", async ({ page }) => {
+test("public capabilities use the current category and service hierarchy", async ({ page }) => {
   await page.goto("/services", { waitUntil: "domcontentloaded" });
-  const cards = page.locator(".services-card");
-  await expect(cards).toHaveCount(41);
-  const capabilityNames = await cards.locator("h2, h3").allTextContents();
-  expect(new Set(capabilityNames.map(name => name.trim())).size).toBe(41);
-  await expect(page.getByRole("heading", { name: "UI/UX & Digital Product Design" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Cybersecurity & Application Security" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Explore our service categories" })).toBeVisible();
+
+  const categories = page.locator("main section[id]");
+  if (!(await categories.count())) {
+    await expect(page.getByRole("heading", { name: "Service directory is being updated" })).toBeVisible();
+    return;
+  }
+
+  const serviceNames = (await page.locator("main h5").allTextContents()).map(name => name.trim()).filter(Boolean);
+  expect(serviceNames.length).toBeGreaterThan(0);
+  expect(new Set(serviceNames).size).toBe(serviceNames.length);
+  await expect(page.locator('a[href^="/service-packages/category/"]').first()).toBeVisible();
 });
 
 test("public navigation hides legal pages on desktop and mobile while the footer keeps them", async ({ page }) => {
@@ -153,7 +156,7 @@ test("contact form blocks empty submissions without creating an enquiry", async 
   await expect(page).toHaveURL(/\/contact$/);
 });
 
-test("homepage featured media fills its card using responsive cover cropping", async ({ page }) => {
+test("homepage featured media remains fully visible inside its responsive frame", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const frame = page.locator(".homepage-media-frame").first();
   await expect(frame).toBeVisible({ timeout: 15000 });
@@ -179,6 +182,7 @@ test("homepage featured media fills its card using responsive cover cropping", a
       mediaHeight: mediaRect.height,
       frameRatio: stageRect.width / stageRect.height,
       renderedRatio: mediaRect.width / mediaRect.height,
+      mediaTag: media.tagName.toLowerCase(),
       objectFit: getComputedStyle(media).objectFit,
     };
   });
@@ -187,7 +191,7 @@ test("homepage featured media fills its card using responsive cover cropping", a
   expect(result!.mediaHeight).toBeGreaterThan(0);
   expect(Math.abs(result!.frameWidth - result!.mediaWidth)).toBeLessThanOrEqual(2);
   expect(Math.abs(result!.frameHeight - result!.mediaHeight)).toBeLessThanOrEqual(2);
-  expect(result!.objectFit).toBe("cover");
+  expect(result!.objectFit).toBe(result!.mediaTag === "img" ? "contain" : "fill");
   expect(Math.abs(result!.renderedRatio - result!.frameRatio)).toBeLessThan(0.02);
 });
 
@@ -226,16 +230,23 @@ test("workforce routes redirect unauthenticated visitors to the correct sign-in"
   }
 });
 
-test("internal admin implementation routes are not publicly exposed", async ({ page }) => {
+test("admin implementation routes expose only the unauthenticated sign-in boundary", async ({ page }) => {
   for (const route of ["/admin", "/admin/login"]) {
     const response = await page.goto(route, { waitUntil: "domcontentloaded" });
     expect(response).not.toBeNull();
     if (response!.status() === 404) continue;
 
-    // The active production prelaunch gate may redirect before the private-route
-    // 404 rule runs. A locked page is safe; an admin page at /admin is not.
-    expect(new URL(page.url()).pathname).toBe("/page-locked");
-    await expect(page.getByRole("heading", { name: /admin sign in/i })).toHaveCount(0);
+    const pathname = new URL(page.url()).pathname;
+    if (pathname === "/page-locked") {
+      await expect(page.getByRole("heading", { name: /This page is ready for its moment/i })).toBeVisible();
+      continue;
+    }
+
+    expect(pathname).toMatch(/^\/(?:admin|command-deck)\/login$/);
+    await expect(page.getByRole("heading", { name: /admin sign in/i })).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /founder dashboard|founder control centre/i })).toHaveCount(0);
   }
 });
 

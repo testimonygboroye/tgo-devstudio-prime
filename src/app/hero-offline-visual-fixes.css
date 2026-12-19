@@ -86,3 +86,37 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .home-hero-cms-background .home-hero-cms-image { object-position: center 48% !important; }
 }
+
+
+/* Final mobile/desktop hero image sizing: the picture and its image both fill
+   the hero box. The section clips the image so it cannot bleed into media. */
+.home-hero > picture.home-hero-cms-background {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+.home-hero > picture.home-hero-cms-background > img.home-hero-cms-image {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center 46% !important;
+}
+@media (max-width: 767px) {
+  .home-hero > picture.home-hero-cms-background > img.home-hero-cms-image {
+    object-fit: cover !important;
+    object-position: center 44% !important;
+  }
+  .home-hero > picture.home-hero-cms-background.has-mobile-artwork > img.home-hero-cms-image {
+    object-position: center center !important;
+  }
+}

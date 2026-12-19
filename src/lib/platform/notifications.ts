@@ -5,6 +5,7 @@ import { sanitizePlatformMetadata } from "@/platform/audit/sanitize";
 import User from "@/models/User";
 import Role from "@/models/Role";
 import { sendAdminPush } from "@/lib/push/server";
+import { resolveNotificationCategory, resolveNotificationPermissionKey } from "./notification-category";
 
 export interface CreatePlatformNotificationInput {
   recipientId: string | Types.ObjectId;
@@ -60,9 +61,11 @@ const NOTIFICATION_PERMISSION_BY_CATEGORY: Record<string, string> = {
   "refund-processed": "finance",
 };
 
-async function roleRecipients(category: string) {
+type NotificationRecipientContext = Pick<CreatePlatformNotificationInput, "category" | "title" | "sourceType" | "href" | "metadata">;
+
+async function roleRecipients(input: NotificationRecipientContext) {
   await connectToDatabase();
-  const permissionKey = NOTIFICATION_PERMISSION_BY_CATEGORY[category];
+  const permissionKey = resolveNotificationPermissionKey(input, NOTIFICATION_PERMISSION_BY_CATEGORY);
   const roleFilter: Record<string, unknown> = permissionKey
     ? { $or: [{ isFounderRole: true }, { [`contentPermissions.${permissionKey}.viewAnalytics`]: true }] }
     : { isFounderRole: true };
@@ -114,25 +117,27 @@ const NOTIFICATION_COPY: Record<string, { title: string; body: string }> = {
   "refund-failed": { title: "Client refund needs attention", body: "A refund operation did not complete successfully. Open Finance to review the status and diagnostic details." },
 };
 function describeNotification(input: Omit<CreatePlatformNotificationInput, "recipientId">) {
+  const category = resolveNotificationCategory(input);
+  const normalizedInput = { ...input, category };
   // Canonical event copy also replaces overly specific titles/bodies that could
   // expose task names, request contents or confidential finance information.
-  const copy = NOTIFICATION_COPY[input.category];
-  if (copy) return { ...input, ...copy };
-  const generic = /^(?:created|updated|deleted|modified|processed|completed)\s+.+$/i.test(input.title.trim());
-  if (!generic) return input;
-  const eventTarget = input.title.trim().replace(/^(?:created|updated|deleted|modified|processed|completed)\s+/i, "");
-  const target = String(input.metadata?.targetType || input.sourceType || eventTarget || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim();
-  const moduleName = String(input.metadata?.module || "").replace(/[-_]+/g, " ").trim();
-  const verb = /deleted/i.test(input.title) ? "removed" : /created/i.test(input.title) ? "created" : /processed|completed/i.test(input.title) ? "completed" : "updated";
+  const copy = NOTIFICATION_COPY[category];
+  if (copy) return { ...normalizedInput, ...copy };
+  const generic = /^(?:created|updated|deleted|modified|processed|completed)\s+.+$/i.test(normalizedInput.title.trim());
+  if (!generic) return normalizedInput;
+  const eventTarget = normalizedInput.title.trim().replace(/^(?:created|updated|deleted|modified|processed|completed)\s+/i, "");
+  const target = String(normalizedInput.metadata?.targetType || normalizedInput.sourceType || eventTarget || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim();
+  const moduleName = String(normalizedInput.metadata?.module || "").replace(/[-_]+/g, " ").trim();
+  const verb = /deleted/i.test(normalizedInput.title) ? "removed" : /created/i.test(normalizedInput.title) ? "created" : /processed|completed/i.test(normalizedInput.title) ? "completed" : "updated";
   if (/^push(?:\s|$)/i.test(target) || /^push$/i.test(eventTarget)) {
-    return { ...input, title: "Notification delivery settings updated", body: "The notification delivery configuration was changed. Open Notification Settings to review the current device and delivery status." };
+    return { ...normalizedInput, title: "Notification delivery settings updated", body: "The notification delivery configuration was changed. Open Notification Settings to review the current device and delivery status." };
   }
   if (target || moduleName) {
     const subject = target || moduleName;
     const displaySubject = subject.toLowerCase() === "client" ? "client account" : subject;
-    return { ...input, title: "TGO " + displaySubject + " " + (verb === "removed" ? "removed" : verb === "created" ? "created" : "updated"), body: "A " + displaySubject + " was " + verb + ". Open the linked workspace to review the activity and its next steps." };
+    return { ...normalizedInput, title: "TGO " + displaySubject + " " + (verb === "removed" ? "removed" : verb === "created" ? "created" : "updated"), body: "A " + displaySubject + " was " + verb + ". Open the linked workspace to review the activity and its next steps." };
   }
-  return { ...input, title: "TGO platform activity recorded", body: "A platform operation was recorded. Open the notification to review its details and audit history." };
+  return { ...normalizedInput, title: "TGO platform activity recorded", body: "A platform operation was recorded. Open the notification to review its details and audit history." };
 }
 
 async function notifyUsersDirect(ids: Array<string | Types.ObjectId>, input: Omit<CreatePlatformNotificationInput, "recipientId">) {
@@ -163,7 +168,7 @@ async function notifyUsersDirect(ids: Array<string | Types.ObjectId>, input: Omi
           title: safe.title,
           body: safe.body,
           url: safeHref || "/",
-          category: input.category,
+          category: safe.category,
           tag: "platform-notification-" + String(notification?._id),
           conversationId: typeof input.metadata?.conversationId === "string" ? input.metadata.conversationId : undefined,
           aiScope: input.metadata?.aiScope === "public" || input.metadata?.aiScope === "client" || input.metadata?.aiScope === "admin" ? input.metadata.aiScope : undefined,
@@ -206,7 +211,7 @@ export async function notifyAccountType(accountType: "staff" | "client", input: 
 
 /** Explicit founder-facing producer; module viewers are included automatically. */
 export async function notifyFounders(input: Omit<CreatePlatformNotificationInput, "recipientId">) {
-  const recipients = await roleRecipients(input.category);
+  const recipients = await roleRecipients(input);
   return Promise.all(recipients.map((recipient) => notifyUsersDirect(
     [recipient.id],
     recipient.isFounder

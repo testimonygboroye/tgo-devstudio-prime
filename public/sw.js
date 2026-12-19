@@ -1,4 +1,4 @@
-const SW_VERSION = "tgo-offline-v27";
+const SW_VERSION = "tgo-offline-v28";
 const APP_CACHE = `${SW_VERSION}-app`;
 const ASSET_CACHE = `${SW_VERSION}-public-assets`;
 const OFFLINE_URL = "/offline.html";
@@ -17,7 +17,9 @@ self.addEventListener("activate", (event) => {
     const keep = new Set([APP_CACHE, ASSET_CACHE]);
     const names = await caches.keys();
     // Preserve the last-known-good offline homepage when rotating cache versions.
-    const previousApp = names.filter((name) => /^tgo-offline-v[0-9]+-app$/.test(name) && name !== APP_CACHE).sort().reverse()[0];
+    const previousApp = names
+      .filter((name) => /^tgo-offline-v[0-9]+-app$/.test(name) && name !== APP_CACHE)
+      .sort((a, b) => Number(b.match(/v([0-9]+)/)?.[1] || 0) - Number(a.match(/v([0-9]+)/)?.[1] || 0))[0];
     if (previousApp) {
       const previous = await caches.open(previousApp);
       const cachedHome = await previous.match("/");
@@ -115,7 +117,7 @@ self.addEventListener("push", (event) => {
   catch { payload = { title: "TGO DevStudio", body: event.data ? event.data.text() : "" }; }
   const title = typeof payload.title === "string" ? payload.title : "TGO DevStudio";
   const body = typeof payload.body === "string" ? payload.body : "You have a new admin notification.";
-  const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/command-deck";
+  const url = typeof payload.url === "string" && payload.url.startsWith("/") && !payload.url.startsWith("//") && !/[\\\\\\r\\n]/.test(payload.url) ? payload.url : "/command-deck";
   const tag = typeof payload.tag === "string" ? payload.tag : "tgo-admin-notification";
   const conversationId = typeof payload.conversationId === "string" ? payload.conversationId : "";
   const aiScope = typeof payload.aiScope === "string" ? payload.aiScope : "";
@@ -160,7 +162,12 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/command-deck", self.location.origin).href;
+  const requestedTarget = event.notification.data?.url;
+  const safePath = typeof requestedTarget === "string" && requestedTarget.startsWith("/") && !requestedTarget.startsWith("//") && !/[\\\\\\r\\n]/.test(requestedTarget)
+    ? requestedTarget
+    : "/command-deck";
+  const targetUrl = new URL(safePath, self.location.origin);
+  const target = targetUrl.origin === self.location.origin ? targetUrl.href : new URL("/command-deck", self.location.origin).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
     for (const client of clients) {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {

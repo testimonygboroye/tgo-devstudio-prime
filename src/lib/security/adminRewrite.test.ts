@@ -44,5 +44,9 @@ describe("internal admin rewrite marker", () => {
     expect(getInternalAdminRewriteTarget("/admin/clients", "/command-deck")).toBeNull();
     expect(getInternalAdminRewriteTarget("/command-deck-other", "/command-deck")).toBeNull();
     expect(getInternalAdminRewriteTarget("/command-deck/clients?x=1", "/command-deck")).toBeNull();
+    expect(getInternalAdminRewriteTarget("/command-deck/%2e%2e/finance", "/command-deck")).toBeNull();
+    expect(getInternalAdminRewriteTarget("/command-deck/%2Fadmin", "/command-deck")).toBeNull();
+    expect(getInternalAdminRewriteTarget("/command-deck/%252e%252e/finance", "/command-deck")).toBeNull();
+    expect(getInternalAdminRewriteTarget("/command-deck\\\\finance", "/command-deck")).toBeNull();
   });
 });

@@ -72,3 +72,8 @@
 - [TruVote](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-18/docs/engineering/CONTINUATION_2026-12-19.md)
 - [TGO Inkorbit](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-11-stack/docs/engineering/CONTINUATION_2026-12-19.md)
 - [Camverse](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-14/docs/engineering/CONTINUATION_2026-12-19.md)
+
+
+## Netlify preview side effect and release safeguard
+
+The documentation branch push triggered Netlify's automatic deploy-preview pipeline for PR #169 even though this run did not invoke a deployment action. Netlify deploy [6b26a95e2e6f087decb1e09c](https://app.netlify.com/sites/5efecf4a-9e07-434d-bbe7-151aa398c60f/deploys/6b26a95e2e6f087decb1e09c) was still building when inspected; a previous preview [6b26a8f5bfeaf362065432c9](https://6b26a8f5bfeaf362065432c9--tgodevstudioprime.netlify.app/) was already ready. This is a deploy-preview side effect, not a production deployment. The connected Netlify actions available in this run are read-only for deploys and expose no cancel operation, so the active preview could not be canceled. Vercel deployment lookup for this branch returned zero deployments. Further commits to this Prime documentation branch are paused; future pushes must use a verified Netlify skip-build control or have deploy previews disabled before they are made.

@@ -39,10 +39,10 @@
 
 ## Priority findings and blockers
 
-1. **Airmark dependency security:** backend npm install reports 40 advisories (25 moderate, 10 high, 5 critical) across 652 packages. The exact dependency paths have not yet been triaged. No broad or force upgrade was attempted.
-2. **Inkorbit backup reliability:** main scheduled mirror run #50764999332 is marked success although readiness checks skipped Node setup, install and the mirror. No snapshot or restore drill occurred. PRs #50/#52 contain overlapping fail-closed/manual-preview safeguards and remain unmerged. PR #2's MongoDB foundation has integration conflicts. Treat backup status as not verified.
-3. **Airmark dependency security:** backend npm install reports 40 advisories (25 moderate, 10 high, 5 critical) across 652 packages. Exact package paths are not yet triaged. No broad or force upgrade was attempted.
-4. **Prime admin route:** source contains the explicit /command-deck page and login route. Render is on the fixed main commit; Netlify production is six commits behind and lacks the route fixes. Netlify Deploy Previews must remain controlled before further PR review.
+1. **Prime Netlify release gap:** production is on c96ec977 while main is 6b9d0fb. The command-deck route fixes in 49a059b7 and 60d2f138 are not in Netlify production. Render is current. This is a merged-but-undeployed release candidate; do not deploy during this daily run.
+2. **Inkorbit backup reliability:** main scheduled mirror run #50764999332 is marked success although readiness checks skipped Node setup, install and the mirror. No snapshot or restore drill occurred. ATLAS_PUBLIC, ATLAS_PRIVATE, SUPABASE_URL and SUPABASE_SERVICE are unset; MONGO_URI and BACKUP_KEY are present but their values were not read. The blueprint does not mandate Supabase, so confirm the approved backup destination before adding any Supabase secrets. PRs #50/#52 overlap and remain unmerged; PR #2 has integration conflicts.
+3. **Inkorbit release/access divergence:** Render is live at 7423dc15 on foundation/phase-0-final; two Netlify production sites are at 9f20cb7 from 20 November. GitHub compare reports a 1,916-commit range, and the two Netlify sites have different SSO policies. Confirm the canonical host and reconcile history before a weekly release.
+4. **Airmark dependency security:** backend npm install reports 40 advisories (25 moderate, 10 high, 5 critical) across 652 packages. Exact package paths are not yet triaged. Render PR previews are disabled; the separate Vercel project is not visible in the connected team. No force upgrade or deployment was attempted.
 5. **Camverse release:** Phase 0 remains incomplete. The blueprint's separate deployment authorization condition is unsatisfied; no deployment was attempted.
 6. **TruVote:** quality-gate CI passes, but this is not a complete security review of the election lifecycle or a full review of the large open PR.
 7. **Flow:** PR #10 remains unmerged; its backend and client CI are green.
@@ -69,12 +69,12 @@
 ## Report commits
 
 All six dated continuation logs are committed on dedicated documentation branches:
-- Prime report: [c718d60e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/aaf062e48e5e466914dd776424c6b7d8f1492c27)
-- Flow report: [d21c5154](https://github.com/testimonygboroye/tgo-flow/commit/95d59a19085708bbbc37cbd7323d447e84a01e41)
-- Airmark report: [1321fc5d](https://github.com/testimonygboroye/airmark-app/commit/0328fdb3f16327f01e9b36ca474c048cb73338a3)
-- TruVote report: [21ea0b0e](https://github.com/testimonygboroye/truvote-election-platform/commit/9deda85ab6e0e4bc243e367e359535b04982665b)
-- Inkorbit report: [8648c9a1](https://github.com/testimonygboroye/tgo-inkorbit/commit/20d8c9e46ec92ea11e9f1661e82f91835398c950)
-- Camverse report: [c7b3785d](https://github.com/TGO-DevStudio/camverse/commit/77862652553f13b9a14bb7d68d763ec718de4f82)
+- Prime report: [aaf062e4](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/aaf062e48e5e466914dd776424c6b7d8f1492c27)
+- Flow report: [95d59a19](https://github.com/testimonygboroye/tgo-flow/commit/95d59a19085708bbbc37cbd7323d447e84a01e41)
+- Airmark report: [1c587d8d](https://github.com/testimonygboroye/airmark-app/commit/0328fdb3f16327f01e9b36ca474c048cb73338a3)
+- TruVote report: [9deda85a](https://github.com/testimonygboroye/truvote-election-platform/commit/9deda85ab6e0e4bc243e367e359535b04982665b)
+- Inkorbit report: [20d8c9e4](https://github.com/testimonygboroye/tgo-inkorbit/commit/20d8c9e46ec92ea11e9f1661e82f91835398c950)
+- Camverse report: [77862652](https://github.com/TGO-DevStudio/camverse/commit/77862652553f13b9a14bb7d68d763ec718de4f82)
 
 The master report and rolling portfolio index are committed on docs/engineering-status-2026-12-21-run11 in the Prime repository.
 

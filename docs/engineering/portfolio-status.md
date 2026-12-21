@@ -15,4 +15,4 @@ Latest report: [2026-12-21 portfolio status](https://github.com/testimonygboroye
 - TruVote: election lifecycle security review remains incomplete.
 - Flow: workspace transaction PR remains open and unmerged.
 
-See the dated report for exact branches, commit hashes, CI runs, report links and next actions.
+See the [dated report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-21-run11/docs/engineering/portfolio-status-2026-12-21.md) for exact branches, commit hashes, CI runs, all six continuation reports and next actions. This rolling index was updated in commit 3a9850dd; the dated report now records every continuation-report commit.

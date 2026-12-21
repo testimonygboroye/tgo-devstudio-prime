@@ -96,3 +96,7 @@ The master report and rolling portfolio index are committed on docs/engineering-
 | Camverse | Render client/server | 5b1d655, 2026-12-11 15:05 UTC | Both match main. |
 
 No deployment was initiated. These are existing production records, not new releases. No live HTTP smoke test was performed during this read-only audit.
+
+
+## Parent notification delivery
+A parent-conversation notification was attempted after the reports and code updates were pushed. The notification action returned HTTP 404 "Action not found" before invocation. Delivery was not confirmed; this failure is recorded rather than treated as a successful phone or parent notification.

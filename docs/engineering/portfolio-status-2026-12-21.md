@@ -1,6 +1,6 @@
 # Cross-project engineering status — 2026-12-21
 
-**Run window:** 2026-12-21, 15:35–15:50 WAT  
+**Run window:** 2026-12-21; run started 15:35 WAT, finalized after read-only deployment audit  
 **Run:** 11  
 **Repositories discovered:** 7 accessible repositories. Six active products were included; testimonygboroye/supabase was excluded as an upstream/infrastructure mirror.  
 **Deployment policy:** implementation, tests, review branches and reports only. No merges or deployments.
@@ -9,12 +9,12 @@
 
 | Product | Main baseline | Work this run | Review evidence | Release status |
 |---|---|---|---|---|
-| TGO DevStudio Prime | [6b9d0fb](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729) | Source/runtime maintenance review; no app-code change | [PR #187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187), CI #50505891534 and Semgrep #50505891466 passed | PR open, unmerged, undeployed; live /command-deck issue not runtime-verified |
-| TGO Flow | [3c5bda54](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | No new app-code change; reviewed workspace transaction and Termux/Express ADRs | [PR #10](https://github.com/testimonygboroye/tgo-flow/pull/10), CI #50504375169 passed | PR open, unmerged, undeployed |
+| TGO DevStudio Prime | [6b9d0fb](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729) | Source/runtime maintenance review; no app-code change | [PR #187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187), CI #50505891534 and Semgrep #50505891466 passed | Render is live on main; Netlify production is six commits behind and lacks the command-deck route fixes |
+| TGO Flow | [3c5bda54](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | No new app-code change; reviewed workspace transaction and Termux/Express ADRs | [PR #10](https://github.com/testimonygboroye/tgo-flow/pull/10), CI #50504375169 passed | PR open, unmerged, not deployed |
 | Airmark | [417e81d](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | Fixed transaction-result typing and Jest test rootDir in the existing stacked PR branch | [PR #12](https://github.com/testimonygboroye/airmark-app/pull/12), CI #50825264974 passed; 7 isolated tests passed | PR open and unmerged; Airmark Vercel preview state is not verifiable from the connected team; npm audit reports 5 critical advisories |
-| TruVote | [b74ff515](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | No app-code change; reviewed package scripts and quality-gate workflow | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1), CI #50507456810 passed | PR open, unmerged, undeployed; full election-lifecycle review incomplete |
-| TGO Inkorbit | [dfaed051](https://github.com/testimonygboroye/tgo-inkorbit/commit/dfaed051cb53737a32f07d0c50c3a2abc96c420b) | Added single-column GFM table import/export support and regression coverage on the Writing Studio branch | [PR #53](https://github.com/testimonygboroye/tgo-inkorbit/pull/53), core tests #50824523664 (25/25) and quality gate #50824523997 (27/27) passed | PR open, unmerged, undeployed; main backup remains false-green |
-| Camverse | [5b1d655](https://github.com/TGO-DevStudio/camverse/commit/5b1d655bbb0f17e791dbe4b8886cab1f39d1e243) | Phase 0 security/realtime review; no additional app-code change | [PR #22](https://github.com/TGO-DevStudio/camverse/pull/22), CI #50638610705 passed (26 suites/134 tests) | PR open, unmerged, undeployed; blueprint deployment authorization not satisfied |
+| TruVote | [b74ff515](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | No app-code change; reviewed package scripts and quality-gate workflow | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1), CI #50507456810 passed | PR open, unmerged, not deployed; backend code unchanged since its live commit; full election-lifecycle review incomplete |
+| TGO Inkorbit | [dfaed051](https://github.com/testimonygboroye/tgo-inkorbit/commit/dfaed051cb53737a32f07d0c50c3a2abc96c420b) | Added single-column GFM table import/export support and regression coverage on the Writing Studio branch | [PR #53](https://github.com/testimonygboroye/tgo-inkorbit/pull/53), core tests #50824523664 (25/25) and quality gate #50824523997 (27/27) passed | Render live on foundation branch; Netlify production is older with a large history divergence; main backup remains false-green |
+| Camverse | [5b1d655](https://github.com/TGO-DevStudio/camverse/commit/5b1d655bbb0f17e791dbe4b8886cab1f39d1e243) | Phase 0 security/realtime review; no additional app-code change | [PR #22](https://github.com/TGO-DevStudio/camverse/pull/22), CI #50638610705 passed (26 suites/134 tests) | Render live on main; PR #22 not deployed; blueprint deployment authorization not satisfied |
 
 ## Per-repository continuation reports
 
@@ -41,10 +41,11 @@
 
 1. **Airmark dependency security:** backend npm install reports 40 advisories (25 moderate, 10 high, 5 critical) across 652 packages. The exact dependency paths have not yet been triaged. No broad or force upgrade was attempted.
 2. **Inkorbit backup reliability:** main scheduled mirror run #50764999332 is marked success although readiness checks skipped Node setup, install and the mirror. No snapshot or restore drill occurred. PRs #50/#52 contain overlapping fail-closed/manual-preview safeguards and remain unmerged. PR #2's MongoDB foundation has integration conflicts. Treat backup status as not verified.
-3. **Prime admin route:** source contains an explicit /command-deck page and login route, but the reported live 404 and host ADMIN_PATH values were not revalidated. Netlify Deploy Previews must be disabled before PR-based review resumes.
-4. **Camverse release:** Phase 0 remains incomplete. The blueprint's separate deployment authorization condition is unsatisfied; no deployment was attempted.
-5. **TruVote:** quality-gate CI passes, but this is not a complete security review of the election lifecycle or a full review of the large open PR.
-6. **Flow:** PR #10 remains unmerged; its backend and client CI are green.
+3. **Airmark dependency security:** backend npm install reports 40 advisories (25 moderate, 10 high, 5 critical) across 652 packages. Exact package paths are not yet triaged. No broad or force upgrade was attempted.
+4. **Prime admin route:** source contains the explicit /command-deck page and login route. Render is on the fixed main commit; Netlify production is six commits behind and lacks the route fixes. Netlify Deploy Previews must remain controlled before further PR review.
+5. **Camverse release:** Phase 0 remains incomplete. The blueprint's separate deployment authorization condition is unsatisfied; no deployment was attempted.
+6. **TruVote:** quality-gate CI passes, but this is not a complete security review of the election lifecycle or a full review of the large open PR.
+7. **Flow:** PR #10 remains unmerged; its backend and client CI are green.
 
 ## Security, privacy and release accounting
 
@@ -68,11 +69,29 @@
 ## Report commits
 
 All six dated continuation logs are committed on dedicated documentation branches:
-- Prime report: [c718d60e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/c718d60e31d6480f05b270019c389cbcda5ac1a4)
-- Flow report: [d21c5154](https://github.com/testimonygboroye/tgo-flow/commit/d21c5154ae3c7e36e3f181ea3ecf775887dbcc2e)
+- Prime report: [c718d60e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/aaf062e48e5e466914dd776424c6b7d8f1492c27)
+- Flow report: [d21c5154](https://github.com/testimonygboroye/tgo-flow/commit/95d59a19085708bbbc37cbd7323d447e84a01e41)
 - Airmark report: [1321fc5d](https://github.com/testimonygboroye/airmark-app/commit/0328fdb3f16327f01e9b36ca474c048cb73338a3)
-- TruVote report: [21ea0b0e](https://github.com/testimonygboroye/truvote-election-platform/commit/21ea0b0ef15d1a9f54859ab1a99e1ffe859f5348)
-- Inkorbit report: [8648c9a1](https://github.com/testimonygboroye/tgo-inkorbit/commit/4238312e127bddca697d63aca25de56f917e1ae5)
-- Camverse report: [c7b3785d](https://github.com/TGO-DevStudio/camverse/commit/c7b3785dd6ca0909068fa084884f49ecd65b79f5)
+- TruVote report: [21ea0b0e](https://github.com/testimonygboroye/truvote-election-platform/commit/9deda85ab6e0e4bc243e367e359535b04982665b)
+- Inkorbit report: [8648c9a1](https://github.com/testimonygboroye/tgo-inkorbit/commit/20d8c9e46ec92ea11e9f1661e82f91835398c950)
+- Camverse report: [c7b3785d](https://github.com/TGO-DevStudio/camverse/commit/77862652553f13b9a14bb7d68d763ec718de4f82)
 
 The master report and rolling portfolio index are committed on docs/engineering-status-2026-12-21-run11 in the Prime repository.
+
+
+## Production deployment-state matrix (read-only)
+| Product | Production target | Deployed commit/time | Comparison to main or intended branch |
+|---|---|---|---|
+| Prime | Render https://tgo-devstudio-prime.onrender.com | 6b9d0fb, 2026-12-19 10:28 UTC | Matches main. |
+| Prime | Netlify https://tgodevstudioprime.netlify.app | c96ec977, 2026-12-18 17:38 UTC | Main is six commits ahead; includes command-deck fixes 49a059b7 and 60d2f138 not in Netlify production. |
+| Flow | Render frontend https://tgo-flow.onrender.com | 3c5bda54, 2026-08-07 07:13 UTC | Matches main. |
+| Flow | Render API https://tgo-flow-api.onrender.com | 16261ca, 2026-08-03 05:55 UTC | Eight commits ahead on main are client/README only; server subtree unchanged. |
+| Airmark | Render frontend https://airmark-frontend.onrender.com | 6ab49b4, 2026-10-01 13:41 UTC | Frontend subtree unchanged against main. |
+| Airmark | Render backend https://airmark-backend.onrender.com | 417e81d, 2026-10-13 09:02 UTC | Matches main. Vercel project is not visible in the connected Vercel team. |
+| TruVote | Render frontend https://truvote-frontend.onrender.com | b74ff515, 2026-09-12 20:48 UTC | Matches main. |
+| TruVote | Render backend https://truvote-backend.onrender.com | 022db7b0, 2026-09-12 19:16 UTC | Main changes are frontend-only; backend subtree unchanged. |
+| Inkorbit | Render static/web | 7423dc15, 2026-12-14 16:50 UTC | Both services track foundation/phase-0-final, not main. |
+| Inkorbit | Netlify https://tgo-ink-orbit.netlify.app and https://tgo-inkorbit.netlify.app | 9f20cb7, 2026-11-20 09:18 UTC | Both sites publish the same older commit; compare to Render reports 1,916 commits and the two sites have different SSO requirements. |
+| Camverse | Render client/server | 5b1d655, 2026-12-11 15:05 UTC | Both match main. |
+
+No deployment was initiated. These are existing production records, not new releases. No live HTTP smoke test was performed during this read-only audit.

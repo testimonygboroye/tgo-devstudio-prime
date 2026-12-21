@@ -42,3 +42,11 @@ The existing PR #177 contains broader founder-governance/analytics feature work.
 - Blocker: Netlify Deploy Previews must remain disabled before opening or updating a Prime PR, otherwise documentation-only PRs can create preview deployments.
 - User action: disable Deploy Previews in the Prime Netlify project before PR-based review is resumed; confirm the intended ADMIN_PATH value during the separate runtime investigation.
 - Next: verify the live route and host environment during an approved non-deployment inspection; continue conservative maintenance only.
+
+
+## Deployment-state audit (read-only)
+- Render service tgo-devstudio-prime is configured to auto-deploy main, has PR previews disabled, and its live deployment is [6b9d0fb](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729), matching current main.
+- Netlify production is still [c96ec977](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/c96ec9774558d0b57e2ba7a5367ee837dbe9b031) from 18 December, while main is 6b9d0fb from 19 December. GitHub compare reports six commits ahead on main, including [49a059b7](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/49a059b7a20ee27ec1545168ed5153012dc39331) and [60d2f138](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/60d2f138113fd77e4a0c5961eac62081443bdc3d), which add the command-deck route/login handling.
+- Therefore the command-deck source fix is on Render's live commit but is not yet in Netlify production. This is a concrete merged-but-undeployed Netlify release gap and likely explains the Netlify route discrepancy. No HTTP smoke test was run.
+- Recent Netlify deploy-preview records are from the 19 December documentation branch, not this run. No new PR or preview was created here.
+- Weekly-release blocker: run the full Prime checks and review the six-commit Netlify diff, confirm Netlify's deploy target and rollback, then release only in the separately authorized weekly cycle. No deployment was started in this daily run.

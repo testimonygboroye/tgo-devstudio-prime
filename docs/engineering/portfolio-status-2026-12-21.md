@@ -63,3 +63,16 @@
 3. Verify Prime's live admin route and configured ADMIN_PATH in an approved runtime inspection; keep Deploy Previews disabled until then.
 4. Continue Camverse Phase 0 authentication, authorization and school-boundary tests; do not deploy without the blueprint gate.
 5. Continue Flow workspace/invite regression review and TruVote election lifecycle security review.
+
+
+## Report commits
+
+All six dated continuation logs are committed on dedicated documentation branches:
+- Prime report: [c718d60e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/c718d60e31d6480f05b270019c389cbcda5ac1a4)
+- Flow report: [d21c5154](https://github.com/testimonygboroye/tgo-flow/commit/d21c5154ae3c7e36e3f181ea3ecf775887dbcc2e)
+- Airmark report: [1321fc5d](https://github.com/testimonygboroye/airmark-app/commit/1321fc5dcac432bec372e4018f92330d6dcbfb2b)
+- TruVote report: [21ea0b0e](https://github.com/testimonygboroye/truvote-election-platform/commit/21ea0b0ef15d1a9f54859ab1a99e1ffe859f5348)
+- Inkorbit report: [8648c9a1](https://github.com/testimonygboroye/tgo-inkorbit/commit/8648c9a18a627cbd47ae247d368a5e72ba7c13d7)
+- Camverse report: [c7b3785d](https://github.com/TGO-DevStudio/camverse/commit/c7b3785dd6ca0909068fa084884f49ecd65b79f5)
+
+Portfolio report commit: [2a722abf](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/2a722abf9aab47ca151454f0ebb374c06a849a04). Rolling index commit: [3a9850dd](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/3a9850dd6f705c4d97276f95c3163d41d08a8e1c).

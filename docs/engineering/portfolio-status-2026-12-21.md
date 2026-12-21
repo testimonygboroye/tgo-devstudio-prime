@@ -39,7 +39,7 @@
 
 ## Priority findings and blockers
 
-1. **Prime Netlify release gap:** production is on c96ec977 while main is 6b9d0fb. The command-deck route fixes in 49a059b7 and 60d2f138 are not in Netlify production. Render is current. This is a merged-but-undeployed release candidate; do not deploy during this daily run.
+1. **Prime Netlify 404 confirmed:** Netlify observability recorded two GET /command-deck requests returning HTTP 404 on 2026-12-21 at 14:12 UTC. Production is on c96ec977 while main is 6b9d0fb; route fixes 49a059b7 and 60d2f138 are not in Netlify production. Render is current on main. This is a merged-but-undeployed release candidate; do not deploy during this daily run.
 2. **Inkorbit backup reliability:** main scheduled mirror run #50764999332 is marked success although readiness checks skipped Node setup, install and the mirror. No snapshot or restore drill occurred. ATLAS_PUBLIC, ATLAS_PRIVATE, SUPABASE_URL and SUPABASE_SERVICE are unset; MONGO_URI and BACKUP_KEY are present but their values were not read. The blueprint does not mandate Supabase, so confirm the approved backup destination before adding any Supabase secrets. PRs #50/#52 overlap and remain unmerged; PR #2 has integration conflicts.
 3. **Inkorbit release/access divergence:** Render is live at 7423dc15 on foundation/phase-0-final; two Netlify production sites are at 9f20cb7 from 20 November. GitHub compare reports a 1,916-commit range, and the two Netlify sites have different SSO policies. Confirm the canonical host and reconcile history before a weekly release.
 4. **Airmark dependency security:** backend npm install reports 40 advisories (25 moderate, 10 high, 5 critical) across 652 packages. Exact package paths are not yet triaged. Render PR previews are disabled; the separate Vercel project is not visible in the connected team. No force upgrade or deployment was attempted.
@@ -69,7 +69,7 @@
 ## Report commits
 
 All six dated continuation logs are committed on dedicated documentation branches:
-- Prime report: [aaf062e4](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/aaf062e48e5e466914dd776424c6b7d8f1492c27)
+- Prime report: [aaf062e4](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/27a2862e9819052180a445e599c6229d44b69fe1)
 - Flow report: [95d59a19](https://github.com/testimonygboroye/tgo-flow/commit/95d59a19085708bbbc37cbd7323d447e84a01e41)
 - Airmark report: [1c587d8d](https://github.com/testimonygboroye/airmark-app/commit/0328fdb3f16327f01e9b36ca474c048cb73338a3)
 - TruVote report: [9deda85a](https://github.com/testimonygboroye/truvote-election-platform/commit/9deda85ab6e0e4bc243e367e359535b04982665b)
@@ -83,7 +83,7 @@ The master report and rolling portfolio index are committed on docs/engineering-
 | Product | Production target | Deployed commit/time | Comparison to main or intended branch |
 |---|---|---|---|
 | Prime | Render https://tgo-devstudio-prime.onrender.com | 6b9d0fb, 2026-12-19 10:28 UTC | Matches main. |
-| Prime | Netlify https://tgodevstudioprime.netlify.app | c96ec977, 2026-12-18 17:38 UTC | Main is six commits ahead; includes command-deck fixes 49a059b7 and 60d2f138 not in Netlify production. |
+| Prime | Netlify https://tgodevstudioprime.netlify.app | c96ec977, 2026-12-18 17:38 UTC | Main is six commits ahead; includes command-deck fixes 49a059b7 and 60d2f138 not in production. Two live /command-deck requests returned 404 on 21 December 14:12 UTC. |
 | Flow | Render frontend https://tgo-flow.onrender.com | 3c5bda54, 2026-08-07 07:13 UTC | Matches main. |
 | Flow | Render API https://tgo-flow-api.onrender.com | 16261ca, 2026-08-03 05:55 UTC | Eight commits ahead on main are client/README only; server subtree unchanged. |
 | Airmark | Render frontend https://airmark-frontend.onrender.com | 6ab49b4, 2026-10-01 13:41 UTC | Frontend subtree unchanged against main. |

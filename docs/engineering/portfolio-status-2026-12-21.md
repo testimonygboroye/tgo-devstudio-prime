@@ -72,7 +72,7 @@ All six dated continuation logs are committed on dedicated documentation branche
 - Flow report: [d21c5154](https://github.com/testimonygboroye/tgo-flow/commit/d21c5154ae3c7e36e3f181ea3ecf775887dbcc2e)
 - Airmark report: [1321fc5d](https://github.com/testimonygboroye/airmark-app/commit/1321fc5dcac432bec372e4018f92330d6dcbfb2b)
 - TruVote report: [21ea0b0e](https://github.com/testimonygboroye/truvote-election-platform/commit/21ea0b0ef15d1a9f54859ab1a99e1ffe859f5348)
-- Inkorbit report: [8648c9a1](https://github.com/testimonygboroye/tgo-inkorbit/commit/8648c9a18a627cbd47ae247d368a5e72ba7c13d7)
+- Inkorbit report: [8648c9a1](https://github.com/testimonygboroye/tgo-inkorbit/commit/4238312e127bddca697d63aca25de56f917e1ae5)
 - Camverse report: [c7b3785d](https://github.com/TGO-DevStudio/camverse/commit/c7b3785dd6ca0909068fa084884f49ecd65b79f5)
 
 The master report and rolling portfolio index are committed on docs/engineering-status-2026-12-21-run11 in the Prime repository.

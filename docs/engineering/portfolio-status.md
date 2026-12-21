@@ -16,3 +16,10 @@ Latest report: [2026-12-21 portfolio status](https://github.com/testimonygboroye
 - Flow: workspace transaction PR remains open and unmerged.
 
 See the [dated report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-21-run11/docs/engineering/portfolio-status-2026-12-21.md) for exact branches, commit hashes, CI runs, all six continuation reports and next actions. The dated report records every continuation-report commit.
+
+
+## Release-state findings
+- Prime Render is current on main, but Netlify production is six commits behind and does not include the command-deck route fix. This is a weekly-release candidate, not a daily deployment.
+- Inkorbit Render uses foundation/phase-0-final while two Netlify production sites remain on an older commit with different SSO settings; reconcile before release.
+- Flow and TruVote backend services have no server-subtree changes after their current live commits. Airmark Render backend matches main and its frontend subtree is unchanged; Vercel remains unverified.
+- Camverse Render services match main, but the blueprint deployment gate remains unsatisfied.

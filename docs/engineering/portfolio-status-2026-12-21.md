@@ -75,4 +75,4 @@ All six dated continuation logs are committed on dedicated documentation branche
 - Inkorbit report: [8648c9a1](https://github.com/testimonygboroye/tgo-inkorbit/commit/8648c9a18a627cbd47ae247d368a5e72ba7c13d7)
 - Camverse report: [c7b3785d](https://github.com/TGO-DevStudio/camverse/commit/c7b3785dd6ca0909068fa084884f49ecd65b79f5)
 
-Portfolio report commit: [2a722abf](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/2a722abf9aab47ca151454f0ebb374c06a849a04). Rolling index commit: [3a9850dd](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/3a9850dd6f705c4d97276f95c3163d41d08a8e1c).
+The master report and rolling portfolio index are committed on docs/engineering-status-2026-12-21-run11 in the Prime repository.

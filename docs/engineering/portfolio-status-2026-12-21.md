@@ -99,4 +99,4 @@ No deployment was initiated. These are existing production records, not new rele
 
 
 ## Parent notification delivery
-A parent-conversation notification was attempted after the reports and code updates were pushed. The notification action returned HTTP 404 "Action not found" before invocation. Delivery was not confirmed; this failure is recorded rather than treated as a successful phone or parent notification.
+A parent-conversation notification was attempted twice after the reports and code updates were pushed. Both attempts returned HTTP 404 "Action not found" before invocation. Delivery was not confirmed; this failure is recorded rather than treated as a successful phone or parent notification.

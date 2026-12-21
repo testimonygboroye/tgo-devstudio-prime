@@ -23,3 +23,7 @@ See the [dated report](https://github.com/testimonygboroye/tgo-devstudio-prime/b
 - Inkorbit Render uses foundation/phase-0-final while two Netlify production sites remain on an older commit with different SSO settings; reconcile before release.
 - Flow and TruVote backend services have no server-subtree changes after their current live commits. Airmark Render backend matches main and its frontend subtree is unchanged; Vercel remains unverified.
 - Camverse Render services match main, but the blueprint deployment gate remains unsatisfied.
+
+
+## Confirmed live incident
+Netlify observability recorded two GET requests to /command-deck returning HTTP 404 on 2026-12-21 at 14:12 UTC. Netlify production is still at c96ec977; main has the route fixes in 49a059b7 and 60d2f138. Render is live on main 6b9d0fb. This is a merged-but-undeployed Netlify release candidate for the separate weekly cycle; no daily deployment was performed.

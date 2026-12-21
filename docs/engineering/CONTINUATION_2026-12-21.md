@@ -56,3 +56,9 @@ The existing PR #177 contains broader founder-governance/analytics feature work.
 - Render production URL https://tgo-devstudio-prime.onrender.com — live commit 6b9d0fb, deployed 2026-12-19 10:28:22 UTC (matches main).
 - Netlify production URL https://tgodevstudioprime.netlify.app — published commit c96ec977, published 2026-12-18 17:38:58 UTC (six commits behind main).
 - No live HTTP smoke test was run in this read-only audit; CI evidence is recorded above.
+
+
+## Live route evidence
+Netlify observability recorded two GET requests to https://tgodevstudioprime.netlify.app/command-deck on 2026-12-21 at 14:12 UTC; both returned HTTP 404 from the Next.js server handler. The currently published Netlify commit is c96ec977, which predates the main-branch command-deck route additions in 49a059b7 and 60d2f138. This confirms the Netlify production 404 and its release gap.
+Render is live on main commit 6b9d0fb, which contains the route fixes, but no matching Render request logs were available in the inspected window. The connected Vercel team does not list the Prime Vercel project, so Vercel runtime status remains unverified.
+No deployment was initiated. Weekly release action: run the full Prime checks, inspect the six-commit diff and rollback target, then publish the already-merged main commit to Netlify only during the authorized weekly cycle.

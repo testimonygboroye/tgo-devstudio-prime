@@ -27,3 +27,6 @@ See the [dated report](https://github.com/testimonygboroye/tgo-devstudio-prime/b
 
 ## Confirmed live incident
 Netlify observability recorded two GET requests to /command-deck returning HTTP 404 on 2026-12-21 at 14:12 UTC. Netlify production is still at c96ec977; main has the route fixes in 49a059b7 and 60d2f138. Render is live on main 6b9d0fb. This is a merged-but-undeployed Netlify release candidate for the separate weekly cycle; no daily deployment was performed.
+
+
+Prime host split: Render and Vercel production are on main commit 6b9d0fb. Netlify production remains on c96ec977; two GET /command-deck requests returned 404 on 2026-12-21 at 14:12 UTC. The route fix is in main and live on the other two deployment records, but the Netlify production release remains pending the weekly cycle.

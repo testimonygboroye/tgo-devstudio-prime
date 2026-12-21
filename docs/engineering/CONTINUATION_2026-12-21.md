@@ -1,6 +1,6 @@
 # TGO DevStudio Prime — engineering continuation (2026-12-21)
 
-**Run window:** 2026-12-21, 15:35–15:50 WAT  
+**Run window:** 2026-12-21; run started 15:35 WAT, finalized after read-only deployment audit  
 **Repository:** testimonygboroye/tgo-devstudio-prime  
 **Main baseline:** [6b9d0fb54bd01eefe74d7b3e08bd168515eca729](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729)  
 **Report branch:** docs/engineering-status-2026-12-21-run11  
@@ -50,3 +50,9 @@ The existing PR #177 contains broader founder-governance/analytics feature work.
 - Therefore the command-deck source fix is on Render's live commit but is not yet in Netlify production. This is a concrete merged-but-undeployed Netlify release gap and likely explains the Netlify route discrepancy. No HTTP smoke test was run.
 - Recent Netlify deploy-preview records are from the 19 December documentation branch, not this run. No new PR or preview was created here.
 - Weekly-release blocker: run the full Prime checks and review the six-commit Netlify diff, confirm Netlify's deploy target and rollback, then release only in the separately authorized weekly cycle. No deployment was started in this daily run.
+
+
+### Exact deployment evidence
+- Render production URL https://tgo-devstudio-prime.onrender.com — live commit 6b9d0fb, deployed 2026-12-19 10:28:22 UTC (matches main).
+- Netlify production URL https://tgodevstudioprime.netlify.app — published commit c96ec977, published 2026-12-18 17:38:58 UTC (six commits behind main).
+- No live HTTP smoke test was run in this read-only audit; CI evidence is recorded above.

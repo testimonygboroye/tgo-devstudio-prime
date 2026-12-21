@@ -1,0 +1,65 @@
+# Cross-project engineering status — 2026-12-21
+
+**Run window:** 2026-12-21, 15:35–15:50 WAT  
+**Run:** 11  
+**Repositories discovered:** 7 accessible repositories. Six active products were included; testimonygboroye/supabase was excluded as an upstream/infrastructure mirror.  
+**Deployment policy:** implementation, tests, review branches and reports only. No merges or deployments.
+
+## Portfolio summary
+
+| Product | Main baseline | Work this run | Review evidence | Release status |
+|---|---|---|---|---|
+| TGO DevStudio Prime | [6b9d0fb](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729) | Source/runtime maintenance review; no app-code change | [PR #187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187), CI #50505891534 and Semgrep #50505891466 passed | PR open, unmerged, undeployed; live /command-deck issue not runtime-verified |
+| TGO Flow | [3c5bda54](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | No new app-code change; reviewed workspace transaction and Termux/Express ADRs | [PR #10](https://github.com/testimonygboroye/tgo-flow/pull/10), CI #50504375169 passed | PR open, unmerged, undeployed |
+| Airmark | [417e81d](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | Fixed transaction-result typing and Jest test rootDir in the existing stacked PR branch | [PR #12](https://github.com/testimonygboroye/airmark-app/pull/12), CI #50825264974 passed; 7 isolated tests passed | PR open, unmerged, undeployed; npm audit reports 5 critical advisories |
+| TruVote | [b74ff515](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | No app-code change; reviewed package scripts and quality-gate workflow | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1), CI #50507456810 passed | PR open, unmerged, undeployed; full election-lifecycle review incomplete |
+| TGO Inkorbit | [dfaed051](https://github.com/testimonygboroye/tgo-inkorbit/commit/dfaed051cb53737a32f07d0c50c3a2abc96c420b) | Added single-column GFM table import/export support and regression coverage on the Writing Studio branch | [PR #53](https://github.com/testimonygboroye/tgo-inkorbit/pull/53), core tests #50824523664 (25/25) and quality gate #50824523997 (27/27) passed | PR open, unmerged, undeployed; main backup remains false-green |
+| Camverse | [5b1d655](https://github.com/TGO-DevStudio/camverse/commit/5b1d655bbb0f17e791dbe4b8886cab1f39d1e243) | Phase 0 security/realtime review; no additional app-code change | [PR #22](https://github.com/TGO-DevStudio/camverse/pull/22), CI #50638610705 passed (26 suites/134 tests) | PR open, unmerged, undeployed; blueprint deployment authorization not satisfied |
+
+## Per-repository continuation reports
+
+- [Prime](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-21-run11/docs/engineering/CONTINUATION_2026-12-21.md)
+- [Flow](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-21-run11/docs/engineering/CONTINUATION_2026-12-21.md)
+- [Airmark](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-21-run11/docs/engineering/CONTINUATION_2026-12-21.md)
+- [TruVote](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-21-run11/docs/engineering/CONTINUATION_2026-12-21.md)
+- [Inkorbit](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-21-run11/docs/engineering/CONTINUATION_2026-12-21.md)
+- [Camverse](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-21-run11/docs/engineering/CONTINUATION_2026-12-21.md)
+
+## Implementation commits
+
+### Airmark
+- [ede01455](https://github.com/testimonygboroye/airmark-app/commit/ede01455aa9d40bdccb6da396507c0eedbd02602) — return a typed result from invite creation transaction.
+- [a9140749](https://github.com/testimonygboroye/airmark-app/commit/a914074912eb249858726b2c095e02d13b5705f7) — set Jest test rootDir on the parent team-deletion branch.
+- [7bb3b115](https://github.com/testimonygboroye/airmark-app/commit/7bb3b115f8c6c1aed5cad72f50ca905ac3ae83fc) — carry the Jest rootDir correction into the invite-race branch.
+
+### TGO Inkorbit
+- [f9eccaed](https://github.com/testimonygboroye/tgo-inkorbit/commit/f9eccaedf03ceb4b2686376248f3c26ca3e2743d) — accept one-column GFM table delimiters.
+- [e175d13f](https://github.com/testimonygboroye/tgo-inkorbit/commit/e175d13f8d322f21d74591b0865521ae38964a1d) — add one-column table regression test.
+- [216d0257](https://github.com/testimonygboroye/tgo-inkorbit/commit/216d02577d3bb09ff5304b36012a35febcfddc8a) — correct fixture newline/pipe escaping after the first test run.
+
+## Priority findings and blockers
+
+1. **Airmark dependency security:** backend npm install reports 40 advisories (25 moderate, 10 high, 5 critical) across 652 packages. The exact dependency paths have not yet been triaged. No broad or force upgrade was attempted.
+2. **Inkorbit backup reliability:** main scheduled mirror run #50764999332 is marked success although readiness checks skipped Node setup, install and the mirror. No snapshot or restore drill occurred. PRs #50/#52 contain overlapping fail-closed/manual-preview safeguards and remain unmerged. PR #2's MongoDB foundation has integration conflicts. Treat backup status as not verified.
+3. **Prime admin route:** source contains an explicit /command-deck page and login route, but the reported live 404 and host ADMIN_PATH values were not revalidated. Netlify Deploy Previews must be disabled before PR-based review resumes.
+4. **Camverse release:** Phase 0 remains incomplete. The blueprint's separate deployment authorization condition is unsatisfied; no deployment was attempted.
+5. **TruVote:** quality-gate CI passes, but this is not a complete security review of the election lifecycle or a full review of the large open PR.
+6. **Flow:** PR #10 remains unmerged; its backend and client CI are green.
+
+## Security, privacy and release accounting
+
+- No production data, secrets or environment values were read or modified.
+- No destructive migration or schema change was performed.
+- No new paid service or dependency was introduced.
+- No PR was merged.
+- No deployment, preview deployment or production configuration change was initiated.
+- Application changes are committed only on their existing review branches; the six continuation reports are committed on dedicated documentation branches.
+- Report-only branches were not opened as PRs where doing so could trigger automatic Netlify, Vercel or Cloudflare previews. Existing code PRs remain the review surfaces.
+
+## Next actions
+
+1. Triage Airmark advisories by production/development dependency and apply only compatible targeted updates.
+2. Reconcile Inkorbit PR #2 and consolidate backup/preview safety changes before any merge; verify an actual encrypted snapshot and isolated restore only after the worker and secrets are present.
+3. Verify Prime's live admin route and configured ADMIN_PATH in an approved runtime inspection; keep Deploy Previews disabled until then.
+4. Continue Camverse Phase 0 authentication, authorization and school-boundary tests; do not deploy without the blueprint gate.
+5. Continue Flow workspace/invite regression review and TruVote election lifecycle security review.

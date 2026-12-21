@@ -49,7 +49,7 @@
 
 ## Security, privacy and release accounting
 
-- No production data, secrets or environment values were read or modified.
+- No secret values or production data were read or modified. Masked CI logs were inspected only to confirm the presence/absence of required secret names.
 - No destructive migration or schema change was performed.
 - No new paid service or dependency was introduced.
 - No PR was merged.

@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | TGO DevStudio Prime | [6b9d0fb](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/6b9d0fb54bd01eefe74d7b3e08bd168515eca729) | Source/runtime maintenance review; no app-code change | [PR #187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187), CI #50505891534 and Semgrep #50505891466 passed | PR open, unmerged, undeployed; live /command-deck issue not runtime-verified |
 | TGO Flow | [3c5bda54](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | No new app-code change; reviewed workspace transaction and Termux/Express ADRs | [PR #10](https://github.com/testimonygboroye/tgo-flow/pull/10), CI #50504375169 passed | PR open, unmerged, undeployed |
-| Airmark | [417e81d](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | Fixed transaction-result typing and Jest test rootDir in the existing stacked PR branch | [PR #12](https://github.com/testimonygboroye/airmark-app/pull/12), CI #50825264974 passed; 7 isolated tests passed | PR open, unmerged, undeployed; npm audit reports 5 critical advisories |
+| Airmark | [417e81d](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | Fixed transaction-result typing and Jest test rootDir in the existing stacked PR branch | [PR #12](https://github.com/testimonygboroye/airmark-app/pull/12), CI #50825264974 passed; 7 isolated tests passed | PR open and unmerged; Airmark Vercel preview state is not verifiable from the connected team; npm audit reports 5 critical advisories |
 | TruVote | [b74ff515](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | No app-code change; reviewed package scripts and quality-gate workflow | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1), CI #50507456810 passed | PR open, unmerged, undeployed; full election-lifecycle review incomplete |
 | TGO Inkorbit | [dfaed051](https://github.com/testimonygboroye/tgo-inkorbit/commit/dfaed051cb53737a32f07d0c50c3a2abc96c420b) | Added single-column GFM table import/export support and regression coverage on the Writing Studio branch | [PR #53](https://github.com/testimonygboroye/tgo-inkorbit/pull/53), core tests #50824523664 (25/25) and quality gate #50824523997 (27/27) passed | PR open, unmerged, undeployed; main backup remains false-green |
 | Camverse | [5b1d655](https://github.com/TGO-DevStudio/camverse/commit/5b1d655bbb0f17e791dbe4b8886cab1f39d1e243) | Phase 0 security/realtime review; no additional app-code change | [PR #22](https://github.com/TGO-DevStudio/camverse/pull/22), CI #50638610705 passed (26 suites/134 tests) | PR open, unmerged, undeployed; blueprint deployment authorization not satisfied |
@@ -52,7 +52,7 @@
 - No destructive migration or schema change was performed.
 - No new paid service or dependency was introduced.
 - No PR was merged.
-- No deployment, preview deployment or production configuration change was initiated.
+- No manual deployment or production configuration change was initiated. Airmark preview state is unverified because its Vercel project is not visible in the connected team.
 - Application changes are committed only on their existing review branches; the six continuation reports are committed on dedicated documentation branches.
 - Report-only branches were not opened as PRs where doing so could trigger automatic Netlify, Vercel or Cloudflare previews. Existing code PRs remain the review surfaces.
 
@@ -70,7 +70,7 @@
 All six dated continuation logs are committed on dedicated documentation branches:
 - Prime report: [c718d60e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/c718d60e31d6480f05b270019c389cbcda5ac1a4)
 - Flow report: [d21c5154](https://github.com/testimonygboroye/tgo-flow/commit/d21c5154ae3c7e36e3f181ea3ecf775887dbcc2e)
-- Airmark report: [1321fc5d](https://github.com/testimonygboroye/airmark-app/commit/1321fc5dcac432bec372e4018f92330d6dcbfb2b)
+- Airmark report: [1321fc5d](https://github.com/testimonygboroye/airmark-app/commit/0328fdb3f16327f01e9b36ca474c048cb73338a3)
 - TruVote report: [21ea0b0e](https://github.com/testimonygboroye/truvote-election-platform/commit/21ea0b0ef15d1a9f54859ab1a99e1ffe859f5348)
 - Inkorbit report: [8648c9a1](https://github.com/testimonygboroye/tgo-inkorbit/commit/4238312e127bddca697d63aca25de56f917e1ae5)
 - Camverse report: [c7b3785d](https://github.com/TGO-DevStudio/camverse/commit/c7b3785dd6ca0909068fa084884f49ecd65b79f5)

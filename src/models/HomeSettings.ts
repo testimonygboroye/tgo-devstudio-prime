@@ -4,7 +4,11 @@ import type { Model } from "mongoose";
 export interface IHomeSettings extends Document {
   heroHeadline: string;
   heroBackgroundImage?: string;
+  heroTabletBackgroundImage?: string;
   heroMobileBackgroundImage?: string;
+  heroDesktopImagePosition?: string;
+  heroTabletImagePosition?: string;
+  heroMobileImagePosition?: string;
   heroBackgroundOpacity?: number;
   heroSubheadline: string;
   primaryCtaLabel: string;
@@ -45,7 +49,11 @@ const HomeSettingsSchema = new Schema<IHomeSettings>(
   {
     heroHeadline: { type: String, required: true, trim: true, maxlength: 150 },
     heroBackgroundImage: { type: String, default: "", maxlength: 1000 },
+    heroTabletBackgroundImage: { type: String, default: "", maxlength: 1000 },
     heroMobileBackgroundImage: { type: String, default: "", maxlength: 1000 },
+    heroDesktopImagePosition: { type: String, default: "50% 50%", maxlength: 40 },
+    heroTabletImagePosition: { type: String, default: "50% 50%", maxlength: 40 },
+    heroMobileImagePosition: { type: String, default: "50% 50%", maxlength: 40 },
     heroBackgroundOpacity: { type: Number, default: 0.28, min: 0.05, max: 0.55 },
     heroSubheadline: { type: String, required: true, trim: true, maxlength: 300 },
     primaryCtaLabel: { type: String, required: true, trim: true, maxlength: 50 },

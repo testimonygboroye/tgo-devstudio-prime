@@ -3,7 +3,7 @@
 **Run time:** 2026-12-23 15:41 WAT  
 **Portfolio owner scope:** six active user-owned product repositories.  
 **Discovery:** seven accessible repositories were returned. `testimonygboroye/supabase` is excluded as an upstream Supabase fork/mirror; it is not an active user-owned product.  
-**Deployment policy:** this is a daily implementation/maintenance run. No deployment, merge, migration or production-data mutation was performed.
+**Deployment policy:** this is a daily implementation/maintenance run. No production deployment, merge, migration or production-data mutation was initiated. One Netlify deploy-preview was automatically triggered by documentation PR #189; the PR was closed without merge, but the preview remains ready and its deletion could not be confirmed.
 
 ## Executive status
 
@@ -18,7 +18,7 @@
 
 | Product | Main baseline | Current implementation / review | Latest verification | Release status |
 |---|---|---|---|---|
-| TGO DevStudio Prime | [4178f14](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/4178f14f6f284a448835bb517e2d690f7ca04b34) | No new application source change. No open code PR returned. | [CI #51293327706](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/51293327706) and [Semgrep #51293327651](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/51293327651) passed. | Main committed; host deployment state not rechecked. |
+| TGO DevStudio Prime | [4178f14](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/4178f14f6f284a448835bb517e2d690f7ca04b34) | No new application source change. No open code PR returned. | [CI #51293327706](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/51293327706) and [Semgrep #51293327651](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/51293327651) passed. | Main committed; production deployment state not rechecked. Documentation PR #189 was closed after auto-triggering a Netlify preview; preview remains ready. |
 | TGO Flow | [3c5bda54](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | [PR #10](https://github.com/testimonygboroye/tgo-flow/pull/10) atomic workspace creation; [PR #6](https://github.com/testimonygboroye/tgo-flow/pull/6) atomic invite acceptance. | Main backend [#31156810838](https://github.com/testimonygboroye/tgo-flow/actions/runs/31156810838) passed; PR #10 final backend [#50504375169](https://github.com/testimonygboroye/tgo-flow/actions/runs/50504375169) passed. Earlier source head #50503691576 passed backend 25 tests/build and client lint/build. | PRs committed, unmerged, undeployed. |
 | Airmark | [417e81d2](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | [PR #1](https://github.com/testimonygboroye/airmark-app/pull/1) corrects Jest root/test-target safety; [PR #11](https://github.com/testimonygboroye/airmark-app/pull/11) and [PR #12](https://github.com/testimonygboroye/airmark-app/pull/12) protect team lifecycle transactions. | Main [Build Check #38373437216](https://github.com/testimonygboroye/airmark-app/actions/runs/38373437216) failed TS6059 test-file rootDir check. PR #1 [#50821372591](https://github.com/testimonygboroye/airmark-app/actions/runs/50821372591) and PR #12 [#50825264974](https://github.com/testimonygboroye/airmark-app/actions/runs/50825264974) passed. | Fixes committed but unmerged; PR #12 depends on PR #11. |
 | TruVote | [b74ff515](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1) adds second-factor atomicity/security fixes and quality gates. | [Quality Gates #50507456810](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/50507456810) passed backend build/tests and frontend lint/build. Main has no workflow yet. | PR committed, unmerged, undeployed. |
@@ -93,14 +93,14 @@
 ## Release accounting
 
 - Uncommitted: no source changes left uncommitted by this run.
-- Committed but unmerged: Inkorbit PR #53 source/docs/tests; all six documentation report branches.
+- Committed but unmerged: Inkorbit PR #53 source/docs/tests; all six documentation report branches. Prime PR #189 was closed without merge; its documentation branch remains committed.
 - Merged but undeployed: not newly identified in this daily run.
-- Deployed: no deployment initiated or claimed.
+- Deployed: no production deployment initiated or claimed. One Netlify deploy-preview was automatically built from PR #189; it is not production, remains ready, and could not be deleted through the available connector.
 - Weekly release cycle must independently compare main commits against Vercel/Render/Netlify or each product's intended production target before releasing.
 
 ## Notification
 
-The required parent-conversation notification was attempted after report publication. Delivery result is recorded in the rolling portfolio status after the notification attempt; no phone push is assumed.
+The required parent-conversation notification was attempted after report publication and returned HTTP 404 `Action not found`; delivery is unconfirmed and no phone push is assumed.
 
 
 ## Parent notification attempt — 23 December 2026
@@ -112,7 +112,7 @@ The required parent-conversation notification was attempted after report publica
 
 ## Documentation review PRs and report CI
 
-- Prime documentation [PR #189](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/189) is open and mergeable; CI #51361473268 and Semgrep #51361473381 were still in progress at the latest status check.
+- Prime documentation [PR #189](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/189) was closed without merge after its creation automatically triggered a Netlify preview. The preview remains ready; CI #51361745646 was cancelled by workflow concurrency and Semgrep #51361743730 was still in progress at the last check. The documentation branch remains directly accessible.
 - Flow documentation [PR #8](https://github.com/testimonygboroye/tgo-flow/pull/8) updated; its current base is a code-review branch, so no new main-targeted workflow run was returned.
 - Airmark documentation [PR #9](https://github.com/testimonygboroye/airmark-app/pull/9) updated; Build Check #51361182815 failed in the backend test-file typecheck with the same known TS6059 rootDir error on main; frontend build passed.
 - TruVote documentation [PR #5](https://github.com/testimonygboroye/truvote-election-platform/pull/5) updated; no main quality workflow is present.

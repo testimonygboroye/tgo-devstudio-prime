@@ -85,7 +85,7 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 | Inkorbit | `docs/engineering-status-2026-12-11-stack` | [a50bc958](https://github.com/testimonygboroye/tgo-inkorbit/commit/a50bc958ab6c93d898a9e652836cd8eb80ef05e8) | [d928c3a5](https://github.com/testimonygboroye/tgo-inkorbit/commit/d928c3a5fd7d2fd51c154b0fe5e3040f618d9d42) |
 | Camverse | `docs/engineering-status-2026-12-14` | [fb5b1dda](https://github.com/TGO-DevStudio/camverse/commit/fb5b1ddac1bbea7be33ec51c17e07687e2e28fda) | [72e691f5](https://github.com/TGO-DevStudio/camverse/commit/72e691f58fe1e851f02d9f33e3b61edad0fd829c) |
 
-The Prime master portfolio report and rolling status were updated on the same review branch; latest report commit [f4f306ac](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/f4f306ac26a7e93862f7a85c4c6e82d210ac044f), latest rolling-status commit [4f2f1351](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/4f2f13513faf3d385a540710af7e1fd983ea4bf6).
+The Prime master report and rolling portfolio status are maintained together on the review branch; the latest branch head and exact commit are shown on [documentation PR #189](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/189).
 
 
 ## Final documentation PR check

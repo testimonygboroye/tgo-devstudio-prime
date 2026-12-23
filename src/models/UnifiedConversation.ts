@@ -1,6 +1,6 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
 
-export type ConversationKind = "direct" | "group" | "channel" | "whatsapp" | "ai";
+export type ConversationKind = "direct" | "group" | "channel" | "whatsapp" | "ai" | "automation";
 export interface IUnifiedConversation extends Document {
   kind: ConversationKind;
   title: string;
@@ -13,11 +13,13 @@ export interface IUnifiedConversation extends Document {
   externalLastInboundAt?: Date;
   lastMessageAt?: Date;
   archivedAt?: Date;
+  pinnedBy: Types.ObjectId[];
+  manualOrder: { userId: Types.ObjectId; position: number }[];
   createdAt: Date;
   updatedAt: Date;
 }
 const ConversationSchema = new Schema<IUnifiedConversation>({
-  kind: { type: String, enum: ["direct", "group", "channel", "whatsapp", "ai"], required: true, index: true },
+  kind: { type: String, enum: ["direct", "group", "channel", "whatsapp", "ai", "automation"], required: true, index: true },
   title: { type: String, trim: true, maxlength: 160, default: "" },
   createdBy: { type: Schema.Types.ObjectId, ref: "User", index: true },
   memberIds: [{ type: Schema.Types.ObjectId, ref: "User" }],
@@ -28,6 +30,8 @@ const ConversationSchema = new Schema<IUnifiedConversation>({
   externalLastInboundAt: Date,
   lastMessageAt: Date,
   archivedAt: Date,
+  pinnedBy: [{ type: Schema.Types.ObjectId, ref: "User", index: true }],
+  manualOrder: [{ userId: { type: Schema.Types.ObjectId, ref: "User" }, position: { type: Number, min: 1, max: 9999 } }],
 }, { timestamps: true });
 ConversationSchema.index({ memberIds: 1, lastMessageAt: -1 });
 ConversationSchema.index({ kind: 1, externalContactId: 1 }, { unique: true, partialFilterExpression: { kind: "whatsapp", externalContactId: { $type: "string" } } });

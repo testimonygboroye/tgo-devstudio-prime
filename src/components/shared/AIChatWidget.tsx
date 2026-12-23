@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Bot, ChevronDown, ExternalLink, MessageCircle, Send, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
 
-type Scope = "public" | "client" | "admin";
+type Scope = "public" | "client" | "admin" | "workforce";
 type ChatMessage = { messageId: string; role: "user" | "assistant"; content: string; feedback?: "helpful" | "unhelpful"; sources?: string[]; createdAt?: string };
 type ServiceStatus = "unconfigured" | "unverified" | "verified" | "live-success" | "unavailable";
-const endpoint: Record<Scope, string> = { public: "/api/public/ai-chat", client: "/api/client/ai-chat", admin: "/api/admin/ai-chat" };
-const supportHref: Record<Scope, string> = { public: "/contact", client: "/client/support", admin: "/admin/messages" };
+const endpoint: Record<Scope, string> = { public: "/api/public/ai-chat", client: "/api/client/ai-chat", admin: "/api/admin/ai-chat", workforce: "/api/workforce/ai-chat" };
+const supportHref: Record<Scope, string> = { public: "/contact", client: "/client/support", admin: "/admin/messages", workforce: "/workspaces" };
 
 export default function AIChatWidget({ scope, adminBasePath = "/admin", showLauncher = true }: { scope: Scope; adminBasePath?: string; showLauncher?: boolean }) {
   const pathname = usePathname();

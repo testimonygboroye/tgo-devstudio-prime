@@ -8,7 +8,7 @@ import { writePlatformAuditEvent } from "@/lib/platform/audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const scopes: AIChatbotScope[] = ["public", "client", "admin"];
+const scopes: AIChatbotScope[] = ["public", "client", "admin", "workforce"];
 async function founder() {
   const session = await getServerSession();
   if (!session) return { response: NextResponse.json({ message: "Authentication required." }, { status: 401 }) } as const;
@@ -27,16 +27,18 @@ export async function GET() {
   return NextResponse.json({
     providers: providers.map(provider => ({ id: String(provider._id), name: provider.name, provider: provider.provider, lastTestedModel: provider.lastTestedModel || "" })),
     providerRouting: "global-ranked",
-    configs: configs.map(config => ({ scope: config.scope, enabled: config.enabled, welcomeMessage: config.welcomeMessage })),
+    configs: configs.map(config => ({ scope: config.scope, enabled: config.enabled, welcomeMessage: config.welcomeMessage, retentionDays: config.retentionDays ?? 90 })),
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function PUT(request: NextRequest) {
   const auth = await founder();
   if ("response" in auth) return auth.response;
   const body = await request.json().catch(() => null) as null | Record<string, unknown>;
-  if (!body || !Array.isArray(body.configs) || body.configs.length !== 3) {
-    return NextResponse.json({ message: "Configure exactly the public, client and admin assistants." }, { status: 400 });
+  if (!body || !Array.isArray(body.configs) || body.configs.length !== 4) {
+    return NextResponse.json({ message: "Configure exactly the public, client, admin and workforce assistants." }, { status: 400 });
   }
+  const retentionDays = Number(body.retentionDays ?? 90);
+  if (!Number.isInteger(retentionDays) || retentionDays < 7 || retentionDays > 90) return NextResponse.json({ message: "Chatbot history retention must be between 7 and 90 days." }, { status: 400 });
   await connectToDatabase();
   const provider = await AIProvider.findOne({ enabled: true, lastTestStatus: "success", archivedAt: { $exists: false } }).sort({ lastTestedAt: -1 }).lean();
   const seen = new Set<string>();
@@ -57,15 +59,15 @@ export async function PUT(request: NextRequest) {
     if (!selectedProvider) continue;
     const setFields: NonNullable<UpdateQuery<IAIChatbotConfig>["$set"]> = {
       scope, providerId: selectedProvider._id, modelName: selectedProvider.lastTestedModel || "auto",
-      fallbacks: [], enabled, welcomeMessage, updatedBy: auth.session.user._id,
+      fallbacks: [], enabled, welcomeMessage, retentionDays, updatedBy: auth.session.user._id,
     };
     const update: UpdateQuery<IAIChatbotConfig> = { $set: setFields, $unset: { fallbackProviderId: 1, fallbackModelName: 1 } };
     const saved = await AIChatbotConfig.findOneAndUpdate(
       { scope }, update, { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     ).orFail();
-    results.push({ scope: saved.scope, enabled: saved.enabled, welcomeMessage: saved.welcomeMessage });
+    results.push({ scope: saved.scope, enabled: saved.enabled, welcomeMessage: saved.welcomeMessage, retentionDays: saved.retentionDays });
   }
-  if (seen.size !== 3) return NextResponse.json({ message: "All three assistant audiences must be included exactly once." }, { status: 400 });
+  if (seen.size !== 4) return NextResponse.json({ message: "All four assistant audiences must be included exactly once." }, { status: 400 });
   await writePlatformAuditEvent({
     actorType: "human", actorId: String(auth.session.user._id), actorLabel: auth.session.user.name,
     action: "ai.chatbots.configuration_updated", module: "ai-chatbots", targetType: "AIChatbotConfig", outcome: "success",

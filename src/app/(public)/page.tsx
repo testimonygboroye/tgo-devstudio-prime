@@ -110,17 +110,23 @@ export default async function HomePage() {
   const safeHeroBackground = typeof hero.heroBackgroundImage === "string" && hero.heroBackgroundImage.trim()
     ? cleanHeroImage(hero.heroBackgroundImage)
     : "/images/tgo-hero-ambient.svg";
+  const safeTabletHeroBackground = typeof hero.heroTabletBackgroundImage === "string" && hero.heroTabletBackgroundImage.trim()
+    ? cleanHeroImage(hero.heroTabletBackgroundImage) : safeHeroBackground;
   const safeMobileHeroBackground = typeof hero.heroMobileBackgroundImage === "string" && hero.heroMobileBackgroundImage.trim()
-    ? cleanHeroImage(hero.heroMobileBackgroundImage)
-    : "";
+    ? cleanHeroImage(hero.heroMobileBackgroundImage) : safeTabletHeroBackground;
+  const heroImagePositions = {
+    "--tgo-home-hero-desktop-position": typeof hero.heroDesktopImagePosition === "string" ? hero.heroDesktopImagePosition : "50% 50%",
+    "--tgo-home-hero-tablet-position": typeof hero.heroTabletImagePosition === "string" ? hero.heroTabletImagePosition : "50% 50%",
+    "--tgo-home-hero-mobile-position": typeof hero.heroMobileImagePosition === "string" ? hero.heroMobileImagePosition : "50% 50%",
+  } as CSSProperties;
   const heroArtworkOpacity = Number.isFinite(Number(hero.heroBackgroundOpacity))
     ? Math.min(0.55, Math.max(0.05, Number(hero.heroBackgroundOpacity)))
     : 0.28;
-  const heroArtworkStyle = { "--tgo-home-hero-opacity": String(heroArtworkOpacity) } as CSSProperties;
+  const heroArtworkStyle = { "--tgo-home-hero-opacity": String(heroArtworkOpacity), ...heroImagePositions } as CSSProperties;
 
   return (
     <main className="home-page">
-      <section className="home-hero ambient-glow" style={heroArtworkStyle}>{safeHeroBackground && <picture className={`home-hero-cms-background${safeMobileHeroBackground ? " has-mobile-artwork" : ""}`}>{safeMobileHeroBackground && <source media="(max-width: 767px)" srcSet={safeMobileHeroBackground} />}<img className="home-hero-cms-image" src={safeHeroBackground} alt="" aria-hidden="true" fetchPriority="high" decoding="async" /></picture>}
+      <section className="home-hero ambient-glow" style={heroArtworkStyle}>{safeHeroBackground && <picture className="home-hero-cms-background"><source media="(max-width: 767px)" srcSet={safeMobileHeroBackground} /><source media="(max-width: 1199px)" srcSet={safeTabletHeroBackground} /><img className="home-hero-cms-image" src={safeHeroBackground} alt="" aria-hidden="true" fetchPriority="high" decoding="async" /></picture>}
         <div className="home-hero-grid">
           <div className="home-hero-copy">
             <div className="mb-7 flex flex-wrap items-center gap-3">

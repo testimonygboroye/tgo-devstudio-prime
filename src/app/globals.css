@@ -3542,3 +3542,10 @@ main > section[class*="-intro"]:first-of-type p {
 @media (prefers-reduced-motion: reduce) {
   .tgo-pwa-launch, .tgo-pwa-launch__track i { animation: none !important; }
 }
+
+/* Responsive homepage hero artwork: each asset is clipped to the hero only. */
+.home-hero { position: relative; isolation: isolate; overflow: hidden; }
+.home-hero-cms-background { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.home-hero-cms-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--tgo-home-hero-desktop-position, 50% 50%); }
+@media (min-width: 768px) and (max-width: 1199px) { .home-hero-cms-image { object-position: var(--tgo-home-hero-tablet-position, 50% 50%); } }
+@media (max-width: 767px) { .home-hero-cms-image { object-position: var(--tgo-home-hero-mobile-position, 50% 50%); } }

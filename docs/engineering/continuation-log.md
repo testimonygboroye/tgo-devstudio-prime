@@ -1,3 +1,6 @@
 # TGO DevStudio Prime continuation log
 
 - 2026-12-23 15:41 WAT: inspected README, documentation index, package scripts, main [4178f14f](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/4178f14f6f284a448835bb517e2d690f7ca04b34), CI/Semgrep workflows, open PRs/issues and latest main history. CI #51293327706 and Semgrep #51293327651 passed; Render keepalive #51293327771 passed. No application code change was justified; no merge or deployment. Report: [CONTINUATION_2026-12-23.md](CONTINUATION_2026-12-23.md).
+
+
+- 2026-12-23 15:58 WAT: after documentation PR #189 was opened, Netlify automatically built deploy-preview ID [6b2be0d395d90241bd0b41cf](https://app.netlify.com/projects/tgodevstudioprime/deploys/6b2be0d395d90241bd0b41cf) for commit ea0f0788. The preview reached `ready` at https://deploy-preview-189--tgodevstudioprime.netlify.app. PR #189 was closed without merge to prevent further PR-triggered previews. Netlify connector exposes read-only deploy inspection only; no cancel/delete action was available, and the preview remained ready after closure. This was an unintended provider-triggered preview, not a production deployment initiated by the agent. No further PRs will be opened during daily runs for this site until preview builds are disabled or a release window is authorized.

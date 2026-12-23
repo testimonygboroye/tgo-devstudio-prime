@@ -101,3 +101,10 @@
 ## Notification
 
 The required parent-conversation notification was attempted after report publication. Delivery result is recorded in the rolling portfolio status after the notification attempt; no phone push is assumed.
+
+
+## Parent notification attempt — 23 December 2026
+
+- Attempted the required model-visible parent notification after publishing the reports and updating the review PRs.
+- The notification action failed before invocation with HTTP 404: `Action not found`.
+- Delivery is **unconfirmed**. No phone push notification is claimed. The notification blocker is an unavailable parent-notification action, not a repository or GitHub blocker.

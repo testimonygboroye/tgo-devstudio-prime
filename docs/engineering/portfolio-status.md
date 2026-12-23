@@ -52,7 +52,7 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 - Complete report: [portfolio-status-2026-12-23.md](./portfolio-status-2026-12-23.md).
 - Six active products inspected; Supabase mirror excluded. One focused Inkorbit Markdown round-trip fidelity fix committed on PR #53; final Core Tests 26/26 and Quality Gate passed.
 - Prime CI/Semgrep passed. Flow main backend CI passed; PR #10 passed. Airmark main Build Check failed the Jest TS6059 rootDir check; PR #1 and PR #12 checks passed. TruVote PR #1 quality gates passed; main has no workflow. Camverse PR #22 CI passed; blueprint deployment authorization remains unsatisfied.
-- All code PRs remain unmerged; no production deployment, merge, migration or production data mutation occurred.
+- All code PRs remain unmerged; no production deployment, merge, migration or production data mutation was initiated. Netlify automatically created a deploy-preview from Prime documentation PR #189; that PR was closed without merge, but the preview remains ready and could not be deleted through the available connector.
 - Per-repository reports/logs are linked from the dated portfolio report.
 - Notification delivery result will be recorded after the parent-notification attempt.
 
@@ -66,7 +66,7 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 
 ## Documentation review PRs and report CI
 
-- Prime documentation [PR #189](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/189) is open and mergeable; CI #51361473268 and Semgrep #51361473381 were still in progress at the latest status check.
+- Prime documentation [PR #189](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/189) was closed without merge after auto-triggering a Netlify deploy-preview. Preview ID [6b2be0d395d90241bd0b41cf](https://app.netlify.com/projects/tgodevstudioprime/deploys/6b2be0d395d90241bd0b41cf) remains ready; the available connector has no cancel/delete action. The documentation branch remains accessible.
 - Flow documentation [PR #8](https://github.com/testimonygboroye/tgo-flow/pull/8) updated; its current base is a code-review branch, so no new main-targeted workflow run was returned.
 - Airmark documentation [PR #9](https://github.com/testimonygboroye/airmark-app/pull/9) updated; Build Check #51361182815 failed in the backend test-file typecheck with the same known TS6059 rootDir error on main; frontend build passed.
 - TruVote documentation [PR #5](https://github.com/testimonygboroye/truvote-election-platform/pull/5) updated; no main quality workflow is present.

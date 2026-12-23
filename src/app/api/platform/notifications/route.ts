@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import { getServerSession } from "@/lib/auth/serverSession";
 import { connectToDatabase } from "@/lib/db";
 import PlatformNotification from "@/models/PlatformNotification";
+import { UnifiedConversation, UnifiedMessage } from "@/models/UnifiedConversation";
 import PlatformAuditEvent from "@/models/PlatformAuditEvent";
 
 export const dynamic = "force-dynamic";
@@ -237,7 +238,7 @@ export async function PATCH(request: NextRequest) {
   const auth = await sessionAuth();
   if (auth.response || !auth.session) return auth.response;
 
-  let body: { id?: unknown; ids?: unknown; action?: unknown; markAllRead?: unknown; markAllUnread?: unknown; scope?: unknown };
+  let body: { id?: unknown; ids?: unknown; action?: unknown; markAllRead?: unknown; scope?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -261,19 +262,34 @@ export async function PATCH(request: NextRequest) {
     );
     modifiedCount = result.modifiedCount;
     action = "notification.ai_chat_read";
-  } else if (body.markAllRead === true || body.markAllUnread === true) {
-    const markRead = body.markAllRead === true;
-    const filter = { recipientId, status: { $ne: "dismissed" }, readAt: markRead ? { $exists: false } : { $exists: true } };
-    const result = await PlatformNotification.updateMany(filter as never, markRead ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } });
-    modifiedCount = result.modifiedCount;
-    action = markRead ? "notifications.mark_all_read" : "notifications.mark_all_unread";
-  } else if (Array.isArray(body.ids) && body.ids.length && ["read", "unread"].includes(String(body.action))) {
+  } else if ((body.action === "selected-read" || body.action === "selected-unread") && Array.isArray(body.ids)) {
     const ids = [...new Set(body.ids.filter((id): id is string => typeof id === "string" && Types.ObjectId.isValid(id)))].slice(0, 100);
-    if (!ids.length) return NextResponse.json({ error: "Select valid notification ids." }, { status: 400 });
-    const markRead = body.action === "read";
-    const result = await PlatformNotification.updateMany({ _id: { $in: ids }, recipientId, status: { $ne: "dismissed" } }, markRead ? { $set: { readAt: new Date() } } : { $unset: { readAt: 1 } });
+    if (!ids.length) return NextResponse.json({ error: "Select at least one notification." }, { status: 400 });
+    const selected = await PlatformNotification.find({ _id: { $in: ids }, recipientId, status: { $ne: "dismissed" } }).select("_id sourceType sourceId readAt").lean();
+    if (body.action === "selected-read") {
+      const result = await PlatformNotification.updateMany({ _id: { $in: ids }, recipientId, readAt: { $exists: false }, status: { $ne: "dismissed" } }, { $set: { readAt: new Date() } });
+      const conversationIds = selected.filter(item => item.sourceType === "UnifiedConversation").map(item => String(item.sourceId)).filter(id => Types.ObjectId.isValid(id));
+      if (conversationIds.length) await UnifiedMessage.updateMany({ conversationId: { $in: conversationIds.map(id => new Types.ObjectId(id)) }, senderId: { $ne: recipientId }, readBy: { $ne: recipientId }, deletedAt: { $exists: false } }, { $addToSet: { readBy: recipientId }, $set: { status: "read" } });
+      modifiedCount = result.modifiedCount;
+      action = "notifications.mark_selected_read";
+    } else {
+      const result = await PlatformNotification.updateMany({ _id: { $in: ids }, recipientId, status: { $ne: "dismissed" } }, { $unset: { readAt: 1 } });
+      for (const item of selected.filter(item => item.sourceType === "UnifiedConversation" && item.sourceId && Types.ObjectId.isValid(String(item.sourceId)))) {
+        const latest = await UnifiedMessage.findOne({ conversationId: new Types.ObjectId(String(item.sourceId)), senderId: { $ne: recipientId }, deletedAt: { $exists: false } }).sort({ createdAt: -1, _id: -1 }).select("_id").lean();
+        if (latest) await UnifiedMessage.updateOne({ _id: latest._id }, { $pull: { readBy: recipientId }, $set: { status: "sent" } });
+      }
+      modifiedCount = result.modifiedCount;
+      action = "notifications.mark_selected_unread";
+    }
+  } else if (body.markAllRead === true) {
+    const conversationIds = await PlatformNotification.find({ recipientId, readAt: { $exists: false }, status: { $ne: "dismissed" }, sourceType: "UnifiedConversation" }).distinct("sourceId");
+    const result = await PlatformNotification.updateMany(
+      { recipientId, readAt: { $exists: false }, status: { $ne: "dismissed" } },
+      { $set: { readAt: new Date() } },
+    );
+    if (conversationIds.length) await UnifiedMessage.updateMany({ conversationId: { $in: conversationIds.filter((id): id is string => typeof id === "string" && Types.ObjectId.isValid(id)).map(id => new Types.ObjectId(id)) }, senderId: { $ne: recipientId }, readBy: { $ne: recipientId }, deletedAt: { $exists: false } }, { $addToSet: { readBy: recipientId }, $set: { status: "read" } });
     modifiedCount = result.modifiedCount;
-    action = markRead ? "notifications.bulk_mark_read" : "notifications.bulk_mark_unread";
+    action = "notifications.mark_all_read";
   } else if (typeof body.id === "string" && Types.ObjectId.isValid(body.id)) {
     const item = await PlatformNotification.findOne({ _id: body.id, recipientId });
     if (!item) return NextResponse.json({ error: "Notification not found." }, { status: 404 });
@@ -300,11 +316,23 @@ export async function PATCH(request: NextRequest) {
     }
 
     await item.save();
+    if (item.sourceType === "UnifiedConversation" && item.sourceId && Types.ObjectId.isValid(String(item.sourceId))) {
+      const conversationId = String(item.sourceId);
+      const conversation = await UnifiedConversation.findOne({ _id: conversationId, memberIds: recipientId }).select("_id").lean();
+      if (conversation) {
+        if (operation === "read" || operation === "resolve") {
+          await UnifiedMessage.updateMany({ conversationId, senderId: { $ne: recipientId }, readBy: { $ne: recipientId }, deletedAt: { $exists: false } }, { $addToSet: { readBy: recipientId }, $set: { status: "read" } });
+        } else if (operation === "unread") {
+          const latestIncoming = await UnifiedMessage.findOne({ conversationId, senderId: { $ne: recipientId }, deletedAt: { $exists: false } }).sort({ createdAt: -1, _id: -1 }).select("_id").lean();
+          if (latestIncoming) await UnifiedMessage.updateOne({ _id: latestIncoming._id }, { $pull: { readBy: recipientId }, $set: { status: "sent" } });
+        }
+      }
+    }
     modifiedCount = 1;
     action = "notification." + operation;
   } else {
     return NextResponse.json(
-      { error: "Provide a notification id, selected ids, or a mark-all action." },
+      { error: "Provide a notification id or markAllRead: true." },
       { status: 400 },
     );
   }

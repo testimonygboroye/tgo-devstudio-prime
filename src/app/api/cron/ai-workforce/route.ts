@@ -10,6 +10,7 @@ import { runProviderCompletionWithFallback } from "@/lib/ai/provider-runtime";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 import { getSiteUrl } from "@/lib/siteUrl";
+import { AIChatSession, AIChatbotConfig } from "@/models/AIChatbot";
 import ClientProfile from "@/models/ClientProfile";
 import ClientEnquiry from "@/models/ClientEnquiry";
 import SupportTicket from "@/models/SupportTicket";
@@ -18,6 +19,9 @@ import FinanceInvoice from "@/models/FinanceInvoice";
 import FinanceApproval from "@/models/FinanceApproval";
 import FinanceExpense from "@/models/FinanceExpense";
 import IntegrationConnection from "@/models/IntegrationConnection";
+import { UnifiedConversation, UnifiedMessage } from "@/models/UnifiedConversation";
+import User from "@/models/User";
+import Role from "@/models/Role";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -88,6 +92,17 @@ export async function GET(request: NextRequest) {
   if (!(await authorizePlatformCron(request))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   await connectToDatabase();
   const now = new Date();
+  // Chatbot-only retention sweep. This never touches human/AI team messaging.
+  const chatbotConfigs = await AIChatbotConfig.find({}).select("scope retentionDays").lean();
+  const chatbotScopes = ["public", "client", "admin", "workforce"] as const;
+  const chatbotRetention = await Promise.all(chatbotScopes.map(async (scope) => {
+    const configured = chatbotConfigs.find((item) => item.scope === scope);
+    const days = Math.max(7, Math.min(90, Number(configured?.retentionDays) || 90));
+    const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+    const result = await AIChatSession.deleteMany({ scope: scope as import("@/models/AIChatbot").AIChatbotScope, updatedAt: { $lt: cutoff } });
+    return { scope, retentionDays: days, deletedSessions: result.deletedCount || 0 };
+  }));
+
   const automationControl = await AIAutomationControl.findOne({ key: "global" }).select("automationEnabled reportingEnabled").lean();
   if (automationControl?.automationEnabled === false) return NextResponse.json({ status: "paused", processed: 0, reason: "Founder paused all scheduled AI employee automation." });
   const providerCooldown = await AIMemory.findOne({ title: PROVIDER_COOLDOWN_TITLE, source: PROVIDER_COOLDOWN_SOURCE, active: true, expiresAt: { $gt: now } }).select("content expiresAt").lean();
@@ -201,7 +216,16 @@ export async function GET(request: NextRequest) {
       schedule.lastError = "";
       await schedule.save();
       if (automationControl?.reportingEnabled !== false && schedule.reportingEnabled !== false) {
-        await notifyFounders({ category: "ai-task-completed", title: "Scheduled AI employee report is ready", body: agent.name + " completed: " + schedule.title, href: getAdminBasePath() + "/ai-workforce", actionLabel: "Review report", priority: "normal", sourceType: "AITask", sourceId: String(task._id) }).catch(() => undefined);
+        const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
+        const founders = founderRole ? await User.find({ role: founderRole._id, accountType: "staff", isBanned: { $ne: true } }).select("_id name").lean() : [];
+        for (const founder of founders) {
+          let conversation = await UnifiedConversation.findOne({ kind: "automation", aiAgentId: agent._id, memberIds: founder._id });
+          if (!conversation) conversation = await UnifiedConversation.create({ kind: "automation", title: agent.name, createdBy: founder._id, memberIds: [founder._id], aiAgentId: agent._id });
+          await UnifiedMessage.create({ conversationId: conversation._id, senderType: "ai", senderLabel: agent.name, body: "AUTOMATION REPORT · COMPLETED\n" + schedule.title + "\n\n" + completion.text.slice(0, 11000) + "\n\nTask reference: " + String(task._id), status: "sent", readBy: [] });
+          conversation.lastMessageAt = new Date();
+          await conversation.save();
+        }
+        await notifyFounders({ category: "ai-task-completed", title: "Scheduled AI employee report is ready", body: agent.name + " completed: " + schedule.title, href: getAdminBasePath() + "/messages", actionLabel: "Open AI Team messages", priority: "normal", sourceType: "AITask", sourceId: String(task._id) }).catch(() => undefined);
       }
       results.push({ scheduleId: String(schedule._id), status: "completed", taskId: String(task._id) });
     } catch (error) {
@@ -218,10 +242,21 @@ export async function GET(request: NextRequest) {
           { upsert: true, new: true, setDefaultsOnInsert: true },
         );
       }
-      await notifyFounders({ category: "ai-task-failed", title: providerQuotaFailure ? "AI provider quota reached — workforce tasks paused" : "Scheduled AI employee task failed", body: providerQuotaFailure ? "Scheduled reports are paused for six hours to avoid repeated provider charges and failure notifications. " + message.slice(0, 180) : agent.name + " could not complete: " + schedule.title + ". " + message.slice(0, 240), href: getAdminBasePath() + "/ai-workforce", actionLabel: "Review AI workforce", priority: "high", requiresAction: true, sourceType: "AITask", sourceId: String(task._id), dedupeKey: providerQuotaFailure ? "ai-schedule-provider-quota:" + now.toISOString().slice(0, 10) : "ai-schedule-failed:" + String(task._id) }).catch(() => undefined);
+      if (automationControl?.reportingEnabled !== false && schedule.reportingEnabled !== false) {
+        const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
+        const founders = founderRole ? await User.find({ role: founderRole._id, accountType: "staff", isBanned: { $ne: true } }).select("_id").lean() : [];
+        for (const founder of founders) {
+          let conversation = await UnifiedConversation.findOne({ kind: "automation", aiAgentId: agent._id, memberIds: founder._id });
+          if (!conversation) conversation = await UnifiedConversation.create({ kind: "automation", title: agent.name, createdBy: founder._id, memberIds: [founder._id], aiAgentId: agent._id });
+          await UnifiedMessage.create({ conversationId: conversation._id, senderType: "system", senderLabel: "TGO Automation", body: "AUTOMATION REPORT · FAILED\n" + schedule.title + "\n\n" + message + "\n\nTask reference: " + String(task._id), status: "sent", readBy: [] });
+          conversation.lastMessageAt = new Date();
+          await conversation.save();
+        }
+      }
+            await notifyFounders({ category: "ai-task-failed", title: providerQuotaFailure ? "AI provider quota reached — workforce tasks paused" : "Scheduled AI employee task failed", body: providerQuotaFailure ? "Scheduled reports are paused for six hours to avoid repeated provider charges and failure notifications. " + message.slice(0, 180) : agent.name + " could not complete: " + schedule.title + ". " + message.slice(0, 240), href: getAdminBasePath() + "/messages", actionLabel: "Open AI Team messages", priority: "high", requiresAction: true, sourceType: "AITask", sourceId: String(task._id), dedupeKey: providerQuotaFailure ? "ai-schedule-provider-quota:" + now.toISOString().slice(0, 10) : "ai-schedule-failed:" + String(task._id) }).catch(() => undefined);
       results.push({ scheduleId: String(schedule._id), status: "failed", taskId: String(task._id), reason: message });
       if (providerQuotaFailure) break;
     }
   }
-  return NextResponse.json({ status: "ok", processed: results.length, results });
+  return NextResponse.json({ status: "ok", processed: results.length, results, chatbotRetention });
 }

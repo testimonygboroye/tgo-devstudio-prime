@@ -12,7 +12,11 @@ export const dynamic = "force-dynamic";
 const FIELDS = [
   "heroHeadline",
   "heroBackgroundImage",
+  "heroTabletBackgroundImage",
   "heroMobileBackgroundImage",
+  "heroDesktopImagePosition",
+  "heroTabletImagePosition",
+  "heroMobileImagePosition",
   "heroSubheadline",
   "primaryCtaLabel",
   "primaryCtaHref",

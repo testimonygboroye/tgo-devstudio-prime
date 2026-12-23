@@ -52,6 +52,17 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      // Keep explicit /command-deck and /command-deck/login routes intact.
+      // Resolve every other nested admin URL to the existing admin App Router tree.
+      afterFiles: [
+        { source: "/command-deck/:path+", destination: "/admin/:path+" },
+      ],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {

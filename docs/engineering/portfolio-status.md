@@ -62,3 +62,13 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 - Attempted the required model-visible parent notification after publishing the reports and updating the review PRs.
 - The notification action failed before invocation with HTTP 404: `Action not found`.
 - Delivery is **unconfirmed**. No phone push notification is claimed. The notification blocker is an unavailable parent-notification action, not a repository or GitHub blocker.
+
+
+## Documentation review PRs and report CI
+
+- Prime documentation [PR #189](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/189) is open and mergeable; CI #51361473268 and Semgrep #51361473381 were still in progress at the latest status check.
+- Flow documentation [PR #8](https://github.com/testimonygboroye/tgo-flow/pull/8) updated; its current base is a code-review branch, so no new main-targeted workflow run was returned.
+- Airmark documentation [PR #9](https://github.com/testimonygboroye/airmark-app/pull/9) updated; Build Check #51361182815 failed in the backend test-file typecheck with the same known TS6059 rootDir error on main; frontend build passed.
+- TruVote documentation [PR #5](https://github.com/testimonygboroye/truvote-election-platform/pull/5) updated; no main quality workflow is present.
+- Inkorbit documentation [PR #40](https://github.com/testimonygboroye/tgo-inkorbit/pull/40) updated; Quality Gate #51361203340 passed.
+- Camverse documentation [PR #19](https://github.com/TGO-DevStudio/camverse/pull/19) updated; Camverse CI #51361210796 passed.

@@ -32,7 +32,7 @@ Latest main CI on the inspected commit:
 
 - Semgrep passed on the inspected main commit.
 - No credentials, production data, auth policy, tenant boundary or deployment configuration was modified.
-- No merge or deployment was performed.
+- No production deployment or merge was initiated by the agent. Creating documentation PR #189 automatically triggered a Netlify deploy-preview (deploy ID `6b2be0d395d90241bd0b41cf`); PR #189 was closed without merge. The preview remains `ready` at `https://deploy-preview-189--tgodevstudioprime.netlify.app`; the available Netlify connector has no cancel/delete action, so preview removal is unverified.
 - Main code is committed on `main`; deployment status was not revalidated against each hosting target in this maintenance run.
 
 ## Incomplete items, known issues and blockers
@@ -44,7 +44,7 @@ Latest main CI on the inspected commit:
 ## Status and next actions
 
 - Application changes: none.
-- Report: committed on documentation review branch; PR to be opened.
+- Report: committed on the documentation review branch. PR #189 was closed without merge after Netlify auto-triggered a deploy-preview; branch remains available for direct inspection.
 - Code changes: main commit [4178f14](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/4178f14f6f284a448835bb517e2d690f7ca04b34) is already on main.
-- Merge/deployment: no new merge; no deployment initiated; live deployment state unverified.
+- Merge/deployment: no merge or production deployment initiated. Netlify auto-created one deploy-preview from PR #189; PR is closed without merge, but the preview remains ready and could not be deleted through the available connector.
 - Next: continue conservative route/accessibility/performance checks and perform host-by-host release comparison only in the authorized weekly release cycle.

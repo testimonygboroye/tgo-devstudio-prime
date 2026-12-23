@@ -122,7 +122,7 @@ The required parent-conversation notification was attempted after report publica
 
 ## Documentation commit ledger
 
-| Repository | Review branch | Dated report commit | Continuation-log commit |
+| Repository | Review branch | Initial dated report commit | Initial continuation-log commit |
 |---|---|---|---|
 | Prime | `docs/engineering-status-2026-12-23-run13` | [aa862487](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/aa862487b3bf74b535e334161f0e64e2325e938e) | [ed77bc48](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/ed77bc48fd5cadbff2096354ac05c775b8828a17) |
 | Flow | `docs/engineering-status-2026-12-11-stack` | [274a1827](https://github.com/testimonygboroye/tgo-flow/commit/274a1827e6e45876748ccf6465fb95ae4d8b8d18) | [d4796429](https://github.com/testimonygboroye/tgo-flow/commit/d4796429ca9b0ea850655d977e3fb1a9377a4940) |
@@ -131,7 +131,7 @@ The required parent-conversation notification was attempted after report publica
 | Inkorbit | `docs/engineering-status-2026-12-11-stack` | [a50bc958](https://github.com/testimonygboroye/tgo-inkorbit/commit/a50bc958ab6c93d898a9e652836cd8eb80ef05e8) | [d928c3a5](https://github.com/testimonygboroye/tgo-inkorbit/commit/d928c3a5fd7d2fd51c154b0fe5e3040f618d9d42) |
 | Camverse | `docs/engineering-status-2026-12-14` | [fb5b1dda](https://github.com/TGO-DevStudio/camverse/commit/fb5b1ddac1bbea7be33ec51c17e07687e2e28fda) | [72e691f5](https://github.com/TGO-DevStudio/camverse/commit/72e691f58fe1e851f02d9f33e3b61edad0fd829c) |
 
-The Prime master report and rolling portfolio status are maintained together on the review branch; the latest branch head and exact commit are shown on [documentation PR #189](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/189).
+The Prime master report and rolling portfolio status remain committed on [the documentation branch](https://github.com/testimonygboroye/tgo-devstudio-prime/tree/docs/engineering-status-2026-12-23-run13); PR #189 is closed without merge after the automatic Netlify preview.
 
 
 ## Final documentation PR check

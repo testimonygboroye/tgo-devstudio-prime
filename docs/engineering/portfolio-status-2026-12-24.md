@@ -26,6 +26,15 @@ All six reports and rolling logs are committed on dedicated review branches:
 - **Inkorbit:** [report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-24-run14/docs/engineering/CONTINUATION_2026-12-24.md) · [log](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-24-run14/docs/engineering/CONTINUATION_LOG.md) · report commit [c0aec5a](https://github.com/testimonygboroye/tgo-inkorbit/commit/c0aec5a52d0d5a3944efde86c1cedabe42dce558)
 - **Camverse:** [report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-24-run14/docs/engineering/CONTINUATION_2026-12-24.md) · [log](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-24-run14/docs/engineering/CONTINUATION_LOG.md) · report commit [ea14bcb](https://github.com/TGO-DevStudio/camverse/commit/ea14bcb25fae0280624ce19e2bd6755b7d1ff503)
 
+### Continuation-log commit heads
+
+- Prime log: [122c669](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/122c669cf6e0ca51aade08a5b8eefda8403bb93f)
+- Flow log: [a224fed](https://github.com/testimonygboroye/tgo-flow/commit/a224fedbe387e65d224ac43e542b7e235c3b4326)
+- Airmark log: [8155507](https://github.com/testimonygboroye/airmark-app/commit/8155507be15cc2ce811e790bcca8385b45370214)
+- TruVote log: [bf19059](https://github.com/testimonygboroye/truvote-election-platform/commit/bf190593da5f52abe615431fd382a33deaa8522f)
+- Inkorbit log: [3093156](https://github.com/testimonygboroye/tgo-inkorbit/commit/30931568bfd6bd8c7e08d84c1f5dd42567ff1764)
+- Camverse log: [a30b1ea](https://github.com/TGO-DevStudio/camverse/commit/a30b1ea00672f20ce2f25db89d7d9076e3fa47b7)
+
 ## Critical findings
 
 ### Inkorbit backup false-green

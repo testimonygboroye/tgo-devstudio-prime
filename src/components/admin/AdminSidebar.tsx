@@ -22,6 +22,8 @@ import {
   Megaphone,
   Search,
   Eye,
+  CalendarClock,
+  Users,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -39,6 +41,7 @@ const NAV_GROUPS = [
   { title: "Founder & Intelligence", items: [
     { label: "Founder Control Centre", hrefSuffix: "/platform", icon: Crown, badgeKey: null },
     { label: "Visitor Analytics", hrefSuffix: "/analytics", icon: Eye, badgeKey: null },
+    { label: "Scheduled Operations", hrefSuffix: "/founder-operations", icon: CalendarClock, badgeKey: null },
   ]},
   { title: "AI & Automation", items: [
     { label: "AI Command Centre", hrefSuffix: "/ai-workforce", icon: Bot, badgeKey: null },
@@ -61,10 +64,12 @@ const NAV_GROUPS = [
   ]},
   { title: "Website & Creative Studio", items: [
     { label: "Prelaunch Control", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
-    { label: "Website Access & Domain Routing", hrefSuffix: "/host-routing", icon: Network, badgeKey: null },
+    { label: "Website Access", hrefSuffix: "/website-access", icon: ShieldCheck, badgeKey: null },
+    { label: "Domain & Host Routing", hrefSuffix: "/host-routing", icon: Network, badgeKey: null },
     { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
   ]},
   { title: "Security, Compliance & Administration", items: [
+    { label: "Account Management", hrefSuffix: "/account-management", icon: Users, badgeKey: null },
     { label: "Security & Administration", hrefSuffix: "/security-administration", icon: ShieldCheck, badgeKey: null },
   ]},
 ] as const;
@@ -96,6 +101,9 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
   "/workspaces": "/people-operations",
   "/roles": "/people-operations",
   "/prelaunch": "/prelaunch",
+  "/founder-operations": "/platform",
+  "/website-access": "/host-routing",
+  "/account-management": "/security-administration",
   "/home-settings": "/content-studio",
   "/pages": "/content-studio",
   "/public-pages": "/content-studio",
@@ -124,8 +132,10 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
 
 const NAV_SEARCH_TERMS: Record<string, string[]> = {
   "/prelaunch": ["prelaunch", "launch page", "lock page", "countdown", "founder device access", "clear authorised devices", "campaign content"],
+  "/host-routing": ["domain routing", "website access", "access control", "vercel", "render", "redirect", "host failover"],
+  "/security-administration": ["security", "account management", "staff accounts", "two factor", "2fa", "privacy", "requests", "audit", "settings", "theme", "language", "notifications", "help", "guide", "knowledge base", "availability"],
   "/host-routing": ["domain routing", "vercel", "render", "redirect", "host failover", "website access"],
-  "/platform": ["founder control centre", "executive intelligence", "business ecosystem", "business roles", "permissions", "visitor analytics", "conversion analytics", "governance", "strategy"],
+  "/platform": ["founder control centre", "executive intelligence", "business ecosystem", "business roles", "permissions", "visitor analytics", "conversion analytics", "scheduled operations", "governance", "strategy"],
   "/ai-workforce": ["ai employees", "ai workforce", "agents", "automation", "tasks", "delegation", "provider connections", "ai performance", "chatbot", "assistant", "public assistant", "client assistant", "admin assistant", "knowledge base"],
   "/growth-marketing": ["marketing", "sales", "seo", "search", "campaigns", "growth", "referrals", "rewards", "loyalty", "engagement"],
   "/ai-workforce/chatbots": ["chatbot", "assistant", "public assistant", "client assistant", "admin assistant", "knowledge base"],

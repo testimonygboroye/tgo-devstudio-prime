@@ -57,4 +57,4 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 - Flow PR #10 backend/client checks and PR #6 backend checks passed. TruVote PR #1 quality gates passed. Camverse PR #21/#22 and main CI passed; blueprint Phase 0 remains incomplete and deployment is not authorized.
 - Prime main CI #51293327706 passed; no open PRs/issues. Current CSP inline allowances remain a hardening item requiring a nonce/hash migration.
 - No merge, deployment, migration, production-data change or credential operation was performed. No report PRs were opened to avoid automatic hosting previews.
-- Parent notification pending post-publication attempt; no phone push is claimed.
+- Parent notification was attempted after publication; the connected action returned HTTP 404 `Action not found` before invocation. Delivery is unconfirmed; no phone push is claimed.

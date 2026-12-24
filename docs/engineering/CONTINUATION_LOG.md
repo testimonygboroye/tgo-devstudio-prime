@@ -7,3 +7,5 @@
 - Main CI #51293327706 passed; existing Pages workflow #51293325193 completed; Render keep-awake #51552259928 passed.
 - No application source change was justified. CSP `unsafe-inline` remains a known hardening item requiring nonce/hash migration and browser regression coverage.
 - No merge, deployment, data or secret operation. Dated report: [CONTINUATION_2026-12-24.md](./CONTINUATION_2026-12-24.md).
+
+- Parent notification was attempted after publication but the connected notification action returned HTTP 404 `Action not found` before invocation; delivery is unconfirmed. No phone push is claimed.

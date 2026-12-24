@@ -69,4 +69,4 @@ The blueprint exit gate is not evidenced as complete. The audit register still n
 
 ## Notification
 
-Parent notification is pending the post-publication notification attempt in this run. No phone push is claimed.
+Parent notification was attempted after report publication using the connected automation notification action. The action returned HTTP 404, `Action not found`, before invocation; delivery is unconfirmed and no phone push is claimed.

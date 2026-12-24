@@ -60,3 +60,5 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 - Parent notification was attempted after publication; the connected action returned HTTP 404 `Action not found` before invocation. Delivery is unconfirmed; no phone push is claimed.
 
 - Final Camverse report-branch CI #51605968245 passed server build/lint/tests and client build/lint; final report commit 0f0d3528223d884e8df7bf67be5f9344dc5262de.
+
+- Camverse Phase 0 source review confirmed authenticated Socket.IO and timing-safe fail-closed cron secrets. Main still has Workbox development mode; PR #10 removes it, is mergeable, and CI #48570381031 passed. Runtime PWA push/socket behavior remains unverified.

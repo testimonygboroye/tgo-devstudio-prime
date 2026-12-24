@@ -32,7 +32,7 @@ export async function getVerifiedIntegrationCredentials(providerId: string): Pro
   }
   if (!credentials) return null;
 
-  if (row && (providerId === "google_search_console" || providerId === "google_analytics")) {
+  if (row && (providerId === "google_search_console" || providerId === "google_analytics" || providerId === "google_gmail")) {
     const expiresAt = Number(credentials.expiresAt || 0);
     if ((!credentials.refreshToken && (!Number.isFinite(expiresAt) || expiresAt <= Date.now() + 60_000))) {
       row.status = "error";

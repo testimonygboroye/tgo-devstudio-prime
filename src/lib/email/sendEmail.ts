@@ -8,7 +8,7 @@ async function sendWithGmail(toEmail: string, toName: string | undefined, subjec
   const safe = (value: string) => value.replace(/[\\r\\n]/g, " ").replace(/[<>]/g, "");
   const mime = [
     "From: " + safe(credentials.email),
-    "To: " + safe(toName ? toName + " <" + toEmail + ">" : toEmail),
+    "To: " + safe(toEmail),
     "Subject: " + safe(subject),
     "MIME-Version: 1.0",
     "Content-Type: text/html; charset=UTF-8",

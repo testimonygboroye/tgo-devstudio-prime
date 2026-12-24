@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {createHmac,randomBytes} from "node:crypto";
 import {getServerSession} from "@/lib/auth/serverSession";
 export const runtime="nodejs";export const dynamic="force-dynamic";
-const scopes:Record<string,string>={google_search_console:"https://www.googleapis.com/auth/webmasters.readonly",google_analytics:"https://www.googleapis.com/auth/analytics.readonly"};
+const scopes:Record<string,string>={gmail:"https://www.googleapis.com/auth/gmail.send",google_search_console:"https://www.googleapis.com/auth/webmasters.readonly",google_analytics:"https://www.googleapis.com/auth/analytics.readonly"};
 function siteUrl(){return (process.env.SITE_URL||process.env.NEXT_PUBLIC_SITE_URL||"").replace(/\/$/,"");}
 function redirectUri(){return process.env.GOOGLE_OAUTH_REDIRECT_URI||siteUrl()+"/api/platform/integrations/google/callback";}
 function sign(value:string){const secret=process.env.JWT_ACCESS_SECRET;if(!secret)throw new Error("OAuth state signing is not configured.");return createHmac("sha256",secret).update(value).digest("hex");}

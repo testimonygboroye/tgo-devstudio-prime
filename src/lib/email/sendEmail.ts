@@ -20,7 +20,7 @@ async function sendWithGmail({ toEmail, toName, subject, htmlContent }: SendEmai
     const profileResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: "Bearer " + token.access_token }, cache: "no-store", signal: AbortSignal.timeout(12000) });
     const profile = await profileResponse.json() as { emailAddress?: string };
     if (!profileResponse.ok || !profile.emailAddress) return { success: false, error: "Could not verify the connected Gmail sender." };
-    const safe = (value: string) => value.replace(/[\\r\\n]/g, " ").replace(/[<>]/g, "");
+    const safe = (value: string) => value.replace(/[\r\n]/g, " ").replace(/[<>]/g, "");
     const encodedSubject = "=?UTF-8?B?" + Buffer.from(subject, "utf8").toString("base64") + "?=";
     const mime = ["From: " + safe(profile.emailAddress), "To: " + safe(toName ? toName + " <" + toEmail + ">" : toEmail), "Subject: " + encodedSubject, "MIME-Version: 1.0", "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", htmlContent].join("\\r\\n");
     const raw = Buffer.from(mime, "utf8").toString("base64url");
@@ -54,7 +54,7 @@ export async function sendNotificationEmail({
 
   if (!apiKey || !senderEmail) {
     console.error("Brevo email skipped: BREVO_API_KEY or BREVO_SENDER_EMAIL not configured.");
-    return { success: false, error: "Email service not configured." };
+    return await sendWithGmail({ toEmail, toName, subject, htmlContent });
   }
 
   try {
@@ -76,12 +76,14 @@ export async function sendNotificationEmail({
     if (!response.ok) {
       const errorBody = await response.text();
       console.error("Brevo email send failed:", response.status, errorBody);
-      return { success: false, error: `Brevo API error: ${response.status}` };
+      const gmail = await sendWithGmail({ toEmail, toName, subject, htmlContent });
+      return gmail.success ? gmail : { success: false, error: `Brevo API error: ${response.status}; Gmail fallback: ${gmail.error || "failed"}` };
     }
 
     return { success: true };
   } catch (err) {
     console.error("Brevo email send threw an error:", err);
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error." };
+    const gmail = await sendWithGmail({ toEmail, toName, subject, htmlContent });
+    return gmail.success ? gmail : { success: false, error: gmail.error || (err instanceof Error ? err.message : "Email delivery failed.") };
   }
 }

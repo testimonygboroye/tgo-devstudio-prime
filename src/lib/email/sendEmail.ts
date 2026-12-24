@@ -1,6 +1,28 @@
 import { getVerifiedIntegrationCredentials } from "@/lib/integrations/credentials";
 const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
+async function sendWithGmail(toEmail: string, toName: string | undefined, subject: string, htmlContent: string): Promise<{ success: boolean; error?: string }> {
+  let credentials: Record<string, string> | null = null;
+  try { credentials = await getVerifiedIntegrationCredentials("google_gmail"); } catch { return { success: false, error: "Gmail is not connected." }; }
+  if (!credentials?.accessToken || !credentials.email) return { success: false, error: "Connect a Gmail mailbox with send permission before using Gmail delivery." };
+  const safe = (value: string) => value.replace(/[\\r\\n]/g, " ").replace(/[<>]/g, "");
+  const mime = [
+    "From: " + safe(credentials.email),
+    "To: " + safe(toName ? toName + " <" + toEmail + ">" : toEmail),
+    "Subject: " + safe(subject),
+    "MIME-Version: 1.0",
+    "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: 8bit",
+    "", htmlContent,
+  ].join("\\r\\n");
+  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST", headers: { Authorization: "Bearer " + credentials.accessToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw: Buffer.from(mime, "utf8").toString("base64url") }), cache: "no-store", signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) return { success: false, error: "Gmail API delivery failed (HTTP " + response.status + ")." };
+  return { success: true };
+}
+
 interface SendEmailParams {
   toEmail: string;
   toName?: string;

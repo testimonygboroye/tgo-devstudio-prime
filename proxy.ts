@@ -131,7 +131,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // The prelaunch page and access exchange must remain reachable without a device grant.
-  const publicGatePaths = ["/prelaunch", "/page-locked", "/preview-access", "/founder-confirmation"];
+  const publicGatePaths = ["/prelaunch", "/page-locked", "/preview-access"];
   const isPublicGatePath = publicGatePaths.some((path) => pathname === path || pathname.startsWith(path + "/"));
   const isStaticAsset =
     pathname.startsWith("/_next/") ||
@@ -143,10 +143,11 @@ export async function proxy(request: NextRequest) {
   }
 
   const gateEnabled = accessMode === "locked" || (accessMode === "legacy" && process.env.PRELAUNCH_GATE_ENABLED !== "false");
+  const isOperationConfirmationPage = pathname === "/founder-confirmation" || pathname.startsWith("/founder-confirmation/");
   const isAdminPage =
     pathname === normalizedAdminPath || pathname.startsWith(normalizedAdminPath + "/") ||
     pathname === "/admin" || pathname.startsWith("/admin/");
-  if (!isPublicGatePath && !isStaticAsset && !isAdminPage && gateEnabled) {
+  if (!isPublicGatePath && !isStaticAsset && !isAdminPage && !isOperationConfirmationPage && gateEnabled) {
     const token = request.cookies.get("tgo_founder_device_access")?.value;
     let validDevice = false;
 

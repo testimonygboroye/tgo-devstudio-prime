@@ -6,12 +6,12 @@ import IntegrationConnection from "@/models/IntegrationConnection";
 import {encryptCredentials,decryptCredentials} from "@/lib/integrations/crypto";
 import {writePlatformAuditEvent} from "@/lib/platform/audit";
 export const runtime="nodejs";export const dynamic="force-dynamic";
-const names:Record<string,string>={google_search_console:"Google Search Console",google_analytics:"Google Analytics 4"};
+const names:Record<string,string>={gmail:"Gmail / Google Email",google_search_console:"Google Search Console",google_analytics:"Google Analytics 4"};
 function siteUrl(){return (process.env.SITE_URL||process.env.NEXT_PUBLIC_SITE_URL||"").replace(/\/$/,"");}
 function redirectUri(){return process.env.GOOGLE_OAUTH_REDIRECT_URI||siteUrl()+"/api/platform/integrations/google/callback";}
 function sign(value:string){const secret=process.env.JWT_ACCESS_SECRET;if(!secret)throw new Error("OAuth state signing is not configured.");return createHmac("sha256",secret).update(value).digest("hex");}
 function fail(message:string){const url=siteUrl();return NextResponse.redirect(new URL("/admin/integrations?oauth_error="+encodeURIComponent(message),url||"https://example.invalid"));}
-export async function GET(request:NextRequest){const session=await getServerSession();if(!session||!session.role.isFounderRole)return fail("Founder authentication expired. Please reconnect.");
+export async function GET(request:NextRequest){const session=await getServerSession();if(!session||(!session.role.isFounderRole&&!session.role.featurePermissions?.includes("platform.integrations.manage")))return fail("Your integration management authorization expired. Please reconnect.");
  const params=request.nextUrl.searchParams;if(params.get("error"))return fail("Google authorization was declined: "+String(params.get("error")).slice(0,100));
  const code=params.get("code")||"",state=params.get("state")||"",cookie=request.cookies.get("tgo_google_oauth_state")?.value||"";
  if(!code||!state||!cookie||state!==cookie)return fail("Google OAuth state validation failed. Start the connection again.");
@@ -20,7 +20,7 @@ export async function GET(request:NextRequest){const session=await getServerSess
  const expected=sign(payload);const a=Buffer.from(signature),b=Buffer.from(expected);if(a.length!==b.length||!timingSafeEqual(a,b))return fail("OAuth state signature is invalid.");
  const clientId=process.env.GOOGLE_OAUTH_CLIENT_ID||process.env.GOOGLE_CLIENT_ID,clientSecret=process.env.GOOGLE_OAUTH_CLIENT_SECRET||process.env.GOOGLE_CLIENT_SECRET;if(!clientId||!clientSecret||(!siteUrl()&&!process.env.GOOGLE_OAUTH_REDIRECT_URI))return fail("Google OAuth is missing its client secret, client ID or callback URL environment configuration.");
  try{const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({code,client_id:clientId,client_secret:clientSecret,redirect_uri:redirectUri(),grant_type:"authorization_code"}),cache:"no-store"});const tokens=await tokenResponse.json() as Record<string,unknown>;if(!tokenResponse.ok||typeof tokens.access_token!=="string")return fail("Google token exchange failed. Check OAuth client and redirect URI.");
- const providerName=names[provider],category=provider==="google_search_console"?"search":"analytics";
+ const providerName=names[provider],category=provider==="google_search_console"?"search":provider==="gmail"?"email":"analytics";
  await connectToDatabase();
  const existing=await IntegrationConnection.findOne({providerId:provider}).select("+credentialsCiphertext");
  let previousRefreshToken="";

@@ -21,6 +21,7 @@ const permissionByKind: Record<string,string> = {
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 function canManageKind(session: AuthenticatedSession, kind: string, executeAt?: Date, createdAt?: Date) {
   if (session?.role?.isFounderRole || session?.role?.featurePermissions?.includes("founder.operations.manage")) return true;
+  if (kind === "analytics_rollover" && (session?.role?.featurePermissions?.includes("founder.analytics.rollover") || session?.role?.featurePermissions?.includes("founder.analytics.archive"))) return true;
   const permissions: string[] = session?.role?.featurePermissions || [];
   if (kind === "site_lock" || kind === "site_unlock") {
     return permissions.includes("founder.website.access.manage") || (Boolean(executeAt && executeAt.getTime() > (createdAt?.getTime() ?? Date.now())) && permissions.includes("founder.website.access.schedule"));
@@ -47,10 +48,13 @@ async function sendConfirmation(request: NextRequest, email: string, name: strin
 export async function GET(request: NextRequest) {
   const session = await getAuthenticatedSession(request);
   if (!session) return unauthorizedResponse();
-  const hasAnyPermission = [...Object.values(permissionByKind), "founder.website.access.schedule"].some((permission) => session.role.featurePermissions?.includes(permission));
+  const hasAnyPermission = [...Object.values(permissionByKind), "founder.analytics.archive", "founder.website.access.schedule"].some((permission) => session.role.featurePermissions?.includes(permission));
   if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.operations.manage") && !hasAnyPermission) return forbiddenResponse("Founder operations access required.");
   await connectToDatabase();
-  const records = await ScheduledOperation.find().sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
+  const requestedKind = request.nextUrl.searchParams.get("kind");
+  const validKinds = ["analytics_rollover", "site_lock", "site_unlock", "account_deletion"];
+  if (requestedKind && !validKinds.includes(requestedKind)) return NextResponse.json({ error: "Unsupported operation filter." }, { status: 400 });
+  const records = await ScheduledOperation.find(requestedKind ? { kind: requestedKind } : {}).sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
   const canViewAll = session.role.isFounderRole || session.role.featurePermissions?.includes("founder.operations.manage");
   const visibleRecords = records.filter((operation) => canViewAll || canManageKind(session, operation.kind, operation.executeAt, operation.createdAt));
   const creatorIds = [...new Set(visibleRecords.map((operation) => operation.createdBy))];

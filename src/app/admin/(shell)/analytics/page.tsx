@@ -14,9 +14,6 @@ export default async function AnalyticsPage() {
   const permissions = session.role.featurePermissions || [];
   const canRollover = session.role.isFounderRole || permissions.includes("founder.analytics.rollover");
   const canArchive = session.role.isFounderRole || permissions.includes("founder.analytics.archive");
-  const canOperations = session.role.isFounderRole || ["founder.operations.manage", "founder.analytics.rollover", "founder.website.access.manage", "founder.website.access.schedule", "founder.accounts.delete"].some((permission) => permissions.includes(permission));
-  const canWebsiteAccess = session.role.isFounderRole || permissions.includes("founder.website.access.manage") || permissions.includes("founder.website.access.schedule");
-  const canManageAccounts = session.role.isFounderRole || permissions.includes("founder.accounts.delete");
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 pb-10">
@@ -30,9 +27,6 @@ export default async function AnalyticsPage() {
           {canRollover && <Link href={`${getAdminBasePath()}/analytics/data-management`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Analytics Rollover →</Link>}
           {canArchive && <Link href={`${getAdminBasePath()}/analytics/archives`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Analytics Archive →</Link>}
           <Link href={`${getAdminBasePath()}/analytics/conversions`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Open Conversion Insights →</Link>
-          {canOperations && <Link href={`${getAdminBasePath()}/founder-operations`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Scheduled Operations →</Link>}
-          {canWebsiteAccess && <Link href={`${getAdminBasePath()}/website-access`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Website Access →</Link>}
-          {canManageAccounts && <Link href={`${getAdminBasePath()}/account-management`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Account Management →</Link>}
         </div>
       </header>
       <section className="admin-panel p-4 sm:p-6"><AnalyticsClient /></section>

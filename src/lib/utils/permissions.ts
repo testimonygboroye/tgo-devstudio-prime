@@ -51,7 +51,7 @@ export function sanitizeAnalyticsPermissions(input: unknown) {
 const FOUNDER_FEATURE_PERMISSIONS = new Set([
   "founder.analytics.view", "founder.analytics.archive", "founder.analytics.rollover",
   "founder.website.access.manage", "founder.website.access.schedule",
-  "founder.accounts.delete", "founder.operations.manage",
+  "founder.accounts.delete", "founder.operations.manage", "platform.integrations.manage",
 ]);
 export function sanitizeFeaturePermissions(input: unknown): string[] {
   if (!Array.isArray(input)) return [];

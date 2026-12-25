@@ -10,7 +10,7 @@ const fail = (message: string, status = 400) => NextResponse.json({ error: messa
 async function founder() {
   const session = await getServerSession();
   if (!session) return { response: fail("Authentication required.", 401) } as const;
-  if (!session.role.isFounderRole) return { response: fail("Founder access required.", 403) } as const;
+  if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("platform.integrations.manage")) return { response: fail("Integration management permission required.", 403) } as const;
   return { session } as const;
 }
 function serialize(row: Record<string, unknown>) {
@@ -59,7 +59,7 @@ export async function PATCH(request: NextRequest) {
   await connectToDatabase();
   const row = await IntegrationConnection.findOne({ providerId: body.providerId }).select("+credentialsCiphertext");
   if (!row) return fail("Integration is not configured.", 404);
-  row.status = "disconnected"; row.credentialsCiphertext = encryptCredentials({}); row.lastError = "Disconnected by founder."; row.updatedBy = String(auth.session.user._id);
+  row.status = "disconnected"; row.credentialsCiphertext = encryptCredentials({}); row.lastError = "Disconnected by authorized administrator."; row.updatedBy = String(auth.session.user._id);
   await row.save();
   await writePlatformAuditEvent({ actorType: "human", actorId: String(auth.session.user._id), actorLabel: auth.session.user.name, action: "integration.disconnected", module: "integrations", targetType: "IntegrationConnection", targetId: String(row._id), outcome: "success", metadata: { providerId: row.providerId } });
   return NextResponse.json({ connection: serialize(row.toObject() as unknown as Record<string, unknown>) });

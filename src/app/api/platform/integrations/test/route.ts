@@ -94,7 +94,7 @@ async function verify(providerId: string, credentials: Record<string, string>): 
 export async function POST(request: NextRequest) {
   const session = await getServerSession();
   if (!session) return fail("Authentication required.", 401);
-  if (!session.role.isFounderRole) return fail("Founder access required.", 403);
+  if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("platform.integrations.manage")) return fail("Integration management permission required.", 403);
   let body: Record<string, unknown>; try { body = await request.json(); } catch { return fail("Invalid request body."); }
   const providerId = typeof body.providerId === "string" ? body.providerId : "";
   const provider = getIntegrationProvider(providerId); if (!provider) return fail("Unknown provider.");

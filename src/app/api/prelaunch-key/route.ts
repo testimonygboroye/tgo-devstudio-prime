@@ -8,12 +8,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const session = await getServerSession();
-  if (!session?.role?.isFounderRole) {
-    return NextResponse.json({ error: "Founder access required." }, { status: 403 });
-  }
-
   const body = await request.json().catch(() => ({})) as { action?: string };
+  const session = await getServerSession();
+  const canPrepareLock = body.action === "prepare-lock" && Boolean(
+    session?.role?.isFounderRole ||
+    session?.role?.featurePermissions?.includes("founder.website.access.manage") ||
+    session?.role?.featurePermissions?.includes("founder.website.access.schedule")
+  );
+  if (!session?.role?.isFounderRole && !canPrepareLock) {
+    return NextResponse.json({ error: "Founder or authorized website-access permission required." }, { status: 403 });
+  }
   const newKey = "TGO-" + randomBytes(32).toString("base64url");
   const accessKeyHash = createHash("sha256").update(newKey).digest("hex");
   if (body.action === "prepare-lock") {

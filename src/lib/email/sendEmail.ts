@@ -69,9 +69,10 @@ export async function sendNotificationEmail({ toEmail, toName, subject, htmlCont
   const envSender = process.env.BREVO_SENDER_EMAIL?.trim() || "";
   const storedKey = stored?.apiKey?.trim() || "";
   const storedSender = stored?.senderEmail?.trim() || "";
+  const resolvedSender = envSender || storedSender;
   const candidates = [
-    ...(envKey && envSender ? [{ apiKey: envKey, senderEmail: envSender, source: "environment" }] : []),
-    ...(storedKey && (storedSender || envSender) ? [{ apiKey: storedKey, senderEmail: storedSender || envSender, source: "integration" }] : []),
+    ...(envKey && resolvedSender ? [{ apiKey: envKey, senderEmail: resolvedSender, source: "environment" }] : []),
+    ...(storedKey && resolvedSender ? [{ apiKey: storedKey, senderEmail: resolvedSender, source: "integration" }] : []),
   ].filter((candidate, index, all) => all.findIndex((item) => item.apiKey === candidate.apiKey && item.senderEmail === candidate.senderEmail) === index);
 
   let brevoError = "";
@@ -90,7 +91,11 @@ export async function sendNotificationEmail({ toEmail, toName, subject, htmlCont
       });
       if (response.ok) return { success: true };
       const body = await response.text().catch(() => "");
-      brevoError = "Brevo API error: HTTP " + response.status + (body ? " — " + body.slice(0, 300) : "");
+      brevoError = response.status === 401
+        ? "Brevo rejected the configured API key (401 Unauthorized). Generate a fresh Brevo API key and update BREVO_API_KEY on the production hosts." + (body ? " — " + body.slice(0, 240) : "")
+        : response.status === 403
+          ? "Brevo denied this sender or API key (403 Forbidden). Check the API key permissions and verify the sender address." + (body ? " — " + body.slice(0, 240) : "")
+          : "Brevo API error: HTTP " + response.status + (body ? " — " + body.slice(0, 300) : "");
       console.error("Brevo email send failed:", candidate.source, response.status, body.slice(0, 500));
       if ((response.status === 401 || response.status === 403) && candidate.source === "integration") {
         try {

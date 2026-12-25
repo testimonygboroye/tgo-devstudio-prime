@@ -22,7 +22,7 @@ async function sendWithGmail({ toEmail, toName, subject, htmlContent }: SendEmai
     if (!profileResponse.ok || !profile.emailAddress) return { success: false, error: "Could not verify the connected Gmail sender." };
     const safe = (value: string) => value.replace(/[\r\n]/g, " ").replace(/[<>]/g, "");
     const encodedSubject = "=?UTF-8?B?" + Buffer.from(subject, "utf8").toString("base64") + "?=";
-    const mime = ["From: " + safe(profile.emailAddress), "To: " + safe(toName ? toName + " <" + toEmail + ">" : toEmail), "Subject: " + encodedSubject, "MIME-Version: 1.0", "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", htmlContent].join("\\r\\n");
+    const mime = ["From: " + safe(profile.emailAddress), "To: " + safe(toName ? toName + " <" + toEmail + ">" : toEmail), "Subject: " + encodedSubject, "MIME-Version: 1.0", "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", htmlContent].join("\r\n");
     const raw = Buffer.from(mime, "utf8").toString("base64url");
     const sendResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", { method: "POST", headers: { Authorization: "Bearer " + token.access_token, "Content-Type": "application/json" }, body: JSON.stringify({ raw }), cache: "no-store", signal: AbortSignal.timeout(15000) });
     if (!sendResponse.ok) return { success: false, error: "Gmail API rejected the message (HTTP " + sendResponse.status + ")." };

@@ -90,6 +90,13 @@ main{width:min(100%,650px);padding:clamp(25px,6vw,48px);border:1px solid rgba(13
    timer=setTimeout(()=>location.replace(target),2200);
   }catch(error){checking=false;}
  }
+ document.getElementById("retry").addEventListener("click",async()=>{
+  const label=document.getElementById("offline-retry-label");
+  if(label)label.textContent="Checking connection…";
+  if(!navigator.onLine){if(label)label.textContent="Still offline";setTimeout(()=>{if(label)label.textContent="Try again";},1800);return;}
+  await verify();
+  if(!restored&&label)label.textContent="Try again";
+ });
  window.addEventListener("online",verify);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")verify();});
  const poll=setInterval(verify,2500);

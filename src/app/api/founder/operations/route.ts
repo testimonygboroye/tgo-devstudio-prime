@@ -53,9 +53,12 @@ export async function GET(request: NextRequest) {
   if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.operations.manage") && !hasAnyPermission) return forbiddenResponse("Founder operations access required.");
   await connectToDatabase();
   const requestedKind = request.nextUrl.searchParams.get("kind");
-  const validKinds = ["analytics_rollover", "site_lock", "site_unlock", "account_deletion"];
+  const validKinds = ["analytics_rollover", "site_lock", "site_unlock", "account_deletion", "website_access"];
   if (requestedKind && !validKinds.includes(requestedKind)) return NextResponse.json({ error: "Unsupported operation filter." }, { status: 400 });
-  const records = await ScheduledOperation.find(requestedKind ? { kind: requestedKind as ScheduledOperationKind } : {}).sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
+  const operationQuery = requestedKind === "website_access"
+    ? ScheduledOperation.find({ $or: [{ kind: "site_lock" }, { kind: "site_unlock" }] })
+    : ScheduledOperation.find(requestedKind ? { kind: requestedKind as ScheduledOperationKind } : {});
+  const records = await operationQuery.sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
   const canViewAll = session.role.isFounderRole || session.role.featurePermissions?.includes("founder.operations.manage");
   const visibleRecords = records.filter((operation) => canViewAll || canManageKind(session, operation.kind, operation.executeAt, operation.createdAt));
   const creatorIds = [...new Set(visibleRecords.map((operation) => operation.createdBy))];

@@ -11,6 +11,8 @@ import HostRoutingConfig from "@/models/HostRoutingConfig";
 
 const INTERNAL_ADMIN_SEGMENT = "admin";
 const STATE_CHANGING_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
+const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
 
 // Public submissions are intentionally excluded from admin mutation auditing.
 const PUBLIC_SUBMISSION_PATTERNS = [
@@ -33,7 +35,21 @@ export async function proxy(request: NextRequest) {
   // leave authenticated or public mutation endpoints callable behind it.
   if (pathname.startsWith("/api/")) {
     const accessExchange = pathname === "/api/prelaunch-device-access";
-    if (!accessExchange) {
+    // A valid signed-in session is allowed to continue using its own protected
+    // portal APIs while the public website is locked. Each API route still performs
+    // its own role, ownership and permission checks.
+    let authenticatedApiRequest = false;
+    const accessToken = request.cookies.get("accessToken")?.value;
+    if (accessToken) {
+      try { authenticatedApiRequest = Boolean(verifyAccessToken(accessToken).userId); }
+      catch { authenticatedApiRequest = false; }
+    }
+    // Cron routes and sign-in routes validate their own shared secret/session.
+    // Keep them reachable so a site lock cannot disable its own scheduler or admin login.
+    const bypassSiteGate = accessExchange || authenticatedApiRequest ||
+      pathname === "/api/founder/operations/confirm" ||
+      pathname.startsWith("/api/cron/") || pathname.startsWith("/api/auth/");
+    if (!bypassSiteGate) {
       try {
         await connectToDatabase();
         const state = await WebsiteAccessControl.findOne({ key: "global" }).select("mode").lean();
@@ -127,7 +143,11 @@ export async function proxy(request: NextRequest) {
   }
 
   const gateEnabled = accessMode === "locked" || (accessMode === "legacy" && process.env.PRELAUNCH_GATE_ENABLED !== "false");
-  if (!isPublicGatePath && !isStaticAsset && gateEnabled) {
+  const isOperationConfirmationPage = pathname === "/founder-confirmation" || pathname.startsWith("/founder-confirmation/");
+  const isAdminPage =
+    pathname === normalizedAdminPath || pathname.startsWith(normalizedAdminPath + "/") ||
+    pathname === "/admin" || pathname.startsWith("/admin/");
+  if (!isPublicGatePath && !isStaticAsset && !isAdminPage && !isOperationConfirmationPage && gateEnabled) {
     const token = request.cookies.get("tgo_founder_device_access")?.value;
     let validDevice = false;
 
@@ -162,8 +182,6 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
-  const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
   if (
     normalizedAdminPath === "/" ||
     normalizedAdminPath.includes("..") ||

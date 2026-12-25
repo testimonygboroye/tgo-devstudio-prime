@@ -61,7 +61,9 @@ const NAV_GROUPS = [
   ]},
   { title: "Website & Creative Studio", items: [
     { label: "Prelaunch Control", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
-    { label: "Website Access & Domain Routing", hrefSuffix: "/host-routing", icon: Network, badgeKey: null },
+    { label: "Website Access Control", hrefSuffix: "/website-access", icon: ShieldCheck, badgeKey: null },
+    { label: "Scheduled Access Operations", hrefSuffix: "/website-access/scheduled", icon: Network, badgeKey: null },
+    { label: "Domain Routing", hrefSuffix: "/host-routing", icon: PlugZap, badgeKey: null },
     { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
   ]},
   { title: "Security, Compliance & Administration", items: [
@@ -96,6 +98,7 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
   "/workspaces": "/people-operations",
   "/roles": "/people-operations",
   "/prelaunch": "/prelaunch",
+  "/founder-operations": "/website-access/scheduled",
   "/home-settings": "/content-studio",
   "/pages": "/content-studio",
   "/public-pages": "/content-studio",
@@ -124,7 +127,9 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
 
 const NAV_SEARCH_TERMS: Record<string, string[]> = {
   "/prelaunch": ["prelaunch", "launch page", "lock page", "countdown", "founder device access", "clear authorised devices", "campaign content"],
-  "/host-routing": ["domain routing", "vercel", "render", "redirect", "host failover", "website access"],
+  "/website-access": ["website access", "lock website", "unlock website", "site lock", "access key", "authorized access", "schedule website lock"],
+  "/website-access/scheduled": ["scheduled access operations", "scheduled site lock", "scheduled unlock", "cancel site lock", "edit lock schedule"],
+  "/host-routing": ["domain routing", "vercel", "render", "netlify", "redirect", "host failover", "website access", "website domains"],
   "/platform": ["founder control centre", "executive intelligence", "business ecosystem", "business roles", "permissions", "visitor analytics", "conversion analytics", "governance", "strategy"],
   "/ai-workforce": ["ai employees", "ai workforce", "agents", "automation", "tasks", "delegation", "provider connections", "ai performance", "chatbot", "assistant", "public assistant", "client assistant", "admin assistant", "knowledge base"],
   "/growth-marketing": ["marketing", "sales", "seo", "search", "campaigns", "growth", "referrals", "rewards", "loyalty", "engagement"],

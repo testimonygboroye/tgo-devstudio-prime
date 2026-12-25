@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { WandSparkles, LoaderCircle } from "lucide-react";
+import { WandSparkles, LoaderCircle, X } from "lucide-react";
 
 type Editable = HTMLTextAreaElement | HTMLInputElement | HTMLElement;
 const subscribeToMount = () => () => undefined;
@@ -41,6 +41,7 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
   const [target, setTarget] = useState<Editable | null>(null);
   const [access, setAccess] = useState<{ available: boolean; isClient: boolean }>({ available: false, isClient: false });
   const [busy, setBusy] = useState(false);
+  const requestController = useRef<AbortController | null>(null);
   const [notice, setNotice] = useState("");
   const mounted = useSyncExternalStore(subscribeToMount, getClientSnapshot, getServerSnapshot);
   const [qualityFeedback, setQualityFeedback] = useState<{ qualityStatus: "good" | "review"; issues: string[]; notes: string } | null>(null);
@@ -90,24 +91,53 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
     if (mode === "draft" && refinementPrompt.trim().length < 3) { setNotice("Describe what you want AI to draft first."); return; }
     setBusy(true);
     setNotice("");
+    const controller = new AbortController();
+    requestController.current = controller;
     try {
       const response = await fetch("/api/platform/ai-refine", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, text: mode === "draft" ? refinementPrompt : original, refinementPrompt: mode === "draft" ? "" : refinementPrompt, rememberPreference: mode === "draft" ? false : rememberPreference && allowRememberPreference && !access.isClient, context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "" })
+        body: JSON.stringify({
+          mode,
+          text: mode === "draft" ? refinementPrompt : original,
+          refinementPrompt: mode === "draft" ? "" : refinementPrompt,
+          rememberPreference: mode === "draft" ? false : rememberPreference && allowRememberPreference && !access.isClient,
+          context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "",
+        }),
+        signal: controller.signal,
       });
       const result = await response.json();
       if (!response.ok || !result.refinedText) throw new Error(result.error || "Refinement failed.");
       if (!target.isConnected) throw new Error("The text field is no longer available. Focus it and try again.");
       writeText(target, result.refinedText);
-      setQualityFeedback({ qualityStatus: result.qualityStatus === "good" ? "good" : "review", issues: Array.isArray(result.issues) ? result.issues.map((item: unknown) => String(item).slice(0, 240)).slice(0, 5) : [], notes: String(result.notes || "").slice(0, 400) });
+      setQualityFeedback({
+        qualityStatus: result.qualityStatus === "good" ? "good" : "review",
+        issues: Array.isArray(result.issues) ? result.issues.map((item: unknown) => String(item).slice(0, 240)).slice(0, 5) : [],
+        notes: String(result.notes || "").slice(0, 400),
+      });
       setReviewedText(result.refinedText);
-      setNotice(mode === "draft" ? "AI draft created. Review and edit it before sending or saving." : result.preferenceRemembered ? "Text refined. Your safe writing preference was remembered. Review before sending or saving." : "Text refined. Review it before sending or saving.");
+      setNotice(mode === "draft"
+        ? "AI draft created. Review and edit it before sending or saving."
+        : result.preferenceRemembered
+          ? "Text refined. Your safe writing preference was remembered. Review before sending or saving."
+          : "Text refined. Review it before sending or saving.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Refinement failed.");
+      if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : "Refinement failed.");
     } finally {
+      if (requestController.current === controller) requestController.current = null;
       setBusy(false);
     }
+  }
+
+  function cancelRefinement() {
+    requestController.current?.abort();
+    requestController.current = null;
+    setBusy(false);
+    setTarget(null);
+    setNotice("");
+    setQualityFeedback(null);
+    setReviewedText("");
+    setRefinementPrompt("");
   }
 
   if (!mounted || !access.available || !target || isAuthenticationScreen) return null;
@@ -115,7 +145,7 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
 
   return createPortal(
     <div data-tgo-ai-refiner className="fixed bottom-5 right-5 z-[120] flex max-w-[min(92vw,360px)] flex-col items-end gap-2">
-      <div className="w-full rounded-xl border border-white/15 bg-slate-950 p-3 shadow-xl"><label className="block text-xs font-semibold text-slate-200" htmlFor="tgo-refinement-prompt">What should AI write or improve?</label><textarea id="tgo-refinement-prompt" value={refinementPrompt} onChange={event => setRefinementPrompt(event.target.value)} placeholder="Draft: Describe the message or content you need. Refine: Explain the tone, length or improvements you want…" rows={3} maxLength={1500} className="mt-2 w-full resize-y rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"/>{allowRememberPreference && !access.isClient && <label className="mt-2 flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={rememberPreference} onChange={event => setRememberPreference(event.target.checked)} className="accent-cyan-400"/> Remember useful writing preferences from this instruction</label>}</div>
+      <div className="w-full rounded-xl border border-white/15 bg-slate-950 p-3 shadow-xl"><div className="flex items-center justify-between gap-3"><label className="block text-xs font-semibold text-slate-200" htmlFor="tgo-refinement-prompt">What should AI write or improve?</label><button type="button" onClick={cancelRefinement} aria-label="Cancel AI draft or refinement" title="Cancel" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 text-slate-300 transition hover:bg-white/10 hover:text-white"><X size={16}/></button></div><textarea id="tgo-refinement-prompt" value={refinementPrompt} onChange={event => setRefinementPrompt(event.target.value)} placeholder="Draft: Describe the message or content you need. Refine: Explain the tone, length or improvements you want…" rows={3} maxLength={1500} className="mt-2 w-full resize-y rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"/>{allowRememberPreference && !access.isClient && <label className="mt-2 flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={rememberPreference} onChange={event => setRememberPreference(event.target.checked)} className="accent-cyan-400"/> Remember useful writing preferences from this instruction</label>}</div>
       {notice && <div role="status" className="max-w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-xs text-slate-100 shadow-xl">{notice}</div>}
       {qualityFeedback && target && readText(target) === reviewedText && <div role="status" className={"max-w-full rounded-xl border px-3 py-2 text-xs shadow-xl " + (qualityFeedback.qualityStatus === "good" ? "border-emerald-400/30 bg-emerald-950/90 text-emerald-100" : "border-amber-400/30 bg-amber-950/90 text-amber-100")}>
         <strong>{qualityFeedback.qualityStatus === "good" ? "AI writing check: no major issues detected." : "AI writing check: please review."}</strong>

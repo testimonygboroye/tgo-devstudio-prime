@@ -103,6 +103,10 @@ export async function POST(request: NextRequest) {
   if (kind === "site_lock" && lockKey) {
     const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
     const founder = founderRole ? await User.findOne({ role: founderRole._id, accountType: "staff", isBanned: { $ne: true } }).select("name email").lean() : null;
+    if (!founder?.email) {
+      await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Founder recipient could not be resolved; lock key delivery was blocked." }, $unset: { confirmationTokenHash: 1 } });
+      return NextResponse.json({ error: "The Founder account email could not be resolved. The lock was not scheduled." }, { status: 503 });
+    }
     const recipients = new Map<string, string>(); recipients.set(session.user.email.toLowerCase(), session.user.name || session.user.email);
     if (founder?.email) recipients.set(founder.email.toLowerCase(), founder.name || founder.email);
     const safeKey = lockKey.replace(/[&<>"]/g, (ch: string) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch] || ch));

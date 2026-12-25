@@ -111,7 +111,7 @@ export async function proxy(request: NextRequest) {
     const access = await WebsiteAccessControl.findOne({ key: "global" }).select("mode").lean();
     if (access?.mode === "locked" || access?.mode === "unlocked") accessMode = access.mode;
   } catch {
-    // Preserve the existing environment-controlled gate if the access state cannot be read.
+    accessMode = "locked";
   }
 
   // The prelaunch page and access exchange must remain reachable without a device grant.
@@ -155,6 +155,7 @@ export async function proxy(request: NextRequest) {
       url.search = "";
       url.searchParams.set("next", pathname + request.nextUrl.search);
       const response = NextResponse.redirect(url);
+      response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
       response.headers.set("X-Robots-Tag", "noindex, nofollow");
       if (token) response.cookies.delete("tgo_founder_device_access");
       return response;

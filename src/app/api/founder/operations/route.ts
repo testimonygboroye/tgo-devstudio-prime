@@ -51,7 +51,10 @@ export async function GET(request: NextRequest) {
   const hasAnyPermission = [...Object.values(permissionByKind), "founder.analytics.archive", "founder.website.access.schedule"].some((permission) => session.role.featurePermissions?.includes(permission));
   if (!session.role.isFounderRole && !session.role.featurePermissions?.includes("founder.operations.manage") && !hasAnyPermission) return forbiddenResponse("Founder operations access required.");
   await connectToDatabase();
-  const records = await ScheduledOperation.find().sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
+  const requestedKind = request.nextUrl.searchParams.get("kind");
+  const validKinds = ["analytics_rollover", "site_lock", "site_unlock", "account_deletion"];
+  if (requestedKind && !validKinds.includes(requestedKind)) return NextResponse.json({ error: "Unsupported operation filter." }, { status: 400 });
+  const records = await ScheduledOperation.find(requestedKind ? { kind: requestedKind } : {}).sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
   const canViewAll = session.role.isFounderRole || session.role.featurePermissions?.includes("founder.operations.manage");
   const visibleRecords = records.filter((operation) => canViewAll || canManageKind(session, operation.kind, operation.executeAt, operation.createdAt));
   const creatorIds = [...new Set(visibleRecords.map((operation) => operation.createdBy))];

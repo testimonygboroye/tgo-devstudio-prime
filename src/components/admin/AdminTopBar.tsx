@@ -52,7 +52,7 @@ export default function AdminTopBar() {
   const crumbs = ["TGO DevStudio", sectionLabel, subpageLabel].filter(Boolean);
 
   return (
-    <header className="tgo-admin-topbar mb-8 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <header className="tgo-admin-topbar sticky top-0 z-40 -mx-4 -mt-6 mb-8 flex flex-col gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 pb-5 pt-6 sm:-mx-6 sm:px-6 md:-mx-10 md:px-10 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-3">
         <div className="min-w-0">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5">

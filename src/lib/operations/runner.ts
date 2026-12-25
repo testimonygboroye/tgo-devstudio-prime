@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { Types } from "mongoose";
 import ScheduledOperation from "@/models/ScheduledOperation";
 import WebsiteAccessControl from "@/models/WebsiteAccessControl";
+import PrelaunchControl from "@/models/PrelaunchControl";
 import User from "@/models/User";
 import Workspace from "@/models/Workspace";
 import WorkspaceMembership from "@/models/WorkspaceMembership";
@@ -113,12 +114,26 @@ export async function processDueOperation(operationKey?: string) {
       const isImmediate = operation.executeAt.getTime() <= operation.createdAt.getTime();
       result = await rolloverAnalytics(operation.createdBy, isImmediate ? "manual" : "scheduled", operation.operationKey) as Record<string, unknown>;
     } else if (operation.kind === "site_lock" || operation.kind === "site_unlock") {
+      if (operation.kind === "site_lock") {
+        const accessKeyHash = (operation.payload as Record<string, unknown>)?.accessKeyHash;
+        if (typeof accessKeyHash !== "string" || !/^[a-f0-9]{64}$/i.test(accessKeyHash)) {
+          throw new Error("The confirmed lock key is missing or invalid; the website was not locked.");
+        }
+        // Rotate the shared key and increment the grant version before activating
+        // the lock. Every previously issued device cookie becomes invalid,
+        // including the device that initiated this operation.
+        await PrelaunchControl.findOneAndUpdate(
+          {},
+          { $set: { accessKeyHash, enabled: true }, $inc: { deviceAccessVersion: 1 } },
+          { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+        );
+      }
       const access = await WebsiteAccessControl.findOneAndUpdate(
         { key: "global" },
         { $set: { mode: operation.kind === "site_lock" ? "locked" : "unlocked", changedAt: now, changedBy: operation.createdBy, operationId: operation.operationKey } },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       ).lean();
-      result = { mode: access?.mode, changedAt: now.toISOString() };
+      result = { mode: access?.mode, changedAt: now.toISOString(), deviceGrantsRevoked: operation.kind === "site_lock" };
     } else if (operation.kind === "account_deletion") {
       const payload = operation.payload as Record<string, unknown>;
       const rawIds = Array.isArray(payload.userIds) ? payload.userIds : [];

@@ -29,7 +29,31 @@ const PUBLIC_SUBMISSION_PATTERNS = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Central access enforcement also covers APIs; a locked HTML shell must never
+  // leave authenticated or public mutation endpoints callable behind it.
   if (pathname.startsWith("/api/")) {
+    const accessExchange = pathname === "/api/prelaunch-device-access";
+    if (!accessExchange) {
+      try {
+        await connectToDatabase();
+        const state = await WebsiteAccessControl.findOne({ key: "global" }).select("mode").lean();
+        const locked = state?.mode === "locked" || (state?.mode !== "unlocked" && process.env.PRELAUNCH_GATE_ENABLED !== "false");
+        if (locked) {
+          const token = request.cookies.get("tgo_founder_device_access")?.value;
+          let valid = false;
+          if (token && process.env.JWT_ACCESS_SECRET) {
+            try {
+              const grant = jwt.verify(token, process.env.JWT_ACCESS_SECRET, { algorithms: ["HS256"], issuer: "tgo-devstudio", audience: "tgo-devstudio-site" }) as jwt.JwtPayload;
+              const control = await PrelaunchControl.findOne().select("enabled deviceAccessVersion").lean();
+              valid = grant.scope === "founder-device" && Number.isInteger(grant.version) && control?.enabled !== false && Number(control?.deviceAccessVersion ?? 1) === grant.version;
+            } catch { valid = false; }
+          }
+          if (!valid) return NextResponse.json({ error: "Website access is locked. Authorize this device to continue." }, { status: 423, headers: { "Cache-Control": "no-store, max-age=0", "X-Robots-Tag": "noindex, nofollow" } });
+        }
+      } catch {
+        return NextResponse.json({ error: "Website access state could not be verified. Protected API access is temporarily unavailable." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+      }
+    }
     if (STATE_CHANGING_METHODS.includes(request.method) && !verifyRequestOrigin(request)) {
       return csrfRejectionResponse();
     }
@@ -87,7 +111,7 @@ export async function proxy(request: NextRequest) {
     const access = await WebsiteAccessControl.findOne({ key: "global" }).select("mode").lean();
     if (access?.mode === "locked" || access?.mode === "unlocked") accessMode = access.mode;
   } catch {
-    // Preserve the existing environment-controlled gate if the access state cannot be read.
+    accessMode = "locked";
   }
 
   // The prelaunch page and access exchange must remain reachable without a device grant.
@@ -131,6 +155,7 @@ export async function proxy(request: NextRequest) {
       url.search = "";
       url.searchParams.set("next", pathname + request.nextUrl.search);
       const response = NextResponse.redirect(url);
+      response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
       response.headers.set("X-Robots-Tag", "noindex, nofollow");
       if (token) response.cookies.delete("tgo_founder_device_access");
       return response;

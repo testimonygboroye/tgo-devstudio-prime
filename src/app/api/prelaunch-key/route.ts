@@ -7,15 +7,23 @@ import PrelaunchControl from "@/models/PrelaunchControl";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => ({})) as { action?: string };
   const session = await getServerSession();
-  if (!session?.role?.isFounderRole) {
-    return NextResponse.json({ error: "Founder access required." }, { status: 403 });
+  const canPrepareLock = body.action === "prepare-lock" && Boolean(
+    session?.role?.isFounderRole ||
+    session?.role?.featurePermissions?.includes("founder.website.access.manage") ||
+    session?.role?.featurePermissions?.includes("founder.website.access.schedule")
+  );
+  if (!session?.role?.isFounderRole && !canPrepareLock) {
+    return NextResponse.json({ error: "Founder or authorized website-access permission required." }, { status: 403 });
   }
-
-  await connectToDatabase();
   const newKey = "TGO-" + randomBytes(32).toString("base64url");
   const accessKeyHash = createHash("sha256").update(newKey).digest("hex");
+  if (body.action === "prepare-lock") {
+    return NextResponse.json({ success: true, accessKey: newKey, accessKeyHash, message: "Lock key prepared. It becomes active only after the lock is confirmed and executed." }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  }
+  await connectToDatabase();
 
   await PrelaunchControl.findOneAndUpdate(
     {},

@@ -10,6 +10,7 @@ import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 import ScheduledOperation, { type ScheduledOperationKind } from "@/models/ScheduledOperation";
 import User from "@/models/User";
+import Role from "@/models/Role";
 
 export const dynamic = "force-dynamic";
 const permissionByKind: Record<string,string> = {
@@ -86,12 +87,37 @@ export async function POST(request: NextRequest) {
   if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
   const executeAt = requestedTime;
   if (kind === "account_deletion" && (!Array.isArray(body.payload?.userIds) || !body.payload.userIds.length)) return NextResponse.json({ error: "Select at least one account." }, { status: 400 });
-
+  let lockKeyHash: string | undefined;
+  let lockKey: string | undefined;
+  if (kind === "site_lock") {
+    if (body?.savedKeyConfirmed !== true || typeof body?.accessKey !== "string" || body.accessKey.length < 32) return NextResponse.json({ error: "Generate the new lock key, save it securely, and confirm that you have saved it before scheduling the lock." }, { status: 400 });
+    lockKey = body.accessKey; lockKeyHash = hash(lockKey);
+    if (typeof body?.accessKeyHash !== "string" || body.accessKeyHash !== lockKeyHash) return NextResponse.json({ error: "The staged lock key could not be verified. Generate a fresh key and try again." }, { status: 400 });
+  }
   await connectToDatabase();
   const operationKey = randomUUID();
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
-  const operation = await ScheduledOperation.create({ operationKey, kind, status: "pending_confirmation", executeAt, payload: body.payload || {}, createdBy: String(session.user._id), confirmationTokenHash: hash(token), confirmationExpiresAt: expiresAt });
+  const safePayload = { ...(body.payload || {}), ...(lockKeyHash ? { accessKeyHash: lockKeyHash } : {}) };
+  const operation = await ScheduledOperation.create({ operationKey, kind, status: "pending_confirmation", executeAt, payload: safePayload, createdBy: String(session.user._id), confirmationTokenHash: hash(token), confirmationExpiresAt: expiresAt });
+  if (kind === "site_lock" && lockKey) {
+    const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
+    const founder = founderRole ? await User.findOne({ role: founderRole._id, accountType: "staff", isBanned: { $ne: true } }).select("name email").lean() : null;
+    if (!founder?.email) {
+      await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Founder recipient could not be resolved; lock key delivery was blocked." }, $unset: { confirmationTokenHash: 1 } });
+      return NextResponse.json({ error: "The Founder account email could not be resolved. The lock was not scheduled." }, { status: 503 });
+    }
+    const recipients = new Map<string, string>(); recipients.set(session.user.email.toLowerCase(), session.user.name || session.user.email);
+    if (founder?.email) recipients.set(founder.email.toLowerCase(), founder.name || founder.email);
+    const htmlEscapes: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"' : "&quot;" };
+    const safeKey = lockKey.replace(/[&<>"]/g, (ch: string) => htmlEscapes[ch] || ch);
+    const details = "<p>A new website access key has been prepared for a " + (executeAt.getTime() <= Date.now() ? "immediate" : "scheduled") + " site lock.</p><p>Initiated by: <strong>" + (session.user.name || session.user.email).replace(/[&<>"]/g, "") + "</strong></p><p>Lock time: <strong>" + executeAt.toLocaleString("en-GB", { timeZone: "Africa/Lagos" }) + " (Africa/Lagos)</strong></p><p>Save this key securely. It becomes active when the lock executes; previous device authorizations will then be revoked.</p><p style='font-family:monospace;word-break:break-all;padding:16px;background:#f2f4f8'>" + safeKey + "</p><p>Never forward this message to unauthorized people.</p>";
+    const deliveries = await Promise.all([...recipients.entries()].map(([email, name]) => sendNotificationEmail({ toEmail: email, toName: name, subject: "New TGO DevStudio website lock key", htmlContent: details })));
+    if (deliveries.some((delivery) => !delivery.success)) {
+      await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Lock key email delivery failed; the lock was not scheduled." }, $unset: { confirmationTokenHash: 1 } });
+      return NextResponse.json({ error: "The new lock key could not be delivered to every required recipient. The lock was not scheduled.", detail: deliveries.filter((delivery) => !delivery.success).map((delivery) => delivery.error) }, { status: 503 });
+    }
+  }
   const mail = await sendConfirmation(request, session.user.email, session.user.name, kind, operationKey, token, executeAt);
   if (!mail.success) {
     await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Confirmation email could not be delivered." }, $unset: { confirmationTokenHash: 1 } });
@@ -115,10 +141,23 @@ export async function PATCH(request: NextRequest) {
   if (!canManageKind(session, operation.kind, executeAt)) return forbiddenResponse("You do not have permission to edit this operation at the selected time.");
   if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
   if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
+  if (operation.kind === "site_lock") {
+    if (operation.createdBy !== String(session.user._id)) return forbiddenResponse("Only the original lock initiator can edit this schedule because the new access key was delivered to that operator and the Founder.");
+    const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
+    const founder = founderRole ? await User.findOne({ role: founderRole._id, accountType: "staff", isBanned: { $ne: true } }).select("name email").lean() : null;
+    const originalInitiator = await User.findById(operation.createdBy).select("name email").lean();
+    if (!founder?.email || !originalInitiator?.email) return NextResponse.json({ error: "The lock initiator or Founder recipient could not be resolved; the schedule was not changed." }, { status: 503 });
+    const recipients = new Map<string, string>();
+    recipients.set(originalInitiator.email.toLowerCase(), originalInitiator.name || originalInitiator.email);
+    recipients.set(founder.email.toLowerCase(), founder.name || founder.email);
+    const updateHtml = "<p>The scheduled TGO DevStudio website lock time has been changed.</p><p>New execution time: <strong>" + executeAt.toLocaleString("en-GB", { timeZone: "Africa/Lagos" }) + " (Africa/Lagos)</strong></p><p>The previously delivered lock key remains associated with this operation. No new key was generated.</p>";
+    const deliveries = await Promise.all([...recipients.entries()].map(([email, name]) => sendNotificationEmail({ toEmail: email, toName: name, subject: "TGO DevStudio website lock schedule updated", htmlContent: updateHtml })));
+    if (deliveries.some((delivery) => !delivery.success)) return NextResponse.json({ error: "Updated schedule notification could not be delivered to every required recipient; the schedule was not changed.", detail: deliveries.filter((delivery) => !delivery.success).map((delivery) => delivery.error) }, { status: 503 });
+  }
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
   operation.status = "pending_confirmation";
-  operation.createdBy = String(session.user._id);
+  if (operation.kind !== "site_lock") operation.createdBy = String(session.user._id);
   operation.executeAt = executeAt;
   operation.confirmationTokenHash = hash(token);
   operation.confirmationExpiresAt = expiresAt;

@@ -7,15 +7,19 @@ import PrelaunchControl from "@/models/PrelaunchControl";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(request: Request) {
   const session = await getServerSession();
   if (!session?.role?.isFounderRole) {
     return NextResponse.json({ error: "Founder access required." }, { status: 403 });
   }
 
-  await connectToDatabase();
+  const body = await request.json().catch(() => ({})) as { action?: string };
   const newKey = "TGO-" + randomBytes(32).toString("base64url");
   const accessKeyHash = createHash("sha256").update(newKey).digest("hex");
+  if (body.action === "prepare-lock") {
+    return NextResponse.json({ success: true, accessKey: newKey, accessKeyHash, message: "Lock key prepared. It becomes active only after the lock is confirmed and executed." }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  }
+  await connectToDatabase();
 
   await PrelaunchControl.findOneAndUpdate(
     {},

@@ -1,5 +1,4 @@
 import { randomBytes, createHash, randomUUID } from "crypto";
-import type { FilterQuery } from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedSession, type AuthenticatedSession } from "@/lib/auth/session";
@@ -9,7 +8,7 @@ import { sendNotificationEmail } from "@/lib/email/sendEmail";
 import { logAuditAction } from "@/lib/audit/logAction";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
-import ScheduledOperation, { type IScheduledOperation, type ScheduledOperationKind } from "@/models/ScheduledOperation";
+import ScheduledOperation, { type ScheduledOperationKind } from "@/models/ScheduledOperation";
 import User from "@/models/User";
 import Role from "@/models/Role";
 
@@ -56,10 +55,10 @@ export async function GET(request: NextRequest) {
   const requestedKind = request.nextUrl.searchParams.get("kind");
   const validKinds = ["analytics_rollover", "site_lock", "site_unlock", "account_deletion", "website_access"];
   if (requestedKind && !validKinds.includes(requestedKind)) return NextResponse.json({ error: "Unsupported operation filter." }, { status: 400 });
-  const operationFilter: FilterQuery<IScheduledOperation> = requestedKind === "website_access"
-    ? { kind: { $in: ["site_lock", "site_unlock"] as ScheduledOperationKind[] } }
-    : requestedKind ? { kind: requestedKind as ScheduledOperationKind } : {};
-  const records = await ScheduledOperation.find(operationFilter).sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
+  const operationQuery = requestedKind === "website_access"
+    ? ScheduledOperation.find({ $or: [{ kind: "site_lock" }, { kind: "site_unlock" }] })
+    : ScheduledOperation.find(requestedKind ? { kind: requestedKind as ScheduledOperationKind } : {});
+  const records = await operationQuery.sort({ executeAt: 1 }).select("-confirmationTokenHash").limit(100).lean();
   const canViewAll = session.role.isFounderRole || session.role.featurePermissions?.includes("founder.operations.manage");
   const visibleRecords = records.filter((operation) => canViewAll || canManageKind(session, operation.kind, operation.executeAt, operation.createdAt));
   const creatorIds = [...new Set(visibleRecords.map((operation) => operation.createdBy))];

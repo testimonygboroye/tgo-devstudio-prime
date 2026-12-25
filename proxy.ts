@@ -35,22 +35,18 @@ export async function proxy(request: NextRequest) {
   // leave authenticated or public mutation endpoints callable behind it.
   if (pathname.startsWith("/api/")) {
     const accessExchange = pathname === "/api/prelaunch-device-access";
-    const privilegedAdminEndpoint =
-      pathname.startsWith("/api/admin/") ||
-      pathname.startsWith("/api/platform/") ||
-      pathname.startsWith("/api/founder/") ||
-      pathname === "/api/prelaunch-key";
-    let authenticatedAdminApi = false;
-    if (privilegedAdminEndpoint) {
-      const accessToken = request.cookies.get("accessToken")?.value;
-      if (accessToken) {
-        try { authenticatedAdminApi = Boolean(verifyAccessToken(accessToken).userId); }
-        catch { authenticatedAdminApi = false; }
-      }
+    // A valid signed-in session is allowed to continue using its own protected
+    // portal APIs while the public website is locked. Each API route still performs
+    // its own role, ownership and permission checks.
+    let authenticatedApiRequest = false;
+    const accessToken = request.cookies.get("accessToken")?.value;
+    if (accessToken) {
+      try { authenticatedApiRequest = Boolean(verifyAccessToken(accessToken).userId); }
+      catch { authenticatedApiRequest = false; }
     }
     // Cron routes and sign-in routes validate their own shared secret/session.
     // Keep them reachable so a site lock cannot disable its own scheduler or admin login.
-    const bypassSiteGate = accessExchange || authenticatedAdminApi ||
+    const bypassSiteGate = accessExchange || authenticatedApiRequest ||
       pathname.startsWith("/api/cron/") || pathname.startsWith("/api/auth/");
     if (!bypassSiteGate) {
       try {

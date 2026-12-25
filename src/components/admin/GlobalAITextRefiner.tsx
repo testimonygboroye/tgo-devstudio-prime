@@ -40,7 +40,8 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
   const isAuthenticationScreen = /(^|\/)(login|signup|forgot-password|reset-password|recover-2fa)(\/|$)/i.test(pathname || "");
   const [target, setTarget] = useState<Editable | null>(null);
   const [access, setAccess] = useState<{ available: boolean; isClient: boolean }>({ available: false, isClient: false });
-  const [busy, setBusy] = useState(false);\n  const requestController = useRef<AbortController | null>(null);
+  const [busy, setBusy] = useState(false);
+  const requestController = useRef<AbortController | null>(null);
   const [notice, setNotice] = useState("");
   const mounted = useSyncExternalStore(subscribeToMount, getClientSnapshot, getServerSnapshot);
   const [qualityFeedback, setQualityFeedback] = useState<{ qualityStatus: "good" | "review"; issues: string[]; notes: string } | null>(null);
@@ -90,24 +91,53 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
     if (mode === "draft" && refinementPrompt.trim().length < 3) { setNotice("Describe what you want AI to draft first."); return; }
     setBusy(true);
     setNotice("");
+    const controller = new AbortController();
+    requestController.current = controller;
     try {
       const response = await fetch("/api/platform/ai-refine", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, text: mode === "draft" ? refinementPrompt : original, refinementPrompt: mode === "draft" ? "" : refinementPrompt, rememberPreference: mode === "draft" ? false : rememberPreference && allowRememberPreference && !access.isClient, context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "" })
+        body: JSON.stringify({
+          mode,
+          text: mode === "draft" ? refinementPrompt : original,
+          refinementPrompt: mode === "draft" ? "" : refinementPrompt,
+          rememberPreference: mode === "draft" ? false : rememberPreference && allowRememberPreference && !access.isClient,
+          context: target.getAttribute("aria-label") || target.getAttribute("placeholder") || target.getAttribute("name") || "",
+        }),
+        signal: controller.signal,
       });
       const result = await response.json();
       if (!response.ok || !result.refinedText) throw new Error(result.error || "Refinement failed.");
       if (!target.isConnected) throw new Error("The text field is no longer available. Focus it and try again.");
       writeText(target, result.refinedText);
-      setQualityFeedback({ qualityStatus: result.qualityStatus === "good" ? "good" : "review", issues: Array.isArray(result.issues) ? result.issues.map((item: unknown) => String(item).slice(0, 240)).slice(0, 5) : [], notes: String(result.notes || "").slice(0, 400) });
+      setQualityFeedback({
+        qualityStatus: result.qualityStatus === "good" ? "good" : "review",
+        issues: Array.isArray(result.issues) ? result.issues.map((item: unknown) => String(item).slice(0, 240)).slice(0, 5) : [],
+        notes: String(result.notes || "").slice(0, 400),
+      });
       setReviewedText(result.refinedText);
-      setNotice(mode === "draft" ? "AI draft created. Review and edit it before sending or saving." : result.preferenceRemembered ? "Text refined. Your safe writing preference was remembered. Review before sending or saving." : "Text refined. Review it before sending or saving.");
+      setNotice(mode === "draft"
+        ? "AI draft created. Review and edit it before sending or saving."
+        : result.preferenceRemembered
+          ? "Text refined. Your safe writing preference was remembered. Review before sending or saving."
+          : "Text refined. Review it before sending or saving.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Refinement failed.");
+      if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : "Refinement failed.");
     } finally {
+      if (requestController.current === controller) requestController.current = null;
       setBusy(false);
     }
+  }
+
+  function cancelRefinement() {
+    requestController.current?.abort();
+    requestController.current = null;
+    setBusy(false);
+    setTarget(null);
+    setNotice("");
+    setQualityFeedback(null);
+    setReviewedText("");
+    setRefinementPrompt("");
   }
 
   if (!mounted || !access.available || !target || isAuthenticationScreen) return null;

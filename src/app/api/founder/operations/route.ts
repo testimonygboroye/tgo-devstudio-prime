@@ -109,7 +109,8 @@ export async function POST(request: NextRequest) {
     }
     const recipients = new Map<string, string>(); recipients.set(session.user.email.toLowerCase(), session.user.name || session.user.email);
     if (founder?.email) recipients.set(founder.email.toLowerCase(), founder.name || founder.email);
-    const safeKey = lockKey.replace(/[&<>"]/g, (ch: string) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch] || ch));
+    const htmlEscapes: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"' : "&quot;" };
+    const safeKey = lockKey.replace(/[&<>"]/g, (ch: string) => htmlEscapes[ch] || ch);
     const details = "<p>A new website access key has been prepared for a " + (executeAt.getTime() <= Date.now() ? "immediate" : "scheduled") + " site lock.</p><p>Initiated by: <strong>" + (session.user.name || session.user.email).replace(/[&<>"]/g, "") + "</strong></p><p>Lock time: <strong>" + executeAt.toLocaleString("en-GB", { timeZone: "Africa/Lagos" }) + " (Africa/Lagos)</strong></p><p>Save this key securely. It becomes active when the lock executes; previous device authorizations will then be revoked.</p><p style='font-family:monospace;word-break:break-all;padding:16px;background:#f2f4f8'>" + safeKey + "</p><p>Never forward this message to unauthorized people.</p>";
     const deliveries = await Promise.all([...recipients.entries()].map(([email, name]) => sendNotificationEmail({ toEmail: email, toName: name, subject: "New TGO DevStudio website lock key", htmlContent: details })));
     if (deliveries.some((delivery) => !delivery.success)) {

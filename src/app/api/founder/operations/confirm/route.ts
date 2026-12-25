@@ -59,9 +59,9 @@ export async function POST(request: NextRequest) {
   await logAuditAction({ actorId: String(user._id), method: "POST", path: "/api/founder/operations/confirm" });
   if (operation.executeAt.getTime() <= Date.now()) {
     const result = await processDueOperation(operation.operationKey);
-    const redirectTo = operation.kind === "analytics_rollover" ? getAdminBasePath() + "/analytics" : operation.kind === "account_deletion" ? getAdminBasePath() + "/account-management" : getAdminBasePath() + "/website-access";
+    const redirectTo = operation.kind === "analytics_rollover" ? getAdminBasePath() + "/analytics/data-management" : operation.kind === "account_deletion" ? getAdminBasePath() + "/account-management" : getAdminBasePath() + "/website-access";
     return NextResponse.json({ status: "executed", operationKey: operation.operationKey, result, redirectTo });
   }
-  void notifyFounders({ category: "system", title: "Scheduled operation confirmed", body: `${operation.kind.replace(/_/g," ")} is confirmed for ${operation.executeAt.toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} (Africa/Lagos).`, href: getAdminBasePath() + "/founder-operations", actionLabel: "View schedule", priority: "normal", sourceType: "ScheduledOperation", sourceId: String(operation._id) }).catch(() => undefined);
-  return NextResponse.json({ status: "scheduled", operationKey: operation.operationKey, executeAt: operation.executeAt.toISOString(), redirectTo: getAdminBasePath() + "/founder-operations" });
+  void notifyFounders({ category: "system", title: "Scheduled operation confirmed", body: `${operation.kind.replace(/_/g," ")} is confirmed for ${operation.executeAt.toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} (Africa/Lagos).`, href: operation.kind === "analytics_rollover" ? getAdminBasePath() + "/analytics/data-management" : getAdminBasePath() + "/founder-operations", actionLabel: "View schedule", priority: "normal", sourceType: "ScheduledOperation", sourceId: String(operation._id) }).catch(() => undefined);
+  return NextResponse.json({ status: "scheduled", operationKey: operation.operationKey, executeAt: operation.executeAt.toISOString(), redirectTo: operation.kind === "analytics_rollover" ? getAdminBasePath() + "/analytics/data-management" : getAdminBasePath() + "/founder-operations" });
 }

@@ -11,6 +11,8 @@ import HostRoutingConfig from "@/models/HostRoutingConfig";
 
 const INTERNAL_ADMIN_SEGMENT = "admin";
 const STATE_CHANGING_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
+const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
 
 // Public submissions are intentionally excluded from admin mutation auditing.
 const PUBLIC_SUBMISSION_PATTERNS = [
@@ -33,7 +35,24 @@ export async function proxy(request: NextRequest) {
   // leave authenticated or public mutation endpoints callable behind it.
   if (pathname.startsWith("/api/")) {
     const accessExchange = pathname === "/api/prelaunch-device-access";
-    if (!accessExchange) {
+    const privilegedAdminEndpoint =
+      pathname.startsWith("/api/admin/") ||
+      pathname.startsWith("/api/platform/") ||
+      pathname.startsWith("/api/founder/") ||
+      pathname === "/api/prelaunch-key";
+    let authenticatedAdminApi = false;
+    if (privilegedAdminEndpoint) {
+      const accessToken = request.cookies.get("accessToken")?.value;
+      if (accessToken) {
+        try { authenticatedAdminApi = Boolean(verifyAccessToken(accessToken).userId); }
+        catch { authenticatedAdminApi = false; }
+      }
+    }
+    // Cron routes and sign-in routes validate their own shared secret/session.
+    // Keep them reachable so a site lock cannot disable its own scheduler or admin login.
+    const bypassSiteGate = accessExchange || authenticatedAdminApi ||
+      pathname.startsWith("/api/cron/") || pathname.startsWith("/api/auth/");
+    if (!bypassSiteGate) {
       try {
         await connectToDatabase();
         const state = await WebsiteAccessControl.findOne({ key: "global" }).select("mode").lean();
@@ -127,7 +146,10 @@ export async function proxy(request: NextRequest) {
   }
 
   const gateEnabled = accessMode === "locked" || (accessMode === "legacy" && process.env.PRELAUNCH_GATE_ENABLED !== "false");
-  if (!isPublicGatePath && !isStaticAsset && gateEnabled) {
+  const isAdminPage =
+    pathname === normalizedAdminPath || pathname.startsWith(normalizedAdminPath + "/") ||
+    pathname === "/admin" || pathname.startsWith("/admin/");
+  if (!isPublicGatePath && !isStaticAsset && !isAdminPage && gateEnabled) {
     const token = request.cookies.get("tgo_founder_device_access")?.value;
     let validDevice = false;
 
@@ -162,8 +184,6 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const adminPath = (process.env.ADMIN_PATH || "command-deck").trim();
-  const normalizedAdminPath = adminPath.startsWith("/") ? adminPath : `/${adminPath}`;
   if (
     normalizedAdminPath === "/" ||
     normalizedAdminPath.includes("..") ||

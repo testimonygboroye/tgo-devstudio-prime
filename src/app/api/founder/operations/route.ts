@@ -141,10 +141,23 @@ export async function PATCH(request: NextRequest) {
   if (!canManageKind(session, operation.kind, executeAt)) return forbiddenResponse("You do not have permission to edit this operation at the selected time.");
   if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
   if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
+  if (operation.kind === "site_lock") {
+    if (operation.createdBy !== String(session.user._id)) return forbiddenResponse("Only the original lock initiator can edit this schedule because the new access key was delivered to that operator and the Founder.");
+    const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
+    const founder = founderRole ? await User.findOne({ role: founderRole._id, accountType: "staff", isBanned: { $ne: true } }).select("name email").lean() : null;
+    const originalInitiator = await User.findById(operation.createdBy).select("name email").lean();
+    if (!founder?.email || !originalInitiator?.email) return NextResponse.json({ error: "The lock initiator or Founder recipient could not be resolved; the schedule was not changed." }, { status: 503 });
+    const recipients = new Map<string, string>();
+    recipients.set(originalInitiator.email.toLowerCase(), originalInitiator.name || originalInitiator.email);
+    recipients.set(founder.email.toLowerCase(), founder.name || founder.email);
+    const updateHtml = "<p>The scheduled TGO DevStudio website lock time has been changed.</p><p>New execution time: <strong>" + executeAt.toLocaleString("en-GB", { timeZone: "Africa/Lagos" }) + " (Africa/Lagos)</strong></p><p>The previously delivered lock key remains associated with this operation. No new key was generated.</p>";
+    const deliveries = await Promise.all([...recipients.entries()].map(([email, name]) => sendNotificationEmail({ toEmail: email, toName: name, subject: "TGO DevStudio website lock schedule updated", htmlContent: updateHtml })));
+    if (deliveries.some((delivery) => !delivery.success)) return NextResponse.json({ error: "Updated schedule notification could not be delivered to every required recipient; the schedule was not changed.", detail: deliveries.filter((delivery) => !delivery.success).map((delivery) => delivery.error) }, { status: 503 });
+  }
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
   operation.status = "pending_confirmation";
-  operation.createdBy = String(session.user._id);
+  if (operation.kind !== "site_lock") operation.createdBy = String(session.user._id);
   operation.executeAt = executeAt;
   operation.confirmationTokenHash = hash(token);
   operation.confirmationExpiresAt = expiresAt;

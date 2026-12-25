@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
   let lockKey: string | undefined;
   if (kind === "site_lock") {
     if (body?.savedKeyConfirmed !== true || typeof body?.accessKey !== "string" || body.accessKey.length < 32) return NextResponse.json({ error: "Generate the new lock key, save it securely, and confirm that you have saved it before scheduling the lock." }, { status: 400 });
-    lockKey = body.accessKey; lockKeyHash = hash(lockKey);
+    lockKey = body.accessKey; lockKeyHash = hash(body.accessKey);
     if (typeof body?.accessKeyHash !== "string" || body.accessKeyHash !== lockKeyHash) return NextResponse.json({ error: "The staged lock key could not be verified. Generate a fresh key and try again." }, { status: 400 });
   }
   await connectToDatabase();

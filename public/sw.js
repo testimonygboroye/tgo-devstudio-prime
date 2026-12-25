@@ -52,7 +52,19 @@ async function handleNavigation(request) {
     }
     return response;
   } catch {
-    // Always show the dedicated offline experience; cached public pages remain listed there.
+    // When the visitor explicitly returns home, use the last-known-good cached
+    // public homepage instead of showing the offline screen again.
+    if (url.pathname === "/" && !url.search) {
+      const appCache = await caches.open(APP_CACHE);
+      const cachedHome = await appCache.match("/");
+      if (cachedHome) {
+        const headers = new Headers(cachedHome.headers);
+        headers.set("X-TGO-Offline", "1");
+        headers.set("Cache-Control", "no-store");
+        return new Response(cachedHome.body, { status: cachedHome.status, statusText: cachedHome.statusText, headers });
+      }
+    }
+    // Always show the dedicated offline experience for other uncached destinations.
     const offlineUrl = new URL(OFFLINE_URL, self.location.origin);
     offlineUrl.searchParams.set("requested", url.pathname + url.search + url.hash);
     const offline = await caches.match(offlineUrl.pathname, { cacheName: APP_CACHE });

@@ -92,7 +92,7 @@ export async function sendNotificationEmail({ toEmail, toName, subject, htmlCont
       if (response.ok) return { success: true };
       const body = await response.text().catch(() => "");
       const ipBlocked = /unrecognised IP address|unrecognized IP address|unauthori[sz]ed ip/i.test(body);
-      const blockedIp = body.match(/(?:unrecognised|unrecognized) IP address\\s+([0-9a-f:.]+)/i)?.[1] || "";
+      const blockedIp = body.match(/(?:unrecognised|unrecognized) IP address\s+([0-9a-f:.]+)/i)?.[1] || "";
       brevoError = ipBlocked
         ? "Brevo is blocking TGO's outbound server IP" + (blockedIp ? " " + blockedIp : "") + " through its Authorized IPs security. The API key may be valid; authorize this trusted server IP in Brevo → Settings → Security → Authorized IPs. Do not keep rotating API keys for this specific error." + (body ? " — " + body.slice(0, 240) : "")
         : response.status === 401

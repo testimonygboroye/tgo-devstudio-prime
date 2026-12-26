@@ -40,13 +40,6 @@ const NAV_GROUPS = [
     { label: "Founder Control Centre", hrefSuffix: "/platform", icon: Crown, badgeKey: null },
     { label: "Visitor Analytics", hrefSuffix: "/analytics", icon: Eye, badgeKey: null },
   ]},
-  { title: "Founder Control Shortcuts", items: [
-    { label: "Analytics Rollover", hrefSuffix: "/analytics/data-management", icon: Eye, badgeKey: null },
-    { label: "Website Access Control", hrefSuffix: "/website-access", icon: ShieldCheck, badgeKey: null },
-    { label: "Scheduled Access Operations", hrefSuffix: "/website-access/scheduled", icon: Network, badgeKey: null },
-    { label: "Integration Centre", hrefSuffix: "/integrations", icon: PlugZap, badgeKey: null },
-    { label: "Prelaunch Content", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
-  ]},
   { title: "AI & Automation", items: [
     { label: "AI Command Centre", hrefSuffix: "/ai-workforce", icon: Bot, badgeKey: null },
   ]},
@@ -62,10 +55,14 @@ const NAV_GROUPS = [
   { title: "People & Operations", items: [
     { label: "People & Operations", hrefSuffix: "/people-operations", icon: Network, badgeKey: null },
   ]},
-  { title: "Finance & Payments", items: [
+  { title: "Finance & Integrations", items: [
     { label: "Finance & Payments", hrefSuffix: "/finance", icon: WalletCards, badgeKey: null },
+    { label: "Integration Centre", hrefSuffix: "/integrations", icon: PlugZap, badgeKey: null },
   ]},
   { title: "Website & Creative Studio", items: [
+    { label: "Prelaunch Control", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
+    { label: "Website Access Control", hrefSuffix: "/website-access", icon: ShieldCheck, badgeKey: null },
+    { label: "Scheduled Access Operations", hrefSuffix: "/website-access/scheduled", icon: Network, badgeKey: null },
     { label: "Domain Routing", hrefSuffix: "/host-routing", icon: PlugZap, badgeKey: null },
     { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
   ]},
@@ -170,7 +167,7 @@ export default function AdminSidebar({
   const [navQuery, setNavQuery] = useState("");
   const normalizedQuery = navQuery.trim().toLowerCase();
   const visibleGroups = NAV_GROUPS
-    .filter((group) => (group.title !== "Founder & Intelligence" && group.title !== "Founder Control Shortcuts" && group.title !== "AI & Automation" && group.title !== "Growth & Marketing" && group.title !== "Finance & Payments") || isFounder)
+    .filter((group) => (group.title !== "Founder & Intelligence" && group.title !== "AI & Automation" && group.title !== "Growth & Marketing" && group.title !== "Finance & Integrations") || isFounder)
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
@@ -273,7 +270,7 @@ export default function AdminSidebar({
           </div>
         ) : visibleGroups.map((group) => {
           return (
-            <details key={group.title} open={group.title === "Founder Control Shortcuts" || group.title === "Website & Creative Studio" || group.items.some((item) => pathname === resolveNavHref(item) || pathname.startsWith(resolveNavHref(item) + "/"))} className="group/nav mb-2">
+            <details key={group.title} open={group.title === "Website & Creative Studio" || group.items.some((item) => pathname === resolveNavHref(item) || pathname.startsWith(resolveNavHref(item) + "/"))} className="group/nav mb-2">
               <summary title={group.title} className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">
                 <span>{group.title}</span><ChevronRight size={14} className="transition-transform group-open/nav:rotate-90"/>
               </summary>

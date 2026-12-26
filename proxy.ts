@@ -46,7 +46,9 @@ export async function proxy(request: NextRequest) {
     }
     // Cron routes and sign-in routes validate their own shared secret/session.
     // Keep them reachable so a site lock cannot disable its own scheduler or admin login.
-    const bypassSiteGate = accessExchange || authenticatedApiRequest ||
+    const googleOAuthCallback = pathname === "/api/platform/integrations/google/callback";
+    const googleOAuthStart = pathname === "/api/platform/integrations/google/authorize";
+    const bypassSiteGate = accessExchange || googleOAuthCallback || googleOAuthStart || authenticatedApiRequest ||
       pathname === "/api/founder/operations/confirm" ||
       pathname.startsWith("/api/cron/") || pathname.startsWith("/api/auth/");
     if (!bypassSiteGate) {

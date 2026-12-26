@@ -8,6 +8,7 @@ import { sendNotificationEmail } from "@/lib/email/sendEmail";
 import { logAuditAction } from "@/lib/audit/logAction";
 import { notifyFounders } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
+import { getPublicSiteUrl } from "@/lib/site-url";
 import ScheduledOperation, { type ScheduledOperationKind } from "@/models/ScheduledOperation";
 import User from "@/models/User";
 import Role from "@/models/Role";
@@ -35,7 +36,9 @@ function parseExecutionTime(value: unknown) {
   return date;
 }
 async function sendConfirmation(request: NextRequest, email: string, name: string, kind: string, operationKey: string, token: string, executeAt: Date) {
-  const confirmUrl = new URL("/founder-confirmation", request.nextUrl.origin);
+  // Never trust the internal request origin here: reverse proxies can expose
+  // localhost to Next.js even when the visitor is on the public Render domain.
+  const confirmUrl = new URL("/founder-confirmation", getPublicSiteUrl());
   confirmUrl.searchParams.set("operation", operationKey);
   confirmUrl.searchParams.set("token", token);
   return sendNotificationEmail({

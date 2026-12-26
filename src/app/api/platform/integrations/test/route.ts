@@ -17,7 +17,7 @@ async function verify(providerId: string, credentials: Record<string, string>): 
       if (!accountResponse.ok) {
         const detail = await accountResponse.text().catch(() => "");
         if (/unrecognised IP address|unrecognized IP address|unauthori[sz]ed ip/i.test(detail)) {
-          const ip = detail.match(/(?:unrecognised|unrecognized) IP address\\s+([0-9a-f:.]+)/i)?.[1] || "";
+          const ip = detail.match(/(?:unrecognised|unrecognized) IP address\s+([0-9a-f:.]+)/i)?.[1] || "";
           throw new Error("Brevo is blocking this TGO server's outbound IP" + (ip ? " " + ip : "") + " under Authorized IPs security. This is an IP allowlist restriction, not proof that the API key is invalid. Authorize the trusted server IP in Brevo → Settings → Security → Authorized IPs, then test again. Brevo response: " + detail.slice(0, 180));
         }
         if (accountResponse.status === 401 || accountResponse.status === 403) throw new Error("Brevo rejected the API key or its permissions. Confirm that this is an active standard v3 API key with the required permissions. Brevo response: " + detail.slice(0, 180));
@@ -39,7 +39,7 @@ async function verify(providerId: string, credentials: Record<string, string>): 
     else if (providerId === "github") {
       response = await fetch("https://api.github.com/user", { headers: { Authorization: `Bearer ${credentials.token}`, accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, signal: controller.signal, cache: "no-store" });
       if (!response.ok) throw new Error("GitHub rejected the configured token.");
-      const allowedRepositories = String(credentials.allowedRepositories || "").split(/[\\s,;]+/).map((value: string) => value.trim()).filter(Boolean);
+      const allowedRepositories = String(credentials.allowedRepositories || "").split(/[\s,;]+/).map((value: string) => value.trim()).filter(Boolean);
       if (!allowedRepositories.length) throw new Error("Add at least one owner/repository to the allowed repositories field.");
       for (const repository of allowedRepositories) {
         if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) throw new Error("Invalid allowed repository format: " + repository);

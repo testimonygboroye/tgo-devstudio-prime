@@ -90,4 +90,4 @@ The connected account also exposes `testimonygboroye/supabase`; it was excluded 
 
 ## Notification
 
-Parent-conversation notification is attempted after this report is published; delivery result will be appended after the attempt.
+Parent-conversation notification was attempted at 16:13 Africa/Lagos using the connected automation notification action. The action returned HTTP 404, `Action not found`, before invocation. No notification was accepted and no phone push is claimed. Retry is blocked until the notification action is restored.

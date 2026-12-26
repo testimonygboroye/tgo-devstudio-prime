@@ -40,6 +40,13 @@ const NAV_GROUPS = [
     { label: "Founder Control Centre", hrefSuffix: "/platform", icon: Crown, badgeKey: null },
     { label: "Visitor Analytics", hrefSuffix: "/analytics", icon: Eye, badgeKey: null },
   ]},
+  { title: "Founder Control Shortcuts", items: [
+    { label: "Analytics Rollover", hrefSuffix: "/analytics/data-management", icon: Eye, badgeKey: null },
+    { label: "Website Access Control", hrefSuffix: "/website-access", icon: ShieldCheck, badgeKey: null },
+    { label: "Scheduled Access Operations", hrefSuffix: "/website-access/scheduled", icon: Network, badgeKey: null },
+    { label: "Integration Centre", hrefSuffix: "/integrations", icon: PlugZap, badgeKey: null },
+    { label: "Prelaunch Content", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
+  ]},
   { title: "AI & Automation", items: [
     { label: "AI Command Centre", hrefSuffix: "/ai-workforce", icon: Bot, badgeKey: null },
   ]},
@@ -60,9 +67,6 @@ const NAV_GROUPS = [
     { label: "Integration Centre", hrefSuffix: "/integrations", icon: PlugZap, badgeKey: null },
   ]},
   { title: "Website & Creative Studio", items: [
-    { label: "Prelaunch Control", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
-    { label: "Website Access Control", hrefSuffix: "/website-access", icon: ShieldCheck, badgeKey: null },
-    { label: "Scheduled Access Operations", hrefSuffix: "/website-access/scheduled", icon: Network, badgeKey: null },
     { label: "Domain Routing", hrefSuffix: "/host-routing", icon: PlugZap, badgeKey: null },
     { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
   ]},
@@ -167,7 +171,7 @@ export default function AdminSidebar({
   const [navQuery, setNavQuery] = useState("");
   const normalizedQuery = navQuery.trim().toLowerCase();
   const visibleGroups = NAV_GROUPS
-    .filter((group) => (group.title !== "Founder & Intelligence" && group.title !== "AI & Automation" && group.title !== "Growth & Marketing" && group.title !== "Finance & Integrations") || isFounder)
+    .filter((group) => (group.title !== "Founder & Intelligence" && group.title !== "Founder Control Shortcuts" && group.title !== "AI & Automation" && group.title !== "Growth & Marketing" && group.title !== "Finance & Integrations") || isFounder)
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {

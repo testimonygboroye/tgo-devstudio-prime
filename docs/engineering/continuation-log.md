@@ -8,3 +8,5 @@
 - No new application source change; CSP nonce/hash migration and explicit staging E2E remain incomplete.
 - No secrets, user data, production configuration, merge or deployment changed.
 - [Dated report](CONTINUATION_2026-12-26.md).
+
+- Parent-conversation notification attempted 2026-12-26 16:13 WAT; connected automation action returned HTTP 404 `Action not found` before invocation. No notification was accepted; see [portfolio report](portfolio-status-2026-12-26.md).

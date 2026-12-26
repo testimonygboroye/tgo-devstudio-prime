@@ -274,7 +274,7 @@ export default function AdminSidebar({
           </div>
         ) : visibleGroups.map((group) => {
           return (
-            <details key={group.title} open={group.title === "Website & Creative Studio" || group.items.some((item) => pathname === resolveNavHref(item) || pathname.startsWith(resolveNavHref(item) + "/"))} className="group/nav mb-2">
+            <details key={group.title} open={group.title === "Founder Control Shortcuts" || group.title === "Website & Creative Studio" || group.items.some((item) => pathname === resolveNavHref(item) || pathname.startsWith(resolveNavHref(item) + "/"))} className="group/nav mb-2">
               <summary title={group.title} className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">
                 <span>{group.title}</span><ChevronRight size={14} className="transition-transform group-open/nav:rotate-90"/>
               </summary>

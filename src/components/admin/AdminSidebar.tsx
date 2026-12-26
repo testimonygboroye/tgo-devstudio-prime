@@ -62,9 +62,8 @@ const NAV_GROUPS = [
   { title: "People & Operations", items: [
     { label: "People & Operations", hrefSuffix: "/people-operations", icon: Network, badgeKey: null },
   ]},
-  { title: "Finance & Integrations", items: [
+  { title: "Finance & Payments", items: [
     { label: "Finance & Payments", hrefSuffix: "/finance", icon: WalletCards, badgeKey: null },
-    { label: "Integration Centre", hrefSuffix: "/integrations", icon: PlugZap, badgeKey: null },
   ]},
   { title: "Website & Creative Studio", items: [
     { label: "Domain Routing", hrefSuffix: "/host-routing", icon: PlugZap, badgeKey: null },
@@ -171,7 +170,7 @@ export default function AdminSidebar({
   const [navQuery, setNavQuery] = useState("");
   const normalizedQuery = navQuery.trim().toLowerCase();
   const visibleGroups = NAV_GROUPS
-    .filter((group) => (group.title !== "Founder & Intelligence" && group.title !== "Founder Control Shortcuts" && group.title !== "AI & Automation" && group.title !== "Growth & Marketing" && group.title !== "Finance & Integrations") || isFounder)
+    .filter((group) => (group.title !== "Founder & Intelligence" && group.title !== "Founder Control Shortcuts" && group.title !== "AI & Automation" && group.title !== "Growth & Marketing" && group.title !== "Finance & Payments") || isFounder)
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {

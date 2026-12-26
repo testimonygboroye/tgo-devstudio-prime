@@ -107,7 +107,7 @@ export async function sendNotificationEmail({ toEmail, toName, subject, htmlCont
           const row = await IntegrationConnection.findOne({ providerId: "brevo" }).select("+credentialsCiphertext");
           if (row) {
             row.status = "error";
-            row.lastError = "Brevo rejected the stored API key with HTTP " + response.status + ". Update and re-verify the key.";
+            row.lastError = brevoError.slice(0, 300);
             await row.save();
           }
         } catch (updateError) {

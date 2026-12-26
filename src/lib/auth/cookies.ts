@@ -11,7 +11,7 @@ export function setAuthCookies(
   response.cookies.set("accessToken", accessToken, {
     httpOnly: true,
     secure: true,
-    sameSite: "strict",
+    sameSite: "lax",
     path: "/",
     maxAge: ACCESS_TOKEN_MAX_AGE,
   });
@@ -19,7 +19,7 @@ export function setAuthCookies(
   response.cookies.set("refreshToken", refreshToken, {
     httpOnly: true,
     secure: true,
-    sameSite: "strict",
+    sameSite: "lax",
     path: "/",
     maxAge: REFRESH_TOKEN_MAX_AGE,
   });
@@ -29,7 +29,7 @@ export function clearAuthCookies(response: NextResponse): void {
   response.cookies.set("accessToken", "", {
     httpOnly: true,
     secure: true,
-    sameSite: "strict",
+    sameSite: "lax",
     path: "/",
     maxAge: 0,
   });
@@ -37,7 +37,7 @@ export function clearAuthCookies(response: NextResponse): void {
   response.cookies.set("refreshToken", "", {
     httpOnly: true,
     secure: true,
-    sameSite: "strict",
+    sameSite: "lax",
     path: "/",
     maxAge: 0,
   });

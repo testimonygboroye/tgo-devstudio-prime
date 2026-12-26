@@ -24,7 +24,7 @@ export default function SiteAccessGuard() {
     let redirecting = false;
 
     const checkAccess = async () => {
-      if (!active || redirecting || document.visibilityState === "prerender") return;
+      if (!active || redirecting) return;
       try {
         const response = await fetch("/api/site-access-status", {
           method: "GET",

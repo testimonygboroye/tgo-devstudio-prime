@@ -35,7 +35,7 @@ function parseExecutionTime(value: unknown) {
   if (Number.isNaN(date.getTime()) || date.getTime() < Date.now() - 30_000) return null;
   return date;
 }
-async function sendConfirmation(request: NextRequest, email: string, name: string, kind: string, operationKey: string, token: string, executeAt: Date) {
+async function sendConfirmation(email: string, name: string, kind: string, operationKey: string, token: string, executeAt: Date) {
   // Never trust the internal request origin here: reverse proxies can expose
   // localhost to Next.js even when the visitor is on the public Render domain.
   const confirmUrl = new URL("/founder-confirmation", getPublicSiteUrl());
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The new lock key could not be delivered to every required recipient. The lock was not scheduled.", detail: deliveries.filter((delivery) => !delivery.success).map((delivery) => delivery.error) }, { status: 503 });
     }
   }
-  const mail = await sendConfirmation(request, session.user.email, session.user.name, kind, operationKey, token, executeAt);
+  const mail = await sendConfirmation(session.user.email, session.user.name, kind, operationKey, token, executeAt);
   if (!mail.success) {
     await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Confirmation email could not be delivered." }, $unset: { confirmationTokenHash: 1 } });
     return NextResponse.json({ error: "Confirmation email could not be sent. The operation was not scheduled.", detail: mail.error }, { status: 503 });
@@ -171,7 +171,7 @@ export async function PATCH(request: NextRequest) {
   operation.confirmedAt = undefined;
   operation.lastError = undefined;
   await operation.save();
-  const mail = await sendConfirmation(request, session.user.email, session.user.name, operation.kind, operation.operationKey, token, executeAt);
+  const mail = await sendConfirmation(session.user.email, session.user.name, operation.kind, operation.operationKey, token, executeAt);
   if (!mail.success) {
     operation.status = "failed";
     operation.confirmationTokenHash = undefined;

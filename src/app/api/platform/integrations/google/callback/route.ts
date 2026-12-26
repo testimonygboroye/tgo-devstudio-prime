@@ -7,6 +7,7 @@ import Role from "@/models/Role";
 import IntegrationConnection from "@/models/IntegrationConnection";
 import { encryptCredentials, decryptCredentials } from "@/lib/integrations/crypto";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
+import { getAdminBasePath } from "@/lib/adminPath";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ function sign(value: string) {
 }
 function fail(message: string, origin: string) {
   const base = siteUrl() || origin;
-  const target = new URL("/admin/integrations?oauth_error=" + encodeURIComponent(message), base);
+  const target = new URL(getAdminBasePath() + "/integrations?oauth_error=" + encodeURIComponent(message), base);
   return NextResponse.redirect(target);
 }
 
@@ -157,7 +158,7 @@ export async function GET(request: NextRequest) {
       metadata: { providerId: provider, scope: String(tokens.scope || "") },
     });
 
-    const response = NextResponse.redirect(new URL("/admin/integrations?oauth_success=" + encodeURIComponent(provider), siteUrl() || origin));
+    const response = NextResponse.redirect(new URL(getAdminBasePath() + "/integrations?oauth_success=" + encodeURIComponent(provider), siteUrl() || origin));
     response.cookies.delete("tgo_google_oauth_state");
     return response;
   } catch (error) {

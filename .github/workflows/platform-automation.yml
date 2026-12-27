@@ -48,6 +48,20 @@ jobs:
         run: |
           set -euo pipefail
           base="https://tgo-devstudio-prime.onrender.com"
+          # Respect the founder-controlled scheduler pause switch before running
+          # any recurring job. A missing or malformed status response fails closed.
+          status_body=$(curl --fail-with-body --silent --show-error --max-time 20 \
+            --header "Authorization: Bearer ${PLATFORM_AUTOMATION_TOKEN}" \
+            --header "User-Agent: TGO-GitHub-Automation/1.0" \
+            "${base}/api/cron/automation-status")
+          if ! printf '%s' "$status_body" | jq -e 'type == "object" and (.schedulerEnabled | type == "boolean")' >/dev/null; then
+            echo "::error::Could not verify the founder-controlled automation scheduler state."
+            exit 1
+          fi
+          if [[ "$(printf '%s' "$status_body" | jq -r '.schedulerEnabled')" != "true" ]]; then
+            echo "Founder paused the platform automation scheduler; no jobs were run."
+            exit 0
+          fi
           failed=0
           endpoints=(
             "/api/cron/webhook-delivery"

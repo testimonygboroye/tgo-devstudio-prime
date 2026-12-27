@@ -1,4 +1,5 @@
 name: TGO Platform Automation
+# Production scheduler for the current Render/Vercel application.
 
 on:
   # GitHub Actions is the sole recurring scheduler for TGO DevStudio Prime.

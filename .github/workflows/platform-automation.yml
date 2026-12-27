@@ -59,6 +59,7 @@ jobs:
             "/api/cron/scheduled-operations"
             "/api/cron/ai-workforce-bootstrap"
             "/api/cron/ai-task-execution"
+            "/api/cron/communications-ai-tasks"
             "/api/cron/ai-workforce"
             "/api/cron/ai-chat-recovery"
           )

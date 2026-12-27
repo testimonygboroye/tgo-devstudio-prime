@@ -71,3 +71,10 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 ## Parent notification — 27 December 2026
 
 The required model-visible parent notification was attempted after publishing the reports, direct GitHub report/commit links and blockers. The connected notification action returned HTTP 404 (`Action not found`) before invocation. No notification was accepted; delivery is unconfirmed and no phone push is claimed. See [the dated portfolio report](./portfolio-status-2026-12-27.md).
+
+
+## Prime GitHub Pages deployment clarification — 27 December 2026
+
+- Job-level inspection of [Pages run #52089718997](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52089718997) confirms the Jekyll build, artifact upload and **Deploy to GitHub Pages** step all succeeded on the earlier main push at 09:42 UTC (10:42 WAT), before this automation run.
+- This automation did not trigger or perform that deployment. The Pages target URL was not verified. The owner should confirm whether this static-site target is an approved exception to the weekly-only release policy; do not disable it until its purpose is confirmed.
+- The app-host deployment state remains unverified. No Vercel, Render or Netlify deployment was initiated in this run.

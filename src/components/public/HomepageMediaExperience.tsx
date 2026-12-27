@@ -40,9 +40,33 @@ export default function HomepageMediaExperience({settings}:Props){
  const [repeatState,setRepeatState]=useState<{key:string;value:number}>({key:mediaKey,value:0});
  const repeat=repeatState.key===mediaKey?repeatState.value:0;
  const setRepeat=useCallback((next:number|((value:number)=>number))=>setRepeatState((currentState)=>({key:mediaKey,value:typeof next==="function"?next(currentState.key===mediaKey?currentState.value:0):next})),[mediaKey]);
- const [imageReadyKey,setImageReadyKey]=useState("");
- const currentReady=current?.kind==="image"?imageReadyKey===mediaKey:Boolean(current);
- const advance=useCallback(async()=>{if(!items.length)return;const next=await findNextPlayableMedia(items,index,ensureReady,true);if(next)setIndex(next.index)},[items,index,ensureReady,setIndex]);
+ const [readyMediaKey,setReadyMediaKey]=useState("");
+ const [unavailableMediaKey,setUnavailableMediaKey]=useState("");
+ const currentReady=readyMediaKey===mediaKey;
+ const mediaUnavailable=unavailableMediaKey===mediaKey;
+ const advance=useCallback(async(skipCurrent=false,failedKey?:string)=>{
+  if(!items.length){setReadyMediaKey("");setUnavailableMediaKey(failedKey||mediaKey);return;}
+  const next=await findNextPlayableMedia(items,index,ensureReady,skipCurrent);
+  if(next){
+   setUnavailableMediaKey("");
+   setReadyMediaKey(`${afterTarget?"permanent":"launch"}:${next.item.url}:${next.index}`);
+   setIndex(next.index);
+   setRepeat(0);
+   return;
+  }
+  setReadyMediaKey("");
+  setUnavailableMediaKey(failedKey||mediaKey);
+ },[items,index,ensureReady,setIndex,mediaKey,afterTarget,setRepeat]);
+ useEffect(()=>{
+  let active=true;
+  if(!current){setReadyMediaKey("");return()=>{active=false};}
+  void ensureReady(current).then(ok=>{
+   if(!active)return;
+   if(ok){setUnavailableMediaKey("");setReadyMediaKey(mediaKey);}
+   else void advance(true,mediaKey);
+  });
+  return()=>{active=false};
+ },[current?.url,current?.kind,mediaKey,ensureReady,advance]);
  useEffect(()=>{if(!current||current.kind!=="video"||!sectionRef.current)return;const video=videoRef.current;if(!video)return;const observer=new IntersectionObserver(entries=>{if(entries[0]?.isIntersecting&&entries[0].intersectionRatio>=0.1){void video.play().catch(()=>{})}else video.pause()},{threshold:[0,0.1]});observer.observe(sectionRef.current);return()=>{observer.disconnect();video.pause()}},[current,currentReady]);
  useEffect(()=>{videoFinished.current=false},[current?.url,index,repeat]);
  const finishVideo=useCallback((video?:HTMLVideoElement)=>{if(videoFinished.current)return;videoFinished.current=true;const max=Math.max(1,current?.repeatCount||1);if(repeat+1<max){setRepeat(v=>v+1);if(video){video.currentTime=0;void video.play().catch(advance)}}else advance()},[current,repeat,advance,setRepeat]);
@@ -54,7 +78,7 @@ export default function HomepageMediaExperience({settings}:Props){
  if(!current&&!countdown)return null;
  return <section ref={sectionRef} className="homepage-launch relative overflow-hidden border-y border-white/10 px-4 py-12 sm:px-8 sm:py-16" aria-label={afterTarget?"TGO permanent media":"TGO launch media"}><div className="homepage-launch-glow" aria-hidden="true"/><div className="relative mx-auto max-w-6xl">
  {(settings.title||settings.description)&&<div className="mx-auto max-w-3xl text-center"><span className="eyebrow-label">{afterTarget?"TGO DEVSTUDIO":"A TGO moment"}</span>{settings.title&&<h2 className="heading-premium mt-4 text-3xl font-bold brand-gradient-text sm:text-5xl">{settings.title}</h2>}{settings.description&&<p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-neutral-300 sm:text-base">{settings.description}</p>}</div>}
- {current&&<div className="homepage-media-frame mx-auto mt-9 overflow-hidden"><div className="homepage-media-topline"><span>{afterTarget?"PERMANENT MEDIA":"LAUNCH MEDIA"}</span><span><i/> TGO DEVSTUDIO</span></div><div className="relative w-full overflow-hidden">{current.kind==="video"?<video ref={videoRef} key={`${current.url}:${index}:${repeat}`} src={settings.videoAudioEnabled?current.url:silentVideoUrl(current.url)} muted={!settings.videoAudioEnabled} autoPlay playsInline preload="auto" onCanPlay={e=>{const video=e.currentTarget;void video.play().catch(()=>{if(settings.videoAudioEnabled){video.muted=true;void video.play().catch(()=>{})}})}} controls={false} controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback onContextMenu={e=>e.preventDefault()} onVolumeChange={e=>{if(!settings.videoAudioEnabled&&!e.currentTarget.muted)e.currentTarget.muted=true}} onClick={e=>{if(settings.videoAudioEnabled){e.currentTarget.muted=false;void e.currentTarget.play().catch(()=>{})}}} onPause={()=>suppressMediaSession()} onPlay={()=>suppressMediaSession()} onTimeUpdate={e=>{const cutoff=Number(current.videoCutoffSeconds||0);if(cutoff>0&&e.currentTarget.currentTime>=cutoff){finishVideo(e.currentTarget)}}} onEnded={e=>finishVideo(e.currentTarget)} onError={()=>void advance()} className="block h-auto w-full" style={{objectPosition:`${current.focalX??50}% ${current.focalY??50}%`}}/>:<img src={optimizedImageUrl(current.url)} alt={current.alt||settings.title||"TGO DevStudio media"} loading="eager" decoding="async" fetchPriority="high" onLoad={()=>setImageReadyKey(mediaKey)} onError={()=>void advance()} className="block h-full w-full object-contain" style={{objectPosition:`${current.focalX??50}% ${current.focalY??50}%`}}/>}</div></div>}
+ {current&&<div className="homepage-media-frame mx-auto mt-9 overflow-hidden"><div className="homepage-media-topline"><span>{afterTarget?"PERMANENT MEDIA":"LAUNCH MEDIA"}</span><span><i/> TGO DEVSTUDIO</span></div><div className="relative aspect-video w-full overflow-hidden bg-[#0A102A]">{!currentReady&&!mediaUnavailable?<div className="flex h-full min-h-48 items-center justify-center bg-gradient-to-br from-[#17143A] via-[#101A37] to-[#0A102A]"><div className="text-center"><span className="mx-auto block h-7 w-7 animate-spin rounded-full border-2 border-cyan-300/30 border-t-cyan-300"/><p className="mt-3 text-xs tracking-widest text-cyan-200/80">PREPARING MEDIA</p></div></div>:mediaUnavailable?<div role="status" className="flex h-full min-h-48 flex-col items-center justify-center bg-[#101A37] px-6 text-center"><p className="text-sm font-semibold text-white">Media unavailable</p><p className="mt-2 max-w-md text-xs leading-6 text-neutral-300">This item could not be loaded. Check its media URL or try again later.</p></div>:current.kind==="video"?<video ref={videoRef} key={`${current.url}:${index}:${repeat}`} src={settings.videoAudioEnabled?current.url:silentVideoUrl(current.url)} muted={!settings.videoAudioEnabled} autoPlay playsInline preload="auto" onCanPlay={e=>{const video=e.currentTarget;void video.play().catch(()=>{if(settings.videoAudioEnabled){video.muted=true;void video.play().catch(()=>{})}})}} controls={false} controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback onContextMenu={e=>e.preventDefault()} onVolumeChange={e=>{if(!settings.videoAudioEnabled&&!e.currentTarget.muted)e.currentTarget.muted=true}} onClick={e=>{if(settings.videoAudioEnabled){e.currentTarget.muted=false;void e.currentTarget.play().catch(()=>{})}}} onPause={()=>suppressMediaSession()} onPlay={()=>suppressMediaSession()} onTimeUpdate={e=>{const cutoff=Number(current.videoCutoffSeconds||0);if(cutoff>0&&e.currentTarget.currentTime>=cutoff){finishVideo(e.currentTarget)}}} onEnded={e=>finishVideo(e.currentTarget)} onError={()=>void advance(true,mediaKey)} className="block h-auto w-full" style={{objectPosition:`${current.focalX??50}% ${current.focalY??50}%`}}/>:<img src={optimizedImageUrl(current.url)} alt={current.alt||settings.title||"TGO DevStudio media"} loading="eager" decoding="async" fetchPriority="high" onLoad={()=>setReadyMediaKey(mediaKey)} onError={()=>void advance()} className="block h-full w-full object-contain" style={{objectPosition:`${current.focalX??50}% ${current.focalY??50}%`}}/>}</div></div>}
  {countdown&&settings.countdownVisible!==false&&<div className="homepage-countdown mx-auto mt-8 max-w-5xl"><div className="homepage-countdown-heading"><span>{settings.countdownLabel||"COUNTDOWN"}</span><span>{settings.countdownStatusLabel||"LIVE TIMER"}</span></div><div className="homepage-countdown-grid">{units.map(([label,value])=><div key={label} className="homepage-countdown-unit"><strong>{String(value).padStart(2,"0")}</strong><span>{label}</span></div>)}</div></div>}
  </div></section>
 }

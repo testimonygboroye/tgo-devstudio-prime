@@ -3,6 +3,8 @@ import { connectToDatabase } from "@/lib/db";
 import User from "@/models/User";
 import { verifyRefreshToken, signAccessToken } from "@/lib/auth/jwt";
 
+const ACCESS_TOKEN_MAX_AGE = 15 * 60;
+
 export async function POST(request: NextRequest) {
   const refreshToken = request.cookies.get("refreshToken")?.value;
 
@@ -41,9 +43,11 @@ export async function POST(request: NextRequest) {
   response.cookies.set("accessToken", newAccessToken, {
     httpOnly: true,
     secure: true,
-    sameSite: "strict",
+    // Match the login/OAuth cookie policy so refresh works after browser
+    // navigation and on every configured TGO hostname.
+    sameSite: "lax",
     path: "/",
-    maxAge: 15 * 60,
+    maxAge: ACCESS_TOKEN_MAX_AGE,
   });
 
   return response;

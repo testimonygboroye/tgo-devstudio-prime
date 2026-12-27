@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
               ? body.deviceLabel.slice(0, 120)
               : "Browser device",
           userAgent: (request.headers.get("user-agent") || "").slice(0, 500),
+          origin: request.nextUrl.origin,
           active: true,
         },
       },

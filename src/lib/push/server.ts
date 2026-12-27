@@ -42,7 +42,22 @@ export async function sendAdminPush(
   if (userId) filter.userId = userId;
   if (endpoint) filter.endpoint = endpoint;
 
-  const subscriptions = await PushSubscription.find(filter).lean();
+  const allSubscriptions = await PushSubscription.find(filter).sort({ updatedAt: -1 }).lean();
+
+  // The Render and Vercel deployments share MongoDB but use separate
+  // service-worker origins. Send once per recipient through the most recently
+  // active origin so the same browser does not receive duplicate pushes.
+  const preferredOriginByUser = new Map<string, { origin: string; updatedAt: number }>();
+  for (const subscription of allSubscriptions) {
+    const recipientId = String(subscription.userId || "");
+    const origin = String(subscription.origin || "");
+    const updatedAt = new Date(subscription.updatedAt || subscription.createdAt || 0).getTime();
+    const previous = preferredOriginByUser.get(recipientId);
+    if (!previous || updatedAt > previous.updatedAt) preferredOriginByUser.set(recipientId, { origin, updatedAt });
+  }
+  const subscriptions = allSubscriptions.filter((subscription) =>
+    String(subscription.origin || "") === preferredOriginByUser.get(String(subscription.userId || ""))?.origin
+  );
 
   let sent = 0, removed = 0, failed = 0, cursor = 0;
   const worker = async () => {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
+import { canAdoptInstallPrompt, getPwaAppKey, isInstallPromptForApp, resolvePwaInstalledState, type PwaAppKey } from "@/lib/pwa/install-state";
 
 export type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -10,30 +11,35 @@ export type InstallPromptEvent = Event & {
 };
 
 let deferredPrompt: InstallPromptEvent | null = null;
-let deferredPromptAppKey: string | null = null;
-declare global { interface Window { __tgoDeferredInstallPrompt?: InstallPromptEvent | null } }
-const subscribers = new Set<(event: InstallPromptEvent | null) => void>();
+let deferredPromptAppKey: PwaAppKey | null = null;
+declare global { interface Window { __tgoDeferredInstallPrompt?: InstallPromptEvent | null; __tgoDeferredInstallPromptAppKey?: PwaAppKey | null } }
+type InstallPromptSubscriber = { callback: (event: InstallPromptEvent | null) => void; appKey?: PwaAppKey };
+const subscribers = new Set<InstallPromptSubscriber>();
+function getPromptForApp(appKey?: PwaAppKey): InstallPromptEvent | null {
+  if (!deferredPrompt) return null;
+  if (!appKey) return deferredPrompt;
+  const promptAppKey = deferredPromptAppKey ?? (typeof window !== "undefined" ? window.__tgoDeferredInstallPromptAppKey ?? null : null);
+  return isInstallPromptForApp(promptAppKey, appKey) ? deferredPrompt : null;
+}
+function notifyPromptSubscribers() { subscribers.forEach(({ callback, appKey }) => callback(getPromptForApp(appKey))); }
 
 export function getDeferredInstallPrompt() { return deferredPrompt; }
 
-export function subscribeInstallPrompt(callback: (event: InstallPromptEvent | null) => void) {
-  subscribers.add(callback);
-  callback(deferredPrompt);
-  return () => { subscribers.delete(callback); };
+export function subscribeInstallPrompt(callback: (event: InstallPromptEvent | null) => void, appKey?: PwaAppKey) {
+  const subscriber = { callback, appKey };
+  subscribers.add(subscriber);
+  callback(getPromptForApp(appKey));
+  return () => { subscribers.delete(subscriber); };
 }
 
 export function consumeInstallPrompt() {
   deferredPrompt = null;
   deferredPromptAppKey = null;
-  if (typeof window !== "undefined") window.__tgoDeferredInstallPrompt = null;
-  subscribers.forEach((callback) => callback(null));
-}
-
-function getAppKey(pathname: string) {
-  if (/\/(client)(\/|$)/.test(pathname)) return "client";
-  if (/\/(workforce)(\/|$)/.test(pathname)) return "workforce";
-  if (/\/(admin|control-panel|studio-admin|command-deck)(\/|$)/.test(pathname)) return "admin";
-  return "public";
+  if (typeof window !== "undefined") {
+    window.__tgoDeferredInstallPrompt = null;
+    window.__tgoDeferredInstallPromptAppKey = null;
+  }
+  notifyPromptSubscribers();
 }
 
 function isStandalone() {
@@ -56,22 +62,39 @@ export default function PWAInstallPromptCapture() {
     setInstallToast(kind);
     toastTimer.current = window.setTimeout(() => setInstallToast(null), 1800);
   }, []);
-  const appKey = getAppKey(pathname || "/");
+  const appKey = getPwaAppKey(pathname || "/");
   const appName = appKey === "admin" ? "TGO Admin" : appKey === "client" ? "TGO Client Portal" : appKey === "workforce" ? "TGO Workforce" : "TGO DevStudio";
 
   useEffect(() => {
-    setInstalled(isStandalone());
+    const standalone = isStandalone();
+    let persistedInstalled = false;
+    try { persistedInstalled = window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"; } catch {}
+    setInstalled(resolvePwaInstalledState(standalone, persistedInstalled));
     const onPrompt = (event?: Event) => {
       const candidate = window.__tgoDeferredInstallPrompt || (event?.type === "beforeinstallprompt" ? event : null);
       if (!candidate) return;
-      if (isStandalone()) return;
+      const isFreshOffer = event?.type === "tgo-beforeinstallprompt" || event?.type === "beforeinstallprompt";
+      const existingPromptAppKey = window.__tgoDeferredInstallPromptAppKey ?? deferredPromptAppKey;
+      if (!canAdoptInstallPrompt(existingPromptAppKey ?? null, appKey, Boolean(isFreshOffer))) {
+        if (existingPromptAppKey && existingPromptAppKey !== appKey) {
+          consumeInstallPrompt();
+          setPromptEvent(null);
+        }
+        return;
+      }
       deferredPrompt = candidate as InstallPromptEvent;
       deferredPromptAppKey = appKey;
+      window.__tgoDeferredInstallPromptAppKey = appKey;
+      if (!standalone) {
+        try { window.localStorage.removeItem(`tgo-pwa-${appKey}-confirmed-installed`); } catch {}
+      }
+      setInstalled(resolvePwaInstalledState(standalone, false, true));
       window.__tgoDeferredInstallPrompt = deferredPrompt;
-      subscribers.forEach((callback) => callback(deferredPrompt));
+      notifyPromptSubscribers();
       setPromptEvent(deferredPrompt);
     };
     const onInstalled = () => {
+      try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);
       setInstalling(false);
       setConfirmationOpen(false);

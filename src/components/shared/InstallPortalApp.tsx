@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 import { consumeInstallPrompt, subscribeInstallPrompt, type InstallPromptEvent } from "@/components/shared/PWAInstallPromptCapture";
+import { getPwaAppKey, resolvePwaInstalledState } from "@/lib/pwa/install-state";
 
 function isStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches ||
@@ -10,6 +12,8 @@ function isStandalone() {
 }
 
 export default function InstallPortalApp({ label = "Install app" }: { label?: string }) {
+  const pathname = usePathname();
+  const appKey = getPwaAppKey(pathname || "/");
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -17,9 +21,22 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
-    setInstalled(isStandalone());
-    const unsubscribe = subscribeInstallPrompt(setPromptEvent);
+    const standalone = isStandalone();
+    let persistedInstalled = false;
+    try { persistedInstalled = window.localStorage.getItem(`tgo-pwa-${appKey}-confirmed-installed`) === "1"; } catch {}
+    setInstalled(resolvePwaInstalledState(standalone, persistedInstalled));
+    const unsubscribe = subscribeInstallPrompt((event) => {
+      if (event) {
+        const isCurrentlyStandalone = isStandalone();
+        if (!isCurrentlyStandalone) {
+          try { window.localStorage.removeItem(`tgo-pwa-${appKey}-confirmed-installed`); } catch {}
+        }
+        setInstalled(resolvePwaInstalledState(isCurrentlyStandalone, false, true));
+      }
+      setPromptEvent(event);
+    }, appKey);
     const onInstalled = () => {
+      try { window.localStorage.setItem(`tgo-pwa-${appKey}-confirmed-installed`, "1"); } catch {}
       setInstalled(true);
       setInstalling(false);
       setConfirmOpen(false);
@@ -30,7 +47,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
       unsubscribe();
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, []);
+  }, [appKey]);
 
   useEffect(() => {
     if (!installing) return;
@@ -70,7 +87,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
         <Download size={14}/>{installing ? "Finishing installation…" : busy ? "Opening installer…" : label}
       </button>
 
-
+      {installing && <span role="status" className="ml-2 inline-flex items-center gap-1.5 text-xs text-cyan-200"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300"/>Installation in progress</span>}
 
       {confirmOpen && promptEvent && (
         <div className="fixed inset-0 z-[220] flex items-center justify-center bg-[#030817]/75 px-4 py-6 backdrop-blur-md" onMouseDown={e => { if (e.target === e.currentTarget) setConfirmOpen(false); }}>
@@ -84,7 +101,7 @@ export default function InstallPortalApp({ label = "Install app" }: { label?: st
             <div className="space-y-3 px-6 py-5">
               <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] p-3"><Sparkles size={17} className="shrink-0 text-violet-300"/><span className="text-sm text-slate-200">A focused workspace with less browser clutter.</span></div>
               <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] p-3"><ShieldCheck size={17} className="shrink-0 text-cyan-200"/><span className="text-sm text-slate-200">Your sign-in and device permissions remain protected.</span></div>
-              <p className="text-xs leading-5 text-slate-400">This is TGO DevStudio’s own installation confirmation. When you continue, your browser securely completes the installation on this device.</p>
+              <p className="text-xs leading-5 text-slate-400">Your browser or operating system controls the final installation confirmation. Websites cannot replace or customise that system-owned prompt.</p>
             </div>
             <div className="flex flex-col gap-2 border-t border-white/10 px-6 py-5 sm:flex-row">
               <button type="button" onClick={() => void continueInstall()} disabled={busy} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-[#071126] hover:bg-cyan-200 disabled:opacity-60">{busy ? "Opening device installer…" : "Continue to install"} <Download size={16}/></button>

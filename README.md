@@ -9,7 +9,7 @@ TGO DevStudio Prime is a MongoDB-backed digital studio and business operations p
 - Tailwind CSS 4
 - Tiptap rich-text editing, Cloudinary media support, JWT authentication, bcryptjs, OTP-based 2FA and web-push
 - Jest / Testing Library unit tests and Playwright browser regression tests
-- Cloudflare Worker automation and GitHub Actions CI
+- GitHub Actions scheduled automation and CI
 
 ## Repository map
 
@@ -26,7 +26,6 @@ src/lib/          Domain services, auth, security, integrations, finance, AI and
 src/models/       Mongoose domain models
 src/platform/     Platform permissions, registry and governance
 e2e/              Playwright browser regression suite
-automation/       Portable scheduled automation worker
 .github/workflows/ CI and scheduled workflows
 docs/             Architecture and operational documentation
 public/           Brand assets, icons, PWA and static media

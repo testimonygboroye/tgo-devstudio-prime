@@ -66,3 +66,8 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 - Camverse report branch final head [2a3241e](https://github.com/TGO-DevStudio/camverse/commit/2a3241e4b7b1d10a7455ff8aac2257c630475e27) passed [CI #52130921326](https://github.com/TGO-DevStudio/camverse/actions/runs/52130921326). The earlier main-baseline docs push #52130441814 also passed; an intermediate report-only run was cancelled after the next commit superseded it.
 - GitHub official status [reports all systems operational and no 27 December incident](https://www.githubstatus.com/). The no-step/no-log failures in TruVote and Inkorbit remain repository/job-start blockers, not a confirmed global GitHub outage.
 - All six documentation branches contain only engineering report/log changes. No product source file was changed by this run.
+
+
+## Parent notification — 27 December 2026
+
+The required model-visible parent notification was attempted after publishing the reports, direct GitHub report/commit links and blockers. The connected notification action returned HTTP 404 (`Action not found`) before invocation. No notification was accepted; delivery is unconfirmed and no phone push is claimed. See [the dated portfolio report](./portfolio-status-2026-12-27.md).

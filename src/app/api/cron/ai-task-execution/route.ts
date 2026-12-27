@@ -30,7 +30,17 @@ export async function GET(request: NextRequest) {
   const cooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: now } }).select("expiresAt").lean();
   if (cooldown) return NextResponse.json({ status: "ok", processed: 0, paused: true, reason: "AI provider quota cooldown is active.", retryAt: cooldown.expiresAt });
 
-  let task = await AITask.findOne({ status: "queued", approvedBy: { $exists: true, $ne: "" } }).sort({ createdAt: 1 });
+  // Text-only communications tasks are owned by the dedicated recovery worker.
+  // Keep them out of this generic executor so its bounded queue cannot bypass
+  // the communications worker's retry/backoff and conversation recovery path.
+  let task = await AITask.findOne({
+    status: "queued",
+    approvedBy: { $exists: true, $ne: "" },
+    $or: [
+      { "operationPayload.source": { $ne: "communications" } },
+      { operation: { $exists: true, $nin: [null, ""] } },
+    ],
+  }).sort({ createdAt: 1 });
   if (!task) {
     const candidates = await AITask.find({ status: "awaiting_approval", operation: { $in: [...SAFE_BOUNDED_OPERATIONS] } }).sort({ createdAt: 1 }).limit(10);
     for (const candidate of candidates) {

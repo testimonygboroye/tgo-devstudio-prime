@@ -74,3 +74,9 @@ Continue blueprint-led Inkorbit/Camverse work only where the source-of-truth pla
 
 - Attempted model-visible notification to the parent conversation after publishing the reports and PR/commit links.
 - The connected notification action failed **before invocation** with HTTP 404, `Action not found`. No notification was accepted; delivery is unconfirmed and no phone push is claimed.
+
+
+## Review branch / PR decision
+
+- The six dated reports and continuation logs are committed on directly accessible review branches. No new documentation PRs were opened in this run because pull-request events may trigger host preview builds/deployments, and preview suppression was not independently verified across all six products.
+- Existing code PRs remain open for review. No merge was performed. The review-branch links above provide direct inspection without creating additional preview events.

@@ -68,3 +68,9 @@ All reports/logs were committed on the dedicated documentation branch `docs/engi
 ## Next run
 
 Continue blueprint-led Inkorbit/Camverse work only where the source-of-truth plans allow; keep all other products maintenance-only. Prioritize no-step CI diagnostics, backup/restore proof, Flow client checks and Airmark test execution. Do not merge or deploy during the daily run.
+
+
+## Parent notification attempt
+
+- Attempted model-visible notification to the parent conversation after publishing the reports and PR/commit links.
+- The connected notification action failed **before invocation** with HTTP 404, `Action not found`. No notification was accepted; delivery is unconfirmed and no phone push is claimed.

@@ -86,3 +86,8 @@ The required model-visible parent notification was attempted after publishing th
 - Prime dated continuation report latest commit: [191438c2](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/191438c2b4dd0809208735708b4ebbe1babb2ca0).
 - Camverse dated report latest commit: [b5780013](https://github.com/TGO-DevStudio/camverse/commit/b5780013889eacd87cbe2f20917ce272c561b48c).
 - Notification attempt failed before invocation with HTTP 404, `Action not found`; no notification was accepted. This is recorded in the dated master report.
+
+
+## Review branch decision — 27 December 2026
+
+The six dated reports and continuation logs remain on directly inspectable documentation branches. No additional documentation PRs were opened because pull-request events may trigger host preview builds/deployments and preview suppression was not verified across all products. Existing code PRs remain open; no merge was performed. Latest dated portfolio report commit: [a646e4e5](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/a646e4e5dcd6832557fc91ca77eca3c5fc447c16).

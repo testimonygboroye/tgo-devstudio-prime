@@ -23,8 +23,6 @@ async function findTaskConversation(task: any) {
   if (!Types.ObjectId.isValid(conversationId) || !Types.ObjectId.isValid(String(task.requestedBy))) return null;
   return UnifiedConversation.findOne({
     _id: conversationId,
-    kind: "ai",
-    aiAgentId: task.agentId,
     memberIds: new Types.ObjectId(String(task.requestedBy)),
   }).lean();
 }

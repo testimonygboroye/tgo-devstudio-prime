@@ -9,8 +9,10 @@ const DIRECTIONS: HostRoutingDirection[] = ["disabled", "vercel_to_render", "ren
 export async function GET() {
   await connectToDatabase();
   const config = await HostRoutingConfig.findOne({ key: "global" }).lean();
+  const storedDirection = String(config?.direction || "disabled") as HostRoutingDirection;
+  const direction = DIRECTIONS.includes(storedDirection) ? storedDirection : "disabled";
   return NextResponse.json(
-    { direction: config?.direction || "disabled", updatedAt: config?.updatedAt || null },
+    { direction, updatedAt: config?.updatedAt || null },
     { headers: { "Cache-Control": "no-store, max-age=0" } },
   );
 }

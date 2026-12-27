@@ -12,7 +12,7 @@ export default function OperationRequestForm({kind,title,description,allowImmedi
   }
   if(kind==="site_lock"&&!saved){setMessage("Save the displayed key securely and tick the saved-key confirmation before continuing.");return;}
   const r=await fetch("/api/founder/operations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,executeAt:new Date(executeAt).toISOString(),email,password,payload:{},...(kind==="site_lock"?{accessKey,accessKeyHash,savedKeyConfirmed:saved}:{})})});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not request operation.");
+  const d=await r.json();if(!r.ok){const detail=Array.isArray(d.detail)?d.detail.filter((item:unknown)=>typeof item==="string").join(" | "):typeof d.detail==="string"?d.detail:"";throw new Error([d.error||"Could not request operation.",detail].filter(Boolean).join(" — "));}
   setMessage(kind==="site_lock"?"Lock scheduled/requested. The new key was emailed to the initiating operator and Founder. The lock takes effect only after confirmation and at the selected time.":"Confirmation email sent. Open its single-use link and re-enter your account password to authorize this operation.");
   setPassword("");if(kind==="site_lock"){setAccessKey("");setAccessKeyHash("");setSaved(false);}
  }catch(e){setMessage(e instanceof Error?e.message:"Request failed.");}finally{setBusy(false)}}

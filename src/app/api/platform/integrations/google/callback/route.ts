@@ -18,20 +18,14 @@ const names: Record<string, string> = {
   google_analytics: "Google Analytics 4",
 };
 
-function siteUrl() {
-  return (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
-}
-function redirectUri() {
-  return process.env.GOOGLE_OAUTH_REDIRECT_URI || siteUrl() + "/api/platform/integrations/google/callback";
-}
+const CALLBACK_PATH = "/api/platform/integrations/google/callback";
 function sign(value: string) {
   const secret = process.env.JWT_ACCESS_SECRET;
   if (!secret) throw new Error("OAuth state signing is not configured.");
   return createHmac("sha256", secret).update(value).digest("hex");
 }
 function fail(message: string, origin: string) {
-  const base = siteUrl() || origin;
-  const target = new URL(getAdminBasePath() + "/integrations?oauth_error=" + encodeURIComponent(message), base);
+  const target = new URL(getAdminBasePath() + "/integrations?oauth_error=" + encodeURIComponent(message), origin);
   return NextResponse.redirect(target);
 }
 
@@ -49,9 +43,19 @@ export async function GET(request: NextRequest) {
     return fail("Google OAuth state validation failed. Return to the admin portal and start the connection again.", origin);
   }
   const parts = state.split(".");
-  if (parts.length !== 4) return fail("Invalid Google OAuth state.", origin);
-  const [provider, nonce, userId, signature] = parts;
-  const payload = [provider, nonce, userId].join(".");
+  if (parts.length !== 5) return fail("Invalid Google OAuth state.", origin);
+  const [provider, nonce, userId, callbackEncoded, signature] = parts;
+  const payload = [provider, nonce, userId, callbackEncoded].join(".");
+  let callbackUri = "";
+  try {
+    callbackUri = Buffer.from(callbackEncoded, "base64url").toString("utf8");
+    const callback = new URL(callbackUri);
+    if (callback.origin !== origin || callback.pathname !== CALLBACK_PATH || callback.protocol !== "https:") {
+      return fail("Google returned to a different host than the one that started authorization. Start again from this host.", origin);
+    }
+  } catch {
+    return fail("Google OAuth callback host information is invalid. Start authorization again.", origin);
+  }
   if (!names[provider] || !nonce || !userId || !signature) {
     return fail("Google OAuth provider or state is invalid.", origin);
   }
@@ -87,7 +91,7 @@ export async function GET(request: NextRequest) {
 
     const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET;
-    if (!clientId || !clientSecret || (!siteUrl() && !process.env.GOOGLE_OAUTH_REDIRECT_URI)) {
+    if (!clientId || !clientSecret) {
       return fail("Google OAuth is missing its client ID, client secret or callback URL environment configuration.", origin);
     }
 
@@ -98,7 +102,7 @@ export async function GET(request: NextRequest) {
         code,
         client_id: clientId,
         client_secret: clientSecret,
-        redirect_uri: redirectUri(),
+        redirect_uri: callbackUri,
         grant_type: "authorization_code",
       }),
       cache: "no-store",
@@ -158,7 +162,7 @@ export async function GET(request: NextRequest) {
       metadata: { providerId: provider, scope: String(tokens.scope || "") },
     });
 
-    const response = NextResponse.redirect(new URL(getAdminBasePath() + "/integrations?oauth_success=" + encodeURIComponent(provider), siteUrl() || origin));
+    const response = NextResponse.redirect(new URL(getAdminBasePath() + "/integrations?oauth_success=" + encodeURIComponent(provider), origin));
     response.cookies.delete("tgo_google_oauth_state");
     return response;
   } catch (error) {

@@ -14,6 +14,7 @@ import PublicNavigationScrollReset from "@/components/shared/PublicNavigationScr
 import GlobalScrollControls from "@/components/shared/GlobalScrollControls";
 import PlatformToastHost from "@/components/shared/PlatformToastHost";
 import GlobalAITextRefiner from "@/components/admin/GlobalAITextRefiner";
+import SiteAccessGuard from "@/components/shared/SiteAccessGuard";
 import { getServerLocale } from "@/lib/i18n/serverLocale";
 import { RTL_LOCALES } from "@/lib/i18n/config";
 import { getSiteUrl } from "@/lib/siteUrl";
@@ -228,6 +229,7 @@ export default async function RootLayout({
             <PublicNavigationScrollReset />
             <PlatformToastHost />
             <GlobalScrollControls />
+            <SiteAccessGuard />
             {children}
           </LanguageProvider>
           <GlobalAITextRefiner/>

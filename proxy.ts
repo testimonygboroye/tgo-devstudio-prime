@@ -88,13 +88,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Optional one-way routing across all three production hosts. Exactly one
+  // Optional one-way routing between the two supported production hosts. Exactly one
   // source-to-destination direction can be active, preventing redirect loops.
   const hostname = request.nextUrl.hostname.toLowerCase();
   const productionHosts = {
     vercel: "tgo-devstudio-prime.vercel.app",
     render: "tgo-devstudio-prime.onrender.com",
-    netlify: "tgodevstudioprime.netlify.app",
   } as const;
   const hostKey = (Object.keys(productionHosts) as Array<keyof typeof productionHosts>)
     .find((key) => productionHosts[key] === hostname);
@@ -103,9 +102,8 @@ export async function proxy(request: NextRequest) {
       await connectToDatabase();
       const routing = await HostRoutingConfig.findOne({ key: "global" }).select("direction").lean();
       const destinations: Record<string, keyof typeof productionHosts> = {
-        vercel_to_render: "render", render_to_vercel: "vercel",
-        vercel_to_netlify: "netlify", netlify_to_vercel: "vercel",
-        render_to_netlify: "netlify", netlify_to_render: "render",
+        vercel_to_render: "render",
+        render_to_vercel: "vercel",
       };
       const [source] = String(routing?.direction || "").split("_to_");
       const destination = destinations[String(routing?.direction || "")];

@@ -4,13 +4,15 @@ import { getServerSession } from "@/lib/auth/serverSession";
 import HostRoutingConfig, { type HostRoutingDirection } from "@/models/HostRoutingConfig";
 
 export const dynamic = "force-dynamic";
-const DIRECTIONS: HostRoutingDirection[] = ["disabled", "vercel_to_render", "render_to_vercel", "vercel_to_netlify", "netlify_to_vercel", "render_to_netlify", "netlify_to_render"];
+const DIRECTIONS: HostRoutingDirection[] = ["disabled", "vercel_to_render", "render_to_vercel"];
 
 export async function GET() {
   await connectToDatabase();
   const config = await HostRoutingConfig.findOne({ key: "global" }).lean();
+  const storedDirection = String(config?.direction || "disabled") as HostRoutingDirection;
+  const direction = DIRECTIONS.includes(storedDirection) ? storedDirection : "disabled";
   return NextResponse.json(
-    { direction: config?.direction || "disabled", updatedAt: config?.updatedAt || null },
+    { direction, updatedAt: config?.updatedAt || null },
     { headers: { "Cache-Control": "no-store, max-age=0" } },
   );
 }

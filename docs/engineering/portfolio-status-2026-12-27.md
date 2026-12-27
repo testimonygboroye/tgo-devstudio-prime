@@ -9,7 +9,7 @@
 
 | Product | Inspected main | Active review work | Current verification |
 |---|---|---|---|
-| Prime | [`ab5c79d`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/ab5c79dca6f3481796c2622801bef77751693ef7) | No open PRs/issues. Recent owner changes reviewed. | CI, Semgrep and keepalive passed. A GitHub Pages build/deployment workflow also succeeded on the earlier main push; this run did not trigger it. |
+| Prime | [`ab5c79d`](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/ab5c79dca6f3481796c2622801bef77751693ef7) | No open PRs/issues. Recent owner changes reviewed. | CI, Semgrep and keepalive passed. GitHub Pages build **and deploy** job #52089718997 succeeded on the earlier main push at 10:42 WAT; this run did not trigger it. |
 | Flow | [`3c5bda5`](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | [PR #11](https://github.com/testimonygboroye/tgo-flow/pull/11) consolidates workspace/invite transactions; #6/#10 overlap. | Backend #51805487386 passed; current #11 client checks not observed. |
 | Airmark | [`417e81d`](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | [PR #13](https://github.com/testimonygboroye/airmark-app/pull/13) stacked on [PR #1](https://github.com/testimonygboroye/airmark-app/pull/1); [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4) security. | #13 and #1 Build Check passed; workflow does not execute Jest. |
 | TruVote | [`b74ff51`](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | [PR #7](https://github.com/testimonygboroye/truvote-election-platform/pull/7) storage-cleanup fix; [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1) quality/security workflow. | PR #1 attempt 5 failed before steps/logs; one rerun attempted. PR #7 has no inherited CI while main has no workflow. |
@@ -37,14 +37,14 @@ All reports/logs were committed on the dedicated documentation branch `docs/engi
 - Inkorbit backup mirror: latest 100-run window contained 30 push-triggered backup runs on 26 December; all observed runs failed before the first step. PR #59 removes the push trigger, but no encrypted snapshot or restore drill is verified.
 - Airmark's Build Check executes backend build + test-file TypeScript compilation and frontend build; it does not execute Jest. Do not describe it as a passing Jest suite.
 - Flow PR #11 has a passing backend run, but the current head's client lint/build/test jobs were not observed.
-- Prime's earlier main push also triggered GitHub Pages workflow [#52089718997](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52089718997), labelled "pages build and deployment". This run did not trigger that workflow. Confirm whether this GitHub Pages target is intentionally separate from the user's no-daily-deploy policy before future main pushes.
+- Prime's earlier main push triggered GitHub Pages workflow [#52089718997](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52089718997). Its job list confirms Jekyll build, artifact upload and a successful **Deploy to GitHub Pages** step at 2026-12-27 09:42 UTC (10:42 WAT). This occurred before this automation run and was not triggered by it. The Pages target URL was not retrieved. Owner should confirm whether this static-site deployment is an approved exception to weekly-only release policy; do not disable it without confirming what site it serves.
 
 ## Security, privacy and release accounting
 
 - No credentials were fetched, displayed, committed or changed.
 - No auth, role, tenant, school, election or workspace permissions were weakened.
 - No production user data, voter/ballot records or database contents were accessed or modified.
-- No schema migration, destructive operation, merge or deployment was performed by this run.
+- This run performed no merge, app-host deployment, migration or destructive operation. A separate automatic GitHub Pages deployment on Prime's earlier main push is recorded above; its target is unverified.
 - Existing code PRs remain committed but unmerged. Documentation commits are on review branches and are also unmerged/undeployed.
 - Production deployment state for existing main commits was not independently reconciled in this daily run; do not infer deployment from GitHub CI success.
 

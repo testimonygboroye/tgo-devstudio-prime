@@ -85,7 +85,7 @@ Netlify connector access requested interactive input, so no Netlify deployment s
 
 ## Notification
 
-Parent notification attempt: pending at report creation. The final notification result will be appended after the notification action is attempted.
+Parent notification was attempted after report publication using the connected automation notification action. The action returned HTTP 404, `Action not found`, before invocation; no notification was accepted and no phone push is claimed.
 
 ## Next run priorities
 

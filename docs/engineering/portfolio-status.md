@@ -1,26 +1,30 @@
 # Cross-project engineering portfolio status
 
-**Latest update:** 2026-12-19 15:45 WAT  
-**Latest dated report:** [portfolio-status-2026-12-19.md](./portfolio-status-2026-12-19.md)
+**Latest update:** 2026-12-28 15:51 WAT  
+**Latest dated report:** [portfolio-status-2026-12-28.md](./portfolio-status-2026-12-28.md)
 
 The portfolio contains six active user-owned products. The discovered `testimonygboroye/supabase` repository is a verified fork of `supabase/supabase` and is excluded from product maintenance.
 
-## Current run
+## Current run — 28 December 2026
 
-See the [complete 19 December portfolio report](./portfolio-status-2026-12-19.md) for repository baselines, exact review heads, PRs, CI results, blockers, deployment accounting and per-repository continuation reports.
+See the [complete 28 December portfolio report](./portfolio-status-2026-12-28.md) for all six repository baselines, review branches, PRs, exact CI results, deployment accounting and blockers.
 
-| Product | Review | Current result |
-|---|---|---|
-| TGO DevStudio Prime | [PR #187](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/187) | Footer legal-link preservation and current public smoke contracts implemented; 45 suites / 178 tests, lint, build and Semgrep passed. Manual Playwright remains pending post-release. |
-| TGO Flow | [PR #10](https://github.com/testimonygboroye/tgo-flow/pull/10) | Workspace creation transaction retained; frontend lint/build added to CI and passed in #50502278872. |
-| Airmark | [PR #4](https://github.com/testimonygboroye/airmark-app/pull/4) | Public event sockets isolated from private team rooms; 25 tests and builds passed. PR is stacked on backend test-config work. |
-| TruVote | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1) | Second-factor lockout concurrency and quality gates passed; no election data changed. |
-| TGO Inkorbit | [report branch](https://github.com/testimonygboroye/tgo-inkorbit/tree/docs/engineering-maintenance-2026-12-19) · [PR #52](https://github.com/testimonygboroye/tgo-inkorbit/pull/52) · [PR #53](https://github.com/testimonygboroye/tgo-inkorbit/pull/53) | Markdown core tests passed; backup worker absent from main, so no verified snapshot. |
-| Camverse | [PR #22](https://github.com/TGO-DevStudio/camverse/pull/22) | Refresh-token eligibility strengthened; 26 suites / 124 tests and both builds passed. Blueprint Phase 0 continues. |
+| Product | Current result |
+|---|---|
+| TGO DevStudio Prime | Main CI and Semgrep passed on [ab5c79d](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/ab5c79dca6f3481796c2622801bef77751693ef7). Render live and Vercel production READY on that commit. [Run report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/docs/engineering-status-2026-12-28-run11/docs/engineering/runs/2026-12-28.md). |
+| TGO Flow | PR #11 backend and client tests/builds passed in [#51805487386](https://github.com/testimonygboroye/tgo-flow/actions/runs/51805487386); remains draft/open. [Run report](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-28-run11/docs/engineering/runs/2026-12-28.md). |
+| Airmark | Main CI still fails TS6059; PR #1 fixes the Jest TypeScript root and passes [#51804278799](https://github.com/testimonygboroye/airmark-app/actions/runs/51804278799). PR #13 passes [#51805221068](https://github.com/testimonygboroye/airmark-app/actions/runs/51805221068) and depends on PR #1. [Run report](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-28-run11/docs/engineering/runs/2026-12-28.md). |
+| TruVote | PR #1 Quality Gate failed before steps with runner_id 0; PR #7 has no CI because the workflow is not on main. [Run report](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-28-run11/docs/engineering/runs/2026-12-28.md). |
+| TGO Inkorbit | PR #62 adds fail-closed scheduled-worker credential preflights; local YAML/shell tests pass. GitHub Quality Gate cannot allocate a runner; PR #61 also blocked. [PR #62](https://github.com/testimonygboroye/tgo-inkorbit/pull/62) · [Run report](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/inkorbit-scheduled-workflow-preflight-20261228/docs/engineering/runs/2026-12-28.md). |
+| Camverse | No global blueprint found; maintenance-only. PR #25 school-scope dispute authorization CI passed in [#52126915567](https://github.com/TGO-DevStudio/camverse/actions/runs/52126915567). [Run report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-28-run11/docs/engineering/runs/2026-12-28.md). |
 
-Daily runs do not merge or deploy. No production data or credentials are modified. Camverse remains subject to its separate blueprint deployment authorization gate.
+**Cross-project blocker:** TruVote and Inkorbit private-repository Actions jobs have runner_id 0, no runner name and zero steps. GitHub Status reported no incident on 28 December. Included-compute/billing restriction is plausible but unconfirmed; owner should inspect personal GitHub Settings → Billing & licensing → Usage. No paid purchase is authorized or recommended.
 
-Notification attempt on 2026-12-19: the model-visible parent notification returned HTTP 404 (`Action not found`) before acceptance; delivery is unconfirmed and no phone push is claimed.
+**Deployment:** no merges, migrations, production-data changes or deployments were initiated. Render/Vercel live commits and the Inkorbit production branch are recorded in the dated report. Netlify status was not accessible in non-interactive mode; no action was taken. Camverse deployment remains subject to its separate blueprint authorization gate.
+
+**Review branches:** Prime, Flow, Airmark, TruVote and Camverse use `docs/engineering-status-2026-12-28-run11`; Inkorbit uses `fix/inkorbit-scheduled-workflow-preflight-20261228`. All six per-repository reports and continuation logs are published on those branches.
+
+**Notification:** pending the final parent-notification attempt for this run.
 
 ## 19 December 2026 — 16:12 WAT follow-up
 

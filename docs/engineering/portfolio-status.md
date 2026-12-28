@@ -24,7 +24,7 @@ See the [complete 28 December portfolio report](./portfolio-status-2026-12-28.md
 
 **Review branches:** Prime, Flow, Airmark, TruVote and Camverse use `docs/engineering-status-2026-12-28-run11`; Inkorbit uses `fix/inkorbit-scheduled-workflow-preflight-20261228`. All six per-repository reports and continuation logs are published on those branches.
 
-**Notification:** pending the final parent-notification attempt for this run. The dated report's latest revision is [b71770c](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/b71770c3e1499f80fe5241ea9c0b4a6890407197).
+**Notification:** attempted after report publication; the connected parent-notification action returned HTTP 404 `Action not found` before invocation. No notification was accepted and no phone push is claimed. Final dated report revision: [bc53e36](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/bc53e36f44b64a6dd2a0bff663a4a3420c9e0117).
 
 ## 19 December 2026 — 16:12 WAT follow-up
 

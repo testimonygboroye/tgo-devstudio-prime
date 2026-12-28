@@ -16,7 +16,7 @@ See the [complete 28 December portfolio report](./portfolio-status-2026-12-28.md
 | Airmark | Main CI still fails TS6059; PR #1 fixes the Jest TypeScript root and passes [#51804278799](https://github.com/testimonygboroye/airmark-app/actions/runs/51804278799). PR #13 passes [#51805221068](https://github.com/testimonygboroye/airmark-app/actions/runs/51805221068) and depends on PR #1. [Run report](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-28-run11/docs/engineering/runs/2026-12-28.md). |
 | TruVote | PR #1 Quality Gate failed before steps with runner_id 0; PR #7 has no CI because the workflow is not on main. [Run report](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-28-run11/docs/engineering/runs/2026-12-28.md). |
 | TGO Inkorbit | PR #62 adds fail-closed scheduled-worker credential preflights; local YAML/shell tests pass. GitHub Quality Gate cannot allocate a runner; PR #61 also blocked. [PR #62](https://github.com/testimonygboroye/tgo-inkorbit/pull/62) · [Run report](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/inkorbit-scheduled-workflow-preflight-20261228/docs/engineering/runs/2026-12-28.md). |
-| Camverse | No global blueprint found; maintenance-only. PR #25 school-scope dispute authorization CI passed in [#52126915567](https://github.com/TGO-DevStudio/camverse/actions/runs/52126915567). [Run report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-28-run11/docs/engineering/runs/2026-12-28.md). |
+| Camverse | No global blueprint found; maintenance-only. PR #25 school-scope dispute authorization CI passed in [#52126915567](https://github.com/TGO-DevStudio/camverse/actions/runs/52126915567); the documentation review branch also passed full CI in [#52322007892](https://github.com/TGO-DevStudio/camverse/actions/runs/52322007892). [Run report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-28-run11/docs/engineering/runs/2026-12-28.md). |
 
 **Cross-project blocker:** TruVote and Inkorbit private-repository Actions jobs have runner_id 0, no runner name and zero steps. GitHub Status reported no incident on 28 December. Included-compute/billing restriction is plausible but unconfirmed; owner should inspect personal GitHub Settings → Billing & licensing → Usage. No paid purchase is authorized or recommended.
 
@@ -24,7 +24,7 @@ See the [complete 28 December portfolio report](./portfolio-status-2026-12-28.md
 
 **Review branches:** Prime, Flow, Airmark, TruVote and Camverse use `docs/engineering-status-2026-12-28-run11`; Inkorbit uses `fix/inkorbit-scheduled-workflow-preflight-20261228`. All six per-repository reports and continuation logs are published on those branches.
 
-**Notification:** pending the final parent-notification attempt for this run.
+**Notification:** pending the final parent-notification attempt for this run. The dated report's latest revision is [b71770c](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/b71770c3e1499f80fe5241ea9c0b4a6890407197).
 
 ## 19 December 2026 — 16:12 WAT follow-up
 

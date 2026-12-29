@@ -57,3 +57,8 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 
 
 Parent notification attempt after report publication on 2026-12-29: the connected model-visible notification action returned HTTP 404 (Action not found) before invocation. No notification was accepted and no phone push is claimed.
+
+
+Prime production and metadata follow-up — 29 December 2026:
+- Existing Vercel production deployment dpl_JD7uizK3r4WoHXNsU1YZPHojTJaf is READY on f9d8327 (created 09:50:47 WAT); read-only root smoke fetch returned HTTP 200. This run did not deploy. No Vercel preview deployment was created for either review branch.
+- Draft [PR #208](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/208) corrects the public application-name metadata to the canonical TGO DevStudio brand; CI #52554585127 and Semgrep #52554585090 are queued.

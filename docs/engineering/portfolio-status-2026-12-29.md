@@ -92,3 +92,10 @@ The code review found that faculty/department roles with content.moderate could 
 ## Parent notification attempt
 
 After report publication on 29 December 2026, the model-visible parent notification was attempted; the action did not return an attempt timestamp. The connected notification action returned HTTP 404, Action not found, before invocation. No notification was accepted; no phone push is claimed. The master report is the published status record.
+
+
+## Prime production verification and metadata fix
+
+- Existing production deployment [dpl_JD7uizK3r4WoHXNsU1YZPHojTJaf](https://vercel.com/testimonygboroye/tgo-devstudio-prime/JD7uizK3r4WoHXNsU1YZPHojTJaf) is READY on main commit [f9d8327](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/f9d8327e6c57808df480b8bdeff172af20649333), created 2026-12-29 09:50:47 WAT. This was an existing Git-triggered production deployment before the current run; no deployment was initiated here. Read-only root smoke fetch returned HTTP 200 at 16:38 WAT.
+- The docs review branch has zero Vercel preview deployments. The new code fix branch also has zero preview deployments.
+- Live HTML exposed application-name as TGO DevStudio Prime while manifest name/short_name are TGO DevStudio. Draft [PR #208](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/208), commit [38ab5aa](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/38ab5aafd89dccc3e46a895b876e2a297ca71152), changes only applicationName to brandName. CI #52554585127 and Semgrep #52554585090 are queued.

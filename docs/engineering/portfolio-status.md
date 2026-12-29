@@ -45,3 +45,15 @@ The earlier report's operations-runner missing-import warning was not reproducib
 ## Inkorbit preview-workflow clarification — 19 December 2026, 15:36 WAT
 
 PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50318749198) failed at setup-node because the repository root lockfile is absent; install, credential checks and deploy were skipped. No preview was deployed. PR #52's manual-only preview guard remains open/unmerged, so the automatic workflow risk is not yet removed from main.
+
+
+## Cross-project run — 29 December 2026
+
+- [Dated portfolio report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/prime-message-scroll-preserve-history-20261229/docs/engineering/portfolio-status-2026-12-29.md). Six active products inspected; the `testimonygboroye/supabase` fork was excluded.
+- Prime: [PR #209](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/209) fixes communications history scroll anchoring; CI/Semgrep running at report time. Vercel previews disabled through project setting; no preview record for PR #209. A pre-run production deployment from main f9d8327 and a GitHub Pages deploy step were observed and documented.
+- Flow: [PR #11](https://github.com/testimonygboroye/tgo-flow/pull/11) backend/client checks passed; reconcile overlapping workspace PRs #6/#10/#11.
+- Airmark: [PR #16](https://github.com/testimonygboroye/airmark-app/pull/16) audit reporting now includes moderate findings; audit/Node 22+24/build checks passed; 18 moderate, 0 high/critical advisories remain.
+- TruVote: [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1) jobs failed before steps/logs; [PR #7](https://github.com/testimonygboroye/truvote-election-platform/pull/7) remains open.
+- Inkorbit: [PR #63](https://github.com/testimonygboroye/tgo-inkorbit/pull/63) adds source-preservation/revision timestamp assertions; Quality Gate failed before runner steps. PR #61/#62 remain open; no backup/restore drill is verified.
+- Camverse: [PR #26](https://github.com/TGO-DevStudio/camverse/pull/26) passed 31 suites/155 tests plus client build/lint; depends on PR #21 and must be reconciled with PR #25.
+- No merges, production migrations, production-data changes or deployments were initiated by this run. All changed PR work remains unmerged/undeployed. Personal private-repository runner allocation is the main owner blocker; see dated report for evidence and exact next actions.

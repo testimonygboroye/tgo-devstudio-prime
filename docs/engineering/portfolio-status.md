@@ -45,3 +45,25 @@ The earlier report's operations-runner missing-import warning was not reproducib
 ## Inkorbit preview-workflow clarification — 19 December 2026, 15:36 WAT
 
 PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/50318749198) failed at setup-node because the repository root lockfile is absent; install, credential checks and deploy were skipped. No preview was deployed. PR #52's manual-only preview guard remains open/unmerged, so the automatic workflow risk is not yet removed from main.
+
+
+## 2026-12-29 engineering run
+
+Detailed report: [runs/2026-12-29.md](runs/2026-12-29.md)  
+Continuation log: [continuation-log.md](continuation-log.md)
+
+| Project | Reviewed head / result | Review links |
+|---|---|---|
+| TGO DevStudio Prime | `main` `f9d8327`; CI, Semgrep and Render keepalive passed. GitHub Pages also auto-deployed on the pre-run main push. | [Prime report](runs/2026-12-29.md) |
+| TGO Flow | `main` `3c5bda5`; PR #11 backend checks passed. PR #3 separately passed client/backend quality checks; client checks are not on PR #11. | [Flow report](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-29-run11/docs/engineering/runs/2026-12-29.md), [PR #11](https://github.com/testimonygboroye/tgo-flow/pull/11), [PR #3](https://github.com/testimonygboroye/tgo-flow/pull/3) |
+| Airmark | `main` `417e81d`; new public-share socket failure handling passed 29 unit tests and backend/frontend builds on PR #14. Dependency audit found 5 critical and 10 high advisories; safe lockfile preview is in progress. | [Airmark report](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-29-run11/docs/engineering/runs/2026-12-29.md), [PR #14](https://github.com/testimonygboroye/airmark-app/pull/14), [PR #15](https://github.com/testimonygboroye/airmark-app/pull/15) |
+| TruVote | `main` `b74ff51`; PR #1 Quality Gates still fail before job steps after rerun attempt 6; PR #7 has no CI run. | [TruVote report](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-29-run11/docs/engineering/runs/2026-12-29.md), [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1), [PR #7](https://github.com/testimonygboroye/truvote-election-platform/pull/7) |
+| TGO Inkorbit | `main` `7251e73`; PR #63 adds chapter-translation revision/concurrency regression coverage; private Actions job still fails before steps. | [Inkorbit report](https://github.com/testimonygboroye/tgo-inkorbit/blob/docs/engineering-status-2026-12-29-run11/docs/engineering/runs/2026-12-29.md), [PR #61](https://github.com/testimonygboroye/tgo-inkorbit/pull/61), [PR #62](https://github.com/testimonygboroye/tgo-inkorbit/pull/62), [PR #63](https://github.com/testimonygboroye/tgo-inkorbit/pull/63) |
+| Camverse | `main` `5b1d655`; school-scoped dispute-admin PR #25 CI passed. Phase 0 remains the blueprint gate; no deployment authorization. | [Camverse report](https://github.com/TGO-DevStudio/camverse/blob/docs/engineering-status-2026-12-29-run11/docs/engineering/runs/2026-12-29.md), [PR #25](https://github.com/TGO-DevStudio/camverse/pull/25) |
+
+### Cross-project blockers
+- TruVote and TGO Inkorbit private personal repositories repeatedly fail before any GitHub Actions job steps. Official GitHub Status shows no current Actions incident on 2026-12-29. Check the repository owner's included compute usage and Actions policy; no paid usage or purchase was enabled.
+- Airmark backend dependency audit reports 35 advisories (20 moderate, 10 high, 5 critical). Non-forced lockfile remediation is being previewed; `npm audit fix --force` was deliberately not used.
+- Prime GitHub Pages deployment is automatically triggered by main pushes. The owner should confirm whether that publishing target is intended before changing Pages settings.
+
+No PRs were merged and no application deployment was initiated by this run.

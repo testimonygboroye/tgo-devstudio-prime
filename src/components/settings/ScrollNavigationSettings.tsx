@@ -7,28 +7,6 @@ type Portal = "public" | "admin" | "client" | "workforce";
 type Durations = { topDurationMs: number; bottomDurationMs: number };
 
 const DEFAULTS: Durations = { topDurationMs: 700, bottomDurationMs: 700 };
-type SettingsSnapshot = { scrollNavigation?: Partial<Record<Portal, Partial<Durations>>> };
-let settingsSnapshot: SettingsSnapshot | null = null;
-let settingsSnapshotAt = 0;
-let settingsRequest: Promise<SettingsSnapshot> | null = null;
-
-function loadSettingsSnapshot(): Promise<SettingsSnapshot> {
-  if (settingsSnapshot && Date.now() - settingsSnapshotAt < 30_000) {
-    return Promise.resolve(settingsSnapshot);
-  }
-  if (settingsRequest) return settingsRequest;
-  settingsRequest = fetch("/api/platform/experience-settings", { cache: "no-store" })
-    .then(async (response) => {
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not load scroll settings.");
-      const snapshot = result as SettingsSnapshot;
-      settingsSnapshot = snapshot;
-      settingsSnapshotAt = Date.now();
-      return snapshot;
-    })
-    .finally(() => { settingsRequest = null; });
-  return settingsRequest;
-}
 
 function speedLabel(duration: number) {
   if (duration <= 300) return "Very fast";
@@ -62,10 +40,12 @@ export default function ScrollNavigationSettings({
 
   useEffect(() => {
     let active = true;
-    loadSettingsSnapshot()
-      .then((result) => {
+    const load = portal === "public"
+      ? Promise.resolve((() => { try { return JSON.parse(localStorage.getItem("tgo-scroll-navigation-public") || "{}"); } catch { return {}; } })())
+      : fetch("/api/platform/scroll-navigation-settings?portal=" + portal, { cache: "no-store" }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not load scroll settings."); return result.settings || {}; });
+    load
+      .then((current) => {
         if (!active) return;
-        const current = result.scrollNavigation?.[portal] || DEFAULTS;
         const next = {
           topDurationMs: Math.min(5000, Math.max(150, Number(current.topDurationMs) || DEFAULTS.topDurationMs)),
           bottomDurationMs: Math.min(5000, Math.max(150, Number(current.bottomDurationMs) || DEFAULTS.bottomDurationMs)),
@@ -95,23 +75,22 @@ export default function ScrollNavigationSettings({
     setMessage("");
     setError("");
     try {
-      const response = await fetch("/api/platform/experience-settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ portal, ...values }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not save scroll settings.");
-      const saved = result.settings as Durations;
+      let saved: Durations;
+      if (portal === "public") {
+        localStorage.setItem("tgo-scroll-navigation-public", JSON.stringify(values));
+        saved = values;
+      } else {
+        const response = await fetch("/api/platform/scroll-navigation-settings", {
+          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ portal, ...values }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not save scroll settings.");
+        saved = result.settings as Durations;
+      }
       setValues(saved);
       setSavedValues(saved);
-      settingsSnapshot = {
-        ...(settingsSnapshot || {}),
-        scrollNavigation: { ...(settingsSnapshot?.scrollNavigation || {}), [portal]: saved },
-      };
-      settingsSnapshotAt = Date.now();
       window.dispatchEvent(new CustomEvent("tgo:scroll-settings-updated", { detail: { portal, settings: saved } }));
-      setMessage("Your site-specific scroll speeds have been saved.");
+      setMessage(portal === "public" ? "Your scroll speeds are saved on this device only." : "Your scroll speeds are saved to this account only.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save scroll settings.");
     } finally {

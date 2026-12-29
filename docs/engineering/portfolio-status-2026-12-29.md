@@ -91,4 +91,4 @@ The code review found that faculty/department roles with content.moderate could 
 
 ## Parent notification attempt
 
-At 2026-12-29 16:xx WAT, the model-visible parent notification was attempted after publication. The connected notification action returned HTTP 404, Action not found, before invocation. No notification was accepted; no phone push is claimed. The master report is the published status record.
+After report publication on 29 December 2026, the model-visible parent notification was attempted; the action did not return an attempt timestamp. The connected notification action returned HTTP 404, Action not found, before invocation. No notification was accepted; no phone push is claimed. The master report is the published status record.

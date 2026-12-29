@@ -50,7 +50,7 @@ The code review found that faculty/department roles with content.moderate could 
 
 ## Existing review work
 
-- **Prime:** main CI #52485280020, Semgrep #52485279962 and Render keepalive #52485280091 passed. Vercel production deployment dpl_JD7uizK3r4WoHXNsU1YZPHojTJaf is READY on f9d8327 (created 2026-12-29 09:50:47 WAT); a read-only root fetch returned HTTP 200 at 16:38 WAT. No deployment was initiated by this run. Browser E2E was skipped; no preview deployment was created for the docs/fix branches.
+- **Prime:** main CI #52485280020, Semgrep #52485279962 and Render keepalive #52485280091 passed. Vercel production deployment dpl_JD7uizK3r4WoHXNsU1YZPHojTJaf is READY on f9d8327 (created 2026-12-29 09:50:47 WAT); a read-only GET to https://tgo-devstudio-prime.vercel.app/ returned HTTP 200 at 16:38 WAT. No deployment was initiated by this run. Browser E2E was skipped; no preview deployment was created for the docs/fix branches.
 - **Flow:** PR #11 CI #51805487386 passed backend tests/build and client ESLint/production build. PR #11 remains draft; reconcile overlapping #10/#6 before merge.
 - **Airmark:** main Build Check #38373437216 reproduced TS6059 in backend test-file type checking. PR #14 CI #52547791149 and PR #16 CI #52550202015 passed backend build, test-file typecheck, isolated unit tests and frontend build. PR #16 audit reported 18 moderate, 0 high, 0 critical; main's earlier audit showed 5 moderate, 8 high, 2 critical.
 - **TruVote:** PR #1 current run #51804813100 had frontend/backend jobs fail with no steps. Earlier #50507456810 passed 8/8 second-factor policy tests on an older head. PR #7's sessionStorage cleanup is not verified because its base main does not contain the quality workflow.

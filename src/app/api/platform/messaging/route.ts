@@ -99,7 +99,8 @@ export async function GET(request: NextRequest) {
     }
     return NextResponse.json({ status: "ok", conversation, messages, firstUnreadMessageId: firstUnread?._id ? String(firstUnread._id) : null, isFounder: session.role.isFounderRole, currentUserId: String(session.user._id) }, { headers: { "Cache-Control": "private, no-store" } });
   }
-  const filter = { memberIds: session.user._id, archivedAt: { $exists: false } };
+  const includeArchived = searchParams.get("archived") === "true";
+  const filter = { memberIds: session.user._id, archivedAt: includeArchived ? { $exists: true } : { $exists: false } };
   const conversations = await UnifiedConversation.find(filter).populate("memberIds", "name email").populate("aiAgentId", "name role department").sort({ lastMessageAt: -1, updatedAt: -1 }).limit(150).lean();
   const unreadRows = conversations.length ? await UnifiedMessage.aggregate([
     { $match: { conversationId: { $in: conversations.map((conversation) => conversation._id) }, senderId: { $ne: session.user._id }, readBy: { $ne: session.user._id }, deletedAt: { $exists: false } } },
@@ -250,7 +251,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ status: "ok", conversationId: String(conversation._id) }, { status: 201 });
   }
 
-  if (["manageMembers", "archiveConversation", "deleteConversation"].includes(String(body.action))) {
+  if (["manageMembers", "archiveConversation", "restoreConversation", "deleteConversation"].includes(String(body.action))) {
     const conversationId = String(body.conversationId || "");
     if (!Types.ObjectId.isValid(conversationId)) return fail("A valid conversation ID is required.");
     const conversation = await UnifiedConversation.findById(conversationId);

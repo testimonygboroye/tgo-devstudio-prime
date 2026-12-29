@@ -7,8 +7,8 @@
 
 ## Executive result
 
-- One substantive security fix was implemented in Camverse and opened as draft PR #26, stacked on PR #21.
-- The other five products received maintenance review, current CI/PR verification and dated engineering records; no additional reproducible defect justified a competing code change.
+- Two focused fixes were implemented: Prime application-name metadata correction in draft PR #208, and Camverse school-wide authorization hardening in draft PR #26 (stacked on PR #21).
+- The other four products received maintenance review, current CI/PR verification and dated engineering records; no additional reproducible defect justified a competing code change.
 - Six dated reports and six continuation records were committed to review branches.
 - The main CI results are mixed: Prime and Flow pass; Airmark main reproduces a test TypeScript rootDir failure while its stacked fix PRs pass; TruVote and Inkorbit have jobs failing before steps; Camverse's first new run exposed a test-mock typing error, corrected in commit 7059c42, with a fresh run pending.
 - GitHub Status reports no incident on 29 December. Private-repository hosted runner usage can draw from included compute and may be blocked after the allowance is consumed without a payment method, but the account's actual usage is not accessible; this is a possible, not confirmed, explanation for the no-step failures.
@@ -17,14 +17,26 @@
 
 | Product | Main / active baseline | Current result | Review work |
 |---|---|---|---|
-| TGO DevStudio Prime | [f9d8327](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/f9d8327e6c57808df480b8bdeff172af20649333) | CI, Semgrep and Render keepalive passed; browser E2E skipped | No open PRs or issues |
+| TGO DevStudio Prime | [f9d8327](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/f9d8327e6c57808df480b8bdeff172af20649333) | CI/Semgrep/Render passed; production READY and root HTTP 200; browser E2E skipped | [PR #208](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/208) fixes application-name metadata |
 | TGO Flow | [3c5bda5](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | Main CI and PR #11 backend/client checks passed | [PR #11](https://github.com/testimonygboroye/tgo-flow/pull/11), with overlapping #10/#6 to reconcile |
 | Airmark | [417e81d](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | Main test-file typecheck fails TS6059; PR #14/#16 checks pass | [PR #1](https://github.com/testimonygboroye/airmark-app/pull/1) → #4 → [#14](https://github.com/testimonygboroye/airmark-app/pull/14) → [#16](https://github.com/testimonygboroye/airmark-app/pull/16); #13 also open |
 | TruVote | [b74ff51](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | Latest PR #1 Quality Gates failed before any step; PR #7 has no inherited CI | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1), [PR #7](https://github.com/testimonygboroye/truvote-election-platform/pull/7) |
 | TGO Inkorbit | [7251e73](https://github.com/testimonygboroye/tgo-inkorbit/commit/7251e739483808441a1af072c19980802607f32e); no-deploy branch [f711239](https://github.com/testimonygboroye/tgo-inkorbit/commit/f7112390b40e3f67da1f672ffaf4a657facbe755) | Main/PR Quality Gates fail before recorded test steps; backup restore unverified | [PR #61](https://github.com/testimonygboroye/tgo-inkorbit/pull/61), [#62](https://github.com/testimonygboroye/tgo-inkorbit/pull/62), [#63](https://github.com/testimonygboroye/tgo-inkorbit/pull/63), #59 |
 | Camverse | [5b1d655](https://github.com/TGO-DevStudio/camverse/commit/5b1d655bbb0f17e791dbe4b8886cab1f39d1e243) | Main and PR #25 passed; PR #26 found a test typing error, corrected; fresh CI pending | [PR #21](https://github.com/TGO-DevStudio/camverse/pull/21), [#25](https://github.com/TGO-DevStudio/camverse/pull/25), [#26](https://github.com/TGO-DevStudio/camverse/pull/26) |
 
-## New implementation — Camverse PR #26
+## New implementations
+
+### TGO DevStudio Prime — PR #208
+
+[PR #208 — canonical application name](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/208)
+
+Live production HTML exposed application-name as TGO DevStudio Prime while the installed manifest correctly uses TGO DevStudio. The one-line metadata correction sets applicationName to the existing canonical brandName. It does not change the site title, URLs, manifest, settings, navigation or user data.
+
+- Commit: [38ab5aa](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/38ab5aafd89dccc3e46a895b876e2a297ca71152).
+- CI [#52554585127](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52554585127) and Semgrep [#52554585090](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52554585090) were queued at report time.
+- The review branch has zero Vercel preview deployments.
+
+### Camverse — PR #26
 
 [PR #26 — school-wide permission scope guard](https://github.com/TGO-DevStudio/camverse/pull/26)
 
@@ -38,7 +50,7 @@ The code review found that faculty/department roles with content.moderate could 
 
 ## Existing review work
 
-- **Prime:** main CI #52485280020, Semgrep #52485279962 and Render keepalive #52485280091 passed. Browser E2E was skipped; deployment target was not configured.
+- **Prime:** main CI #52485280020, Semgrep #52485279962 and Render keepalive #52485280091 passed. Vercel production deployment dpl_JD7uizK3r4WoHXNsU1YZPHojTJaf is READY on f9d8327 (created 2026-12-29 09:50:47 WAT); a read-only root fetch returned HTTP 200 at 16:38 WAT. No deployment was initiated by this run. Browser E2E was skipped; no preview deployment was created for the docs/fix branches.
 - **Flow:** PR #11 CI #51805487386 passed backend tests/build and client ESLint/production build. PR #11 remains draft; reconcile overlapping #10/#6 before merge.
 - **Airmark:** main Build Check #38373437216 reproduced TS6059 in backend test-file type checking. PR #14 CI #52547791149 and PR #16 CI #52550202015 passed backend build, test-file typecheck, isolated unit tests and frontend build. PR #16 audit reported 18 moderate, 0 high, 0 critical; main's earlier audit showed 5 moderate, 8 high, 2 critical.
 - **TruVote:** PR #1 current run #51804813100 had frontend/backend jobs fail with no steps. Earlier #50507456810 passed 8/8 second-factor policy tests on an older head. PR #7's sessionStorage cleanup is not verified because its base main does not contain the quality workflow.
@@ -63,7 +75,7 @@ The code review found that faculty/department roles with content.moderate could 
 
 ## Exact review branches and latest report/code commits
 
-- Prime: docs/engineering-status-2026-12-29-run12 — report fb400549, continuation 64e490ae, rolling portfolio update 0df20593.
+- Prime: docs/engineering-status-2026-12-29-run12 — report 771b2999, continuation fd5d4c80, rolling portfolio update f5d20b0f; code fix branch fix/prime-pwa-application-brand-20261229 — commit 38ab5aaf, PR #208.
 - Flow: docs/engineering-status-2026-12-29-run12 — report 75ff2c4e, continuation 049ca682.
 - Airmark: docs/engineering-status-2026-12-29-run12 — report f3346f72, continuation 8f568c3b.
 - TruVote: docs/engineering-status-2026-12-29-run12 — report ca70a69e, continuation 745d1651.
@@ -73,10 +85,10 @@ The code review found that faculty/department roles with content.moderate could 
 ## Release and safety accounting
 
 - Merges: 0.
-- Deployments initiated: 0.
+- Deployments initiated: 0; existing Prime production deployment on f9d8327 was verified read-only.
 - Production migrations/data changes: 0.
 - Credentials exposed: 0.
-- New application-code changes: Camverse only.
+- New application-code changes: Prime and Camverse.
 - Other products: maintenance review and reports only.
 - All review branches and PRs remain unmerged/undeployed. Weekly release cycle must independently compare merged commits against each intended production host before any deployment.
 

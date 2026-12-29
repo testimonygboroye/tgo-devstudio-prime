@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getServerSession } from "@/lib/auth/serverSession";
 import SettingsNavigation from "@/components/settings/SettingsNavigation";
 import InstallPortalApp from "@/components/shared/InstallPortalApp";
 import ScrollNavigationSettings from "@/components/settings/ScrollNavigationSettings";
@@ -9,7 +8,7 @@ import { createTranslator } from "@/lib/i18n/translationHelper";
 export const metadata:Metadata={title:"Preferences | TGO DevStudio Prime",description:"Manage your language and appearance preferences for TGO DevStudio Prime.",alternates:{canonical:"/settings"}};
 
 export default async function PublicSettingsPage(){
- const [locale,session]=await Promise.all([getServerLocale(),getServerSession()]);
+ const locale=await getServerLocale();
  const t=createTranslator(locale);
  return(
   <main className="public-settings-page"><div className="home-container public-settings-container">

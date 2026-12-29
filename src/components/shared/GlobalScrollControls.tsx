@@ -8,9 +8,6 @@ type Portal = "public" | "admin" | "client" | "workforce";
 type PortalDurations = { topDurationMs: number; bottomDurationMs: number };
 
 const DEFAULT_DURATIONS: PortalDurations = { topDurationMs: 700, bottomDurationMs: 700 };
-const SETTINGS_CACHE_TTL_MS = 60_000;
-const settingsCache = new Map<Portal, { value: PortalDurations; expiresAt: number }>();
-const settingsRequests = new Map<Portal, Promise<PortalDurations>>();
 
 function loadPortalSettings(portal: Portal): Promise<PortalDurations> {
   if (portal === "public") {
@@ -139,7 +136,6 @@ export default function GlobalScrollControls() {
     const onSettingsUpdated = (event: Event) => {
       const detail = (event as CustomEvent<{ portal: Portal; settings: PortalDurations }>).detail;
       if (!detail || detail.portal !== portalForPath(pathname)) return;
-      settingsCache.set(detail.portal, { value: detail.settings, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS });
       setDurations(detail.settings);
     };
     window.addEventListener("tgo:scroll-settings-updated", onSettingsUpdated);

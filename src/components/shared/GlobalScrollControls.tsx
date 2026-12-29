@@ -13,31 +13,23 @@ const settingsCache = new Map<Portal, { value: PortalDurations; expiresAt: numbe
 const settingsRequests = new Map<Portal, Promise<PortalDurations>>();
 
 function loadPortalSettings(portal: Portal): Promise<PortalDurations> {
-  const cached = settingsCache.get(portal);
-  if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.value);
-
-  const pending = settingsRequests.get(portal);
-  if (pending) return pending;
-
-  const request = fetch("/api/platform/experience-settings", { cache: "no-store" })
-    .then((response) => {
-      if (!response.ok) throw new Error("Settings unavailable");
-      return response.json();
-    })
-    .then((result) => {
-      const saved = result.scrollNavigation?.[portal];
-      const value = {
-        topDurationMs: Math.min(5000, Math.max(150, Number(saved?.topDurationMs) || DEFAULT_DURATIONS.topDurationMs)),
-        bottomDurationMs: Math.min(5000, Math.max(150, Number(saved?.bottomDurationMs) || DEFAULT_DURATIONS.bottomDurationMs)),
-      };
-      settingsCache.set(portal, { value, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS });
-      return value;
-    })
-    .finally(() => settingsRequests.delete(portal));
-
-  settingsRequests.set(portal, request);
-  return request;
+  if (portal === "public") {
+    try {
+      const saved = JSON.parse(localStorage.getItem("tgo-scroll-navigation-public") || "{}");
+      return Promise.resolve({
+        topDurationMs: Math.min(5000, Math.max(150, Number(saved.topDurationMs) || DEFAULT_DURATIONS.topDurationMs)),
+        bottomDurationMs: Math.min(5000, Math.max(150, Number(saved.bottomDurationMs) || DEFAULT_DURATIONS.bottomDurationMs)),
+      });
+    } catch { return Promise.resolve(DEFAULT_DURATIONS); }
+  }
+  return fetch("/api/platform/scroll-navigation-settings?portal=" + portal, { cache: "no-store" })
+    .then(response => { if (!response.ok) throw new Error("Settings unavailable"); return response.json(); })
+    .then(result => ({
+      topDurationMs: Math.min(5000, Math.max(150, Number(result.settings?.topDurationMs) || DEFAULT_DURATIONS.topDurationMs)),
+      bottomDurationMs: Math.min(5000, Math.max(150, Number(result.settings?.bottomDurationMs) || DEFAULT_DURATIONS.bottomDurationMs)),
+    }));
 }
+
 const FALLBACK_PATHS = new Set([
   "/offline", "/offline.html", "/404", "/404.html", "/not-found",
   "/500", "/500.html", "/502", "/502.html", "/503", "/503.html",

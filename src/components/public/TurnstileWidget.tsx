@@ -22,7 +22,8 @@ declare global {
 interface TurnstileWidgetProps {
   onVerify: (token: string) => void;
   onExpire?: () => void;
-  onError?: (message: string) => void;\n  hideError?: boolean;
+  onError?: (message: string) => void;
+  hideError?: boolean;
 }
 
 const TURNSTILE_ENABLED = process.env.NEXT_PUBLIC_TURNSTILE_ENABLED !== "false";

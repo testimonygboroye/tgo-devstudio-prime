@@ -87,3 +87,8 @@ The code review found that faculty/department roles with content.moderate could 
 3. Merge-order review for Airmark #1/#4/#14/#16 and Flow #11/#10/#6.
 4. Run Inkorbit full Writing Studio/restore checks only in a safe non-production environment once runner execution is available.
 5. Keep daily runs non-deploying and preserve the Camverse explicit deployment authorization gate.
+
+
+## Parent notification attempt
+
+At 2026-12-29 16:xx WAT, the model-visible parent notification was attempted after publication. The connected notification action returned HTTP 404, Action not found, before invocation. No notification was accepted; no phone push is claimed. The master report is the published status record.

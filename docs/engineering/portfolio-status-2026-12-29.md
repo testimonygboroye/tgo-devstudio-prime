@@ -75,12 +75,12 @@ The code review found that faculty/department roles with content.moderate could 
 
 ## Exact review branches and latest report/code commits
 
-- Prime: docs/engineering-status-2026-12-29-run12 — report 771b2999, continuation fd5d4c80, rolling portfolio update f5d20b0f; code fix branch fix/prime-pwa-application-brand-20261229 — commit 38ab5aaf, PR #208.
+- Prime: docs/engineering-status-2026-12-29-run12 — report 49f7bb82, continuation c68809d7, dated master report 2c99143b, rolling portfolio update c8d05616; code fix branch fix/prime-pwa-application-brand-20261229 — commit 38ab5aaf, PR #208.
 - Flow: docs/engineering-status-2026-12-29-run12 — report 75ff2c4e, continuation 049ca682.
 - Airmark: docs/engineering-status-2026-12-29-run12 — report f3346f72, continuation 8f568c3b.
-- TruVote: docs/engineering-status-2026-12-29-run12 — report ca70a69e, continuation 745d1651.
-- Inkorbit: docs/engineering-status-2026-12-29-run12 — report 5e17cd21, continuation 018d9623; rolling continuation update dab171f7.
-- Camverse: fix/camverse-school-wide-moderation-scope-20261229 — code fix 7059c426, latest report e842a9e3, continuation a34de330.
+- TruVote: docs/engineering-status-2026-12-29-run12 — report fac34bf5, continuation c082c05b.
+- Inkorbit: docs/engineering-status-2026-12-29-run12 — report 6e160633, continuation 98ee4ca8; rolling continuation update dab171f7.
+- Camverse: fix/camverse-school-wide-moderation-scope-20261229 — code fix 7059c426, latest report 246e7d0d, continuation 7490c437; latest branch head a34de330.
 
 ## Release and safety accounting
 

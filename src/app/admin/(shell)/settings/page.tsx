@@ -5,10 +5,7 @@ import { getAdminBasePath } from "@/lib/adminPath";
 import { MonitorCog, Smartphone, SlidersHorizontal } from "lucide-react";
 
 const portalSettings = [
-  { portal: "public" as const, title: "Public website", description: "Manage the page-navigation motion on the public-facing TGO DevStudio website.", index: "01" },
-  { portal: "admin" as const, title: "Admin portal", description: "Configure navigation behaviour across the Founder Control Centre and administration workspace.", index: "02" },
-  { portal: "client" as const, title: "Client portal", description: "Set the navigation experience throughout the client workspace.", index: "03" },
-  { portal: "workforce" as const, title: "Workforce portal", description: "Set the navigation experience throughout the workforce workspace.", index: "04" },
+  { portal: "admin" as const, title: "Admin portal", description: "Configure Back to Top and Go to Bottom for this signed-in admin account only.", index: "01" },
 ];
 
 export default function AdminSettingsPage() {
@@ -18,7 +15,7 @@ export default function AdminSettingsPage() {
       <header className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-7 sm:px-8">
         <p className="mb-3 text-[10px] font-bold uppercase tracking-[.2em] text-[var(--text-muted)]">Workspace configuration</p>
         <h1 className="font-display text-3xl font-semibold tracking-[-.045em] text-[var(--text-primary)] sm:text-4xl">Settings & preferences</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--text-secondary)]">Configure your admin workspace, installable experience and centrally managed portal behaviour.</p>
+        <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--text-secondary)]">Configure your admin workspace, installable experience and your account-specific admin portal behaviour.</p>
       </header>
 
       <section className="flex flex-col justify-between gap-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center sm:p-6">
@@ -37,9 +34,9 @@ export default function AdminSettingsPage() {
           <div>
             <p className="mb-2 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.18em] text-[var(--text-muted)]"><MonitorCog size={13} /> Platform experience</p>
             <h2 id="portal-experience-heading" className="font-display text-xl font-semibold tracking-[-.03em] text-[var(--text-primary)]">Portal motion controls</h2>
-            <p className="mt-2 max-w-3xl text-xs leading-6 text-[var(--text-secondary)]">Set independent animation durations for Back to Top and Go to Bottom. Each portal has its own settings, managed centrally and applied across eligible pages.</p>
+            <p className="mt-2 max-w-3xl text-xs leading-6 text-[var(--text-secondary)]">Set independent animation durations for Back to Top and Go to Bottom in this admin account only. Other portals and accounts keep their own settings.</p>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--text-muted)]"><SlidersHorizontal size={13} /> 4 portal profiles</span>
+          <span className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--text-muted)]"><SlidersHorizontal size={13} /> 1 admin profile</span>
         </div>
         <div className="grid gap-4 xl:grid-cols-2">
           {portalSettings.map((item) => (

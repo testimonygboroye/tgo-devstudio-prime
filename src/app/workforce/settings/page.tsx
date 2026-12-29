@@ -30,9 +30,9 @@ export default async function WorkforceSettingsPage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">Configure the navigation experience and installable workforce workspace on this device.</p>
       </header>
       <ScrollNavigationSettings
-        portal="workforce" canEdit={false}
+        portal="workforce" canEdit={true}
         title="Workforce portal scroll speed"
-        description="View the current Back to Top and Go to Bottom speeds used across the workforce portal. The founder manages these shared settings."
+        description="Set the Back to Top and Go to Bottom speeds for this workforce account only."
       />
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
         <div className="mb-4">

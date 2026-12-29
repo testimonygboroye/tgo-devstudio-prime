@@ -167,7 +167,8 @@ export default function CommunicationsHub() {
   const visibleConversations=conversations.filter(conversation=>{
     const isAI=conversation.kind==="ai"||conversation.kind==="automation";
     if(teamView==="ai"&&!isAI)return false;
-    if(conversationFilter==="archived"&&!conversation.archivedAt)return false;\n    if(conversationFilter!=="archived"&&conversation.archivedAt)return false;
+    if(conversationFilter==="archived"&&!conversation.archivedAt)return false;
+    if(conversationFilter!=="archived"&&conversation.archivedAt)return false;
     if(teamView==="human"&&isAI)return false;
     if(teamView==="ai"&&conversationFilter==="automation"&&conversation.kind!=="automation")return false;
     if(teamView==="ai"&&conversationFilter==="chats"&&conversation.kind!=="ai")return false;

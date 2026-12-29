@@ -85,3 +85,9 @@ No PRs were merged and no application deployment was initiated by this run.
 - [PR #15](https://github.com/testimonygboroye/airmark-app/pull/15) head [45a9983](https://github.com/testimonygboroye/airmark-app/commit/45a99832e573f04622e69c68ba602c42324cdfdb) includes a non-forced lockfile update: lockfile v3 and root package.json ranges unchanged; 232 package entries changed (11 added, 96 removed).
 - The backend Node 24 build and 3 suites/29 tests passed in the preview workflow. Node 22/24 matrix #52549809689 and full PR Build Check #52549819326 are queued.
 - Keep PR #15 draft until the lockfile diff and both checks are reviewed; no deployment.
+
+
+### Airmark PR correction
+- [PR #15](https://github.com/testimonygboroye/airmark-app/pull/15) was closed unmerged because a repeated audit run re-resolved the lockfile differently.
+- [PR #16](https://github.com/testimonygboroye/airmark-app/pull/16) preserves the first verified lockfile state at [05a4003](https://github.com/testimonygboroye/airmark-app/commit/05a4003dfcbd8f3c5144fbec654d71d37b8cdc2b).
+- PR #16 Node 22/24 matrix #52550157133, read-only audit #52550157159 and full backend/frontend Build Check #52550202015 all passed. It remains draft/open pending human review of the 232-entry lockfile diff; no merge or deployment.

@@ -86,7 +86,7 @@ export default function NewsletterForm() {
           disabled={isSubmitting || !consent}
           className="whitespace-nowrap rounded-md brand-gradient-bg px-4 py-2 text-sm font-semibold text-base-950 disabled:opacity-60"
         >
-          {isSubmitting ? "Joining..." : "Join the list"}
+          {isSubmitting ? "Subscribing..." : "Subscribe"}
         </button>
       </div>
       <label className="flex items-start gap-2 text-xs leading-relaxed text-neutral-400">
@@ -96,9 +96,9 @@ export default function NewsletterForm() {
           onChange={(event) => setConsent(event.target.checked)}
           className="mt-0.5 h-4 w-4 shrink-0 accent-violet-500"
         />
-        <span>I agree to receive TGO DevStudio launch news and occasional company updates. I can unsubscribe at any time. Read our <Link href="/prelaunch#privacy-note" className="underline underline-offset-2 hover:text-brand-cyan-300">prelaunch privacy notice</Link>.</span>
+        <span>I agree to receive TGO DevStudio company news, product and service updates, insights and announcements. I can unsubscribe at any time. Read our <Link href="/privacy" className="underline underline-offset-2 hover:text-brand-cyan-300">privacy notice</Link>.</span>
       </label>
-      <TurnstileWidget onVerify={handleTurnstileVerify} onExpire={handleTurnstileExpire} onError={setError} />
+      <TurnstileWidget onVerify={handleTurnstileVerify} onExpire={handleTurnstileExpire} onError={setError} hideError />
       {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
     </form>
   );

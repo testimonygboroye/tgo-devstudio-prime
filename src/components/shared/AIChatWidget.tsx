@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Bot, ChevronDown, ExternalLink, MessageCircle, Send, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
+import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
 
 type Scope = "public" | "client" | "admin" | "workforce";
 type ChatMessage = { messageId: string; role: "user" | "assistant"; content: string; feedback?: "helpful" | "unhelpful"; sources?: string[]; createdAt?: string };
@@ -17,10 +18,13 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   const [serviceStatus, setServiceStatus] = useState<ServiceStatus>("unconfigured");
   const [welcome, setWelcome] = useState("Hello. How can I help?");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [selectedChatMessageIds,setSelectedChatMessageIds]=useState<string[]>([]);
+  const [chatSearch,setChatSearch]=useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showSupportAction, setShowSupportAction] = useState(false);
+  const [confirmClearOpen,setConfirmClearOpen]=useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [launcherPos, setLauncherPos] = useState({ x: 0, y: 0 });
   const drag = useRef({ x: 0, y: 0, startX: 0, startY: 0, moved: false, active: false });
@@ -60,6 +64,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   }, [api]);
 
   useEffect(() => { if (!open) return; void load(); const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 15000); return () => window.clearInterval(timer); }, [open, load]);
+  useEffect(() => { if (!open) return; const frame = window.requestAnimationFrame(() => { const node = scrollRef.current; if (node) node.scrollTop = node.scrollHeight; }); return () => window.cancelAnimationFrame(frame); }, [open, messages.length]);
   useEffect(() => {
     if (!open || scope === "public") return;
     void fetch("/api/platform/notifications", {
@@ -103,6 +108,18 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
     } finally { setBusy(false); }
   }
 
+  const visibleChatMessages=messages.filter(message=>!chatSearch.trim()||message.content.toLowerCase().includes(chatSearch.trim().toLowerCase()));
+  async function copyChatMessage(message:ChatMessage){
+    const owner=message.role==="user"?"You":title;
+    try{await navigator.clipboard.writeText(owner+": "+message.content);setError("");}
+    catch{setError("Clipboard access is unavailable. Allow clipboard permission and try again.");}
+  }
+  async function copySelectedChatMessages(){
+    const selected=messages.filter(message=>selectedChatMessageIds.includes(message.messageId));
+    if(!selected.length)return;
+    try{await navigator.clipboard.writeText(selected.map(message=>(message.role==="user"?"You":title)+": "+message.content).join("\n\n"));setSelectedChatMessageIds([]);setError("");}
+    catch{setError("Clipboard access is unavailable. Allow clipboard permission and try again.");}
+  }
   async function feedback(messageId: string, value: "helpful" | "unhelpful") {
     try {
       const response = await fetch(api, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messageId, feedback: value }) });
@@ -111,12 +128,13 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   }
 
   async function clearHistory() {
-    if (!window.confirm("Clear this assistant's conversation history for this account?")) return;
+    if (busy) return;
     try {
       const response = await fetch(api, { method: "DELETE" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Could not clear history.");
       setMessages([]);
+      setSelectedChatMessageIds([]);setChatSearch("");setConfirmClearOpen(false);
       setError("");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not clear history."); }
   }
@@ -149,8 +167,8 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
       <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         <div className="rounded-2xl border border-cyan-300/10 bg-cyan-300/5 p-3 text-xs leading-5 text-slate-300"><span className="mb-1 flex items-center gap-2 font-semibold text-cyan-200"><ShieldCheck size={14}/> Privacy boundary</span>{scope === "public" ? "This assistant answers public website questions. Sign in to the client portal for private account details." : scope === "client" ? "Your answers are limited to your own signed-in account and public website information." : "This assistant uses only your authorised staff context and cannot disclose other people's private records."}</div>
         {!messages.length && <div className="rounded-2xl border border-white/10 bg-white/[.04] p-4"><p className="text-xs font-semibold text-cyan-200">{welcome}</p><p className="mt-2 text-xs leading-5 text-slate-400">Ask a question in natural language. The assistant can explain and guide, but cannot make changes or execute tasks.</p></div>}
-        {messages.map((message) => <div key={message.messageId} className={message.role === "user" ? "ml-8 rounded-2xl rounded-br-md bg-gradient-to-br from-violet-600 to-cyan-600 p-3 text-sm text-white" : "mr-3 rounded-2xl rounded-bl-md border border-white/10 bg-white/[.05] p-3 text-sm text-slate-100"}>
-          <p className="whitespace-pre-wrap break-words leading-6">{message.content}</p>
+        {messages.length>0&&<div className="sticky top-0 z-10 space-y-2 rounded-xl border border-white/10 bg-slate-950/95 p-2"><input aria-label="Search chatbot conversation" value={chatSearch} onChange={event=>setChatSearch(event.target.value)} placeholder="Search this conversation…" className="w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white placeholder:text-slate-500"/><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] text-slate-400">{selectedChatMessageIds.length} selected · {visibleChatMessages.length} shown</span><button type="button" onClick={()=>void copySelectedChatMessages()} disabled={!selectedChatMessageIds.length} className="rounded-lg border border-violet-300/30 px-3 py-1.5 text-[10px] text-violet-200 disabled:opacity-40">Copy selected messages</button></div></div>}{visibleChatMessages.map((message) => <div key={message.messageId} className={message.role === "user" ? "ml-8 rounded-2xl rounded-br-md bg-gradient-to-br from-violet-600 to-cyan-600 p-3 text-sm text-white" : "mr-3 rounded-2xl rounded-bl-md border border-white/10 bg-white/[.05] p-3 text-sm text-slate-100"}>
+          <div className="mb-2 flex items-center justify-between gap-2"><label className="flex items-center gap-1 text-[10px] text-white/60"><input type="checkbox" checked={selectedChatMessageIds.includes(message.messageId)} onChange={event=>setSelectedChatMessageIds(ids=>event.target.checked?[...ids,message.messageId]:ids.filter(id=>id!==message.messageId))}/>Select</label><button type="button" onClick={()=>void copyChatMessage(message)} className="rounded-md border border-white/15 px-2 py-1 text-[10px] text-cyan-200">Copy</button></div><p className="whitespace-pre-wrap break-words leading-6">{message.content}</p>
           {message.role === "assistant" && <><div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2"><button onClick={() => void feedback(message.messageId, "helpful")} aria-label="Helpful answer" className={`rounded-md p-1.5 ${message.feedback === "helpful" ? "bg-emerald-400/20 text-emerald-300" : "text-slate-400 hover:bg-white/10"}`}><ThumbsUp size={13}/></button><button onClick={() => void feedback(message.messageId, "unhelpful")} aria-label="Unhelpful answer" className={`rounded-md p-1.5 ${message.feedback === "unhelpful" ? "bg-rose-400/20 text-rose-300" : "text-slate-400 hover:bg-white/10"}`}><ThumbsDown size={13}/></button><span className="text-[10px] text-slate-500">Was this useful?</span></div>{message.sources?.length ? <div className="mt-2 text-[10px] text-slate-400">Based on: {message.sources.slice(0, 3).join(" · ")}</div> : null}</>}
         </div>)}
         {busy && <div className="mr-10 rounded-2xl border border-white/10 bg-white/[.05] p-3 text-xs text-cyan-200">Thinking…</div>}
@@ -158,6 +176,6 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
       </div>
       <div className="border-t border-white/10 bg-black/20 p-3"><form onSubmit={send} className="flex items-end gap-2"><textarea rows={2} maxLength={2000} disabled={!enabled} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} placeholder="Ask your question…" className="min-h-11 max-h-28 min-w-0 flex-1 resize-y rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400"/><button disabled={busy || !enabled || !draft.trim()} aria-label="Send message" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white disabled:opacity-40"><Send size={17}/></button></form><div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-500"><span>{!enabled ? "AI assistant is not enabled" : serviceStatus === "live-success" ? "Live response succeeded" : serviceStatus === "verified" ? "Provider test passed · live response not yet verified" : serviceStatus === "unavailable" ? "AI generation unavailable · check provider diagnostics" : "Configured · live provider test required"}</span><a href={support} className="inline-flex items-center gap-1 text-cyan-300 hover:underline">Contact support <ExternalLink size={10}/></a></div></div>
     </section>}
-    {showLauncher && <button onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onClick={() => { if (drag.current.moved) { drag.current.moved = false; return; } setOpen((value) => !value); }} aria-label={open ? "Close AI assistant" : "Open AI assistant"} title="Drag to reposition · Tap to open" className="fixed z-[125] flex h-14 w-14 touch-none cursor-grab items-center justify-center rounded-full border border-cyan-200/30 bg-gradient-to-br from-violet-600 to-cyan-500 text-white shadow-xl shadow-violet-950/40 transition hover:scale-105 active:cursor-grabbing" style={{ left: launcherPos.x || undefined, top: launcherPos.y || undefined, right: launcherPos.x ? undefined : 16, bottom: launcherPos.y ? undefined : 16 }}>{open ? <X size={22}/> : <MessageCircle size={23}/>}</button>}
+    <PlatformConfirmDialog open={confirmClearOpen} title="Clear this assistant conversation?" description="This removes the conversation history for this signed-in account. This cannot be undone." confirmLabel="Clear history" destructive onCancel={()=>setConfirmClearOpen(false)} onConfirm={clearHistory}/>{showLauncher && <button onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onClick={() => { if (drag.current.moved) { drag.current.moved = false; return; } setOpen((value) => !value); }} aria-label={open ? "Close AI assistant" : "Open AI assistant"} title="Drag to reposition · Tap to open" className="fixed z-[125] flex h-14 w-14 touch-none cursor-grab items-center justify-center rounded-full border border-cyan-200/30 bg-gradient-to-br from-violet-600 to-cyan-500 text-white shadow-xl shadow-violet-950/40 transition hover:scale-105 active:cursor-grabbing" style={{ left: launcherPos.x || undefined, top: launcherPos.y || undefined, right: launcherPos.x ? undefined : 16, bottom: launcherPos.y ? undefined : 16 }}>{open ? <X size={22}/> : <MessageCircle size={23}/>}</button>}
   </div>;
 }

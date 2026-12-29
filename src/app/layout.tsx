@@ -13,7 +13,6 @@ import NetworkStatus from "@/components/shared/NetworkStatus";
 import PublicNavigationScrollReset from "@/components/shared/PublicNavigationScrollReset";
 import GlobalScrollControls from "@/components/shared/GlobalScrollControls";
 import PlatformToastHost from "@/components/shared/PlatformToastHost";
-import GlobalAITextRefiner from "@/components/admin/GlobalAITextRefiner";
 import SiteAccessGuard from "@/components/shared/SiteAccessGuard";
 import { getServerLocale } from "@/lib/i18n/serverLocale";
 import { RTL_LOCALES } from "@/lib/i18n/config";
@@ -232,7 +231,6 @@ export default async function RootLayout({
             <SiteAccessGuard />
             {children}
           </LanguageProvider>
-          <GlobalAITextRefiner/>
         </ThemeProvider>
         <Analytics />
       </body>

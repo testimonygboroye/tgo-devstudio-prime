@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (consent !== true) {
-    return NextResponse.json({ status: "error", message: "Please provide consent before joining the launch list." }, { status: 400 });
+    return NextResponse.json({ status: "error", message: "Please provide consent before subscribing to the newsletter." }, { status: 400 });
   }
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
   if (existing) {
     existing.status = "subscribed";
     existing.consentGivenAt = new Date();
-    existing.consentSource = "prelaunch-page";
+    existing.consentSource = "newsletter-form";
     existing.consentVersion = "2026-12-01";
     await existing.save();
     await recordNewsletterConversion(request);
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     status: "subscribed",
     unsubscribeTokenHash: hashToken(rawToken),
     consentGivenAt: new Date(),
-    consentSource: "prelaunch-page",
+    consentSource: "newsletter-form",
     consentVersion: "2026-12-01",
   });
   await recordNewsletterConversion(request);

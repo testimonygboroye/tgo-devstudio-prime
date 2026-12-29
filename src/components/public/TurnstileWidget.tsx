@@ -23,12 +23,13 @@ interface TurnstileWidgetProps {
   onVerify: (token: string) => void;
   onExpire?: () => void;
   onError?: (message: string) => void;
+  hideError?: boolean;
 }
 
 const TURNSTILE_ENABLED = process.env.NEXT_PUBLIC_TURNSTILE_ENABLED !== "false";
 const SCRIPT_ID = "tgo-cloudflare-turnstile-script";
 
-export default function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidgetProps) {
+export default function TurnstileWidget({ onVerify, onExpire, onError, hideError = false }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -137,7 +138,7 @@ export default function TurnstileWidget({ onVerify, onExpire, onError }: Turnsti
   return (
     <div className="space-y-2">
       <div ref={containerRef} />
-      {loadError && <div role="alert" className="flex flex-wrap items-center gap-3 text-xs text-red-400">
+      {loadError && !hideError && <div role="alert" className="flex flex-wrap items-center gap-3 text-xs text-red-400">
         <span>{loadError}</span>
         <button type="button" onClick={retry} className="rounded-lg border border-white/15 px-3 py-1.5 font-semibold text-cyan-200 hover:bg-white/5">Retry verification</button>
       </div>}

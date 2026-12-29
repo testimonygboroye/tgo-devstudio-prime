@@ -9,6 +9,7 @@ import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminTopBar from "@/components/admin/AdminTopBar";
 import AdminSessionKeepAlive from "@/components/admin/AdminSessionKeepAlive";
 import AIChatWidget from "@/components/shared/AIChatWidget";
+import GlobalAITextRefiner from "@/components/admin/GlobalAITextRefiner";
 import { migrateLegalPages } from "@/lib/migrateLegalPages";
 import AnalyticsTracker from "@/components/public/AnalyticsTracker";
 
@@ -56,6 +57,7 @@ export default async function AdminShellLayout({children}:{children:React.ReactN
         {children}
       </div>
     </div>
+    {session?.role?.isFounderRole ? <GlobalAITextRefiner allowRememberPreference={true}/> : null}
     <AIChatWidget scope="admin" adminBasePath={basePath}/>
   </div>;
 }

@@ -13,17 +13,15 @@ export const maxDuration = 50;
 
 export async function GET() {
   const session = await getServerSession();
-  if (!session) return NextResponse.json({ available: false, isClient: false });
-  const isClient = session.user.accountType === "client" && !session.role?.isFounderRole;
-  const isStaff = session.user.accountType === "staff" || session.role?.isFounderRole === true;
-  return NextResponse.json({ available: isClient || isStaff, isClient });
+  const isFounder = session?.role?.isFounderRole === true;
+  return NextResponse.json({ available: isFounder, isClient: false });
 }
 
 export async function POST(request: NextRequest) {
   const session = await getServerSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  const isClient = session.user.accountType === "client" && !session.role?.isFounderRole;
-  if (session.user.accountType !== "staff" && !session.role?.isFounderRole && !isClient) return NextResponse.json({ error: "Staff or authenticated client access required." }, { status: 403 });
+  if (session.role?.isFounderRole !== true) return NextResponse.json({ error: "Founder access required." }, { status: 403 });
+  const isClient = false;
 
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
@@ -32,7 +30,7 @@ export async function POST(request: NextRequest) {
   const context = typeof body.context === "string" ? body.context.slice(0, 300) : "general business communication";
   const refinementPrompt = typeof body.refinementPrompt === "string" ? body.refinementPrompt.trim().slice(0, 1500) : "";
   const rememberPreference = !isClient && body.rememberPreference === true;
-  if (text.length < 3 || text.length > 12000) return NextResponse.json({ error: "Text must be between 3 and 12,000 characters." }, { status: 400 });
+  if (text.length < 3 || text.length > 100000) return NextResponse.json({ error: "Text must be between 3 and 100,000 characters." }, { status: 400 });
 
   await connectToDatabase();
   const providerCooldown = await AIMemory.findOne({ title: "TGO AI provider quota cooldown", source: "system:ai-provider-quota", active: true, expiresAt: { $gt: new Date() } }).select("expiresAt").lean();
@@ -87,13 +85,41 @@ export async function POST(request: NextRequest) {
     memoryContext ? "Approved TGO writing principles:\n" + memoryContext : "",
   ].filter(Boolean).join("\n\n");
   try {
-    const completion = await runProviderCompletionWithFallback("", "", system, JSON.stringify({ mode, context, writingBriefOrSourceText: text, specificRefinementInstructions: refinementPrompt }), isClient ? "client" : "admin");
-    const raw = completion.text.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-    let review: { refinedText?: string; qualityStatus?: "good" | "review"; issues?: string[]; notes?: string };
-    try { review = JSON.parse(raw); } catch { review = { refinedText: raw, qualityStatus: "review", issues: ["The quality check was not returned in the expected format. Review manually."], notes: "The text was refined, but a structured quality result was unavailable." }; }
-    const refinedText = String(review.refinedText || "").trim().slice(0, 12000);
+    const chunks: string[] = [];
+    let remaining = text;
+    while (remaining.length > 10000) {
+      let splitAt = remaining.lastIndexOf("\n\n", 10000);
+      if (splitAt < 6000) splitAt = remaining.lastIndexOf("\n", 10000);
+      if (splitAt < 6000) splitAt = remaining.lastIndexOf(" ", 10000);
+      if (splitAt < 6000) splitAt = 10000;
+      chunks.push(remaining.slice(0, splitAt).trim());
+      remaining = remaining.slice(splitAt).trimStart();
+    }
+    if (remaining) chunks.push(remaining);
+    let lastCompletion: Awaited<ReturnType<typeof runProviderCompletionWithFallback>> | null = null;
+    const refinedParts: string[] = [];
+    const qualityIssues: string[] = [];
+    const qualityNotes: string[] = [];
+    let qualityStatus: "good" | "review" = "good";
+    for (let index = 0; index < chunks.length; index += 1) {
+      const partSystem = chunks.length > 1
+        ? system + "\n\nThis is segment " + (index + 1) + " of " + chunks.length + " from one longer document. Refine only this segment, preserve its meaning and do not add an introduction, conclusion or transition that is not present in the source."
+        : system;
+      const completion = await runProviderCompletionWithFallback("", "", partSystem, JSON.stringify({ mode, context, writingBriefOrSourceText: chunks[index], specificRefinementInstructions: refinementPrompt }), "admin");
+      lastCompletion = completion;
+      const raw = completion.text.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
+      let partReview: { refinedText?: string; qualityStatus?: "good" | "review"; issues?: string[]; notes?: string };
+      try { partReview = JSON.parse(raw); } catch { partReview = { refinedText: raw, qualityStatus: "review", issues: ["The quality check was not returned in the expected format. Review manually."], notes: "The text was refined, but a structured quality result was unavailable." }; }
+      const partText = String(partReview.refinedText || "").trim();
+      if (!partText) throw new Error("The AI provider returned an empty refinement for segment " + (index + 1) + ".");
+      refinedParts.push(partText);
+      if (partReview.qualityStatus !== "good") qualityStatus = "review";
+      if (Array.isArray(partReview.issues)) qualityIssues.push(...partReview.issues.map(String));
+      if (partReview.notes) qualityNotes.push(String(partReview.notes));
+    }
+    const refinedText = refinedParts.join("\n\n").slice(0, 100000);
+    const review = { qualityStatus, issues: qualityIssues.slice(0, 10), notes: qualityNotes.join(" ").slice(0, 1000) };
     if (!refinedText) throw new Error("The AI provider returned an empty refinement.");
-    const qualityStatus = review.qualityStatus === "good" ? "good" : "review";
     let preferenceRemembered = false;
     if (rememberPreference && refinementPrompt && !isClient) {
       try {
@@ -121,9 +147,9 @@ export async function POST(request: NextRequest) {
       module: isClient ? "client-writing" : "ai-workforce",
       targetType: "text",
       outcome: "success",
-      metadata: { context, inputCharacters: text.length, outputCharacters: refinedText.length, provider: completion.providerId || "", model: completion.model || "", inputTokens: completion.inputTokens, outputTokens: completion.outputTokens },
+      metadata: { context, inputCharacters: text.length, outputCharacters: refinedText.length, provider: lastCompletion?.providerId || "", model: lastCompletion?.model || "", inputTokens: lastCompletion?.inputTokens, outputTokens: lastCompletion?.outputTokens },
     });
-    return NextResponse.json({ ok: true, refinedText, qualityStatus, issues, notes, preferenceRemembered, provider: completion.providerId || "", model: completion.model || "" });
+    return NextResponse.json({ ok: true, refinedText, qualityStatus, issues, notes, preferenceRemembered, provider: lastCompletion?.providerId || "", model: lastCompletion?.model || "" });
   } catch (error) {
     const message = (error instanceof Error ? error.message : "Text refinement failed.").slice(0, 500);
     if (/429|rate.?limit|quota|insufficient_quota/i.test(message)) {

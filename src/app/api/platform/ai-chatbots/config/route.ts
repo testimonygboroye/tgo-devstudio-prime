@@ -27,7 +27,7 @@ export async function GET() {
   return NextResponse.json({
     providers: providers.map(provider => ({ id: String(provider._id), name: provider.name, provider: provider.provider, lastTestedModel: provider.lastTestedModel || "" })),
     providerRouting: "global-ranked",
-    configs: configs.map(config => ({ scope: config.scope, enabled: config.enabled, welcomeMessage: config.welcomeMessage, retentionDays: config.retentionDays ?? 90 })),
+    configs: configs.map(config => ({ scope: config.scope, enabled: config.enabled, welcomeMessage: config.welcomeMessage, memoryText: config.memoryText || "", retentionDays: config.retentionDays ?? 90 })),
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function PUT(request: NextRequest) {
@@ -49,7 +49,8 @@ export async function PUT(request: NextRequest) {
     const scope = String(item.scope || "") as AIChatbotScope;
     const enabled = item.enabled === true;
     const welcomeMessage = String(item.welcomeMessage || "").trim();
-    if (!scopes.includes(scope) || seen.has(scope) || welcomeMessage.length < 1 || welcomeMessage.length > 300) {
+    const memoryText = String(item.memoryText || "").trim();
+    if (!scopes.includes(scope) || seen.has(scope) || welcomeMessage.length < 1 || welcomeMessage.length > 300 || memoryText.length > 20000) {
       return NextResponse.json({ message: "Each assistant requires a unique audience, an enabled setting and a welcome message under 300 characters." }, { status: 400 });
     }
     seen.add(scope);
@@ -59,13 +60,13 @@ export async function PUT(request: NextRequest) {
     if (!selectedProvider) continue;
     const setFields: NonNullable<UpdateQuery<IAIChatbotConfig>["$set"]> = {
       scope, providerId: selectedProvider._id, modelName: selectedProvider.lastTestedModel || "auto",
-      fallbacks: [], enabled, welcomeMessage, retentionDays, updatedBy: auth.session.user._id,
+      fallbacks: [], enabled, welcomeMessage, memoryText, retentionDays, updatedBy: auth.session.user._id,
     };
     const update: UpdateQuery<IAIChatbotConfig> = { $set: setFields, $unset: { fallbackProviderId: 1, fallbackModelName: 1 } };
     const saved = await AIChatbotConfig.findOneAndUpdate(
       { scope }, update, { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     ).orFail();
-    results.push({ scope: saved.scope, enabled: saved.enabled, welcomeMessage: saved.welcomeMessage, retentionDays: saved.retentionDays });
+    results.push({ scope: saved.scope, enabled: saved.enabled, welcomeMessage: saved.welcomeMessage, memoryText: saved.memoryText || "", retentionDays: saved.retentionDays });
   }
   if (seen.size !== 4) return NextResponse.json({ message: "All four assistant audiences must be included exactly once." }, { status: 400 });
   await writePlatformAuditEvent({

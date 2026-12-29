@@ -7,6 +7,7 @@ export interface IUnifiedConversation extends Document {
   createdBy?: Types.ObjectId;
   memberIds: Types.ObjectId[];
   aiAgentId?: Types.ObjectId;
+  aiAgentIds: Types.ObjectId[];
   externalContactId?: string;
   externalContactName?: string;
   externalOptInAt?: Date;
@@ -24,6 +25,7 @@ const ConversationSchema = new Schema<IUnifiedConversation>({
   createdBy: { type: Schema.Types.ObjectId, ref: "User", index: true },
   memberIds: [{ type: Schema.Types.ObjectId, ref: "User" }],
   aiAgentId: { type: Schema.Types.ObjectId, ref: "AIAgent" },
+  aiAgentIds: [{ type: Schema.Types.ObjectId, ref: "AIAgent" }],
   externalContactId: { type: String, trim: true, maxlength: 80 },
   externalContactName: { type: String, trim: true, maxlength: 160 },
   externalOptInAt: Date,

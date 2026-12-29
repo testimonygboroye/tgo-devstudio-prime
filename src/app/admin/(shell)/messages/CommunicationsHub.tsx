@@ -26,7 +26,8 @@ export default function CommunicationsHub() {
   const [messages,setMessages]=useState<ChatMessage[]>([]);
   const [selectedMessageIds,setSelectedMessageIds]=useState<string[]>([]);
   const [messageFilter,setMessageFilter]=useState<"all"|"normal"|"tasks">("all");
-  const [conversationDialog,setConversationDialog]=useState<"archive"|"delete"|null>(null);\n  const [conversationBusy,setConversationBusy]=useState(false);
+  const [conversationDialog,setConversationDialog]=useState<"archive"|"delete"|null>(null);
+  const [conversationBusy,setConversationBusy]=useState(false);
   const [messageReadBusy,setMessageReadBusy]=useState(false);
   const [draft,setDraft]=useState("");
   const [messageDialog,setMessageDialog]=useState<{kind:"edit"|"delete";messageId:string;body?:string}|null>(null);

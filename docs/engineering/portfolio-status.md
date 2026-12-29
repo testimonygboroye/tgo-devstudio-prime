@@ -56,4 +56,4 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 - Portfolio master: [29 December 2026 report](./portfolio-status-2026-12-29.md).
 
 
-Parent notification attempt on 2026-12-29: the connected model-visible notification action returned HTTP 404 (Action not found) before invocation. No notification was accepted and no phone push is claimed.
+Parent notification attempt after report publication on 2026-12-29: the connected model-visible notification action returned HTTP 404 (Action not found) before invocation. No notification was accepted and no phone push is claimed.

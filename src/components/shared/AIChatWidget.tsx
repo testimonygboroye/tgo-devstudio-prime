@@ -17,7 +17,8 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   const [serviceStatus, setServiceStatus] = useState<ServiceStatus>("unconfigured");
   const [welcome, setWelcome] = useState("Hello. How can I help?");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [selectedChatMessageIds,setSelectedChatMessageIds]=useState<string[]>([]);\n  const [chatSearch,setChatSearch]=useState("");
+  const [selectedChatMessageIds,setSelectedChatMessageIds]=useState<string[]>([]);
+  const [chatSearch,setChatSearch]=useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
       remaining = remaining.slice(splitAt).trimStart();
     }
     if (remaining) chunks.push(remaining);
+    let lastCompletion: Awaited<ReturnType<typeof runProviderCompletionWithFallback>> | null = null;
     const refinedParts: string[] = [];
     const qualityIssues: string[] = [];
     const qualityNotes: string[] = [];
@@ -105,6 +106,7 @@ export async function POST(request: NextRequest) {
         ? system + "\n\nThis is segment " + (index + 1) + " of " + chunks.length + " from one longer document. Refine only this segment, preserve its meaning and do not add an introduction, conclusion or transition that is not present in the source."
         : system;
       const completion = await runProviderCompletionWithFallback("", "", partSystem, JSON.stringify({ mode, context, writingBriefOrSourceText: chunks[index], specificRefinementInstructions: refinementPrompt }), "admin");
+      lastCompletion = completion;
       const raw = completion.text.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
       let partReview: { refinedText?: string; qualityStatus?: "good" | "review"; issues?: string[]; notes?: string };
       try { partReview = JSON.parse(raw); } catch { partReview = { refinedText: raw, qualityStatus: "review", issues: ["The quality check was not returned in the expected format. Review manually."], notes: "The text was refined, but a structured quality result was unavailable." }; }
@@ -118,7 +120,6 @@ export async function POST(request: NextRequest) {
     const refinedText = refinedParts.join("\n\n").slice(0, 100000);
     const review = { qualityStatus, issues: qualityIssues.slice(0, 10), notes: qualityNotes.join(" ").slice(0, 1000) };
     if (!refinedText) throw new Error("The AI provider returned an empty refinement.");
-    const qualityStatus = review.qualityStatus === "good" ? "good" : "review";
     let preferenceRemembered = false;
     if (rememberPreference && refinementPrompt && !isClient) {
       try {
@@ -146,9 +147,9 @@ export async function POST(request: NextRequest) {
       module: isClient ? "client-writing" : "ai-workforce",
       targetType: "text",
       outcome: "success",
-      metadata: { context, inputCharacters: text.length, outputCharacters: refinedText.length, provider: completion.providerId || "", model: completion.model || "", inputTokens: completion.inputTokens, outputTokens: completion.outputTokens },
+      metadata: { context, inputCharacters: text.length, outputCharacters: refinedText.length, provider: lastCompletion?.providerId || "", model: lastCompletion?.model || "", inputTokens: lastCompletion?.inputTokens, outputTokens: lastCompletion?.outputTokens },
     });
-    return NextResponse.json({ ok: true, refinedText, qualityStatus, issues, notes, preferenceRemembered, provider: completion.providerId || "", model: completion.model || "" });
+    return NextResponse.json({ ok: true, refinedText, qualityStatus, issues, notes, preferenceRemembered, provider: lastCompletion?.providerId || "", model: lastCompletion?.model || "" });
   } catch (error) {
     const message = (error instanceof Error ? error.message : "Text refinement failed.").slice(0, 500);
     if (/429|rate.?limit|quota|insufficient_quota/i.test(message)) {

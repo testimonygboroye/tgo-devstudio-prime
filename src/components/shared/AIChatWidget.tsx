@@ -62,6 +62,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   }, [api]);
 
   useEffect(() => { if (!open) return; void load(); const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 15000); return () => window.clearInterval(timer); }, [open, load]);
+  useEffect(() => { if (!open) return; const frame = window.requestAnimationFrame(() => { const node = scrollRef.current; if (node) node.scrollTop = node.scrollHeight; }); return () => window.cancelAnimationFrame(frame); }, [open, messages.length]);
   useEffect(() => {
     if (!open || scope === "public") return;
     void fetch("/api/platform/notifications", {

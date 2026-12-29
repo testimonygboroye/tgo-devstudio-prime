@@ -123,7 +123,7 @@ export async function GET() {
     const [tasks, workspaces, memories] = await Promise.all([
       AITask.find({ agentId: { $in: agentIds }, requestedBy: String(session.user._id) }).populate("agentId", "name role").sort({ createdAt: -1 }).limit(100).lean(),
       AIWorkspace.find({ _id: { $in: workspaceIds }, active: true }).sort({ name: 1 }).lean(),
-      AIMemory.find({ active: true, $or: [{ scope: "shared" }, { scope: "agent", agentId: { $in: agentIds } }, { scope: "agent", agentMemoryKey: { $in: agents.map((agent) => agent.memoryKey || buildAgentMemoryKey(agent)) } }] }).select("title scope agentId agentMemoryKey workspaceId tags source updatedAt").sort({ updatedAt: -1 }).limit(100).lean(),
+      AIMemory.find({ active: true, $or: [{ scope: "shared" }, { scope: "agent", agentId: { $in: agentIds } }, { scope: "agent", agentMemoryKey: { $in: agents.map((agent) => agent.memoryKey || buildAgentMemoryKey(agent)) } }] }).select("title content scope agentId agentMemoryKey workspaceId tags source updatedAt").sort({ updatedAt: -1 }).limit(100).lean(),
     ]);
     return NextResponse.json({ status: "ok", providers: [], agents, tasks, workspaces, memories }, { headers: { "Cache-Control": "private, no-store" } });
   }
@@ -614,6 +614,18 @@ export async function POST(request: NextRequest) {
       const memory = await AIMemory.create({ title, content, scope: scope as "shared" | "agent", agentId: scope === "agent" ? body.agentId : undefined, agentMemoryKey: memoryKey, workspaceId: body.workspaceId || memoryAgent?.workspaceId || undefined, tags: Array.isArray(body.tags) ? body.tags.map((x: unknown) => String(x).slice(0, 40)).slice(0, 12) : [], source: "founder_knowledge", createdBy: actorId });
       await writePlatformAuditEvent({ actorType: "human", actorId, action: "ai.memory.created", module: "ai-workforce", targetType: "AIMemory", targetId: String(memory._id), outcome: "success", metadata: { scope, workspaceId: body.workspaceId || null } });
       return NextResponse.json({ status: "ok", memoryId: memory._id, message: "Knowledge memory saved." }, { status: 201 });
+    }
+    if (body.action === "memory.update") {
+      const memoryId = String(body.memoryId || "");
+      const title = String(body.title || "").trim();
+      const content = String(body.content || "").trim();
+      if (!mongoose.Types.ObjectId.isValid(memoryId) || title.length < 2 || title.length > 160 || content.length < 5 || content.length > 12000) {
+        return NextResponse.json({ status: "error", message: "Provide a valid memory, title and content (5–12,000 characters)." }, { status: 400 });
+      }
+      const memory = await AIMemory.findOneAndUpdate({ _id: memoryId, active: true }, { $set: { title, content } }, { returnDocument: "after" });
+      if (!memory) return NextResponse.json({ status: "error", message: "Memory not found." }, { status: 404 });
+      await writePlatformAuditEvent({ actorType: "human", actorId, action: "ai.memory.updated", module: "ai-workforce", targetType: "AIMemory", targetId: String(memory._id), outcome: "success", metadata: { scope: memory.scope, agentId: memory.agentId ? String(memory.agentId) : null } });
+      return NextResponse.json({ status: "ok", message: "AI memory updated." });
     }
     if (body.action === "memory.delete") {
       const memory = await AIMemory.findOneAndUpdate({ _id: body.memoryId, active: true }, { $set: { active: false } }, { returnDocument: "after" });

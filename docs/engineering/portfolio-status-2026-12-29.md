@@ -33,7 +33,7 @@
 Live production HTML exposed application-name as TGO DevStudio Prime while the installed manifest correctly uses TGO DevStudio. The one-line metadata correction sets applicationName to the existing canonical brandName. It does not change the site title, URLs, manifest, settings, navigation or user data.
 
 - Commit: [38ab5aa](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/38ab5aafd89dccc3e46a895b876e2a297ca71152).
-- CI [#52554585127](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52554585127) and Semgrep [#52554585090](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52554585090) were queued at report time.
+- CI [#52554585127](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52554585127) and Semgrep [#52554585090](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52554585090) passed. Unit tests, lint, typecheck and production build passed; browser E2E was skipped.
 - The review branch has zero Vercel preview deployments.
 
 ### Camverse — PR #26
@@ -45,7 +45,7 @@ The code review found that faculty/department roles with content.moderate could 
 - Implementation head: [7059c42](https://github.com/TGO-DevStudio/camverse/commit/7059c4262cb0ac1b9369a96ac2040e10be147e58).
 - Regression tests cover faculty rejection, school-scoped acceptance and verified founder platform acceptance, plus faculty/department/course denial in the pure scope predicate.
 - First full run [#52552776756](https://github.com/TGO-DevStudio/camverse/actions/runs/52552776756): client build/lint and server build/ESLint passed; 152 tests passed, but the new test suite failed TypeScript compilation (TS2345) due Jest mock result typing.
-- Corrected the mock typing in 7059c42. Fresh workflow [#52554012558](https://github.com/TGO-DevStudio/camverse/actions/runs/52554012558) is pending on the latest report head. Do not merge until this exact head passes.
+- Corrected the mock typing in 7059c42. Fresh workflow [#52554021586](https://github.com/TGO-DevStudio/camverse/actions/runs/52554021586) passed on latest head a34de330: client typecheck/build/lint passed; server typecheck/lint passed; 31 suites and 155 tests passed. Do not merge until this exact head passes.
 - PR #26 is stacked on PR #21; PR #25 also touches dispute routes and must retain the school-only guard when integrated.
 
 ## Existing review work

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Home, RefreshCw } from "lucide-react";
 import { PUBLIC_SITE_SETTINGS_DEFAULTS } from "@/lib/constants/publicSiteDefaults";
 
-export default function PublicError({error}:{error:Error&{digest?:string};reset?:()=>void}){
+export default function PublicError({error}:{error:Error&{digest?:string};reset:()=>void}){
   const [copy,setCopy]=useState(PUBLIC_SITE_SETTINGS_DEFAULTS);
   useEffect(()=>{
     console.error("Public site route error:",error);

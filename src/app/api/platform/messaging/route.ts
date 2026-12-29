@@ -422,7 +422,7 @@ export async function POST(request: NextRequest) {
     if (!agent) return forbiddenResponse("That AI employee is outside your assigned role or private workspace.");
     const conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
     if (conversationId && (!Types.ObjectId.isValid(conversationId) || !await UnifiedConversation.exists({ _id: conversationId, memberIds: actorId }))) return forbiddenResponse("You can only assign AI work from a conversation you belong to.");
-    const task = await AITask.create({ agentId, title: String(body.title || input.slice(0, 120)).slice(0, 180), input, status: agent.requiresApproval ? "awaiting_approval" : "queued", requestedBy: String(actorId), operationPayload: { source: "communications", conversationId: conversationId || undefined, assignmentContext: { assignedBy: String(actorId), assignedByName: actorName, assignedAt: new Date().toISOString(), conversationId: conversationId || null } } });
+    const task = await AITask.create({ agentId, title: String(body.title || input.slice(0, 120)).slice(0, 180), input, status: session.role.isFounderRole ? "queued" : agent.requiresApproval ? "awaiting_approval" : "queued", requestedBy: String(actorId), operationPayload: { source: "communications", conversationId: conversationId || undefined, assignmentContext: { assignedBy: String(actorId), assignedByName: actorName, assignedAt: new Date().toISOString(), conversationId: conversationId || null } } });
 
     if (task.status === "awaiting_approval") {
       await notifyFounders({

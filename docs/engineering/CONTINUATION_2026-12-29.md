@@ -22,5 +22,5 @@ Use the weekly release cycle to verify whether f9d8327 has reached the intended 
 ## Production and metadata follow-up — 29 December 2026
 
 - Vercel production deployment dpl_JD7uizK3r4WoHXNsU1YZPHojTJaf is READY on main f9d8327; created 2026-12-29 09:50:47 WAT. Read-only root smoke fetch returned HTTP 200 at 16:38 WAT. No deployment was initiated by this run.
-- The public HTML application-name used TGO DevStudio Prime while the manifest uses TGO DevStudio. Opened [PR #208](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/208), commit [38ab5aa](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/38ab5aafd89dccc3e46a895b876e2a297ca71152), to use brandName for applicationName. CI #52554585127 and Semgrep #52554585090 are queued.
+- The public HTML application-name used TGO DevStudio Prime while the manifest uses TGO DevStudio. Opened [PR #208](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/208), commit [38ab5aa](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/38ab5aafd89dccc3e46a895b876e2a297ca71152), to use brandName for applicationName. CI #52554585127 and Semgrep #52554585090 passed; unit tests, lint, typecheck and production build passed, while browser E2E was skipped.
 - Vercel returned zero preview deployments for the docs and fix review branches.

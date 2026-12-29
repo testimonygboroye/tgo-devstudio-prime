@@ -26,4 +26,38 @@ export default async function AdminShellLayout({children}:{children:React.ReactN
       check = (async () => {
         await connectToDatabase();
         const marked = await Visitor.updateOne(
-          { visitorId, ¶»§q«^
+          { visitorId, isInternal: { $ne: true } },
+          { $set: { isInternal: true } },
+        );
+        if (marked.modifiedCount > 0) {
+          await PageView.updateMany({ visitorId }, { $set: { isInternal: true } });
+        }
+      })().catch((error) => {
+        internalVisitorChecks.delete(visitorId);
+        throw error;
+      });
+      internalVisitorChecks.set(visitorId, check);
+    }
+    await check;
+  }
+  if(!session){
+    const headersList=await headers();
+    const currentPath=headersList.get("x-current-path")||"";
+    const redirectParam=currentPath?"?redirect="+encodeURIComponent(currentPath):"";
+    redirect(basePath+"/login"+redirectParam);
+  }
+  return <div className="tgo-admin-shell flex h-dvh overflow-hidden bg-[var(--bg-page)]">
+    <AdminSessionKeepAlive />
+    <AnalyticsTracker surface="admin" />
+    <AdminSidebar userName={session.user.name} userEmail={session.user.email} roleName={session.role.name} basePath={basePath} isFounder={session.role.isFounderRole===true}/>
+    <div id="admin-scroll-area" className="ml-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-6 md:px-10 md:py-8">
+      <a href="#admin-main-content" className="tgo-admin-skip-link">Skip to main content</a>
+      <AdminTopBar/>
+      <div id="admin-main-content" className="tgo-admin-main-content min-w-0" tabIndex={-1}>
+        {children}
+      </div>
+    </div>
+    {session?.role?.isFounderRole ? <GlobalAITextRefiner allowRememberPreference={true}/> : null}
+    <AIChatWidget scope="admin" adminBasePath={basePath}/>
+  </div>;
+}

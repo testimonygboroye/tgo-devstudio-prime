@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Bot, ChevronDown, ExternalLink, MessageCircle, Send, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
+import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
 
 type Scope = "public" | "client" | "admin" | "workforce";
 type ChatMessage = { messageId: string; role: "user" | "assistant"; content: string; feedback?: "helpful" | "unhelpful"; sources?: string[]; createdAt?: string };
@@ -23,6 +24,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showSupportAction, setShowSupportAction] = useState(false);
+  const [confirmClearOpen,setConfirmClearOpen]=useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [launcherPos, setLauncherPos] = useState({ x: 0, y: 0 });
   const drag = useRef({ x: 0, y: 0, startX: 0, startY: 0, moved: false, active: false });
@@ -126,12 +128,13 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   }
 
   async function clearHistory() {
-    if (!window.confirm("Clear this assistant's conversation history for this account?")) return;
+    if (busy) return;
     try {
       const response = await fetch(api, { method: "DELETE" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Could not clear history.");
       setMessages([]);
+      setSelectedChatMessageIds([]);setChatSearch("");setConfirmClearOpen(false);
       setError("");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not clear history."); }
   }
@@ -173,6 +176,6 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
       </div>
       <div className="border-t border-white/10 bg-black/20 p-3"><form onSubmit={send} className="flex items-end gap-2"><textarea rows={2} maxLength={2000} disabled={!enabled} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} placeholder="Ask your question…" className="min-h-11 max-h-28 min-w-0 flex-1 resize-y rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400"/><button disabled={busy || !enabled || !draft.trim()} aria-label="Send message" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white disabled:opacity-40"><Send size={17}/></button></form><div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-500"><span>{!enabled ? "AI assistant is not enabled" : serviceStatus === "live-success" ? "Live response succeeded" : serviceStatus === "verified" ? "Provider test passed · live response not yet verified" : serviceStatus === "unavailable" ? "AI generation unavailable · check provider diagnostics" : "Configured · live provider test required"}</span><a href={support} className="inline-flex items-center gap-1 text-cyan-300 hover:underline">Contact support <ExternalLink size={10}/></a></div></div>
     </section>}
-    {showLauncher && <button onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onClick={() => { if (drag.current.moved) { drag.current.moved = false; return; } setOpen((value) => !value); }} aria-label={open ? "Close AI assistant" : "Open AI assistant"} title="Drag to reposition · Tap to open" className="fixed z-[125] flex h-14 w-14 touch-none cursor-grab items-center justify-center rounded-full border border-cyan-200/30 bg-gradient-to-br from-violet-600 to-cyan-500 text-white shadow-xl shadow-violet-950/40 transition hover:scale-105 active:cursor-grabbing" style={{ left: launcherPos.x || undefined, top: launcherPos.y || undefined, right: launcherPos.x ? undefined : 16, bottom: launcherPos.y ? undefined : 16 }}>{open ? <X size={22}/> : <MessageCircle size={23}/>}</button>}
+    <PlatformConfirmDialog open={confirmClearOpen} title="Clear this assistant conversation?" description="This removes the conversation history for this signed-in account. This cannot be undone." confirmLabel="Clear history" destructive onCancel={()=>setConfirmClearOpen(false)} onConfirm={clearHistory}/>{showLauncher && <button onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onClick={() => { if (drag.current.moved) { drag.current.moved = false; return; } setOpen((value) => !value); }} aria-label={open ? "Close AI assistant" : "Open AI assistant"} title="Drag to reposition · Tap to open" className="fixed z-[125] flex h-14 w-14 touch-none cursor-grab items-center justify-center rounded-full border border-cyan-200/30 bg-gradient-to-br from-violet-600 to-cyan-500 text-white shadow-xl shadow-violet-950/40 transition hover:scale-105 active:cursor-grabbing" style={{ left: launcherPos.x || undefined, top: launcherPos.y || undefined, right: launcherPos.x ? undefined : 16, bottom: launcherPos.y ? undefined : 16 }}>{open ? <X size={22}/> : <MessageCircle size={23}/>}</button>}
   </div>;
 }

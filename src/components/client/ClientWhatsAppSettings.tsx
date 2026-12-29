@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
 
 export default function ClientWhatsAppSettings() {
   const [connected, setConnected] = useState(false);
@@ -11,6 +12,7 @@ export default function ClientWhatsAppSettings() {
   const [consent, setConsent] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [confirmDisconnectOpen,setConfirmDisconnectOpen]=useState(false);
 
   useEffect(() => {
     let active = true;
@@ -52,10 +54,10 @@ export default function ClientWhatsAppSettings() {
   }
 
   async function disconnect() {
-    if (!window.confirm("Disconnect the WhatsApp destination registered to this client account?")) return;
     const response = await fetch("/api/platform/messaging/whatsapp-connection", { method: "DELETE" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) { setNotice(data.message || "Could not disconnect WhatsApp."); return; }
+    setConfirmDisconnectOpen(false);
     setConnected(false);
     setDestination("");
     setPhone("");
@@ -69,7 +71,7 @@ export default function ClientWhatsAppSettings() {
       <span className={connected ? "rounded-full bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300" : "rounded-full bg-slate-400/10 px-3 py-1 text-xs text-slate-400"}>{connected ? "Connected" : "Not connected"}</span>
     </div>
     {connected && !sharedSenderConfigured && <div role="alert" className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs leading-5 text-amber-200">Your WhatsApp destination is saved, but TGO&apos;s shared business sender is currently unavailable. Delivery is paused until the administrator reconnects and verifies it in Integration Centre.</div>}
-    {connected && <div className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3 text-sm text-slate-200"><p>TGO business sender: {displayPhone || "Verified shared sender"}</p><p className="mt-1">Your WhatsApp destination: +{destination}</p><label className="mt-3 block text-xs text-slate-400">Change destination number<input inputMode="numeric" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="2348012345678" className="mt-1 w-full rounded-lg border border-white/10 bg-[#080d20] p-3 text-sm text-white"/></label><label className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-400"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1"/>I consent to receiving eligible TGO support messages at this number. I understand that Meta&apos;s service-window and approved-template rules apply.</label><div className="mt-3 flex flex-wrap gap-2"><button disabled={!consent||!phone.trim()||saving} onClick={save} className="rounded-lg bg-cyan-400 px-3 py-2 text-xs font-semibold text-slate-950 disabled:opacity-40">{saving?"Saving…":"Update WhatsApp number"}</button><button onClick={disconnect} className="rounded-lg border border-red-400/30 px-3 py-2 text-xs text-red-300">Disconnect this number</button></div></div>}
+    {connected && <div className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3 text-sm text-slate-200"><p>TGO business sender: {displayPhone || "Verified shared sender"}</p><p className="mt-1">Your WhatsApp destination: +{destination}</p><label className="mt-3 block text-xs text-slate-400">Change destination number<input inputMode="numeric" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="2348012345678" className="mt-1 w-full rounded-lg border border-white/10 bg-[#080d20] p-3 text-sm text-white"/></label><label className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-400"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1"/>I consent to receiving eligible TGO support messages at this number. I understand that Meta&apos;s service-window and approved-template rules apply.</label><div className="mt-3 flex flex-wrap gap-2"><button disabled={!consent||!phone.trim()||saving} onClick={save} className="rounded-lg bg-cyan-400 px-3 py-2 text-xs font-semibold text-slate-950 disabled:opacity-40">{saving?"Saving…":"Update WhatsApp number"}</button><button onClick={()=>setConfirmDisconnectOpen(true)} className="rounded-lg border border-red-400/30 px-3 py-2 text-xs text-red-300">Disconnect this number</button></div></div>}
     {!connected && <div className="mt-4 space-y-3">
       <p className="text-xs text-slate-400">{sharedSenderConfigured ? "TGO&apos;s WhatsApp sender is configured. Register the number you want us to contact." : "The TGO WhatsApp sender has not been configured by the administrator yet. You can enter your destination now, but registration will become available after the sender is connected."}</p>
       <label className="block text-xs text-slate-400">Your WhatsApp number (international digits only)<input inputMode="numeric" placeholder="2348012345678" value={phone} onChange={e=>setPhone(e.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-[#080d20] p-3 text-sm text-white sm:max-w-md"/></label>
@@ -78,5 +80,6 @@ export default function ClientWhatsAppSettings() {
     </div>}
     {notice && <p role="status" className="mt-3 text-xs text-cyan-200">{notice}</p>}
     <p className="mt-3 text-xs leading-5 text-slate-500">Your number is stored as a private destination. TGO does not send arbitrary bulk messages: WhatsApp delivery requires valid recipient consent and compliance with Meta&apos;s 24-hour customer-service window or approved message templates. You can change or disconnect your destination at any time.</p>
+    <PlatformConfirmDialog open={confirmDisconnectOpen} title="Disconnect WhatsApp?" description="TGO will stop sending eligible client-support updates to this WhatsApp destination. You can connect another number later." confirmLabel="Disconnect" destructive onCancel={() => setConfirmDisconnectOpen(false)} onConfirm={disconnect}/>
   </section>;
 }

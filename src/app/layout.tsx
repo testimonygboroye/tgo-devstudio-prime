@@ -52,7 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
     description: siteDescription,
 
-    applicationName: siteSettings?.brandDescriptor || siteTitle,
+    applicationName: brandName,
 
     keywords: [
       "TGO DevStudio",

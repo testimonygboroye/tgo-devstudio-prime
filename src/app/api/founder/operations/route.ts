@@ -21,6 +21,10 @@ const permissionByKind: Record<string,string> = {
   account_deletion: "founder.accounts.delete",
 };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+
+function requiredPhrase(kind: string) {
+  return ({ analytics_rollover: "CONFIRM ANALYTICS ROLLOVER", site_lock: "CONFIRM WEBSITE LOCK", site_unlock: "CONFIRM WEBSITE UNLOCK" } as Record<string,string>)[kind] || "CONFIRM ACCOUNT DELETION";
+}
 function canManageKind(session: AuthenticatedSession, kind: string, executeAt?: Date, createdAt?: Date) {
   if (session?.role?.isFounderRole || session?.role?.featurePermissions?.includes("founder.operations.manage")) return true;
   if (kind === "analytics_rollover" && (session?.role?.featurePermissions?.includes("founder.analytics.rollover") || session?.role?.featurePermissions?.includes("founder.analytics.archive"))) return true;
@@ -89,8 +93,13 @@ export async function POST(request: NextRequest) {
   const requestedTime = parseExecutionTime(body.executeAt);
   if (!requestedTime) return NextResponse.json({ error: "Choose a valid execution date and time." }, { status: 400 });
   if (!canManageKind(session, kind, requestedTime)) return forbiddenResponse("You have not been granted permission for this operation at the selected time.");
-  if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
-  if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
+  const isFounder = Boolean(session.role?.isFounderRole);
+  if (isFounder) {
+    if (typeof body?.confirmationPhrase !== "string" || body.confirmationPhrase.trim().toUpperCase() !== requiredPhrase(kind)) return NextResponse.json({ error: "Enter the exact confirmation phrase: " + requiredPhrase(kind) }, { status: 400 });
+  } else {
+    if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
+    if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
+  }
   const executeAt = requestedTime;
   if (kind === "account_deletion" && (!Array.isArray(body.payload?.userIds) || !body.payload.userIds.length)) return NextResponse.json({ error: "Select at least one account." }, { status: 400 });
   let lockKeyHash: string | undefined;
@@ -105,7 +114,7 @@ export async function POST(request: NextRequest) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
   const safePayload = { ...(body.payload || {}), ...(lockKeyHash ? { accessKeyHash: lockKeyHash } : {}) };
-  const operation = await ScheduledOperation.create({ operationKey, kind, status: "pending_confirmation", executeAt, payload: safePayload, createdBy: String(session.user._id), confirmationTokenHash: hash(token), confirmationExpiresAt: expiresAt });
+  const operation = await ScheduledOperation.create({ operationKey, kind, status: isFounder ? "scheduled" : "pending_confirmation", executeAt, payload: safePayload, createdBy: String(session.user._id), ...(isFounder ? {} : { confirmationTokenHash: hash(token), confirmationExpiresAt: expiresAt }) });
   if (kind === "site_lock" && lockKey) {
     const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
     const founder = founderRole ? await User.findOne({ role: founderRole._id, accountType: "staff", isBanned: { $ne: true } }).select("name email").lean() : null;
@@ -123,6 +132,21 @@ export async function POST(request: NextRequest) {
       await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Lock key email delivery failed; the lock was not scheduled." }, $unset: { confirmationTokenHash: 1 } });
       return NextResponse.json({ error: "The new lock key could not be delivered to every required recipient. The lock was not scheduled.", detail: deliveries.filter((delivery) => !delivery.success).map((delivery) => delivery.error) }, { status: 503 });
     }
+  }
+  if (isFounder) {
+    await logAuditAction({ actorId: String(session.user._id), method: "POST", path: "/api/founder/operations" });
+    void notifyFounders({ category: "system", title: "Founder operation created", body: `${kind.replace(/_/g," ")} ${executeAt.getTime() <= Date.now() ? "was started immediately" : "was scheduled for " + executeAt.toLocaleString("en-GB",{timeZone:"Africa/Lagos"})}. Email notifications are best-effort and do not block execution.`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "View operation", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation.id) }).catch(() => undefined);
+    if (kind === "site_lock" && lockKey) {
+      const founderEmail = session.user.email;
+      const safeKey = lockKey.replace(/[&<>"]/g, (ch: string) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch] || ch));
+      void sendNotificationEmail({ toEmail: founderEmail, toName: session.user.name, subject: "TGO DevStudio website lock key", htmlContent: `<p>Your website lock key was generated. Save it securely.</p><p style="font-family:monospace;word-break:break-all">${safeKey}</p>` }).catch(() => undefined);
+    }
+    if (executeAt.getTime() <= Date.now()) {
+      const { processDueOperation } = await import("@/lib/operations/runner");
+      const result = await processDueOperation(operationKey);
+      return NextResponse.json({ status: "executed", operationKey, result, notificationStatus: "best_effort" }, { status: 201 });
+    }
+    return NextResponse.json({ status: "scheduled", operationKey, executeAt: executeAt.toISOString(), notificationStatus: "best_effort" }, { status: 201 });
   }
   const mail = await sendConfirmation(session.user.email, session.user.name, kind, operationKey, token, executeAt);
   if (!mail.success) {

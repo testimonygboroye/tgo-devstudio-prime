@@ -1,8 +1,8 @@
 "use client";
 import {useState} from "react";
-export default function OperationRequestForm({kind,title,description,allowImmediate=true}:{kind:"analytics_rollover"|"site_lock"|"site_unlock";title:string;description:string;allowImmediate?:boolean}){
+export default function OperationRequestForm({kind,title,description,allowImmediate=true,isFounder=false}:{kind:"analytics_rollover"|"site_lock"|"site_unlock";title:string;description:string;allowImmediate?:boolean;isFounder?:boolean}){
  const [executeAt,setExecuteAt]=useState(()=>{const d=new Date(Date.now()+60000);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,19)});
- const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
+ const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [confirmationPhrase,setConfirmationPhrase]=useState("");const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
  const [accessKey,setAccessKey]=useState("");const [accessKeyHash,setAccessKeyHash]=useState("");const [copied,setCopied]=useState(false);const [saved,setSaved]=useState(false);
  async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage("");try{
   if(kind==="site_lock"&&!accessKey){
@@ -11,7 +11,7 @@ export default function OperationRequestForm({kind,title,description,allowImmedi
    setAccessKey(keyData.accessKey);setAccessKeyHash(keyData.accessKeyHash);setSaved(false);setMessage("New lock key generated. Copy and securely save it, then confirm below before scheduling the lock.");return;
   }
   if(kind==="site_lock"&&!saved){setMessage("Save the displayed key securely and tick the saved-key confirmation before continuing.");return;}
-  const r=await fetch("/api/founder/operations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,executeAt:new Date(executeAt).toISOString(),email,password,payload:{},...(kind==="site_lock"?{accessKey,accessKeyHash,savedKeyConfirmed:saved}:{})})});
+  const r=await fetch("/api/founder/operations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,executeAt:new Date(executeAt).toISOString(),...(isFounder?{confirmationPhrase}:{email,password}),payload:{},...(kind==="site_lock"?{accessKey,accessKeyHash,savedKeyConfirmed:saved}:{})})});
   const d=await r.json();if(!r.ok){const detail=Array.isArray(d.detail)?d.detail.filter((item:unknown)=>typeof item==="string").join(" | "):typeof d.detail==="string"?d.detail:"";throw new Error([d.error||"Could not request operation.",detail].filter(Boolean).join(" — "));}
   setMessage(kind==="site_lock"?"Lock scheduled/requested. The new key was emailed to the initiating operator and Founder. The lock takes effect only after confirmation and at the selected time.":"Confirmation email sent. Open its single-use link and re-enter your account password to authorize this operation.");
   setPassword("");if(kind==="site_lock"){setAccessKey("");setAccessKeyHash("");setSaved(false);}
@@ -24,7 +24,7 @@ export default function OperationRequestForm({kind,title,description,allowImmedi
  <label className="block text-sm">Authorized account password<input required type="password" value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 w-full rounded-lg border bg-[var(--bg-surface-2)] p-3"/></label>
  <label className="block text-sm">Execution date and time<input required type="datetime-local" step={1} value={executeAt} onChange={e=>setExecuteAt(e.target.value)} className="mt-2 w-full rounded-lg border bg-[var(--bg-surface-2)] p-3"/></label>
  {allowImmediate&&<button type="button" onClick={()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());setExecuteAt(d.toISOString().slice(0,19))}} className="text-left text-xs font-semibold text-cyan-300 underline">Set to now for immediate execution after confirmation</button>}
- <button disabled={busy} className="w-full rounded-xl bg-violet-700 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy?"Processing…":kind==="site_lock"&&!accessKey?"Generate new lock key":kind==="site_lock"?"Confirm saved key and schedule lock":"Request secure confirmation"}</button>
+ <button disabled={busy} className="w-full rounded-xl bg-violet-700 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy?"Processing…":kind==="site_lock"&&!accessKey?"Generate new lock key":kind==="site_lock"?"Confirm saved key and schedule lock":isFounder?"Confirm operation":"Request secure confirmation"}</button>
  {message&&<p role="status" className="text-sm text-[var(--text-secondary)]">{message}</p>}
  </form>;
 }

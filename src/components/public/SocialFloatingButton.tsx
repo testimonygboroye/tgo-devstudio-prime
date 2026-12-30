@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { MessageCircle, X, Mail, Bot } from "lucide-react";
 import { GitHubIcon, WhatsAppIcon, FacebookIcon, InstagramIcon } from "@/components/public/SocialIcons";
 import type { PublicSiteChromeSettings } from "@/lib/publicSite/types";
@@ -102,7 +103,7 @@ export default function SocialFloatingButton({ settings }: { settings?: PublicSi
   const popupAboveButton = position.y > window.innerHeight / 2;
   const popupOnLeft = position.x < window.innerWidth / 2;
 
-  return (
+  return createPortal((
     <div ref={containerRef} className="fixed z-[120]" style={{ left: position.x, top: position.y, touchAction: "none" }}>
       {isOpen && <div className={`absolute w-72 max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl border border-base-800 bg-base-900 shadow-2xl ${popupAboveButton ? "bottom-[64px]" : "top-[64px]"} ${popupOnLeft ? "left-0" : "right-0"}`}>
         <div className="border-b border-base-800 px-4 py-3"><p className="font-mono text-xs uppercase tracking-widest text-neutral-400">Connect with TGO</p></div>
@@ -119,5 +120,5 @@ export default function SocialFloatingButton({ settings }: { settings?: PublicSi
         {isOpen ? <X size={24} /> : <MessageCircle size={24} />}
       </button>
     </div>
-  );
+  ), document.body);
 }

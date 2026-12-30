@@ -143,6 +143,21 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   }
 
   const title = scope === "public" ? "TGO Website Assistant" : scope === "client" ? "Your TGO Client Assistant" : "TGO Internal Assistant";
+  function renderHighlighted(content: string) {
+    const term = chatSearch.trim().toLocaleLowerCase();
+    if (!term) return content;
+    const output: React.ReactNode[] = [];
+    let cursor = 0;
+    let match = content.toLocaleLowerCase().indexOf(term, cursor);
+    while (match >= 0) {
+      if (match > cursor) output.push(content.slice(cursor, match));
+      output.push(<mark key={match} className="rounded bg-amber-300 px-0.5 text-slate-950">{content.slice(match, match + term.length)}</mark>);
+      cursor = match + term.length;
+      match = content.toLocaleLowerCase().indexOf(term, cursor);
+    }
+    if (cursor < content.length) output.push(content.slice(cursor));
+    return output;
+  }
   const subtitle = scope === "public" ? "Public website guidance" : scope === "client" ? "Private to your signed-in account" : "Private to your staff account";
 
   function pointerDown(event: React.PointerEvent<HTMLButtonElement>) {
@@ -172,7 +187,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
         <div className="rounded-2xl border border-cyan-300/10 bg-cyan-300/5 p-3 text-xs leading-5 text-slate-300"><span className="mb-1 flex items-center gap-2 font-semibold text-cyan-200"><ShieldCheck size={14}/> Privacy boundary</span>{scope === "public" ? "This assistant answers public website questions. Sign in to the client portal for private account details." : scope === "client" ? "Your answers are limited to your own signed-in account and public website information." : "This assistant uses only your authorised staff context and cannot disclose other people's private records."}</div>
         {!messages.length && <div className="rounded-2xl border border-white/10 bg-white/[.04] p-4"><p className="text-xs font-semibold text-cyan-200">{welcome}</p><p className="mt-2 text-xs leading-5 text-slate-400">Ask a question in natural language. The assistant can explain and guide, but cannot make changes or execute tasks.</p></div>}
 {visibleChatMessages.map((message) => <div key={message.messageId} className={message.role === "user" ? "ml-8 rounded-2xl rounded-br-md bg-gradient-to-br from-violet-600 to-cyan-600 p-3 text-sm text-white" : "mr-3 rounded-2xl rounded-bl-md border border-white/10 bg-white/[.05] p-3 text-sm text-slate-100"}>
-          <div className="mb-2 flex items-center justify-between gap-2"><label className="flex items-center gap-1 text-[10px] text-white/60"><input type="checkbox" checked={selectedChatMessageIds.includes(message.messageId)} onChange={event=>setSelectedChatMessageIds(ids=>event.target.checked?[...ids,message.messageId]:ids.filter(id=>id!==message.messageId))}/>Select</label><button type="button" onClick={()=>void copyChatMessage(message)} className="rounded-md border border-white/15 px-2 py-1 text-[10px] text-cyan-200">{copiedMessageId===message.messageId?"Copied":"Copy"}</button></div><p className="whitespace-pre-wrap break-words leading-6">{message.content}</p>
+          <div className="mb-2 flex items-center justify-between gap-2"><label className="flex items-center gap-1 text-[10px] text-white/60"><input type="checkbox" checked={selectedChatMessageIds.includes(message.messageId)} onChange={event=>setSelectedChatMessageIds(ids=>event.target.checked?[...ids,message.messageId]:ids.filter(id=>id!==message.messageId))}/>Select</label><button type="button" onClick={()=>void copyChatMessage(message)} className="rounded-md border border-white/15 px-2 py-1 text-[10px] text-cyan-200">{copiedMessageId===message.messageId?"Copied":"Copy"}</button></div><p className="whitespace-pre-wrap break-words leading-6">{renderHighlighted(message.content)}</p>
           {message.role === "assistant" && <><div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2"><button onClick={() => void feedback(message.messageId, "helpful")} aria-label="Helpful answer" className={`rounded-md p-1.5 ${message.feedback === "helpful" ? "bg-emerald-400/20 text-emerald-300" : "text-slate-400 hover:bg-white/10"}`}><ThumbsUp size={13}/></button><button onClick={() => void feedback(message.messageId, "unhelpful")} aria-label="Unhelpful answer" className={`rounded-md p-1.5 ${message.feedback === "unhelpful" ? "bg-rose-400/20 text-rose-300" : "text-slate-400 hover:bg-white/10"}`}><ThumbsDown size={13}/></button><span className="text-[10px] text-slate-500">Was this useful?</span></div>{message.sources?.length ? <div className="mt-2 text-[10px] text-slate-400">Based on: {message.sources.slice(0, 3).join(" · ")}</div> : null}</>}
         </div>)}
         {busy && <div className="mr-10 rounded-2xl border border-white/10 bg-white/[.05] p-3 text-xs text-cyan-200">Thinking…</div>}

@@ -8,5 +8,5 @@ import type { PublicSiteChromeSettings } from "@/lib/publicSite/types";
 export default function ClientPortalFrame({children,settings}:{children:React.ReactNode;settings:PublicSiteChromeSettings|null}){
  const pathname=usePathname();
  const authPage=pathname==="/client"||pathname.startsWith("/client/login")||pathname.startsWith("/client/register")||pathname.startsWith("/client/verify-email");
- return <>{authPage&&<SiteHeader/>}{children}<SiteFooter/><SocialFloatingButton settings={settings ? {...settings,socialLinks:settings.clientPortalSocialLinks} : null}/><AIChatWidget scope="client" showLauncher={false}/></>;
+ return <>{authPage&&<SiteHeader/>}{children}<SiteFooter/>{!authPage&&<SocialFloatingButton settings={settings ? {...settings,socialLinks:settings.clientPortalSocialLinks} : null}/>}<AIChatWidget scope="client" showLauncher={false}/></>;
 }

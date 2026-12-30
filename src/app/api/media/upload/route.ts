@@ -4,7 +4,7 @@ import {unauthorizedResponse,forbiddenResponse,requireAnyContentPermission} from
 import cloudinary from "@/lib/cloudinary";
 const MAX_FILE_SIZE_BYTES=50*1024*1024;
 const IMAGE_TYPES=["image/jpeg","image/png","image/webp","image/avif","image/gif"];
-const FOLDERS=["case-studies","team","about","blog","services","job-applications","launch","homepage-media","advertisements","partners"] as const;
+const FOLDERS=["case-studies","team","about","blog","services","job-applications","launch","homepage-media","advertisements","partners","brand"] as const;
 export async function POST(request:NextRequest){
  let form:FormData;try{form=await request.formData()}catch{return NextResponse.json({status:"error",message:"Invalid upload form."},{status:400})}
  const file=form.get("file"),requested=form.get("folder");const folder=typeof requested==="string"&&FOLDERS.includes(requested as typeof FOLDERS[number])?requested:"case-studies";
@@ -14,7 +14,7 @@ export async function POST(request:NextRequest){
  if(file.size<=0||file.size>MAX_FILE_SIZE_BYTES)return NextResponse.json({status:"error",message:"File must be between 1 byte and 50MB."},{status:400});
  if(folder!=="job-applications"){
   const session=await getAuthenticatedSession(request);if(!session)return unauthorizedResponse();
-  const permissionType=["services"].includes(folder)?"services":folder==="team"?"team":folder==="blog"?"blog":folder==="about"?"about":(["launch","homepage-media","advertisements","partners"].includes(folder)?"homeSettings":"caseStudies");
+  const permissionType=["services"].includes(folder)?"services":folder==="team"?"team":folder==="blog"?"blog":folder==="about"?"about":(["launch","homepage-media","advertisements","partners","brand"].includes(folder)?"homeSettings":"caseStudies");
   if(!requireAnyContentPermission(session,permissionType))return forbiddenResponse("You do not have permission to upload media.");
  }
  const buffer=Buffer.from(await file.arrayBuffer());

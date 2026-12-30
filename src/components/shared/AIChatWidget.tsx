@@ -6,7 +6,7 @@ import { Bot, ChevronDown, ExternalLink, MessageCircle, Send, ShieldCheck, Thumb
 import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
 
 type Scope = "public" | "client" | "admin" | "workforce";
-type ChatMessage = { messageId: string; role: "user" | "assistant"; content: string; feedback?: "helpful" | "unhelpful"; sources?: string[]; createdAt?: string };
+type ChatMessage = { messageId: string; role: "user" | "assistant"; content: string; feedback?: "helpful" | "unhelpful"; sources?: string[]; createdAt?: string; retryState?: "pending" | "processing" | "completed" | "failed" };
 type ServiceStatus = "unconfigured" | "unverified" | "verified" | "live-success" | "unavailable";
 const endpoint: Record<Scope, string> = { public: "/api/public/ai-chat", client: "/api/client/ai-chat", admin: "/api/admin/ai-chat", workforce: "/api/workforce/ai-chat" };
 const supportHref: Record<Scope, string> = { public: "/contact", client: "/client/support", admin: "/admin/messages", workforce: "/workspaces" };
@@ -59,15 +59,30 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
       setWelcome(String(data.welcomeMessage || "Hello. How can I help?"));
       setMessages((data.messages || []) as ChatMessage[]);
       setError("");
-    } catch (cause) {
+    } catch {
       setServiceStatus("unavailable");
       setShowSupportAction(true);
       setError("The assistant is temporarily unavailable. Please contact the support team for assistance.");
     }
   }, [api]);
 
-  useEffect(() => { if (!open) return; void load(); const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 15000); return () => window.clearInterval(timer); }, [open, load]);
+  useEffect(() => { const first=window.setTimeout(()=>void load(),0); const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 30000); return () => {window.clearTimeout(first);window.clearInterval(timer)}; }, [load]);
   useEffect(() => { if (!open) return; const frame = window.requestAnimationFrame(() => { const node = scrollRef.current; if (node) node.scrollTop = node.scrollHeight; }); return () => window.cancelAnimationFrame(frame); }, [open, messages.length]);
+  useEffect(()=>{
+    if(busy||!enabled)return;
+    const pending=messages.find(message=>message.role==="user"&&message.retryState==="pending");
+    if(!pending)return;
+    let active=true;
+    const timer=window.setTimeout(async()=>{
+      if(!active||document.visibilityState!=="visible")return;
+      setBusy(true);setError("");
+      try{const response=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:pending.content,messageId:pending.messageId,currentPage:pathname})});const data=await response.json();if(!response.ok)throw new Error(data.message||"Provider is still unavailable.");setMessages(current=>[...current.map(item=>item.messageId===pending.messageId?{...item,retryState:"completed" as const}:item),{...data.message,sources:data.sources||[]}]);setServiceStatus("live-success");setShowSupportAction(false);}
+      catch{setMessages(current=>current.map(item=>item.messageId===pending.messageId?{...item,retryState:"pending"}:item));}
+      finally{setBusy(false);}
+    },15000);
+    return()=>{active=false;window.clearTimeout(timer)};
+  },[busy,enabled,messages,api,pathname]);
+
   useEffect(() => {
     if (!open || scope === "public") return;
     void fetch("/api/platform/notifications", {
@@ -98,16 +113,17 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
     try {
       const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, currentPage: pathname }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "The assistant could not answer.");
-      setMessages((current) => [...current, { ...data.message, sources: data.sources || [] }]);
+      if (!response.ok) {
+        if(data.retryMessageId){setMessages(current=>current.map(item=>item.messageId.startsWith("pending-")?{...item,messageId:data.retryMessageId,retryState:"pending"}:item));setError("Your message is saved. TGO will retry automatically when an AI provider becomes available.");setShowSupportAction(false);return;}
+        throw new Error(data.message || "The assistant could not answer.");
+      }
+      setMessages((current) => [...current.map(item=>item.messageId.startsWith("pending-")?{...item,messageId:data.userMessageId||item.messageId,retryState:"completed" as const}:item), { ...data.message, sources: data.sources || [] }]);
       setServiceStatus("live-success");
       setShowSupportAction(false);
-    } catch (cause) {
+    } catch {
       setServiceStatus("unavailable");
       setShowSupportAction(true);
-      const failureMessage = "The assistant is temporarily unavailable at the moment. Please contact our support team for any enquiries or assistance.";
-      setMessages((current) => [...current, { messageId: "failure-" + Date.now(), role: "assistant", content: failureMessage }]);
-      setError("");
+      setError("The assistant is temporarily unavailable. Your message remains saved for automatic retry.");
     } finally { setBusy(false); }
   }
 
@@ -123,6 +139,14 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
     try{await navigator.clipboard.writeText(selected.map(message=>(message.role==="user"?"You":title)+": "+message.content).join("\n\n"));setError("");setCopiedSelection(true);if(copyTimer.current)clearTimeout(copyTimer.current);copyTimer.current=setTimeout(()=>setCopiedSelection(false),1000);}
     catch{setError("Clipboard access is unavailable. Allow clipboard permission and try again.");}
   }
+  async function editMessage(message:ChatMessage){
+    const content=window.prompt("Edit your message and regenerate the AI response:",message.content);
+    if(content===null||!content.trim()||content.trim()===message.content)return;
+    setBusy(true);setError("");
+    try{const response=await fetch(api,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"edit",messageId:message.messageId,content:content.trim()})});const data=await response.json();if(!response.ok)throw new Error(data.message||"Could not edit message.");setMessages(current=>current.map(item=>item.messageId===message.messageId?{...item,content:content.trim(),retryState:"pending" as const}:item).filter(item=>item.role==="user"||item.messageId===message.messageId));}
+    catch(error){setError(error instanceof Error?error.message:"Could not edit message.");}finally{setBusy(false);}
+  }
+
   async function feedback(messageId: string, value: "helpful" | "unhelpful") {
     try {
       const response = await fetch(api, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messageId, feedback: value }) });
@@ -187,7 +211,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
         <div className="rounded-2xl border border-cyan-300/10 bg-cyan-300/5 p-3 text-xs leading-5 text-slate-300"><span className="mb-1 flex items-center gap-2 font-semibold text-cyan-200"><ShieldCheck size={14}/> Privacy boundary</span>{scope === "public" ? "This assistant answers public website questions. Sign in to the client portal for private account details." : scope === "client" ? "Your answers are limited to your own signed-in account and public website information." : "This assistant uses only your authorised staff context and cannot disclose other people's private records."}</div>
         {!messages.length && <div className="rounded-2xl border border-white/10 bg-white/[.04] p-4"><p className="text-xs font-semibold text-cyan-200">{welcome}</p><p className="mt-2 text-xs leading-5 text-slate-400">Ask a question in natural language. The assistant can explain and guide, but cannot make changes or execute tasks.</p></div>}
 {visibleChatMessages.map((message) => <div key={message.messageId} className={message.role === "user" ? "ml-8 rounded-2xl rounded-br-md bg-gradient-to-br from-violet-600 to-cyan-600 p-3 text-sm text-white" : "mr-3 rounded-2xl rounded-bl-md border border-white/10 bg-white/[.05] p-3 text-sm text-slate-100"}>
-          <div className="mb-2 flex items-center justify-between gap-2"><label className="flex items-center gap-1 text-[10px] text-white/60"><input type="checkbox" checked={selectedChatMessageIds.includes(message.messageId)} onChange={event=>setSelectedChatMessageIds(ids=>event.target.checked?[...ids,message.messageId]:ids.filter(id=>id!==message.messageId))}/>Select</label><button type="button" onClick={()=>void copyChatMessage(message)} className="rounded-md border border-white/15 px-2 py-1 text-[10px] text-cyan-200">{copiedMessageId===message.messageId?"Copied":"Copy"}</button></div><p className="whitespace-pre-wrap break-words leading-6">{renderHighlighted(message.content)}</p>
+          <div className="mb-2 flex items-center justify-between gap-2"><label className="flex items-center gap-1 text-[10px] text-white/60"><input type="checkbox" checked={selectedChatMessageIds.includes(message.messageId)} onChange={event=>setSelectedChatMessageIds(ids=>event.target.checked?[...ids,message.messageId]:ids.filter(id=>id!==message.messageId))}/>Select</label><button type="button" onClick={()=>void copyChatMessage(message)} className="rounded-md border border-white/15 px-2 py-1 text-[10px] text-cyan-200">{copiedMessageId===message.messageId?"Copied":"Copy"}</button>{message.role==="user"&&<button type="button" onClick={()=>void editMessage(message)} className="rounded-md border border-white/15 px-2 py-1 text-[10px] text-cyan-100">Edit & regenerate</button>}</div><p className="whitespace-pre-wrap break-words leading-6">{renderHighlighted(message.content)}</p>{message.role==="user"&&message.retryState==="pending"&&<p className="mt-2 text-[10px] text-cyan-100">Waiting for an available AI provider · automatic retry enabled</p>}
           {message.role === "assistant" && <><div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2"><button onClick={() => void feedback(message.messageId, "helpful")} aria-label="Helpful answer" className={`rounded-md p-1.5 ${message.feedback === "helpful" ? "bg-emerald-400/20 text-emerald-300" : "text-slate-400 hover:bg-white/10"}`}><ThumbsUp size={13}/></button><button onClick={() => void feedback(message.messageId, "unhelpful")} aria-label="Unhelpful answer" className={`rounded-md p-1.5 ${message.feedback === "unhelpful" ? "bg-rose-400/20 text-rose-300" : "text-slate-400 hover:bg-white/10"}`}><ThumbsDown size={13}/></button><span className="text-[10px] text-slate-500">Was this useful?</span></div>{message.sources?.length ? <div className="mt-2 text-[10px] text-slate-400">Based on: {message.sources.slice(0, 3).join(" · ")}</div> : null}</>}
         </div>)}
         {busy && <div className="mr-10 rounded-2xl border border-white/10 bg-white/[.05] p-3 text-xs text-cyan-200">Thinking…</div>}

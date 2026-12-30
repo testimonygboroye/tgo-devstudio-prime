@@ -6,7 +6,7 @@ import { unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
 import { verifyPassword } from "@/lib/auth/passwords";
 import { sendNotificationEmail } from "@/lib/email/sendEmail";
 import { logAuditAction } from "@/lib/audit/logAction";
-import { notifyFounders } from "@/lib/platform/notifications";
+import { notifyFounders, notifyUser } from "@/lib/platform/notifications";
 import { getAdminBasePath } from "@/lib/adminPath";
 import { getPublicSiteUrl } from "@/lib/site-url";
 import ScheduledOperation, { type ScheduledOperationKind } from "@/models/ScheduledOperation";
@@ -42,7 +42,7 @@ function parseExecutionTime(value: unknown) {
 async function sendConfirmation(email: string, name: string, kind: string, operationKey: string, token: string, executeAt: Date) {
   // Never trust the internal request origin here: reverse proxies can expose
   // localhost to Next.js even when the visitor is on the public Render domain.
-  const confirmUrl = new URL("/founder-confirmation", getPublicSiteUrl());
+  const confirmUrl = new URL(getAdminBasePath() + "/founder-confirmation", getPublicSiteUrl());
   confirmUrl.searchParams.set("operation", operationKey);
   confirmUrl.searchParams.set("token", token);
   return sendNotificationEmail({
@@ -97,8 +97,7 @@ export async function POST(request: NextRequest) {
   if (isFounder) {
     if (typeof body?.confirmationPhrase !== "string" || body.confirmationPhrase.trim().toUpperCase() !== requiredPhrase(kind)) return NextResponse.json({ error: "Enter the exact confirmation phrase: " + requiredPhrase(kind) }, { status: 400 });
   } else {
-    if (typeof body?.email !== "string" || body.email.trim().toLowerCase() !== session.user.email.toLowerCase() || typeof body?.password !== "string") return NextResponse.json({ error: "Enter the authorized account email and password." }, { status: 400 });
-    if (!(await verifyPassword(body.password, session.user.passwordHash))) return NextResponse.json({ error: "Password verification failed." }, { status: 403 });
+    // The active session and granted role permission authorise a request; only the Founder authenticates at approval.
   }
   const executeAt = requestedTime;
   if (kind === "account_deletion" && (!Array.isArray(body.payload?.userIds) || !body.payload.userIds.length)) return NextResponse.json({ error: "Select at least one account." }, { status: 400 });
@@ -129,9 +128,12 @@ export async function POST(request: NextRequest) {
     const details = "<p>A new website access key has been prepared for a " + (executeAt.getTime() <= Date.now() ? "immediate" : "scheduled") + " site lock.</p><p>Initiated by: <strong>" + (session.user.name || session.user.email).replace(/[&<>"]/g, "") + "</strong></p><p>Lock time: <strong>" + executeAt.toLocaleString("en-GB", { timeZone: "Africa/Lagos" }) + " (Africa/Lagos)</strong></p><p>Save this key securely. It becomes active when the lock executes; previous device authorizations will then be revoked.</p><p style='font-family:monospace;word-break:break-all;padding:16px;background:#f2f4f8'>" + safeKey + "</p><p>Never forward this message to unauthorized people.</p>";
     const deliveries = await Promise.all([...recipients.entries()].map(([email, name]) => sendNotificationEmail({ toEmail: email, toName: name, subject: "New TGO DevStudio website lock key", htmlContent: details })));
     if (deliveries.some((delivery) => !delivery.success)) {
-      await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Lock key email delivery failed; the lock was not scheduled." }, $unset: { confirmationTokenHash: 1 } });
-      return NextResponse.json({ error: "The new lock key could not be delivered to every required recipient. The lock was not scheduled.", detail: deliveries.filter((delivery) => !delivery.success).map((delivery) => delivery.error) }, { status: 503 });
+      operation.lastError = "Lock-key email delivery failed: " + deliveries.filter((delivery) => !delivery.success).map((delivery) => delivery.error || "Unknown error").join("; ");
+      await operation.save();
     }
+    const keyMessage = `A new ${executeAt.getTime() <= Date.now() ? "immediate" : "scheduled"} website lock was requested by ${session.user.name || session.user.email}. Lock key: ${lockKey}. Save it securely. The key activates when the lock executes.`;
+    if (!isFounder) void notifyUser(session.user._id, { category:"system", title:"Website lock key generated", body:keyMessage, href:getAdminBasePath()+"/website-access", actionLabel:"View website access", priority:"high", requiresAction:true, sourceType:"ScheduledOperation", sourceId:String(operation.id) }).catch(()=>undefined);
+    void notifyFounders({ category:"system", title:"Website lock key generated", body:keyMessage, href:getAdminBasePath()+"/website-access", actionLabel:"View website access", priority:"high", requiresAction:true, sourceType:"ScheduledOperation", sourceId:String(operation.id) }).catch(()=>undefined);
   }
   if (isFounder) {
     await logAuditAction({ actorId: String(session.user._id), method: "POST", path: "/api/founder/operations" });
@@ -148,14 +150,17 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ status: "scheduled", operationKey, executeAt: executeAt.toISOString(), notificationStatus: "best_effort" }, { status: 201 });
   }
-  const mail = await sendConfirmation(session.user.email, session.user.name, kind, operationKey, token, executeAt);
+  const founderRole = await Role.findOne({ isFounderRole: true }).select("_id").lean();
+  const founder = founderRole ? await User.findOne({ role: founderRole._id, accountType: "staff", isBanned: { $ne: true } }).select("name email").lean() : null;
+  const mail = founder?.email ? await sendConfirmation(founder.email, founder.name || "Founder", kind, operationKey, token, executeAt) : { success: false, error: "Founder account email could not be resolved." };
   if (!mail.success) {
-    await ScheduledOperation.updateOne({ _id: operation.id }, { $set: { status: "failed", lastError: "Confirmation email could not be delivered." }, $unset: { confirmationTokenHash: 1 } });
-    return NextResponse.json({ error: "Confirmation email could not be sent. The operation was not scheduled.", detail: mail.error }, { status: 503 });
+    operation.lastError = "Founder approval email failed: " + (mail.error || "Unknown email error");
+    await operation.save();
   }
   await logAuditAction({ actorId: String(session.user._id), method: "POST", path: "/api/founder/operations" });
-  void notifyFounders({ category: "system", title: "Sensitive operation awaiting confirmation", body: `${kind.replace(/_/g," ")} was requested for ${executeAt.toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} (Africa/Lagos).`, href: `${getAdminBasePath()}/founder-operations`, actionLabel: "Review operation", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation.id) }).catch(() => undefined);
-  return NextResponse.json({ status: "confirmation_sent", operationKey, confirmationExpiresAt: expiresAt.toISOString() }, { status: 201 });
+  const founderConfirmationHref = `${getAdminBasePath()}/founder-confirmation?operation=${encodeURIComponent(operationKey)}&token=${encodeURIComponent(token)}`;
+  void notifyFounders({ category: "system", title: "Founder approval required", body: `${kind.replace(/_/g," ")} was requested by ${session.user.name || session.user.email} for ${executeAt.toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} (Africa/Lagos). Open this notification to authenticate and approve or reject the request.`, href: founderConfirmationHref, actionLabel: "Review and decide", priority: "high", sourceType: "ScheduledOperation", sourceId: String(operation.id) }).catch(() => undefined);
+  return NextResponse.json({ status: "pending_founder_approval", operationKey, confirmationExpiresAt: expiresAt.toISOString(), notificationStatus: mail.success ? "sent" : "failed", notificationError: mail.success ? undefined : mail.error }, { status: 201 });
 }
 
 export async function PATCH(request: NextRequest) {

@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/lib/db";
 import cloudinary from "@/lib/cloudinary";
 import { AIKnowledgeFile } from "@/models/AIKnowledge";
 import { cleanupOrphanedCloudinaryUpload, safeErrorName } from "@/lib/aiMemoryUpload";
+import { AIAgent } from "@/models/AIWorkforce";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ const ALLOWED = new Set([
   "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm",
   "video/mp4", "video/webm", "video/quicktime"
 ]);
-function allowed(session: any) {
+function allowed(session: { role?: { isFounderRole?: boolean; featurePermissions?: string[] } } | null) {
   return session?.role?.isFounderRole || session?.role?.featurePermissions?.some((p: string) => ["ai.workforce.manage", "ai.memory.manage", "founder.operations.manage"].includes(p));
 }
 function signedUrl(publicId: string, resourceType: string) {
@@ -32,7 +33,8 @@ export async function GET(request: NextRequest) {
   const key = request.nextUrl.searchParams.get("agentMemoryKey");
   const scope = key ? "agent" : "shared";
   const files = await AIKnowledgeFile.find({ active: true, scope, ...(key ? { agentMemoryKey: key } : {}) }).sort({ updatedAt: -1 }).limit(250).lean();
-  return NextResponse.json({ files: files.map(file => ({ id: String(file._id), title: file.title, originalName: file.originalName, contentType: file.contentType, bytes: file.bytes, scope: file.scope, agentMemoryKey: file.agentMemoryKey, tags: file.tags, url: signedUrl(file.publicId, file.resourceType), createdAt: file.createdAt, updatedAt: file.updatedAt })) }, { headers: { "Cache-Control": "no-store" } });
+  const agents = scope === "shared" ? await AIAgent.find({ enabled: true }).select("name role department memoryKey").sort({ department: 1, name: 1 }).lean() : [];
+  return NextResponse.json({ agents: agents.map(agent => ({ name: agent.name, role: agent.role, department: agent.department, memoryKey: agent.memoryKey || String(agent._id) })), files: files.map(file => ({ id: String(file._id), title: file.title, originalName: file.originalName, contentType: file.contentType, bytes: file.bytes, scope: file.scope, agentMemoryKey: file.agentMemoryKey, tags: file.tags, url: signedUrl(file.publicId, file.resourceType), createdAt: file.createdAt, updatedAt: file.updatedAt })) }, { headers: { "Cache-Control": "no-store" } });
 }
 export async function POST(request: NextRequest) {
   const session = await getServerSession();

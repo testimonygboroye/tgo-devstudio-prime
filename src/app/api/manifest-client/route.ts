@@ -1,6 +1,9 @@
+import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 import { NextResponse } from "next/server";
 
 export async function GET() {
+  const settings = await getPublicSiteSettings();
+  const brandLogo = settings?.logoUrl || "/logo.png";
   return NextResponse.json({
     id: "/client/",
     name: "TGO DevStudio Client Portal",
@@ -14,9 +17,8 @@ export async function GET() {
     theme_color: "#0A102A",
     categories: ["business", "productivity"],
     icons: [
-      { src: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png", purpose: "maskable" }
+      { src: brandLogo, sizes: "any", purpose: "any" },
+      { src: brandLogo, sizes: "any", purpose: "any maskable" }
     ]
-  }, { headers: { "Cache-Control": "public, max-age=3600" } });
+  }, { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=120" } });
 }

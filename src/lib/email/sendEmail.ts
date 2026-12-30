@@ -58,6 +58,21 @@ async function sendWithGmail({ toEmail, toName, subject, htmlContent }: SendEmai
  * configured credential is tried before the Gmail fallback.
  */
 export async function sendNotificationEmail({ toEmail, toName, subject, htmlContent }: SendEmailParams): Promise<DeliveryResult> {
+  const gatewayUrl = process.env.TGO_EMAIL_GATEWAY_URL?.trim();
+  const gatewaySecret = process.env.TGO_EMAIL_GATEWAY_SECRET?.trim();
+  if (gatewayUrl || gatewaySecret) {
+    let gatewayError = "TGO email gateway URL and secret must both be configured.";
+    if (gatewayUrl && gatewaySecret) {
+      try {
+        const response = await fetch(gatewayUrl, { method:"POST", headers:{"Content-Type":"application/json",Authorization:`Bearer ${gatewaySecret}`}, body:JSON.stringify({toEmail,toName,subject,htmlContent}), cache:"no-store", signal:AbortSignal.timeout(25000) });
+        if (response.ok) return { success:true };
+        const detail = await response.text().catch(()=>"");
+        gatewayError = `TGO email gateway returned HTTP ${response.status}: ${detail.slice(0,300)}`;
+      } catch (error) { gatewayError = error instanceof Error ? error.message : "TGO email gateway request failed."; }
+    }
+    const gmail = await sendWithGmail({toEmail,toName,subject,htmlContent});
+    return {success:gmail.success,error:gmail.success?undefined:`${gatewayError}; Gmail fallback: ${gmail.error || "failed"}`};
+  }
   let stored: Record<string, string> | null = null;
   try {
     stored = await getVerifiedIntegrationCredentials("brevo");

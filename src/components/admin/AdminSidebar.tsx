@@ -1,4 +1,5 @@
 "use client";
+import NextImage from "next/image";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
@@ -149,6 +150,8 @@ export default function AdminSidebar({
   basePath,
   isFounder,
 }: AdminSidebarProps) {
+  const [logoUrl,setLogoUrl]=useState("/logo.png");
+  useEffect(()=>{let active=true;fetch("/api/public-site-settings",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active&&d.settings?.logoUrl)setLogoUrl(d.settings.logoUrl)}).catch(()=>{});return()=>{active=false}},[]);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -224,16 +227,10 @@ export default function AdminSidebar({
         className={`tgo-admin-sidebar fixed inset-y-0 left-0 z-[70] flex h-dvh w-16 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-150 ease-out md:static md:z-auto md:h-full md:shrink-0 ${isMobileOpen ? "w-[min(19rem,86vw)]" : "w-16"} ${collapsed ? "md:w-20" : "md:w-72"}`}
       >
       <div className="tgo-admin-brand flex flex-shrink-0 items-center justify-between px-5 py-5 border-b border-[var(--border-subtle)]">
-        {!collapsed && (
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-[#5947a5] text-xs font-bold text-white">
-              T
-            </div>
-            <span className="font-mono text-xs uppercase tracking-widest text-[var(--text-secondary)] font-semibold">
-              TGO DevStudio
-            </span>
-          </div>
-        )}
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-white/5 p-0.5"><NextImage src={logoUrl} alt="TGO DevStudio logo" width={32} height={32} unoptimized className="h-full w-full object-contain"/></span>
+          {!collapsed&&<span className="truncate font-mono text-xs font-semibold uppercase tracking-widest text-[var(--text-secondary)]">TGO DevStudio</span>}
+        </div>
 
         <button
           onClick={() => {

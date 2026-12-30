@@ -1,7 +1,9 @@
 import { getSiteUrl } from "@/lib/siteUrl";
+import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 
-export default function OrganizationSchema() {
+export default async function OrganizationSchema() {
   const siteUrl = getSiteUrl();
+  const logoUrl=(await getPublicSiteSettings())?.logoUrl || "/logo.png";
 
   const organizationId = `${siteUrl}/#organization`;
   const websiteId = `${siteUrl}/#website`;
@@ -22,8 +24,8 @@ export default function OrganizationSchema() {
           "TGO DevStudio",
         ],
         url: siteUrl,
-        logo: `${siteUrl}/logo.png`,
-        image: `${siteUrl}/logo.png`,
+        logo: logoUrl.startsWith("http") ? logoUrl : `${siteUrl}${logoUrl}`,
+        image: logoUrl.startsWith("http") ? logoUrl : `${siteUrl}${logoUrl}`,
         description:
           "TGO DevStudio is a full-stack software engineering studio building websites, web applications, mobile applications, APIs, SaaS platforms, digital products, cloud systems, intelligent software, and custom business technology.",
         email: "testimonygboroye.dev@gmail.com",

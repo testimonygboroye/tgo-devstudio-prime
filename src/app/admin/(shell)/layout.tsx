@@ -18,6 +18,9 @@ const internalVisitorChecks = new Map<string, Promise<void>>();
 export default async function AdminShellLayout({children}:{children:React.ReactNode}) {
   const session=await getServerSession();
   const basePath=getAdminBasePath();
+  // A client session must never authenticate the admin portal, even when the
+  // same email address is also registered as a separate staff account.
+  if (session?.user?.accountType === "client") redirect(basePath + "/login");
   if(session?.role?.isFounderRole){await connectToDatabase();await migrateLegalPages(session.user._id);}
   const visitorId=(await cookies()).get("tgo_visitor_id")?.value;
   if (session?.role?.isFounderRole && visitorId && /^[a-zA-Z0-9-]{12,80}$/.test(visitorId)) {

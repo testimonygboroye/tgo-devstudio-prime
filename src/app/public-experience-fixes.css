@@ -523,3 +523,44 @@
   .home-delivery-flow { padding: 13px 10px 15px !important; }
   .home-window-footer { padding-top: 12px !important; }
 }
+
+/* Public page header-to-hero spacing normalization.
+   The sticky navigation already occupies document flow; these pages must not
+   add a second oversized top gap below it. Homepage hero remains untouched. */
+.about-hero,
+.services-hero,
+.process-hero,
+.careers-hero,
+.blog-index-hero,
+.team-hero,
+.industries-hero,
+.engagement-hero,
+.contact-hero,
+.portfolio-hero {
+  padding-top: clamp(28px, 4.2vw, 52px) !important;
+}
+@media (max-width: 700px) {
+  .about-hero,
+  .services-hero,
+  .process-hero,
+  .careers-hero,
+  .blog-index-hero,
+  .team-hero,
+  .industries-hero,
+  .engagement-hero,
+  .contact-hero,
+  .portfolio-hero {
+    padding-top: 26px !important;
+  }
+  .stack-page,
+  .faq-page,
+  .help-page {
+    padding-top: 26px !important;
+  }
+  .team-detail-page,
+  .career-detail-page {
+    padding-top: 24px !important;
+  }
+}
+/* Keep floating controls attached to the viewport rather than any transformed
+   or scrolling page-layout ancestor. */

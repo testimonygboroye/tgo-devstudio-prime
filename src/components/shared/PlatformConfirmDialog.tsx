@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, X } from "lucide-react";
+import { createPortal } from "react-dom";
 
 type Props = {
   open: boolean;
@@ -19,9 +20,9 @@ export default function PlatformConfirmDialog({
   destructive = false, busy = false, onCancel, onConfirm,
 }: Props) {
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-[#030817]/75 px-4 py-6 backdrop-blur-md" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onCancel(); }}>
-      <section role="alertdialog" aria-modal="true" aria-labelledby="tgo-confirm-title" aria-describedby="tgo-confirm-description" className="w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-[#0b1430] text-white shadow-[0_30px_100px_rgba(0,0,0,.65)]">
+  return createPortal((
+    <div className="fixed inset-0 z-[300] flex items-center justify-center overflow-y-auto bg-[#030817]/75 px-4 py-6 backdrop-blur-md" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onCancel(); }}>
+      <section role="alertdialog" aria-modal="true" aria-labelledby="tgo-confirm-title" aria-describedby="tgo-confirm-description" className="my-auto max-h-[calc(100dvh-3rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-[#0b1430] text-white shadow-[0_30px_100px_rgba(0,0,0,.65)]">
         <div className="flex items-start gap-3 p-5 sm:p-6">
           <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${destructive ? "border-rose-400/25 bg-rose-400/10 text-rose-300" : "border-cyan-300/25 bg-cyan-300/10 text-cyan-200"}`}><AlertTriangle size={20}/></span>
           <div className="min-w-0 flex-1">
@@ -36,5 +37,5 @@ export default function PlatformConfirmDialog({
         </div>
       </section>
     </div>
-  );
+  ), document.body);
 }

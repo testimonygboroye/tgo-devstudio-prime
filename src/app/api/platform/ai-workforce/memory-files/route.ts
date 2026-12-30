@@ -3,6 +3,7 @@ import { getServerSession } from "@/lib/auth/serverSession";
 import { connectToDatabase } from "@/lib/db";
 import cloudinary from "@/lib/cloudinary";
 import { AIKnowledgeFile } from "@/models/AIKnowledge";
+import { cleanupOrphanedCloudinaryUpload, safeErrorName } from "@/lib/aiMemoryUpload";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
   if (scope === "agent" && !agentMemoryKey) return NextResponse.json({ error: "An individual AI memory identity is required for agent-scoped files." }, { status: 400 });
   const resourceType = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") || file.type.startsWith("audio/") ? "video" : "raw";
   const buffer = Buffer.from(await file.arrayBuffer());
+  let uploadedPublicId: string | null = null;
   try {
     const uploaded = await new Promise<{ public_id: string }>((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream({ folder: "tgo-devstudio-prime/ai-knowledge", resource_type: resourceType, type: "authenticated", use_filename: false, unique_filename: true, context: { original_name: file.name.slice(0, 180) } }, (error, result) => {
@@ -56,11 +58,21 @@ export async function POST(request: NextRequest) {
       });
       stream.end(buffer);
     });
+    uploadedPublicId = uploaded.public_id;
     await connectToDatabase();
     const record = await AIKnowledgeFile.create({ title: String(form.get("title") || file.name).trim().slice(0, 180) || file.name, originalName: file.name.slice(0, 240), publicId: uploaded.public_id, resourceType, contentType: file.type, bytes: file.size, scope, ...(scope === "agent" ? { agentMemoryKey } : {}), tags: String(form.get("tags") || "").split(",").map(tag => tag.trim()).filter(Boolean).slice(0, 30), createdBy: String(session.user._id) });
+    uploadedPublicId = null;
     return NextResponse.json({ status: "ok", file: { id: String(record._id), title: record.title, originalName: record.originalName, contentType: record.contentType, bytes: record.bytes, scope: record.scope, agentMemoryKey: record.agentMemoryKey, url: signedUrl(record.publicId, record.resourceType) } }, { status: 201 });
   } catch (error) {
-    console.error("[AI memory file upload]", error);
+    if (uploadedPublicId) {
+      const cleaned = await cleanupOrphanedCloudinaryUpload(
+        uploadedPublicId,
+        resourceType,
+        (publicId, options) => cloudinary.uploader.destroy(publicId, options),
+      );
+      if (!cleaned) console.error("[AI memory file upload cleanup]", { resourceType, cleanupFailed: true });
+    }
+    console.error("[AI memory file upload]", { errorName: safeErrorName(error) });
     return NextResponse.json({ error: "The memory file could not be stored. Check Cloudinary configuration and retry." }, { status: 502 });
   }
 }
@@ -79,7 +91,7 @@ export async function DELETE(request: NextRequest) {
     await file.save();
     return NextResponse.json({ status: "deleted" });
   } catch (error) {
-    console.error("[AI memory file delete]", error);
+    console.error("[AI memory file delete]", { errorName: safeErrorName(error) });
     return NextResponse.json({ error: "The memory file could not be removed from secure storage." }, { status: 502 });
   }
 }

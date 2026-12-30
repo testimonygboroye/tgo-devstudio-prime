@@ -12,6 +12,7 @@ export default function PWALaunchExperience() {
   const pathname = usePathname() || "/";
   const [visible, setVisible] = useState(true);
   const [standalone, setStandalone] = useState(false);
+  const [logoUrl,setLogoUrl]=useState("/logo.png");
 
   const isClient = pathname === "/client" || pathname.startsWith("/client/");
   const isWorkforce = pathname === "/workforce" || pathname.startsWith("/workforce/");
@@ -24,17 +25,19 @@ export default function PWALaunchExperience() {
         ? { name: "Administration", descriptor: "Clarity. Control. Continuity.", code: "FOUNDER EXPERIENCE" }
         : { name: "TGO DevStudio", descriptor: "Digital experiences, engineered with intent.", code: "DIGITAL ENGINEERING" };
 
+  useEffect(()=>{let active=true;fetch("/api/public-site-settings",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active&&d.settings?.logoUrl)setLogoUrl(d.settings.logoUrl)}).catch(()=>{});return()=>{active=false}},[]);
+
   useEffect(() => {
-    const isApp = window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    setStandalone(isApp);
-    if (!isApp) {
-      setVisible(false);
-      return;
-    }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setVisible(false), reduced ? 450 : 1250);
-    return () => window.clearTimeout(timer);
+    let timer: number | undefined;
+    const frame=window.requestAnimationFrame(()=>{
+      const isApp = window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      setStandalone(isApp);
+      if (!isApp) { setVisible(false); return; }
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      timer = window.setTimeout(() => setVisible(false), reduced ? 450 : 1250);
+    });
+    return () => {window.cancelAnimationFrame(frame);if(timer!==undefined)window.clearTimeout(timer)};
   }, []);
 
   if (!standalone || !visible) return null;
@@ -48,7 +51,7 @@ export default function PWALaunchExperience() {
         </div>
         <div className="tgo-pwa-launch__identity">
           <div className="tgo-pwa-launch__mark">
-            <img src="/icons/icon-512x512.png" alt="" width="76" height="76" />
+            <img src={logoUrl} alt="" width="76" height="76" />
           </div>
           <div className="tgo-pwa-launch__wordmark">
             <span className="tgo-pwa-launch__eyebrow">TGO</span>

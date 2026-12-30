@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
 import { LayoutDashboard, UserRound, MessageSquareText, Bell, Activity, BriefcaseBusiness, Package, LifeBuoy, Menu, X, Gift, ChevronLeft, ChevronRight, Sparkles, WalletCards } from "lucide-react";
 import ClientSignOutButton from "@/components/client/ClientSignOutButton";
@@ -33,6 +33,9 @@ const groups = [
 ];
 
 export default function ClientPortalNav({ name, email }: { name: string; email: string }) {
+  const [logoUrl,setLogoUrl]=useState("/logo.png");
+  const [logoAlt,setLogoAlt]=useState("TGO DevStudio logo");
+  useEffect(()=>{let active=true;fetch("/api/public-site-settings",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active&&d.settings){setLogoUrl(d.settings.logoUrl||"/logo.png");setLogoAlt(d.settings.logoAlt||"TGO DevStudio logo");}}).catch(()=>{});return()=>{active=false}},[]);
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -59,7 +62,7 @@ export default function ClientPortalNav({ name, email }: { name: string; email: 
       <div className={`mb-8 flex items-center ${collapsed ? "justify-center" : "justify-between"} gap-2`}>
       <Link href="/client/dashboard" className="flex min-w-0 items-center gap-3 rounded-xl px-1">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-transparent p-0.5">
-          <Image src="/logo.png" alt="TGO DevStudio logo" width={44} height={44} className="h-full w-full object-contain"/>
+          <Image src={logoUrl} alt={logoAlt} width={44} height={44} className="h-full w-full object-contain" unoptimized/>
         </span>
         <span className={collapsed ? "hidden" : "min-w-0"}><span className="block text-sm font-bold text-white">TGO DevStudio</span><span className="block text-[10px] uppercase tracking-[.16em] text-cyan-300">Client workspace</span></span>
       </Link>
@@ -73,7 +76,7 @@ export default function ClientPortalNav({ name, email }: { name: string; email: 
     </aside>
     <header className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#0b1024]/95 px-4 py-3 backdrop-blur-xl lg:hidden">
       <Link href="/client/dashboard" className="flex items-center gap-2">
-        <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-transparent p-0.5"><Image src="/logo.png" alt="TGO DevStudio logo" width={36} height={36} className="h-full w-full object-contain"/></span>
+        <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-transparent p-0.5"><Image src={logoUrl} alt={logoAlt} width={36} height={36} className="h-full w-full object-contain" unoptimized/></span>
         <span><span className="block text-sm font-bold text-white">TGO DevStudio</span><span className="block text-[9px] uppercase tracking-[.15em] text-cyan-300">Client workspace</span></span>
       </Link>
       <div className="flex items-center gap-2"><NotificationBell href="/client/notifications" className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[.04] text-slate-200 hover:bg-white/10" /><ClientSignOutButton/><button type="button" aria-label={mobileOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpen} onClick={() => setMobileOpen(v => !v)} className="rounded-xl border border-white/10 p-2 text-slate-200 hover:bg-white/10">{mobileOpen ? <X size={18}/> : <Menu size={18}/>}</button></div>

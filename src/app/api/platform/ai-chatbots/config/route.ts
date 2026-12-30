@@ -27,7 +27,7 @@ export async function GET() {
   return NextResponse.json({
     providers: providers.map(provider => ({ id: String(provider._id), name: provider.name, provider: provider.provider, lastTestedModel: provider.lastTestedModel || "" })),
     providerRouting: "global-ranked",
-    configs: configs.map(config => ({ scope: config.scope, enabled: config.enabled, welcomeMessage: config.welcomeMessage, memoryText: config.memoryText || "", retentionDays: config.retentionDays ?? 90 })),
+    configs: configs.map(config => ({ scope: config.scope, enabled: config.enabled, welcomeMessage: config.welcomeMessage, memoryText: config.memoryText || "", sharedMemoryText: config.sharedMemoryText || "", retentionDays: config.retentionDays ?? 90 })),
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function PUT(request: NextRequest) {
@@ -37,6 +37,8 @@ export async function PUT(request: NextRequest) {
   if (!body || !Array.isArray(body.configs) || body.configs.length !== 4) {
     return NextResponse.json({ message: "Configure exactly the public, client, admin and workforce assistants." }, { status: 400 });
   }
+  const sharedMemoryText=String(body.sharedMemoryText||"").trim();
+  if(sharedMemoryText.length>20000)return NextResponse.json({message:"Shared AI memory cannot exceed 20,000 characters."},{status:400});
   const retentionDays = Number(body.retentionDays ?? 90);
   if (!Number.isInteger(retentionDays) || retentionDays < 7 || retentionDays > 90) return NextResponse.json({ message: "Chatbot history retention must be between 7 and 90 days." }, { status: 400 });
   await connectToDatabase();
@@ -60,7 +62,7 @@ export async function PUT(request: NextRequest) {
     if (!selectedProvider) continue;
     const setFields: NonNullable<UpdateQuery<IAIChatbotConfig>["$set"]> = {
       scope, providerId: selectedProvider._id, modelName: selectedProvider.lastTestedModel || "auto",
-      fallbacks: [], enabled, welcomeMessage, memoryText, retentionDays, updatedBy: auth.session.user._id,
+      fallbacks: [], enabled, welcomeMessage, memoryText, sharedMemoryText, retentionDays, updatedBy: auth.session.user._id,
     };
     const update: UpdateQuery<IAIChatbotConfig> = { $set: setFields, $unset: { fallbackProviderId: 1, fallbackModelName: 1 } };
     const saved = await AIChatbotConfig.findOneAndUpdate(

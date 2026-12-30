@@ -94,7 +94,7 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: brandName,
     publisher: brandName,
 
-    manifest: "/manifest.json",
+    manifest: "/api/manifest-public",
 
     icons: {
       icon: [

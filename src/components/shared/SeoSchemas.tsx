@@ -1,7 +1,9 @@
 import { getSiteUrl } from "@/lib/siteUrl";
+import { getPublicSiteSettings } from "@/lib/publicSite/getPublicSiteSettings";
 
-export default function SeoSchemas() {
+export default async function SeoSchemas() {
   const siteUrl = getSiteUrl();
+  const logoUrl=(await getPublicSiteSettings())?.logoUrl || "/logo.png";
 
   const organizationId = `${siteUrl}/#organization`;
   const websiteId = `${siteUrl}/#website`;
@@ -36,8 +38,8 @@ export default function SeoSchemas() {
         name: "TGO DevStudio",
         alternateName: "TGO DevStudio Prime",
         url: siteUrl,
-        logo: `${siteUrl}/icons/icon-512x512.png`,
-        image: `${siteUrl}/icons/icon-512x512.png`,
+        logo: logoUrl.startsWith("http") ? logoUrl : `${siteUrl}${logoUrl}`,
+        image: logoUrl.startsWith("http") ? logoUrl : `${siteUrl}${logoUrl}`,
         description:
           "Premium full-stack software engineering, custom software development, web development, mobile application development, SaaS, AI, cloud engineering, cybersecurity and digital product engineering.",
         areaServed: [

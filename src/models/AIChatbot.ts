@@ -20,6 +20,7 @@ export interface IAIChatbotConfig extends Document {
   enabled: boolean;
   welcomeMessage: string;
   memoryText: string;
+  sharedMemoryText?: string;
   retentionDays: number;
   updatedBy: Types.ObjectId;
   createdAt: Date;
@@ -35,6 +36,7 @@ const ConfigSchema = new Schema<IAIChatbotConfig>({
   enabled: { type: Boolean, default: false },
   welcomeMessage: { type: String, default: "Hello. How can I help?", maxlength: 300 },
   memoryText: { type: String, default: "", maxlength: 20000 },
+  sharedMemoryText: { type: String, default: "", maxlength: 20000 },
   retentionDays: { type: Number, default: 90, min: 7, max: 90 },
   updatedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
 }, { timestamps: true });

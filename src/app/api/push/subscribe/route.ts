@@ -26,20 +26,13 @@ export async function POST(request: NextRequest) {
 
     await connectToDatabase();
 
-    const userId = String(session.user._id);
     const endpoint = subscription.endpoint;
 
-    // Each browser subscription is owned by the authenticated account.
-    const existing = await PushSubscription.findOne({ endpoint }).lean();
-    if (existing && String(existing.userId) !== userId) {
-      return NextResponse.json(
-        { error: "This device subscription is already registered to another account." },
-        { status: 409 }
-      );
-    }
-
+    // A browser endpoint belongs to the currently signed-in account on this
+    // device. Rebind it on account/portal switches instead of rejecting the
+    // sync with 409 and leaving the portal's notification state stale.
     await PushSubscription.findOneAndUpdate(
-      { endpoint, userId },
+      { endpoint },
       {
         $set: {
           endpoint,

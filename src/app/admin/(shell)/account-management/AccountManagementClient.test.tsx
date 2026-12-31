@@ -27,8 +27,8 @@ describe("AccountManagementClient", () => {
 
     render(<AccountManagementClient isFounder={false} />);
 
-    expect(await screen.findByText("member@example.com")).toBeInTheDocument();
-    expect(screen.queryByText("Loading accounts…")).not.toBeInTheDocument();
+    expect(await screen.findByText("member@example.com")).toBeTruthy();
+    expect(screen.queryByText("Loading accounts…")).toBeNull();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/founder/accounts",
       expect.objectContaining({ cache: "no-store", credentials: "same-origin" }),
@@ -40,7 +40,7 @@ describe("AccountManagementClient", () => {
 
     render(<AccountManagementClient isFounder={false} />);
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Temporary network failure");
-    expect(screen.queryByText("Loading accounts…")).not.toBeInTheDocument();
+    expect((await screen.findByRole("status")).textContent).toContain("Temporary network failure");
+    expect(screen.queryByText("Loading accounts…")).toBeNull();
   });
 });

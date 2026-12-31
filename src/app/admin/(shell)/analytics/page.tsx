@@ -17,13 +17,13 @@ export default async function AnalyticsPage() {
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 pb-10">
-      <header className="admin-page-header">
+      <header className="admin-page-header admin-compact-intro">
         <p className="admin-eyebrow">Intelligence · Platform-wide reporting</p>
         <h1 className="admin-page-title mt-3">Visitor analytics</h1>
-        <p className="admin-page-description mt-3">
+        <p className="admin-page-description mt-2 max-w-3xl text-sm leading-6">
           Overall analytics combines the public website, client portal and admin portal. Filter to any one of the three surfaces; client workspaces roll into Client and admin workforce activity rolls into Admin. Defaults to a rolling 30-day UTC report.
         </p>
-        <div className="mt-5 flex flex-wrap gap-3">
+        <div className="mt-4 flex flex-wrap gap-2.5">
           {canRollover && <Link href={`${getAdminBasePath()}/analytics/data-management`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Analytics Rollover →</Link>}
           {canArchive && <Link href={`${getAdminBasePath()}/analytics/archives`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Analytics Archive →</Link>}
           <Link href={`${getAdminBasePath()}/analytics/conversions`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]">Open Conversion Insights →</Link>

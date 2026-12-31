@@ -159,3 +159,46 @@ main.book-call-page>.book-call-hero h1{margin-left:0!important;margin-right:0!im
   main:is(.faq-page,.careers-page,.contact-page,.book-call-page)>.tgo-public-art-hero{padding-top:10px!important}
   main.public-settings-page .public-settings-header{padding-top:10px!important}
 }
+
+
+/* Route-level header clearance: content starts within 12px of the public header.
+   Align hero content at the top of its own section instead of vertically centring
+   it inside a tall empty box (the previous source of the apparent blank gap). */
+main.faq-page > .tgo-public-art-hero,
+main.careers-page > .tgo-public-art-hero,
+main.contact-page > .tgo-public-art-hero,
+main.book-call-page > .tgo-public-art-hero{
+  margin-block-start:0!important;
+  padding-block-start:12px!important;
+  align-items:flex-start!important;
+}
+main.faq-page > .tgo-public-art-hero > .tgo-public-art-hero__content,
+main.careers-page > .tgo-public-art-hero > .tgo-public-art-hero__content,
+main.contact-page > .tgo-public-art-hero > .tgo-public-art-hero__content,
+main.book-call-page > .tgo-public-art-hero > .tgo-public-art-hero__content{
+  padding-block-start:0!important;
+  margin-block-start:0!important;
+}
+main.faq-page > .tgo-public-art-hero > .tgo-public-art-hero__content > .home-container,
+main.careers-page > .tgo-public-art-hero > .tgo-public-art-hero__content > .home-container,
+main.contact-page > .tgo-public-art-hero > .tgo-public-art-hero__content > .home-container,
+main.book-call-page > .tgo-public-art-hero > .tgo-public-art-hero__content > .home-container{
+  padding-block-start:0!important;
+  margin-block-start:0!important;
+}
+main.public-settings-page{padding-block-start:0!important;margin-block-start:0!important}
+main.public-settings-page > .public-settings-container{padding-block-start:12px!important;margin-block-start:0!important}
+main.public-settings-page .public-settings-header{padding-block-start:0!important;margin-block-start:0!important}
+main.public-settings-page .public-settings-header h1{margin-block-start:14px!important}
+main.book-call-page > .book-call-hero .home-container{text-align:left!important}
+main.book-call-page > .book-call-hero .home-container .mb-3{justify-content:flex-start!important}
+main.book-call-page > .book-call-hero .eyebrow-label{justify-content:flex-start!important}
+main.book-call-page > .book-call-hero .book-call-trust{justify-content:flex-start!important;text-align:left!important}
+main.book-call-page > .book-call-hero h1{margin-inline:0!important}
+@media(max-width:767px){
+ main.faq-page > .tgo-public-art-hero,
+ main.careers-page > .tgo-public-art-hero,
+ main.contact-page > .tgo-public-art-hero,
+ main.book-call-page > .tgo-public-art-hero{padding-block-start:10px!important}
+ main.public-settings-page > .public-settings-container{padding-block-start:10px!important}
+}

@@ -96,3 +96,15 @@ PR #51's Cloudflare preview workflow [#50318749198](https://github.com/testimony
 - GitHub official status reports Actions degraded performance for runner group update delays; TruVote/Inkorbit no-step failures predate this incident and are not attributed to it.
 - No merge or deployment was initiated. Prime PR #209 was merged before this run at 03:29:02 UTC; no other new PR was merged. No production migration/data change or paid purchase.
 - Parent notification delivery was attempted; see the dated run response for the actual result.
+
+
+## Cross-project run — 2026-12-31
+
+- [Dated portfolio report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/prime-account-management-load-effect-20261231/docs/engineering/portfolio-status-2026-12-31.md). Seven accessible repositories were discovered; six active products were retained and the Supabase fork/vendor mirror excluded.
+- Prime: [PR #220](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/220) fixes account-management loading lint and adds regression tests. Latest head [1452a05](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/1452a0590d5e84e833bd0ffc20f75f4b5213dbbd); CI queued and Semgrep in progress after an earlier test matcher typing failure was corrected.
+- Flow: [PR #11](https://github.com/testimonygboroye/tgo-flow/pull/11) backend and client jobs both passed on head c164f8b in [CI #52770835843](https://github.com/testimonygboroye/tgo-flow/actions/runs/52770835843). PR #6/#10/#11 overlap still needs reconciliation.
+- Airmark: [PR #16](https://github.com/testimonygboroye/airmark-app/pull/16) now fails closed on invalid audit output/registry errors and high/critical advisories; moderate findings remain reported. Latest Build Check #52981756508 passed; new audit gate awaits its own verification.
+- TruVote: PR #1 Quality Gates rerun attempt 7 still failed before steps/logs. No tests or builds ran; exact runner cause remains unconfirmed.
+- Inkorbit: PR #62 and #63 Quality Gate reruns (attempt 2) failed before steps/logs. Main scheduled worker runs also failed; no encrypted backup or restore drill is verified.
+- Camverse: [PR #28](https://github.com/TGO-DevStudio/camverse/pull/28) removes an unused onboarding import and supplies the OS runtime adapter to the Jest/Mongoose integration test. CI #52981535517 was in progress. Blueprint v1.2 Phase 0 remains the source of truth; no deployment authorization.
+- No merges, deployments, migrations or production-data changes.

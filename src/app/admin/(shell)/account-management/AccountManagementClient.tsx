@@ -1,6 +1,16 @@
 "use client";
 import {useEffect,useState} from "react";
 type Account={_id:string;name:string;email:string;accountType?:string;role?:{name:string;isFounderRole?:boolean}};
+
+async function fetchAccounts(signal?:AbortSignal):Promise<Account[]>{
+ const options:RequestInit={cache:"no-store",credentials:"same-origin"};
+ if(signal) options.signal=signal;
+ const response=await fetch("/api/founder/accounts",options);
+ const data=await response.json();
+ if(!response.ok) throw new Error(data.error||"Could not load accounts.");
+ return Array.isArray(data.users)?data.users:[];
+}
+
 export default function AccountManagementClient({isFounder}:{isFounder:boolean}){
  const [accounts,setAccounts]=useState<Account[]>([]);
  const [ids,setIds]=useState<string[]>([]);
@@ -8,8 +18,20 @@ export default function AccountManagementClient({isFounder}:{isFounder:boolean})
  const [message,setMessage]=useState("");
  const [busy,setBusy]=useState(false);
  const [loading,setLoading]=useState(true);
- async function load(){setLoading(true);try{const r=await fetch("/api/founder/accounts",{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load accounts.");setAccounts(d.users||[])}catch(e){setMessage(e instanceof Error?e.message:"Could not load accounts.")}finally{setLoading(false)}}
- useEffect(()=>{void load()},[]);
+
+ useEffect(()=>{
+  const controller=new AbortController();
+  void fetchAccounts(controller.signal)
+   .then(setAccounts)
+   .catch(error=>{
+    if(!controller.signal.aborted) setMessage(error instanceof Error?error.message:"Could not load accounts.");
+   })
+   .finally(()=>{
+    if(!controller.signal.aborted) setLoading(false);
+   });
+  return ()=>controller.abort();
+ },[]);
+
  const eligible=accounts.filter(a=>!a.role?.isFounderRole);
  async function request(e:React.FormEvent){
   e.preventDefault();if(!ids.length){setMessage("Select at least one account.");return}
@@ -20,12 +42,16 @@ export default function AccountManagementClient({isFounder}:{isFounder:boolean})
    if(d.status==="executed"||d.status==="completed"){
     const deleted=Number(d.result?.result?.deleted??d.result?.deleted??0);
     setMessage("Account deletion completed. "+deleted+" account(s) deleted. Refreshing the account list.");
-    setIds([]);setConfirmationPhrase("");await load();
+    setIds([]);setConfirmationPhrase("");
+    setLoading(true);
+    try{setAccounts(await fetchAccounts())}
+    catch(error){setMessage(error instanceof Error?error.message:"Could not refresh accounts.")}
+    finally{setLoading(false)}
    }else{
     setMessage("Secure approval request sent to the Founder. Open the single-use confirmation link in the Founder email to authenticate and approve deletion.");
     setIds([]);setConfirmationPhrase("");
    }
-  }catch(e){setMessage(e instanceof Error?e.message:"Account deletion request failed.")}
+  }catch(error){setMessage(error instanceof Error?error.message:"Account deletion request failed.")}
   finally{setBusy(false)}
  }
  return <div className="space-y-5">

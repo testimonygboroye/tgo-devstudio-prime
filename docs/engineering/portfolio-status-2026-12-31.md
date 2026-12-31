@@ -115,3 +115,11 @@ Flow docs PR #12 Backend Tests [#52982070282](https://github.com/testimonygboroy
 - Flow docs PR #12 latest Backend Tests [#52983039304](https://github.com/testimonygboroye/tgo-flow/actions/runs/52983039304) repeated the real Brevo test call and HTTP 401 from a different ephemeral GitHub-hosted runner IP; 1 suite/6 tests failed and 2 suites/18 tests passed. Existing [PR #2](https://github.com/testimonygboroye/tgo-flow/pull/2) contains the test-only Brevo mock and disposable MongoDB isolation fix. Do not allowlist ephemeral runner IPs.
 - Airmark docs PR #9 latest Build Check [#52982844497](https://github.com/testimonygboroye/airmark-app/actions/runs/52982844497) repeated TS6059 for backend/tests/*.ts outside backend/src rootDir. PR #1 remains the existing fix and is unmerged; PR #16 passes on its stacked corrected branch.
 - Prime latest docs-head CI #52982950893 was cancelled by a subsequent docs-only commit; Semgrep #52982950809 passed. The application-code head f68624b previously passed full CI and Semgrep. A new CI is pending on the newest docs head.
+
+
+## Latest branch-head check — 31 December 2026
+
+- Camverse latest report/continuation head [af486e5](https://github.com/TGO-DevStudio/camverse/commit/af486e5189fb377cfcadd0372ca0ec89748ee88f) passed both server and client jobs in [CI #52982899534](https://github.com/TGO-DevStudio/camverse/actions/runs/52982899534). PR #28 remains draft/open/unmerged/undeployed.
+- Airmark docs PR #9 latest Build Check [#52983164347](https://github.com/testimonygboroye/airmark-app/actions/runs/52983164347) repeated the backend test-file TS6059 rootDir failure; frontend/backend production builds passed. The fix remains in open/unmerged PR #1. Airmark PR #16 latest code head 23589145 passed audit and Build Check.
+- Flow docs PR #12 latest Backend Tests [#52983208049](https://github.com/testimonygboroye/tgo-flow/actions/runs/52983208049) was in progress at the last poll; prior rerun #52983039304 confirmed the same real Brevo test call/401. Existing PR #2 contains the mock and disposable MongoDB fix.
+- Prime newest portfolio head is [67947b8](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/67947b8f1b8769937325cdf9eb2b8523722448dc); CI #52983241216 was pending and Semgrep #52983241192 was in progress. Earlier application-code head f68624b passed full CI and Semgrep.

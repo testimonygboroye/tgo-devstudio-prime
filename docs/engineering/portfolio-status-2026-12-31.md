@@ -1,0 +1,53 @@
+# Cross-project engineering portfolio — 2026-12-31
+
+**Recorded:** 2026-12-31 15:23 WAT  
+**Repositories discovered:** 7 accessible repositories; six active products retained. `testimonygboroye/supabase` was excluded as a fork/vendor mirror.  
+**Daily release policy:** implementation, tests, reviewable commits/PRs and reports only. No merge or deployment.
+
+## Portfolio summary
+
+| Product | Default branch baseline | Current review work | CI / verification | Status |
+|---|---|---|---|---|
+| TGO DevStudio Prime | [main 2bfb856](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/2bfb8568749a6ea1661a788f9ff40abc21e746b6) | [PR #220](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/220), head [1452a05](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/1452a0590d5e84e833bd0ffc20f75f4b5213dbbd) | Unit/lint passed on prior head; latest CI queued; Semgrep in progress | Awaiting final CI |
+| TGO Flow | [main 3c5bda5](https://github.com/testimonygboroye/tgo-flow/commit/3c5bda54aed2526a71bd7179ab4588ebf8147ff9) | [PR #11](https://github.com/testimonygboroye/tgo-flow/pull/11), head [c164f8b](https://github.com/testimonygboroye/tgo-flow/commit/c164f8b0261c0127be6f5aff5ff1d3738696fb26) | Backend and client jobs passed in [#52770835843](https://github.com/testimonygboroye/tgo-flow/actions/runs/52770835843) | Existing work verified; overlapping PRs need review |
+| Airmark | [main 417e81d](https://github.com/testimonygboroye/airmark-app/commit/417e81d2fb4967f80503e17f8211b113dca624d0) | [PR #16](https://github.com/testimonygboroye/airmark-app/pull/16), head [c8879cd](https://github.com/testimonygboroye/airmark-app/commit/c8879cdf40f707008913b53164f25f5d0e7b280e) | Build Check [#52981756508](https://github.com/testimonygboroye/airmark-app/actions/runs/52981756508) passed; new audit-gate behavior awaits a dedicated run | Review-ready after audit workflow verification |
+| TruVote | [main b74ff51](https://github.com/testimonygboroye/truvote-election-platform/commit/b74ff5150ab74f1a1a92c1b14b6072ad4d5fedc2) | [PR #1](https://github.com/testimonygboroye/truvote-election-platform/pull/1), [PR #7](https://github.com/testimonygboroye/truvote-election-platform/pull/7) | PR #1 rerun attempt 7 failed before steps/logs; no tests executed | Runner allocation unresolved |
+| TGO Inkorbit | [main 7251e73](https://github.com/testimonygboroye/tgo-inkorbit/commit/7251e739483808441a1af072c19980802607f32e) | [PR #62](https://github.com/testimonygboroye/tgo-inkorbit/pull/62), [PR #63](https://github.com/testimonygboroye/tgo-inkorbit/pull/63) | Both Quality Gate reruns failed before steps/logs; no tests executed | Blueprint work remains unverified; backup/restore not proven |
+| Camverse | [main 5b1d655](https://github.com/TGO-DevStudio/camverse/commit/5b1d655bbb0f17e791dbe4b8886cab1f39d1e243) | [PR #28](https://github.com/TGO-DevStudio/camverse/pull/28), head [adc3ac9](https://github.com/TGO-DevStudio/camverse/commit/adc3ac9ae7fcd13751194937ea39f4176b8f9817), targets the existing feature branch | CI [#52981535517](https://github.com/TGO-DevStudio/camverse/actions/runs/52981535517) in progress | Fixes two reproducible CI failures; awaiting result |
+
+## Per-project reports
+
+- [Prime report](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/prime-account-management-load-effect-20261231/docs/engineering/runs/2026-12-31-run11.md)
+- [Flow report](https://github.com/testimonygboroye/tgo-flow/blob/docs/engineering-status-2026-12-29-run11/docs/engineering/runs/2026-12-31-run11.md)
+- [Airmark report](https://github.com/testimonygboroye/airmark-app/blob/docs/engineering-status-2026-12-14/docs/engineering/runs/2026-12-31-run11.md)
+- [TruVote report](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-29-run11/docs/engineering/runs/2026-12-31-run11.md)
+- [Inkorbit report](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/inkorbit-chapter-translation-revisions-20261229/docs/engineering/runs/2026-12-31-run11.md)
+- [Camverse report](https://github.com/TGO-DevStudio/camverse/blob/fix/camverse-unused-onboarding-search-20261231/docs/engineering/runs/2026-12-31-run11.md)
+
+## Public infrastructure check
+
+GitHub Status records the 31 December Actions run-start-delay incident as resolved at 00:19 UTC. The later TruVote and Inkorbit reruns at 14:26 UTC still failed before job steps and produced no logs, so the incident is not treated as the confirmed cause. See [official GitHub Status](https://www.githubstatus.com/).
+
+Camverse's server test failure was traced to the known MongoDB Node driver/Jest dynamic-import metadata issue. The test-only OS runtime adapter workaround is documented in [Mongoose issue #16596](https://github.com/Automattic/mongoose/issues/16596) and [MongoDB NODE-7832](https://jira.mongodb.org/browse/NODE-7832). The fix remains unverified until Camverse CI completes.
+
+## Security, privacy and release accounting
+
+- No credentials were read, printed or committed.
+- No production user data, election data, tenant records or backup data were changed.
+- No migrations, merges or deployments were performed.
+- All implementation changes are committed on review branches and remain unmerged/undeployed.
+- Camverse deployment remains prohibited without the blueprint's separate explicit deployment instruction.
+- Inkorbit backup and restore remain unverified; no successful encrypted snapshot or isolated restore drill is claimed.
+
+## Owner blockers and next actions
+
+1. Inspect personal-account GitHub Actions runner/usage settings for TruVote and Inkorbit; exact account-level cause is not exposed by the no-step job records. Do not enable paid overage.
+2. Wait for and verify Prime PR #220 CI/Semgrep and Camverse PR #28 CI.
+3. Verify Airmark PR #16's new audit gate on the latest head; moderate advisories remain visible and non-blocking, high/critical or invalid audit output now fail.
+4. Reconcile Flow workspace PR overlap before any merge.
+5. Verify Inkorbit's actual encrypted backup and isolated restore drill before claiming recovery readiness.
+6. Continue Camverse Phase 0 inventory from Flagship Blueprint v1.2; no deployment authorization was given.
+
+## Notification
+
+A model-visible parent notification will be attempted after the reports and continuation logs are published. Delivery will be recorded separately; a repository report is not evidence of phone-push delivery.

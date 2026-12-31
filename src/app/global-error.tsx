@@ -40,6 +40,7 @@ export default function GlobalError({
       <body style={{ margin: 0, minHeight: "100vh", background: "radial-gradient(ellipse at 50% 0%, rgba(91,46,232,.18), transparent 55%), #0A102A", color: "#F1F3F8", fontFamily: "Arial, Helvetica, sans-serif" }}>
         <main data-tgo-fallback="true" style={{ boxSizing: "border-box", display: "flex", minHeight: "100vh", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 22, padding: "48px 24px", textAlign: "center" }}>
           <img src="/images/illustrations/error-recovery.svg" alt="" aria-hidden="true" style={{ display: "block", width: "min(100%,390px)", height: "auto", borderRadius: 22, border: "1px solid rgba(139,157,198,.2)" }} />
+          <img src={copy.logoUrl || "/logo.png"} alt={copy.logoAlt || "TGO DevStudio logo"} width={76} height={76} style={{ display: "block", width: 76, height: 76, objectFit: "contain", marginBottom: 2 }} />
           <div style={{ display: "inline-flex", alignItems: "center", gap: 9, border: "1px solid rgba(46,197,240,.25)", background: "rgba(46,197,240,.08)", borderRadius: 999, padding: "8px 14px", color: "#8DE8FA", fontSize: 11, fontWeight: 700, letterSpacing: ".16em", textTransform: "uppercase" }}>
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#2EC5F0" }} /> {copy.brandName} · Recovery
           </div>

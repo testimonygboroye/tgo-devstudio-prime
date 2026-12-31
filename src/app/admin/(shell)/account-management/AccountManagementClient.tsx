@@ -8,7 +8,7 @@ export default function AccountManagementClient({isFounder}:{isFounder:boolean})
  const [message,setMessage]=useState("");
  const [busy,setBusy]=useState(false);
  const [loading,setLoading]=useState(true);
- async function load(){setLoading(true);try{const r=await fetch("/api/founder/accounts",{cache:"no-store",credentials:"same-origin"});const d=await r.json().catch(()=>({} as {error?:string;users?:Account[]}));if(!r.ok)throw new Error(d.error||`Could not load accounts (HTTP ${r.status}). The server returned no readable JSON response.`);setAccounts(d.users||[])}catch(e){setMessage(e instanceof Error?e.message:"Could not load accounts.")}finally{setLoading(false)}}
+ async function load(showLoading=false){if(showLoading)setLoading(true);try{const r=await fetch("/api/founder/accounts",{cache:"no-store",credentials:"same-origin"});const d=await r.json().catch(()=>({} as {error?:string;users?:Account[]}));if(!r.ok)throw new Error(d.error||`Could not load accounts (HTTP ${r.status}). The server returned no readable JSON response.`);setAccounts(d.users||[])}catch(e){setMessage(e instanceof Error?e.message:"Could not load accounts.")}finally{setLoading(false)}}
  useEffect(()=>{void load()},[]);
  const eligible=accounts.filter(a=>!a.role?.isFounderRole);
  async function request(e:React.FormEvent){
@@ -20,7 +20,7 @@ export default function AccountManagementClient({isFounder}:{isFounder:boolean})
    if(d.status==="executed"||d.status==="completed"){
     const deleted=Number(d.result?.result?.deleted??d.result?.deleted??0);
     setMessage("Account deletion completed. "+deleted+" account(s) deleted. Refreshing the account list.");
-    setIds([]);setConfirmationPhrase("");await load();
+    setIds([]);setConfirmationPhrase("");await load(true);
    }else{
     setMessage("Secure approval request sent to the Founder. Open the single-use confirmation link in the Founder email to authenticate and approve deletion.");
     setIds([]);setConfirmationPhrase("");

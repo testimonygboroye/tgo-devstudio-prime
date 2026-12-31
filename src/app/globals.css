@@ -3661,3 +3661,30 @@ body {
     padding-inline: 1.15rem !important;
   }
 }
+
+
+/* Compact, consistent spacing across public-page sections and admin intros. */
+.admin-compact-intro .admin-page-description {
+  max-width: 64ch;
+  font-size: .94rem;
+  line-height: 1.6;
+}
+@media (min-width: 768px) {
+  main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.careers-page,.contact-page,.book-call-page,.team-page,.services-page,.stack-page) > section + section {
+    margin-block-start: 0 !important;
+  }
+  main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.careers-page,.contact-page,.book-call-page,.team-page,.services-page,.stack-page) > section:not(:first-child) {
+    padding-block: clamp(3.5rem, 5.5vw, 5rem) !important;
+  }
+}
+@media (max-width: 767px) {
+  .admin-compact-intro .admin-page-title { margin-top: .45rem !important; }
+  .admin-compact-intro .admin-page-description { margin-top: .55rem !important; }
+  main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.careers-page,.contact-page,.book-call-page,.team-page,.services-page,.stack-page) > section + section {
+    margin-block-start: 0 !important;
+  }
+  main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.careers-page,.contact-page,.book-call-page,.team-page,.services-page,.stack-page) > section:not(:first-child) {
+    padding-block: 2.25rem !important;
+  }
+  main :where(.home-container) { max-width: 100%; }
+}

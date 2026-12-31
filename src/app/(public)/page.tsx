@@ -191,7 +191,7 @@ export default async function HomePage() {
 
       <section className="home-proof-strip">
         <div className="home-proof-inner">
-          <div className="home-proof-intro"><span className="eyebrow-label">ONE PARTNER</span><b>From first idea<br/>to lasting impact.</b></div>
+          <div className="home-proof-intro"><span className="eyebrow-label">ONE PARTNER</span><b>From first idea{" "}to lasting impact.</b></div>
           <div className="home-proof-stat"><strong>{hero.statOneValue}</strong><span>{hero.statOneLabel}</span></div>
           <div className="home-proof-stat"><strong>{hero.statTwoValue}</strong><span>{hero.statTwoLabel}</span></div>
           <div className="home-proof-stat"><strong>{hero.statThreeValue}</strong><span>{hero.statThreeLabel}</span></div>

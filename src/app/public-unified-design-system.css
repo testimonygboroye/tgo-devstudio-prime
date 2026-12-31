@@ -125,3 +125,37 @@ main.min-h-screen.bg-\[\#080d20\] > section:not(:first-child){background:transpa
  main.public-settings-page .public-settings-header{padding:28px 0 24px}
 }
 @media(prefers-reduced-motion:reduce){main *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Final route coverage: compact header-to-content spacing on every remaining public route. */
+main:is(.faq-page,.careers-page,.contact-page,.book-call-page)>.tgo-public-art-hero{
+  margin:0!important;
+  padding-top:12px!important;
+}
+main:is(.faq-page,.careers-page,.contact-page,.book-call-page)>.tgo-public-art-hero>.tgo-public-art-hero__content{
+  padding-top:0!important;
+}
+main:is(.faq-page,.careers-page,.contact-page,.book-call-page)>.tgo-public-art-hero .home-container{
+  padding-top:0!important;
+}
+main.public-settings-page .public-settings-header{
+  padding-top:12px!important;
+}
+main.public-settings-page .public-settings-container{padding-top:0!important}
+main.public-settings-page .public-settings-header h1{margin-top:18px!important}
+main.book-call-page>.book-call-hero .home-container{
+  text-align:left!important;
+}
+main.book-call-page>.book-call-hero .home-container .mb-3{
+  justify-content:flex-start!important;
+}
+main.book-call-page>.book-call-hero .eyebrow-label{justify-content:flex-start!important}
+main.book-call-page>.book-call-hero .book-call-trust{
+  justify-content:flex-start!important;
+  text-align:left!important;
+}
+main.book-call-page>.book-call-hero h1{margin-left:0!important;margin-right:0!important}
+@media(max-width:767px){
+  main:is(.faq-page,.careers-page,.contact-page,.book-call-page)>.tgo-public-art-hero{padding-top:10px!important}
+  main.public-settings-page .public-settings-header{padding-top:10px!important}
+}

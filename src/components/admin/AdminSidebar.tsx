@@ -1,6 +1,4 @@
 "use client";
-import NextImage from "next/image";
-
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSwipeSidebar } from "@/hooks/useSwipeSidebar";
 import PlatformConfirmDialog from "@/components/shared/PlatformConfirmDialog";
@@ -150,8 +148,6 @@ export default function AdminSidebar({
   basePath,
   isFounder,
 }: AdminSidebarProps) {
-  const [logoUrl,setLogoUrl]=useState("/logo.png");
-  useEffect(()=>{let active=true;fetch("/api/public-site-settings",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active&&d.settings?.logoUrl)setLogoUrl(d.settings.logoUrl)}).catch(()=>{});return()=>{active=false}},[]);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -221,24 +217,19 @@ export default function AdminSidebar({
 
   return (
     <>
-      <div className="relative z-20 h-full w-16 shrink-0 md:w-auto">
+      <div className={`relative h-full w-16 shrink-0 md:w-auto ${isMobileOpen ? "z-[80]" : "z-20"}`}>
       <button ref={backdropRef} type="button" aria-label="Close admin navigation" onClick={() => setIsMobileOpen(false)} className={`fixed inset-0 z-[60] bg-black/60 transition-opacity duration-150 md:hidden ${isMobileOpen ? "opacity-100" : "pointer-events-none opacity-0"}`} />
       <aside ref={drawerRef}
         className={`tgo-admin-sidebar fixed inset-y-0 left-0 z-[70] flex h-dvh w-16 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-150 ease-out md:static md:z-auto md:h-full md:shrink-0 ${isMobileOpen ? "w-[min(19rem,86vw)]" : "w-16"} ${collapsed ? "md:w-20" : "md:w-72"}`}
       >
-      <div className="tgo-admin-brand flex flex-shrink-0 items-center justify-between px-5 py-5 border-b border-[var(--border-subtle)]">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-white/5 p-0.5"><NextImage src={logoUrl} alt="TGO DevStudio logo" width={32} height={32} unoptimized className="h-full w-full object-contain"/></span>
-          {!collapsed&&<span className="truncate font-mono text-xs font-semibold uppercase tracking-widest text-[var(--text-secondary)]">TGO DevStudio</span>}
-        </div>
-
+      <div className={`tgo-admin-brand flex flex-shrink-0 items-center border-b border-[var(--border-subtle)] px-2 py-4 ${collapsed ? "justify-center" : "justify-end"}`}>
         <button
           onClick={() => {
             if (window.matchMedia("(max-width: 767px)").matches) setIsMobileOpen((open) => !open);
             else setIsCollapsed((prev) => !prev);
           }}
           aria-label={isMobileOpen ? "Close sidebar" : isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] transition-colors ml-auto"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] transition-colors"
         >
           {isMobileOpen ? <ChevronLeft size={19} /> : isCollapsed ? <ChevronRight size={19} /> : <ChevronLeft size={19} />}
         </button>
@@ -313,7 +304,7 @@ export default function AdminSidebar({
         <button
           onClick={() => setLogoutConfirmOpen(true)}
           title="Log out"
-          className="flex w-full items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30 transition-all"
+          className={`flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30 transition-all ${collapsed ? "mx-auto w-11 justify-center px-0" : "w-full gap-3 px-3"}`}
         >
           <LogOut size={18} className="flex-shrink-0 text-red-400" />
           {!collapsed && <span>Log out</span>}

@@ -8,7 +8,7 @@ export default function AccountManagementClient({isFounder}:{isFounder:boolean})
  const [message,setMessage]=useState("");
  const [busy,setBusy]=useState(false);
  const [loading,setLoading]=useState(true);
- async function load(){setLoading(true);try{const r=await fetch("/api/founder/accounts",{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load accounts.");setAccounts(d.users||[])}catch(e){setMessage(e instanceof Error?e.message:"Could not load accounts.")}finally{setLoading(false)}}
+ async function load(){setLoading(true);try{const r=await fetch("/api/founder/accounts",{cache:"no-store",credentials:"same-origin"});const d=await r.json().catch(()=>({} as {error?:string;users?:Account[]}));if(!r.ok)throw new Error(d.error||`Could not load accounts (HTTP ${r.status}). The server returned no readable JSON response.`);setAccounts(d.users||[])}catch(e){setMessage(e instanceof Error?e.message:"Could not load accounts.")}finally{setLoading(false)}}
  useEffect(()=>{void load()},[]);
  const eligible=accounts.filter(a=>!a.role?.isFounderRole);
  async function request(e:React.FormEvent){
@@ -16,7 +16,7 @@ export default function AccountManagementClient({isFounder}:{isFounder:boolean})
   setBusy(true);setMessage("");
   try{
    const r=await fetch("/api/founder/operations",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"account_deletion",executeAt:new Date().toISOString(),...(isFounder?{confirmationPhrase}:{}),payload:{userIds:ids}})});
-   const d=await r.json();if(!r.ok)throw new Error(d.error||"Account deletion request failed.");
+   const d=await r.json().catch(()=>({} as {error?:string;status?:string;result?:{result?:{deleted?:number};deleted?:number}}));if(!r.ok)throw new Error(d.error||`Account deletion request failed (HTTP ${r.status}). The server returned no readable JSON response.`);
    if(d.status==="executed"||d.status==="completed"){
     const deleted=Number(d.result?.result?.deleted??d.result?.deleted??0);
     setMessage("Account deletion completed. "+deleted+" account(s) deleted. Refreshing the account list.");

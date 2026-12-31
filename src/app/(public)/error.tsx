@@ -20,6 +20,7 @@ export default function PublicError({error}:{error:Error&{digest?:string};reset:
   return(
     <main data-tgo-fallback="true" className="public-error-state">
       <img src="/images/illustrations/error-recovery.svg" alt="" aria-hidden="true" className="public-error-illustration"/>
+      <img src={copy.logoUrl || "/logo.png"} alt={copy.logoAlt || "TGO DevStudio logo"} width={72} height={72} className="mb-3 h-[72px] w-[72px] object-contain" />
       <span className="eyebrow-label">{copy.errorEyebrow}</span>
       <h1>{copy.errorHeadline}<br/><em>{copy.errorAccent}</em></h1>
       <p>{copy.errorDescription}</p>

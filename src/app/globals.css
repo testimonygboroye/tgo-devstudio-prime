@@ -3604,3 +3604,87 @@ main.min-h-screen.bg-\[\#080d20\] > section:first-child > div:first-child{paddin
 body {
   background-color: var(--bg-page);
 }
+
+
+/* Launch-readiness layout corrections: admin shell and compact public section rhythm. */
+.tgo-admin-shell #admin-scroll-area {
+  scroll-padding-top: 1rem;
+  overscroll-behavior: contain;
+}
+.tgo-admin-shell .tgo-admin-topbar {
+  margin-top: 0 !important;
+  padding-top: 1rem !important;
+  isolation: isolate;
+}
+.tgo-admin-shell .tgo-admin-main-content,
+.tgo-admin-shell .tgo-admin-main-content > :first-child {
+  scroll-margin-top: 1.25rem;
+}
+.tgo-admin-sidebar .tgo-admin-brand {
+  min-height: 4.25rem;
+}
+.tgo-admin-sidebar .tgo-admin-profile button {
+  min-height: 2.75rem;
+}
+@media (max-width: 767px) {
+  .tgo-admin-shell #admin-scroll-area {
+    padding-top: 0 !important;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom)) !important;
+  }
+  .tgo-admin-shell .tgo-admin-topbar {
+    gap: .85rem !important;
+    margin-bottom: 1.25rem !important;
+    padding-top: max(.75rem, env(safe-area-inset-top)) !important;
+    padding-bottom: .9rem !important;
+  }
+  .tgo-admin-shell .tgo-admin-topbar .tgo-admin-context-title {
+    margin-top: .35rem !important;
+    font-size: clamp(1.35rem, 5vw, 1.65rem) !important;
+    line-height: 1.15 !important;
+  }
+  .tgo-admin-sidebar .tgo-admin-profile {
+    padding: .75rem !important;
+  }
+  main.home-page > .home-section {
+    padding-block: clamp(3.25rem, 8vw, 4.25rem) !important;
+  }
+  main.home-page > .home-proof-strip {
+    padding-block: 2.5rem !important;
+  }
+  main.home-page > .home-hero {
+    padding-bottom: 3.25rem !important;
+  }
+  main.home-page > section + section {
+    margin-top: 0 !important;
+  }
+  main.home-page .home-container {
+    padding-inline: 1.15rem !important;
+  }
+}
+
+
+/* Compact, consistent spacing across public-page sections and admin intros. */
+.admin-compact-intro .admin-page-description {
+  max-width: 64ch;
+  font-size: .94rem;
+  line-height: 1.6;
+}
+@media (min-width: 768px) {
+  main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.careers-page,.contact-page,.book-call-page,.team-page,.services-page,.stack-page) > section + section {
+    margin-block-start: 0 !important;
+  }
+  main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.careers-page,.contact-page,.book-call-page,.team-page,.services-page,.stack-page) > section:not(:first-child) {
+    padding-block: clamp(3.5rem, 5.5vw, 5rem) !important;
+  }
+}
+@media (max-width: 767px) {
+  .admin-compact-intro .admin-page-title { margin-top: .45rem !important; }
+  .admin-compact-intro .admin-page-description { margin-top: .55rem !important; }
+  main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.careers-page,.contact-page,.book-call-page,.team-page,.services-page,.stack-page) > section + section {
+    margin-block-start: 0 !important;
+  }
+  main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.careers-page,.contact-page,.book-call-page,.team-page,.services-page,.stack-page) > section:not(:first-child) {
+    padding-block: 2.25rem !important;
+  }
+  main :where(.home-container) { max-width: 100%; }
+}

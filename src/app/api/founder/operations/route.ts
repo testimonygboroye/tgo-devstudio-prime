@@ -145,8 +145,17 @@ export async function POST(request: NextRequest) {
     }
     if (executeAt.getTime() <= Date.now()) {
       const { processDueOperation } = await import("@/lib/operations/runner");
-      const result = await processDueOperation(operationKey);
-      return NextResponse.json({ status: "executed", operationKey, result, notificationStatus: "best_effort" }, { status: 201 });
+      try {
+        const result = await processDueOperation(operationKey);
+        return NextResponse.json({ status: "executed", operationKey, result, notificationStatus: "best_effort" }, { status: 201 });
+      } catch (error) {
+        console.error("Immediate founder operation execution failed:", error);
+        return NextResponse.json({
+          status: "failed",
+          operationKey,
+          error: "The operation was created but execution failed. Check the operation record and server logs before retrying.",
+        }, { status: 500, headers: { "Cache-Control": "no-store" } });
+      }
     }
     return NextResponse.json({ status: "scheduled", operationKey, executeAt: executeAt.toISOString(), notificationStatus: "best_effort" }, { status: 201 });
   }

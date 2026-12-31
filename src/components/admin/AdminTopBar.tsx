@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import HelpSearchPopup from "@/components/shared/HelpSearchPopup";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { NotificationBell } from "@/components/shared/NotificationCentre";
@@ -37,6 +38,19 @@ function titleCaseSegment(value: string) {
 }
 
 export default function AdminTopBar() {
+  const [logoUrl, setLogoUrl] = useState("/logo.png");
+  const [logoAlt, setLogoAlt] = useState("TGO DevStudio logo");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/public-site-settings", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (data?.settings?.logoUrl && !controller.signal.aborted) setLogoUrl(data.settings.logoUrl);
+        if (data?.settings?.logoAlt && !controller.signal.aborted) setLogoAlt(data.settings.logoAlt);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
   const pathname = usePathname();
   const router = useRouter();
   const segments = pathname.split("/").filter(Boolean);
@@ -56,6 +70,7 @@ export default function AdminTopBar() {
     <header className="tgo-admin-topbar sticky top-0 z-40 -mx-4 -mt-6 mb-8 flex flex-col gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 pb-5 pt-6 sm:-mx-6 sm:px-6 md:-mx-10 md:px-10 sm:flex-row sm:items-center sm:justify-between">
       <PushSubscriptionSync />
       <div className="flex min-w-0 items-center gap-3">
+        <img src={logoUrl} alt={logoAlt} width={42} height={42} className="h-10 w-10 shrink-0 rounded-lg object-contain" />
         <div className="min-w-0">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5">
             {crumbs.map((crumb, index) => (

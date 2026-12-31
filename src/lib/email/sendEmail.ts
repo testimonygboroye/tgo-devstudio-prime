@@ -31,20 +31,17 @@ async function sendWithGmail({ toEmail, toName, subject, htmlContent }: SendEmai
     });
     const token = await tokenResponse.json() as Record<string, unknown>;
     if (!tokenResponse.ok || typeof token.access_token !== "string") return { success: false, error: "Gmail access token refresh failed." };
-    const profileResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
-      headers: { Authorization: "Bearer " + token.access_token }, cache: "no-store", signal: AbortSignal.timeout(12000),
-    });
-    const profile = await profileResponse.json() as { emailAddress?: string };
-    if (!profileResponse.ok || !profile.emailAddress) return { success: false, error: "Could not verify the connected Gmail sender." };
-    const safe = (value: string) => value.replace(/[\r\n]/g, " ").replace(/[<>]/g, "");
+    // Gmail messages.send sends from the authenticated mailbox. Avoid users.getProfile,
+    // which requires an extra read scope and rejects valid gmail.send-only connections.
+    const safe = (value: string) => value.replace(/[\\r\\n]/g, " ").replace(/[<>]/g, "");
     const encodedSubject = "=?UTF-8?B?" + Buffer.from(subject, "utf8").toString("base64") + "?=";
-    const mime = ["From: " + safe(profile.emailAddress), "To: " + safe(toName ? toName + " <" + toEmail + ">" : toEmail), "Subject: " + encodedSubject, "MIME-Version: 1.0", "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", htmlContent].join("\r\n");
+    const mime = ["To: " + safe(toName ? toName + " <" + toEmail + ">" : toEmail), "Subject: " + encodedSubject, "MIME-Version: 1.0", "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", htmlContent].join("\\r\\n");
     const raw = Buffer.from(mime, "utf8").toString("base64url");
     const sendResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
       method: "POST", headers: { Authorization: "Bearer " + token.access_token, "Content-Type": "application/json" },
       body: JSON.stringify({ raw }), cache: "no-store", signal: AbortSignal.timeout(15000),
     });
-    if (!sendResponse.ok) return { success: false, error: "Gmail API rejected the message (HTTP " + sendResponse.status + ")." };
+    if (!sendResponse.ok) { const detail = await sendResponse.text().catch(() => ""); return { success: false, error: "Gmail API rejected the message (HTTP " + sendResponse.status + ")." + (detail ? " " + detail.slice(0, 240) : "") }; }
     return { success: true };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Gmail delivery failed." };

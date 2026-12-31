@@ -11,7 +11,7 @@ export default function ClientEmailVerification({ token }: { token: string }) {
     if (!token) return;
     let active = true;
     fetch("/api/client/verify-email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) })
-      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Verification failed."); return data; })
+      .then(async response => { const data = await response.json().catch(() => ({} as { error?: string; message?: string })); if (!response.ok) throw new Error(data.error || `Verification failed (HTTP ${response.status}). The server returned no readable JSON response.`); return data; })
       .then(data => { if (active) { setStatus("success"); setMessage(data.message); } })
       .catch(error => { if (active) { setStatus("error"); setMessage(error instanceof Error ? error.message : "Verification failed."); } });
     return () => { active = false; };

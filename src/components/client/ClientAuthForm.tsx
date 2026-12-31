@@ -38,13 +38,13 @@ export default function ClientAuthForm({ mode, googleTempToken = "", oauthError 
     try {
       if (mode === "register") {
         const response = await fetch("/api/client/register/request-verification",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email, ...(referralCode ? { referralCode } : {})})});
-        const data = await response.json();
+        const data = await response.json().catch(() => ({} as { error?: string; message?: string; code?: string; status?: string; tempToken?: string }));
         if (!response.ok) throw new Error(data.error || "Could not send the verification link.");
         setMessage(data.message || "Check your inbox for the verification link.");
         return;
       }
       const response = await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password,audience:"client"})});
-      const data = await response.json();
+      const data = await response.json().catch(() => ({} as { error?: string; message?: string; code?: string; status?: string; tempToken?: string }));
       if (!response.ok) {
         setCanResend(data.error === "emailVerificationRequired" || data.code === "emailVerificationRequired");
         throw new Error(data.message || data.error || "Sign-in failed.");
@@ -59,7 +59,7 @@ export default function ClientAuthForm({ mode, googleTempToken = "", oauthError 
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
     try {
       const response=await fetch("/api/auth/verify-2fa",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tempToken,code:twoFactorCode,isBackupCode:backupCodeMode})});
-      const data=await response.json();
+      const data=await response.json().catch(() => ({} as { error?: string; message?: string; code?: string; status?: string; tempToken?: string }));
       if(!response.ok) throw new Error(data.message||data.error||"Authentication code was not accepted.");
       router.replace("/client/dashboard");router.refresh();
     } catch(cause) {setError(cause instanceof Error?cause.message:"Two-factor verification failed.");}
@@ -70,7 +70,7 @@ export default function ClientAuthForm({ mode, googleTempToken = "", oauthError 
     setBusy(true);setError("");setMessage("");
     try {
       const response=await fetch("/api/client/resend-verification",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email})});
-      const data=await response.json();
+      const data=await response.json().catch(() => ({} as { error?: string; message?: string; code?: string; status?: string; tempToken?: string }));
       if(!response.ok) throw new Error(data.error||"Could not resend verification.");
       setMessage(data.message||"If an unverified client account exists, a verification email has been sent.");
       setCanResend(false);

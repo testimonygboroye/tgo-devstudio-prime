@@ -31,3 +31,12 @@
 - Prime PR #215 code head [c8d1b8e](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/c8d1b8ef11dd77d3015d1ca9076f7d6b5eeae31a): CI [#52769785323](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52769785323) passed **51 suites / 220 tests**, both lint steps, TypeScript check and production build. Playwright E2E was skipped on the PR event.
 - Semgrep [#52769784932](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/52769784932) passed.
 - Final report: [2026-12-30 run 11](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/prime-ai-memory-upload-cleanup-20261230/docs/engineering/runs/2026-12-30-run11.md).
+
+
+## 2026-12-31 run 11
+
+- Fixed the account-management initial loader's React lint failure on main. [PR #220](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/220), latest head [1452a05](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/1452a0590d5e84e833bd0ffc20f75f4b5213dbbd), changes AccountManagementClient.tsx and adds AccountManagementClient.test.tsx.
+- CI #52981432818 passed unit tests and both lint steps, then failed TypeScript because the new test used jest-dom matchers whose types are not included in the repository build. The assertions were changed to standard Jest matchers. Latest CI #52981915569 was queued; Semgrep #52981915594 was in progress. No final build/Semgrep result is claimed yet.
+- Main CI #52975091910 exposed the original react-hooks/set-state-in-effect failure at AccountManagementClient.tsx:12. The fix keeps the initial loading state and uses an abortable asynchronous request; Founder approval and account deletion permissions are unchanged.
+- Dated report: [2026-12-31 run 11](https://github.com/testimonygboroye/tgo-devstudio-prime/blob/fix/prime-account-management-load-effect-20261231/docs/engineering/runs/2026-12-31-run11.md).
+- No merge, deployment, migration or production-data change.

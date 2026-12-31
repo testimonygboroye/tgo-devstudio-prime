@@ -8,8 +8,8 @@ export default function AccountManagementClient({isFounder}:{isFounder:boolean})
  const [message,setMessage]=useState("");
  const [busy,setBusy]=useState(false);
  const [loading,setLoading]=useState(true);
- async function load(){setLoading(true);try{const r=await fetch("/api/founder/accounts",{cache:"no-store",credentials:"same-origin"});const d=await r.json().catch(()=>({} as {error?:string;users?:Account[]}));if(!r.ok)throw new Error(d.error||`Could not load accounts (HTTP ${r.status}). The server returned no readable JSON response.`);setAccounts(d.users||[])}catch(e){setMessage(e instanceof Error?e.message:"Could not load accounts.")}finally{setLoading(false)}}
- useEffect(()=>{void load()},[]);
+ async function load():Promise<Account[]>{const r=await fetch("/api/founder/accounts",{cache:"no-store",credentials:"same-origin"});const d=await r.json().catch(()=>({} as {error?:string;users?:Account[]}));if(!r.ok)throw new Error(d.error||`Could not load accounts (HTTP ${r.status}). The server returned no readable JSON response.`);return d.users||[]}
+ useEffect(()=>{let active=true;load().then(users=>{if(active)setAccounts(users)}).catch(e=>{if(active)setMessage(e instanceof Error?e.message:"Could not load accounts.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
  const eligible=accounts.filter(a=>!a.role?.isFounderRole);
  async function request(e:React.FormEvent){
   e.preventDefault();if(!ids.length){setMessage("Select at least one account.");return}
@@ -20,13 +20,13 @@ export default function AccountManagementClient({isFounder}:{isFounder:boolean})
    if(d.status==="executed"||d.status==="completed"){
     const deleted=Number(d.result?.result?.deleted??d.result?.deleted??0);
     setMessage("Account deletion completed. "+deleted+" account(s) deleted. Refreshing the account list.");
-    setIds([]);setConfirmationPhrase("");await load();
+    setIds([]);setConfirmationPhrase("");setLoading(true);setAccounts(await load());
    }else{
     setMessage("Secure approval request sent to the Founder. Open the single-use confirmation link in the Founder email to authenticate and approve deletion.");
     setIds([]);setConfirmationPhrase("");
    }
   }catch(e){setMessage(e instanceof Error?e.message:"Account deletion request failed.")}
-  finally{setBusy(false)}
+  finally{setBusy(false);setLoading(false)}
  }
  return <div className="space-y-5">
   <div className="flex flex-wrap items-center gap-2"><button type="button" onClick={()=>setIds(eligible.map(a=>a._id))} className="rounded-lg border px-3 py-2 text-sm">Select all eligible</button><button type="button" onClick={()=>setIds([])} className="rounded-lg border px-3 py-2 text-sm">Clear selection</button><span className="p-2 text-sm">{ids.length} selected</span></div>

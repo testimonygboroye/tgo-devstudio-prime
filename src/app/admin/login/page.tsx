@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Image from "next/image";
+import GlobalBrandLogo from "@/components/public/GlobalBrandLogo";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import PasswordInput from "@/components/shared/PasswordInput";
@@ -96,7 +96,7 @@ function LoginForm() {
   return (
     <div className="w-full max-w-sm">
       <div className="flex justify-center">
-        <Image src="/logo.png" alt="TGO DevStudio logo" width={64} height={64} priority />
+        <GlobalBrandLogo width={64} height={64} priority className="h-16 w-16 object-contain" />
       </div>
       <p className="mt-4 text-center font-mono text-xs uppercase tracking-widest text-neutral-400">
         {isWorkforceLogin ? "TGO DevStudio Workforce Portal" : "TGO DevStudio Prime"}

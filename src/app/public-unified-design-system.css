@@ -1,0 +1,245 @@
+/* TGO public experience system — unified visual pass.
+   Shared public-site rhythm, brand palette, typography, hero hierarchy and cards.
+   Kept separate so page-level legacy rules cannot silently drift the public site. */
+
+:root {
+  --tgo-ink: #0A102A;
+  --tgo-ink-deep: #070B1B;
+  --tgo-panel: #111A35;
+  --tgo-panel-raised: #172244;
+  --tgo-violet: #5B2EE8;
+  --tgo-violet-soft: #8064F2;
+  --tgo-cyan: #2EC5F0;
+  --tgo-cyan-bright: #22D3EE;
+  --tgo-white: #F7F8FF;
+  --tgo-muted: #B7BED1;
+  --tgo-line: rgba(167, 180, 220, .17);
+  --tgo-radius: 22px;
+}
+
+html, body {
+  font-family: var(--font-body), "Satoshi", "Inter", sans-serif;
+}
+body {
+  color: var(--tgo-white);
+  background: var(--tgo-ink-deep);
+}
+body :where(h1,h2,h3,h4,h5,h6) {
+  font-family: var(--font-display), "Cabinet Grotesk", "Inter", sans-serif;
+  color: var(--tgo-white);
+  letter-spacing: -.035em;
+}
+body :where(p,li) { color: var(--tgo-muted); }
+body :where(a,button,input,textarea,select) { font-family: inherit; }
+
+/* All public routes share the same restrained navy canvas. */
+main[class*="-page"],
+main[data-tgo-fallback="true"] {
+  color: var(--tgo-white);
+  background:
+    radial-gradient(ellipse 70% 34% at 8% 0%, rgba(91,46,232,.13), transparent 72%),
+    radial-gradient(ellipse 55% 28% at 100% 12%, rgba(46,197,240,.075), transparent 74%),
+    var(--tgo-ink-deep);
+}
+main[class*="-page"] > section:not([class*="hero"]),
+main[class*="-page"] > div:not([class*="hero"]) {
+  position: relative;
+}
+
+/* Hero rhythm: eyebrow starts within 0.5 cm of the site header.
+   The content remains a composed hero, not a document-like blank gap. */
+main[class*="-page"] > [class*="-hero"],
+main[class*="-page"] > section:first-child[class*="hero"],
+main[class*="-page"] > div:first-child[class*="hero"] {
+  box-sizing: border-box;
+  min-height: clamp(390px, 59svh, 650px);
+  padding: clamp(14px, 2.1vw, 20px) 0 clamp(54px, 7vw, 88px) !important;
+  margin-top: 0 !important;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  overflow: clip;
+  background-color: var(--tgo-ink);
+  background-image:
+    radial-gradient(ellipse 55% 65% at 82% 20%, rgba(46,197,240,.10), transparent 72%),
+    radial-gradient(ellipse 55% 70% at 12% 10%, rgba(91,46,232,.17), transparent 72%),
+    linear-gradient(135deg, #0A102A 0%, #0B1230 55%, #091126 100%) !important;
+  border-bottom: 1px solid var(--tgo-line);
+}
+main[class*="-page"] > [class*="-hero"] > .home-container,
+main[class*="-page"] > section:first-child[class*="hero"] > .home-container,
+main[class*="-page"] > div:first-child[class*="hero"] > .home-container {
+  width: min(100% - 40px, 1240px);
+  margin-inline: auto;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+main[class*="-page"] [class*="-hero"] :where(h1) {
+  max-width: 980px;
+  margin: 22px 0 20px;
+  font-size: clamp(2.65rem, 7vw, 6.3rem);
+  line-height: .98;
+  font-weight: 750;
+  letter-spacing: -.065em;
+  text-wrap: balance;
+}
+main[class*="-page"] [class*="-hero"] :where(h1 em) {
+  color: var(--tgo-cyan);
+  font-style: normal;
+}
+main[class*="-page"] [class*="-hero"] :where(p) {
+  max-width: 760px;
+  margin: 0;
+  color: #C1C8D9;
+  font-size: clamp(1.05rem, 1.65vw, 1.35rem);
+  line-height: 1.72;
+}
+main[class*="-page"] [class*="-hero"] .eyebrow-label {
+  color: var(--tgo-cyan-bright);
+  font-size: .76rem;
+  font-weight: 750;
+  letter-spacing: .19em;
+}
+
+/* Consistent page section spacing and readable content widths. */
+main[class*="-page"] :where(.home-container) {
+  width: min(100% - 40px, 1240px);
+  margin-inline: auto;
+}
+main[class*="-page"] > section:not([class*="-hero"]) {
+  padding-block: clamp(54px, 7vw, 104px);
+}
+main[class*="-page"] :where(.portfolio-section-intro,.blog-index-heading,.testimonials-section-heading,.faq-section-heading,.services-section-heading,.industries-section-heading,.process-section-heading) {
+  margin-bottom: clamp(28px, 4vw, 52px);
+}
+main[class*="-page"] :where(h2) {
+  font-size: clamp(2rem, 4.5vw, 3.75rem);
+  line-height: 1.06;
+  font-weight: 720;
+  text-wrap: balance;
+}
+main[class*="-page"] :where(.eyebrow-label) { margin-bottom: 12px; }
+
+/* Cards: tangible content surfaces instead of unframed text on a background. */
+main[class*="-page"] :where(
+  .portfolio-card,.blog-index-card,.testimonials-card,.faq-fallback-card,
+  .service-card,.services-card,.industry-card,.industries-card,
+  .process-step,.process-card,.engagement-card,.package-card,
+  .tech-stack-card,.testimonial-card
+) {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--tgo-line);
+  border-radius: var(--tgo-radius);
+  background: linear-gradient(145deg, rgba(24,35,68,.96), rgba(13,21,45,.98));
+  box-shadow: 0 18px 48px rgba(0,0,0,.22);
+  transition: border-color .22s ease, transform .22s ease, background-color .22s ease;
+}
+main[class*="-page"] :where(
+  .portfolio-card,.blog-index-card,.testimonials-card,.faq-fallback-card,
+  .service-card,.services-card,.industry-card,.industries-card,
+  .process-step,.process-card,.engagement-card,.package-card,
+  .tech-stack-card,.testimonial-card
+):hover {
+  border-color: rgba(46,197,240,.48);
+  transform: translateY(-3px);
+}
+main[class*="-page"] :where(.portfolio-card-copy,.blog-index-card-copy,.testimonials-card,.faq-fallback-card) {
+  color: var(--tgo-white);
+}
+main[class*="-page"] :where(.portfolio-card-copy p,.blog-index-card-copy p,.testimonials-card p,.faq-fallback-card p) {
+  color: var(--tgo-muted);
+  line-height: 1.7;
+}
+main[class*="-page"] :where(.portfolio-grid,.blog-index-grid,.testimonials-grid,.faq-fallback-grid) {
+  gap: clamp(16px, 2.2vw, 28px);
+}
+
+/* Shared section panels and dividers; avoid the flat blue-sheet appearance. */
+main[class*="-page"] :where(.portfolio-content,.blog-index-content,.testimonials-content,.faq-content) {
+  background: transparent;
+}
+main[class*="-page"] :where(.portfolio-filters,.blog-tag-row) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+main[class*="-page"] :where(.portfolio-filters a,.blog-tag-row span) {
+  border: 1px solid var(--tgo-line);
+  border-radius: 999px;
+  padding: 9px 15px;
+  color: #D9E0F2;
+  background: rgba(20,31,61,.78);
+}
+main[class*="-page"] :where(.portfolio-filters a.is-active) {
+  border-color: rgba(46,197,240,.65);
+  color: #fff;
+  background: rgba(91,46,232,.24);
+}
+
+/* Consistent CTAs and interactive controls. */
+main[class*="-page"] :where(.btn-premium-primary) {
+  background: linear-gradient(110deg, #5B2EE8 0%, #6C3CE9 54%, #2EC5F0 100%);
+  box-shadow: 0 8px 22px rgba(91,46,232,.22);
+}
+main[class*="-page"] :where(.btn-premium-secondary) {
+  color: var(--tgo-white) !important;
+  border: 1px solid rgba(167,180,220,.27);
+  background: rgba(18,28,56,.88);
+}
+main[class*="-page"] :where(a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible) {
+  outline: 2px solid var(--tgo-cyan);
+  outline-offset: 3px;
+}
+
+/* Fallback routes use the same palette and typography without site chrome. */
+main[data-tgo-fallback="true"] {
+  min-height: min(100svh, 900px);
+  padding: clamp(28px, 7vw, 84px) 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+main[data-tgo-fallback="true"] :where(h1) {
+  max-width: 900px;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  line-height: 1;
+  margin: 20px auto;
+}
+main[data-tgo-fallback="true"] :where(p) {
+  max-width: 680px;
+  font-size: clamp(1rem, 1.8vw, 1.25rem);
+  line-height: 1.7;
+}
+main[data-tgo-fallback="true"] .public-error-illustration {
+  width: min(230px, 46vw);
+  max-height: 190px;
+  object-fit: contain;
+  margin-bottom: 24px;
+}
+@media (max-width: 767px) {
+  main[class*="-page"] > [class*="-hero"],
+  main[class*="-page"] > section:first-child[class*="hero"],
+  main[class*="-page"] > div:first-child[class*="hero"] {
+    min-height: 0;
+    padding: 16px 0 54px !important;
+    align-items: flex-start;
+  }
+  main[class*="-page"] [class*="-hero"] :where(h1) {
+    margin: 18px 0 16px;
+    font-size: clamp(2.55rem, 12vw, 4.25rem);
+    line-height: .99;
+  }
+  main[class*="-page"] [class*="-hero"] :where(p) {
+    font-size: 1.04rem;
+    line-height: 1.65;
+  }
+  main[class*="-page"] > section:not([class*="-hero"]) {
+    padding-block: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main[class*="-page"] * { transition: none !important; }
+}

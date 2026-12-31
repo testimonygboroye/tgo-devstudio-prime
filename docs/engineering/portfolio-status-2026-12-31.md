@@ -91,3 +91,8 @@ A model-visible parent notification will be attempted after the reports and cont
 - [TruVote](https://github.com/testimonygboroye/truvote-election-platform/blob/docs/engineering-status-2026-12-29-run11/docs/engineering/continuation.md)
 - [Inkorbit](https://github.com/testimonygboroye/tgo-inkorbit/blob/fix/inkorbit-chapter-translation-revisions-20261229/docs/engineering/continuation.md)
 - [Camverse](https://github.com/TGO-DevStudio/camverse/blob/fix/camverse-unused-onboarding-search-20261231/docs/engineering/continuation.md)
+
+
+## Notification delivery — 31 December 2026
+
+Attempted the required model-visible parent notification after publishing the portfolio report. The connected notification action returned HTTP 404, Action not found, before invocation. No notification was accepted and no phone push is claimed. The failure is recorded; this run did not retry the action.

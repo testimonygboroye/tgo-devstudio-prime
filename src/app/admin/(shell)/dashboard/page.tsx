@@ -24,8 +24,8 @@ export default async function AdminDashboardPage() {
   const currentRoleId = session.role._id?.toString();
 
   return (
-    <div className="tgo-admin-dashboard space-y-9 pb-10">
-      <section className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 lg:p-9">
+    <div className="tgo-admin-dashboard space-y-6 pb-10 sm:space-y-8">
+      <section className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-8 lg:p-9">
         <div className="relative flex flex-col justify-between gap-8 xl:flex-row xl:items-end">
           <div className="max-w-3xl">
             <p className="mb-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[var(--text-muted)]">

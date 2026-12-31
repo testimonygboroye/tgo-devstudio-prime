@@ -1,6 +1,6 @@
 import AdminDepartmentHub from "@/components/admin/AdminDepartmentHub";
 import { getAdminBasePath } from "@/lib/adminPath";
-import { KeyRound, ShieldCheck, ScrollText, Settings, HelpCircle, BookOpen, Zap } from "lucide-react";
+import { KeyRound, ShieldCheck, ScrollText, Settings, HelpCircle, BookOpen, Zap, Users } from "lucide-react";
 
 export default function SecurityAdministrationPage() {
   return <AdminDepartmentHub
@@ -10,6 +10,7 @@ export default function SecurityAdministrationPage() {
     description="A single place for account protection, privacy operations, governance records, administrative preferences and internal help resources."
     sections={[
       { title: "Trust & governance", description: "Protect accounts and maintain an accountable operational record.", items: [
+        { label: "Account Management", description: "Select and securely remove staff or client accounts with Founder confirmation and an auditable deletion record.", hrefSuffix: "/account-management", icon: Users },
         { label: "Security & Two-Factor Authentication", description: "Review account security, two-factor authentication and active sessions.", hrefSuffix: "/security", icon: KeyRound },
         { label: "Privacy Requests", description: "Review and process privacy, data access and deletion requests.", hrefSuffix: "/privacy-requests", icon: ShieldCheck },
         { label: "Audit Log", description: "Review the governance trail of human, AI and automated platform actions.", hrefSuffix: "/audit-log", icon: ScrollText },

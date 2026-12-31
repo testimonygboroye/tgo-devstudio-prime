@@ -108,3 +108,10 @@ Attempted the required model-visible parent notification after publishing the po
 ## Flow documentation-branch test isolation note — 31 December 2026
 
 Flow docs PR #12 Backend Tests [#52982070282](https://github.com/testimonygboroye/tgo-flow/actions/runs/52982070282) failed because workspace.test.ts attempted a real Brevo request and received HTTP 401 from the GitHub runner IP. Frontend and backend production builds passed; backend tests failed and the build step was skipped. Existing [Flow PR #2](https://github.com/testimonygboroye/tgo-flow/pull/2) already contains the isolated Brevo mock and disposable per-run MongoDB service; its previous Quality Gates run [#47535223992](https://github.com/testimonygboroye/tgo-flow/actions/runs/47535223992) passed. PR #2 remains open/unmerged, so docs PR #12 targeting main still sees the old test behavior. No runner IP was added to Brevo and no production email was sent.
+
+
+## Additional latest-run evidence — 31 December 2026
+
+- Flow docs PR #12 latest Backend Tests [#52983039304](https://github.com/testimonygboroye/tgo-flow/actions/runs/52983039304) repeated the real Brevo test call and HTTP 401 from a different ephemeral GitHub-hosted runner IP; 1 suite/6 tests failed and 2 suites/18 tests passed. Existing [PR #2](https://github.com/testimonygboroye/tgo-flow/pull/2) contains the test-only Brevo mock and disposable MongoDB isolation fix. Do not allowlist ephemeral runner IPs.
+- Airmark docs PR #9 latest Build Check [#52982844497](https://github.com/testimonygboroye/airmark-app/actions/runs/52982844497) repeated TS6059 for backend/tests/*.ts outside backend/src rootDir. PR #1 remains the existing fix and is unmerged; PR #16 passes on its stacked corrected branch.
+- Prime latest docs-head CI #52982950893 was cancelled by a subsequent docs-only commit; Semgrep #52982950809 passed. The application-code head f68624b previously passed full CI and Semgrep. A new CI is pending on the newest docs head.

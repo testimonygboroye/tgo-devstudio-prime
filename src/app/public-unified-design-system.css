@@ -1,245 +1,127 @@
-/* TGO public experience system — unified visual pass.
-   Shared public-site rhythm, brand palette, typography, hero hierarchy and cards.
-   Kept separate so page-level legacy rules cannot silently drift the public site. */
-
-:root {
-  --tgo-ink: #0A102A;
-  --tgo-ink-deep: #070B1B;
-  --tgo-panel: #111A35;
-  --tgo-panel-raised: #172244;
-  --tgo-violet: #5B2EE8;
-  --tgo-violet-soft: #8064F2;
-  --tgo-cyan: #2EC5F0;
-  --tgo-cyan-bright: #22D3EE;
-  --tgo-white: #F7F8FF;
-  --tgo-muted: #B7BED1;
-  --tgo-line: rgba(167, 180, 220, .17);
-  --tgo-radius: 22px;
+/* TGO DevStudio — public experience design system.
+   Shared rules with route-specific compositions; no forced one-layout treatment. */
+:root{
+ --tgo-navy:#0A102A;--tgo-deep:#070B1B;--tgo-surface:#101A35;--tgo-surface-2:#152243;
+ --tgo-violet:#5B2EE8;--tgo-violet-2:#6C3CE9;--tgo-cyan:#2EC5F0;--tgo-cyan-2:#22D3EE;
+ --tgo-white:#F7F8FF;--tgo-muted:#B7BED1;--tgo-line:rgba(167,180,220,.17);
+ --tgo-display:var(--font-display,"Cabinet Grotesk",sans-serif);
+ --tgo-body:var(--font-body,"Satoshi",sans-serif);
 }
-
-html, body {
-  font-family: var(--font-body), "Satoshi", "Inter", sans-serif;
+html,body{font-family:var(--tgo-body)!important}
+body{background:var(--tgo-deep);color:var(--tgo-white)}
+body :where(h1,h2,h3,h4,h5,h6){font-family:var(--tgo-display)!important;color:var(--tgo-white);font-weight:700;letter-spacing:-.04em}
+body :where(p,li){font-family:var(--tgo-body)}
+/* Shared page canvas: navy-first, with restrained violet/cyan atmosphere. */
+main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.public-settings-page,.stack-page,.team-page,.services-page),
+main.min-h-screen.bg-\[\#080d20\]{
+ color:var(--tgo-white);
+ background:
+ radial-gradient(ellipse 72% 28% at 8% 0%,rgba(91,46,232,.13),transparent 72%),
+ radial-gradient(ellipse 55% 25% at 100% 8%,rgba(46,197,240,.07),transparent 75%),
+ linear-gradient(180deg,#0A102A 0%,#080D20 52%,#070B1B 100%)!important;
 }
-body {
-  color: var(--tgo-white);
-  background: var(--tgo-ink-deep);
+/* Hero is the first visual beat after the site header: never a blank spacer. */
+main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page) > .tgo-public-art-hero,
+main.min-h-screen.bg-\[\#080d20\] > section:first-child{
+ position:relative;isolation:isolate;overflow:hidden;
+ min-height:clamp(430px,58svh,650px);
+ margin:0!important;
+ padding:12px 0 clamp(52px,6vw,82px)!important;
+ display:flex;align-items:center;
+ border-bottom:1px solid var(--tgo-line);
+ background:
+ radial-gradient(ellipse 60% 75% at 84% 18%,rgba(46,197,240,.12),transparent 72%),
+ radial-gradient(ellipse 56% 72% at 8% 12%,rgba(91,46,232,.19),transparent 74%),
+ linear-gradient(132deg,#0A102A 0%,#111638 56%,#091329 100%)!important;
 }
-body :where(h1,h2,h3,h4,h5,h6) {
-  font-family: var(--font-display), "Cabinet Grotesk", "Inter", sans-serif;
-  color: var(--tgo-white);
-  letter-spacing: -.035em;
+.tgo-public-art-hero__media{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.tgo-public-art-hero__media img{width:100%;height:100%;object-fit:cover;object-position:var(--tgo-hero-position,center);opacity:.26;filter:saturate(.78) contrast(1.04)}
+.tgo-public-art-hero__shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(7,11,27,.92),rgba(7,11,27,.68) 56%,rgba(7,11,27,.42)),linear-gradient(0deg,rgba(7,11,27,.58),transparent 45%)}
+.tgo-public-art-hero__content{width:100%;position:relative;z-index:1}
+.tgo-public-art-hero__content>.home-container,
+main.min-h-screen.bg-\[\#080d20\] > section:first-child > div{width:min(100% - 40px,1240px);margin-inline:auto;padding:0!important}
+.tgo-public-art-hero :where(h1),
+main.min-h-screen.bg-\[\#080d20\] > section:first-child h1{
+ max-width:1000px;margin:20px 0 18px!important;
+ font-family:var(--tgo-display)!important;font-size:clamp(2.8rem,6.4vw,5.8rem)!important;
+ font-weight:750!important;line-height:.99!important;letter-spacing:-.068em!important;text-wrap:balance
 }
-body :where(p,li) { color: var(--tgo-muted); }
-body :where(a,button,input,textarea,select) { font-family: inherit; }
-
-/* All public routes share the same restrained navy canvas. */
-main[class*="-page"],
-main[data-tgo-fallback="true"] {
-  color: var(--tgo-white);
-  background:
-    radial-gradient(ellipse 70% 34% at 8% 0%, rgba(91,46,232,.13), transparent 72%),
-    radial-gradient(ellipse 55% 28% at 100% 12%, rgba(46,197,240,.075), transparent 74%),
-    var(--tgo-ink-deep);
+.tgo-public-art-hero :where(h1 em){font-style:normal;color:var(--tgo-cyan)}
+.tgo-public-art-hero :where(p),
+main.min-h-screen.bg-\[\#080d20\] > section:first-child p{
+ max-width:760px;margin:0!important;color:#C1C8D9!important;
+ font:400 clamp(1.04rem,1.55vw,1.28rem)/1.72 var(--tgo-body)!important;text-wrap:pretty
 }
-main[class*="-page"] > section:not([class*="hero"]),
-main[class*="-page"] > div:not([class*="hero"]) {
-  position: relative;
+.tgo-public-art-hero .eyebrow-label,
+main.min-h-screen.bg-\[\#080d20\] > section:first-child>div>span:first-child{
+ color:var(--tgo-cyan-2)!important;font-family:var(--tgo-body)!important;font-size:.76rem!important;font-weight:750!important;letter-spacing:.18em!important
 }
-
-/* Hero rhythm: eyebrow starts within 0.5 cm of the site header.
-   The content remains a composed hero, not a document-like blank gap. */
-main[class*="-page"] > [class*="-hero"],
-main[class*="-page"] > section:first-child[class*="hero"],
-main[class*="-page"] > div:first-child[class*="hero"] {
-  box-sizing: border-box;
-  min-height: clamp(390px, 59svh, 650px);
-  padding: clamp(14px, 2.1vw, 20px) 0 clamp(54px, 7vw, 88px) !important;
-  margin-top: 0 !important;
-  display: flex;
-  align-items: center;
-  isolation: isolate;
-  overflow: clip;
-  background-color: var(--tgo-ink);
-  background-image:
-    radial-gradient(ellipse 55% 65% at 82% 20%, rgba(46,197,240,.10), transparent 72%),
-    radial-gradient(ellipse 55% 70% at 12% 10%, rgba(91,46,232,.17), transparent 72%),
-    linear-gradient(135deg, #0A102A 0%, #0B1230 55%, #091126 100%) !important;
-  border-bottom: 1px solid var(--tgo-line);
+.tgo-public-art-hero .eyebrow-label:before{background:var(--tgo-cyan)}
+/* A deliberate visual rhythm below each hero; individual content structures remain intact. */
+main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page,.public-settings-page,.stack-page,.team-page) :where(.home-container){width:min(100% - 40px,1240px);margin-inline:auto}
+main:is(.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page) > section:not(.tgo-public-art-hero){padding-block:clamp(54px,7vw,96px)}
+main :where(.industries-intro,.process-intro,.portfolio-section-intro,.blog-index-heading,.testimonials-section-heading,.faq-section-heading,.engagement-intro,.about-section-intro){margin-bottom:clamp(26px,4vw,48px)}
+main :where(.industries-intro h2,.process-intro h2,.portfolio-section-intro h2,.blog-index-heading h2,.testimonials-section-heading h2,.faq-section-heading h2,.engagement-intro h2,.about-section-intro h2){font-size:clamp(2rem,4.5vw,3.65rem);line-height:1.06;font-weight:720;letter-spacing:-.05em}
+main :where(.industries-intro p,.process-intro p,.portfolio-section-intro p,.blog-index-heading p,.testimonials-section-heading p,.faq-section-heading p,.engagement-intro p){color:var(--tgo-muted);font-size:1.04rem;line-height:1.75}
+/* Distinctive content cards, not text floating on a flat page. */
+main :where(.industry-card,.process-step-card,.portfolio-card,.blog-index-card,.testimonials-card,.faq-fallback-card,.engagement-card,.about-principle-card,.about-founder-card,.about-why-panel,.public-settings-panel,.service-card,.services-card,.package-card){
+ border:1px solid var(--tgo-line);border-radius:22px;
+ background:linear-gradient(145deg,rgba(23,34,67,.96),rgba(12,20,43,.98));
+ box-shadow:0 18px 46px rgba(0,0,0,.20);
 }
-main[class*="-page"] > [class*="-hero"] > .home-container,
-main[class*="-page"] > section:first-child[class*="hero"] > .home-container,
-main[class*="-page"] > div:first-child[class*="hero"] > .home-container {
-  width: min(100% - 40px, 1240px);
-  margin-inline: auto;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
+main :where(.industry-card,.engagement-card){padding:clamp(22px,2.7vw,34px)}
+main :where(.industry-card h3,.engagement-card h3,.process-step-content h3){font-size:1.35rem;line-height:1.2;font-weight:720}
+main :where(.industry-card p,.engagement-card p,.process-step-content p,.faq-fallback-card p){color:var(--tgo-muted);line-height:1.72}
+main :where(.industry-card-top>span,.engagement-card-top>span,.process-step-icon){display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(46,197,240,.2);border-radius:15px;color:var(--tgo-cyan);background:linear-gradient(145deg,rgba(91,46,232,.2),rgba(46,197,240,.08))}
+main :where(.industry-card ul,.engagement-card ul){margin-top:20px;display:grid;gap:10px}
+main :where(.industry-card li,.engagement-card li){color:#D6DCEC;line-height:1.55}
+main :where(.process-step-card){padding:clamp(22px,3vw,38px)}
+main :where(.portfolio-card,.blog-index-card,.testimonials-card){overflow:hidden;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+main :where(.portfolio-card,.blog-index-card,.testimonials-card):hover{transform:translateY(-4px);border-color:rgba(46,197,240,.42);box-shadow:0 24px 54px rgba(0,0,0,.28)}
+main :where(.portfolio-card-copy,.blog-index-card-copy){padding:22px}
+main :where(.portfolio-card-copy h2,.blog-index-card-copy h2){font-size:1.35rem;line-height:1.2}
+main :where(.portfolio-card-copy p,.blog-index-card-copy p,.testimonials-card p){color:var(--tgo-muted);line-height:1.7}
+main :where(.portfolio-filters a,.blog-tag-row span){border:1px solid var(--tgo-line);border-radius:999px;padding:9px 15px;background:rgba(18,29,58,.78);color:#DCE3F3}
+main :where(.portfolio-filters a.is-active){border-color:rgba(46,197,240,.6);background:rgba(91,46,232,.24);color:white}
+main :where(.faq-accordion-list>*,.testimonials-form-shell,.public-settings-panel){border:1px solid var(--tgo-line);border-radius:20px;background:linear-gradient(145deg,rgba(23,34,67,.94),rgba(12,20,43,.98))}
+main :where(.faq-accordion-list>*){margin-bottom:12px}
+main :where(.services-bottom-cta,.industries-cta,.process-bottom-cta,.faq-bottom,.engagement-cta,.about-bottom-cta,.testimonials-submit){position:relative;overflow:hidden;border-top:1px solid var(--tgo-line);background:radial-gradient(ellipse at 15% 0%,rgba(91,46,232,.18),transparent 58%),radial-gradient(ellipse at 90% 40%,rgba(46,197,240,.10),transparent 55%),#0B1230}
+main :where(.services-bottom-cta,.industries-cta,.process-bottom-cta,.faq-bottom,.engagement-cta,.about-bottom-cta) .home-container{padding-block:clamp(56px,7vw,94px)}
+main :where(.btn-premium-primary){background:linear-gradient(110deg,#5B2EE8,#6C3CE9 55%,#2EC5F0)!important;box-shadow:0 10px 26px rgba(91,46,232,.22)}
+main :where(.btn-premium-secondary){border:1px solid rgba(167,180,220,.26);background:rgba(18,28,56,.9);color:var(--tgo-white)!important}
+main :where(a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible){outline:2px solid var(--tgo-cyan);outline-offset:3px}
+/* About and home have their own visual compositions, sharing typography and palette. */
+main.about-page>.about-hero{min-height:clamp(440px,60svh,680px);padding:14px 0 70px!important}
+main.about-page .about-hero-inner{width:min(100% - 40px,1240px);margin-inline:auto}
+main.about-page .about-hero-inner h1{font-size:clamp(2.8rem,6.4vw,5.8rem);line-height:.99;letter-spacing:-.068em}
+main.about-page .about-hero-inner p{max-width:700px;color:#C1C8D9;line-height:1.75}
+main.about-page .about-hero-art{filter:none}
+main.about-page :where(.about-story-section,.about-why-section,.about-principles-section,.about-founder-section){padding-block:clamp(54px,7vw,96px)}
+/* Utility and editorial routes use the same type scale without forcing marketing cards. */
+main.public-settings-page{padding:0 0 72px}
+main.public-settings-page .public-settings-container{padding-top:12px!important}
+main.public-settings-page .public-settings-header{padding:clamp(34px,5vw,64px) 0 36px}
+main.public-settings-page .public-settings-header h1{font-size:clamp(2.7rem,6vw,5rem);line-height:1;letter-spacing:-.065em}
+main.public-settings-page .public-settings-panel{padding:clamp(20px,3vw,34px)}
+main.public-settings-page .public-settings-panel-heading h2{font-size:clamp(1.7rem,3vw,2.5rem)}
+main.stack-page{padding-top:12px!important}
+main :where(.prose){font-family:var(--tgo-body);color:var(--tgo-muted)}
+main :where(.prose h1,.prose h2,.prose h3,.prose h4){font-family:var(--tgo-display)!important;color:var(--tgo-white);font-weight:700}
+/* Standalone catalogue pages had oversized 4rem top padding in Tailwind utilities. */
+main.min-h-screen.bg-\[\#080d20\] > section:first-child{padding-top:12px!important}
+main.min-h-screen.bg-\[\#080d20\] > section:first-child>div{padding-top:0!important;padding-bottom:clamp(48px,6vw,76px)!important}
+main.min-h-screen.bg-\[\#080d20\] > section:first-child h1{font-size:clamp(2.7rem,6vw,5.4rem)!important;line-height:1!important;letter-spacing:-.065em!important}
+main.min-h-screen.bg-\[\#080d20\] > section:first-child p{font-size:clamp(1.03rem,1.5vw,1.22rem)!important}
+main.min-h-screen.bg-\[\#080d20\] > section:not(:first-child){background:transparent}
+@media(max-width:767px){
+ main:is(.about-page,.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page) > .tgo-public-art-hero,
+ main.min-h-screen.bg-\[\#080d20\] > section:first-child{min-height:0;padding:12px 0 48px!important;align-items:flex-start}
+ .tgo-public-art-hero__content>.home-container,
+ main.min-h-screen.bg-\[\#080d20\] > section:first-child>div{width:calc(100% - 36px)}
+ .tgo-public-art-hero :where(h1),main.min-h-screen.bg-\[\#080d20\] > section:first-child h1{margin:18px 0 16px!important;font-size:clamp(2.55rem,11.5vw,4.25rem)!important;line-height:1.01!important;letter-spacing:-.07em!important}
+ .tgo-public-art-hero :where(p),main.min-h-screen.bg-\[\#080d20\] > section:first-child p{font-size:1.04rem!important;line-height:1.68!important}
+ main:is(.industries-page,.process-page,.portfolio-page,.blog-index-page,.testimonials-page,.faq-page,.engagement-page)>section:not(.tgo-public-art-hero){padding-block:50px}
+ main :where(.portfolio-card-copy,.blog-index-card-copy){padding:18px}
+ main.public-settings-page .public-settings-header{padding:28px 0 24px}
 }
-main[class*="-page"] [class*="-hero"] :where(h1) {
-  max-width: 980px;
-  margin: 22px 0 20px;
-  font-size: clamp(2.65rem, 7vw, 6.3rem);
-  line-height: .98;
-  font-weight: 750;
-  letter-spacing: -.065em;
-  text-wrap: balance;
-}
-main[class*="-page"] [class*="-hero"] :where(h1 em) {
-  color: var(--tgo-cyan);
-  font-style: normal;
-}
-main[class*="-page"] [class*="-hero"] :where(p) {
-  max-width: 760px;
-  margin: 0;
-  color: #C1C8D9;
-  font-size: clamp(1.05rem, 1.65vw, 1.35rem);
-  line-height: 1.72;
-}
-main[class*="-page"] [class*="-hero"] .eyebrow-label {
-  color: var(--tgo-cyan-bright);
-  font-size: .76rem;
-  font-weight: 750;
-  letter-spacing: .19em;
-}
-
-/* Consistent page section spacing and readable content widths. */
-main[class*="-page"] :where(.home-container) {
-  width: min(100% - 40px, 1240px);
-  margin-inline: auto;
-}
-main[class*="-page"] > section:not([class*="-hero"]) {
-  padding-block: clamp(54px, 7vw, 104px);
-}
-main[class*="-page"] :where(.portfolio-section-intro,.blog-index-heading,.testimonials-section-heading,.faq-section-heading,.services-section-heading,.industries-section-heading,.process-section-heading) {
-  margin-bottom: clamp(28px, 4vw, 52px);
-}
-main[class*="-page"] :where(h2) {
-  font-size: clamp(2rem, 4.5vw, 3.75rem);
-  line-height: 1.06;
-  font-weight: 720;
-  text-wrap: balance;
-}
-main[class*="-page"] :where(.eyebrow-label) { margin-bottom: 12px; }
-
-/* Cards: tangible content surfaces instead of unframed text on a background. */
-main[class*="-page"] :where(
-  .portfolio-card,.blog-index-card,.testimonials-card,.faq-fallback-card,
-  .service-card,.services-card,.industry-card,.industries-card,
-  .process-step,.process-card,.engagement-card,.package-card,
-  .tech-stack-card,.testimonial-card
-) {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--tgo-line);
-  border-radius: var(--tgo-radius);
-  background: linear-gradient(145deg, rgba(24,35,68,.96), rgba(13,21,45,.98));
-  box-shadow: 0 18px 48px rgba(0,0,0,.22);
-  transition: border-color .22s ease, transform .22s ease, background-color .22s ease;
-}
-main[class*="-page"] :where(
-  .portfolio-card,.blog-index-card,.testimonials-card,.faq-fallback-card,
-  .service-card,.services-card,.industry-card,.industries-card,
-  .process-step,.process-card,.engagement-card,.package-card,
-  .tech-stack-card,.testimonial-card
-):hover {
-  border-color: rgba(46,197,240,.48);
-  transform: translateY(-3px);
-}
-main[class*="-page"] :where(.portfolio-card-copy,.blog-index-card-copy,.testimonials-card,.faq-fallback-card) {
-  color: var(--tgo-white);
-}
-main[class*="-page"] :where(.portfolio-card-copy p,.blog-index-card-copy p,.testimonials-card p,.faq-fallback-card p) {
-  color: var(--tgo-muted);
-  line-height: 1.7;
-}
-main[class*="-page"] :where(.portfolio-grid,.blog-index-grid,.testimonials-grid,.faq-fallback-grid) {
-  gap: clamp(16px, 2.2vw, 28px);
-}
-
-/* Shared section panels and dividers; avoid the flat blue-sheet appearance. */
-main[class*="-page"] :where(.portfolio-content,.blog-index-content,.testimonials-content,.faq-content) {
-  background: transparent;
-}
-main[class*="-page"] :where(.portfolio-filters,.blog-tag-row) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-main[class*="-page"] :where(.portfolio-filters a,.blog-tag-row span) {
-  border: 1px solid var(--tgo-line);
-  border-radius: 999px;
-  padding: 9px 15px;
-  color: #D9E0F2;
-  background: rgba(20,31,61,.78);
-}
-main[class*="-page"] :where(.portfolio-filters a.is-active) {
-  border-color: rgba(46,197,240,.65);
-  color: #fff;
-  background: rgba(91,46,232,.24);
-}
-
-/* Consistent CTAs and interactive controls. */
-main[class*="-page"] :where(.btn-premium-primary) {
-  background: linear-gradient(110deg, #5B2EE8 0%, #6C3CE9 54%, #2EC5F0 100%);
-  box-shadow: 0 8px 22px rgba(91,46,232,.22);
-}
-main[class*="-page"] :where(.btn-premium-secondary) {
-  color: var(--tgo-white) !important;
-  border: 1px solid rgba(167,180,220,.27);
-  background: rgba(18,28,56,.88);
-}
-main[class*="-page"] :where(a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible) {
-  outline: 2px solid var(--tgo-cyan);
-  outline-offset: 3px;
-}
-
-/* Fallback routes use the same palette and typography without site chrome. */
-main[data-tgo-fallback="true"] {
-  min-height: min(100svh, 900px);
-  padding: clamp(28px, 7vw, 84px) 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-main[data-tgo-fallback="true"] :where(h1) {
-  max-width: 900px;
-  font-size: clamp(2.5rem, 7vw, 5rem);
-  line-height: 1;
-  margin: 20px auto;
-}
-main[data-tgo-fallback="true"] :where(p) {
-  max-width: 680px;
-  font-size: clamp(1rem, 1.8vw, 1.25rem);
-  line-height: 1.7;
-}
-main[data-tgo-fallback="true"] .public-error-illustration {
-  width: min(230px, 46vw);
-  max-height: 190px;
-  object-fit: contain;
-  margin-bottom: 24px;
-}
-@media (max-width: 767px) {
-  main[class*="-page"] > [class*="-hero"],
-  main[class*="-page"] > section:first-child[class*="hero"],
-  main[class*="-page"] > div:first-child[class*="hero"] {
-    min-height: 0;
-    padding: 16px 0 54px !important;
-    align-items: flex-start;
-  }
-  main[class*="-page"] [class*="-hero"] :where(h1) {
-    margin: 18px 0 16px;
-    font-size: clamp(2.55rem, 12vw, 4.25rem);
-    line-height: .99;
-  }
-  main[class*="-page"] [class*="-hero"] :where(p) {
-    font-size: 1.04rem;
-    line-height: 1.65;
-  }
-  main[class*="-page"] > section:not([class*="-hero"]) {
-    padding-block: 52px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  main[class*="-page"] * { transition: none !important; }
-}
+@media(prefers-reduced-motion:reduce){main *{scroll-behavior:auto!important;transition:none!important}}

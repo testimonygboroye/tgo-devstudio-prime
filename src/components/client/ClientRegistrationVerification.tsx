@@ -16,8 +16,8 @@ export default function ClientRegistrationVerification({ token }: { token: strin
           method: "POST", headers: { "Content-Type": "application/json" },
           credentials: "same-origin", cache: "no-store", body: JSON.stringify({ token }),
         });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Email verification failed.");
+        const data = await response.json().catch(() => ({} as { error?: string }));
+        if (!response.ok) throw new Error(data.error || `Email verification failed (HTTP ${response.status}). The server returned no readable JSON response.`);
         if (active) router.replace("/client/register/complete");
       } catch (cause) {
         if (active) { setError(cause instanceof Error ? cause.message : "Email verification failed."); setStatus("error"); }

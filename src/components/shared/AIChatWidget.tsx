@@ -115,7 +115,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
       const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, currentPage: pathname }) });
       const data = await response.json();
       if (!response.ok) {
-        if(data.retryMessageId){setMessages(current=>current.map(item=>item.messageId.startsWith("pending-")?{...item,messageId:data.retryMessageId,retryState:"pending"}:item));setError("Your message is saved. TGO will retry automatically when an AI provider becomes available.");setShowSupportAction(false);return;}
+        if(data.retryMessageId){setMessages(current=>current.map(item=>item.messageId===messageId?{...item,messageId:data.retryMessageId,retryState:"pending"}:item));setError("Your message is saved. TGO will retry automatically when an AI provider becomes available.");setShowSupportAction(false);return;}
         throw new Error(data.message || "The assistant could not answer.");
       }
       setMessages((current) => [...current.map(item=>item.messageId===messageId?{...item,messageId:data.userMessageId||messageId,retryState:"completed" as const}:item), { ...data.message, sources: data.sources || [] }]);

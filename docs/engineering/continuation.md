@@ -71,3 +71,9 @@ Attempted the required model-visible parent notification after publishing the po
 - Main CI [#53140741611](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/53140741611) and Semgrep [#53140741643](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/53140741643) passed. PR #220's last observed checks passed on earlier head [8487b25f](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/8487b25f); current documentation head [263b9026](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/263b90262b4dfc0753bd92acc8c027f94ae31127) has no fresh CI run in the latest listing.
 - No new application code was needed. PR #220 remains open/draft and unmerged; reconcile its branch with current main before merge.
 - Report: [2027-01-01 run 13](./runs/2027-01-01-run13.md). No deployment or production-data change.
+
+
+## Notification delivery
+
+- Attempted the required model-visible parent notification after publishing the portfolio and per-repository reports.
+- The available notification action returned `HTTP 404 — Action not found` before invocation. No notification was accepted; no phone push is claimed. The delivery failure is an automation integration blocker, not a repository or CI failure.

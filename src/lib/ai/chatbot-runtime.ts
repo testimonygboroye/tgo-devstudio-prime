@@ -284,7 +284,7 @@ export async function handleAIChat(request:NextRequest,scope:Scope,method:"GET"|
  const body=await request.json().catch(()=>null) as null|Record<string,unknown>;
  const question=String(body?.message||"").trim();
  const currentPage=String(body?.currentPage||"").slice(0,200).replace(/[?#].*$/,"");
- if(question.length<2||question.length>20000)return attachPublicCookie(json({message:"Enter a message between 2 and 2,000 characters."},400),scope,token);
+ if(question.length<2||question.length>20000)return attachPublicCookie(json({message:"Enter a message between 2 and 20,000 characters."},400),scope,token);
  const today=dayKey();if(row.dailyDate!==today){row.dailyDate=today;row.dailyRequests=0;row.dailyTokens=0;}
  if(row.dailyRequests>=40||row.dailyTokens>=30000)return attachPublicCookie(json({message:"This assistant has reached its daily usage allowance. Please try again tomorrow or contact the TGO team."},429),scope,token);
 

@@ -59,3 +59,11 @@ Per-project reports:
 - Camverse PR #29 head [cee129fe](https://github.com/TGO-DevStudio/camverse/commit/cee129fede15c3de30ffa7f2b96d080df2a6053f): previous report head passed #53157987134; latest continuation-only head has pending run [#53158360088](https://github.com/TGO-DevStudio/camverse/actions/runs/53158360088).
 - TruVote docs PR #8 has no workflow run on its branch; PR #1's code/quality branch passed #53156023552.
 - These are documentation/continuation commits after the verified application-code heads. Do not treat pending/queued runs as completed.
+
+
+## Follow-up implementation — clean current-main port
+
+- The old [PR #220](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/220) is marked `dirty`/unmergeable against current main. Rather than blindly updating or merging it, ported the account-management request fix onto a fresh branch from current main and opened [PR #225](https://github.com/testimonygboroye/tgo-devstudio-prime/pull/225).
+- Code [d139df0d](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/d139df0decf0c6492b55a012c0c7bebcc6a5ac78) adds an abortable account-list fetch while preserving no-store/same-origin requests and the existing HTTP error detail. Tests [b53a3936](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/b53a39362ca2b28ab4ff99b3b2b1396de7a65752) cover successful loading and recoverable network failure; [7a8d50b8](https://github.com/testimonygboroye/tgo-devstudio-prime/commit/7a8d50b8b0a20c229b9a748f6d304eaec5115c6d) adds an unmount-aborts-request regression test.
+- PR #225 CI [#53158572081](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/53158572081) and Semgrep [#53158572197](https://github.com/testimonygboroye/tgo-devstudio-prime/actions/runs/53158572197) were running on the preceding code/test head when checked; the newest test commit 7a8d50b8 had no completed run yet.
+- PR #220 remains open/draft but is superseded for code review by PR #225; no merge or deployment was performed. Keep both branches intact until PR #225 checks complete, then close the stale PR #220 if the clean port is verified.

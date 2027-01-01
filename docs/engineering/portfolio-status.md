@@ -193,3 +193,11 @@ Flow docs PR #12 Backend Tests [#52982070282](https://github.com/testimonygboroy
 - Flow main-based docs CI still fails because workspace integration tests reach real Brevo; PR #2 contains the test mock. Airmark main-based docs CI still fails TS6059; PR #1 contains the Jest rootDir correction. TruVote's latest no-step failure remains unconfirmed; GitHub status was green on 1 Jan. Camverse CI #52983333732 passed; Phase 0 continues.
 - Individual reports and continuation commits are linked in the dated report. No merges, deployments, migrations, production-data changes, secret changes or paid purchases. Camverse deployment remains blueprint-gated.
 - Notification delivery will be attempted after final CI checks; no delivery claim until accepted.
+
+
+## 2027-01-01 follow-up — current-head verification and security fixes
+
+- Current Prime PR #220 passed CI #52983496986 and Semgrep #52983497021. Flow PR #2 passed Quality Gates #53154499414. Airmark PR #1 passed Build Check #53154506524. TruVote PR #1 passed Quality Gates #53155798036 after TOTP atomic update type-safety fixes. Camverse PR #28 passed CI #53154574064; Phase 0 remains incomplete and deployment remains blueprint-gated.
+- Inkorbit PR #65 passed full Quality Gate #53155849680 and duplicate #53155845292 (23/23 checks + production build). It fixes Flutterwave fractional minor-unit acceptance and a reproduced cross-account offline manuscript exposure; private Writing Studio HTML is no longer service-worker cached.
+- Inkorbit PR #64 is stacked on PR #65 and contains the schema-v3 backup identity fix. Fresh full gate #53156161529 was pending. The 751/750 source/persisted mismatch remains fail-closed and the exact source collection is not yet confirmed.
+- Updated per-project reports and continuation logs are linked in [portfolio-status-2027-01-01.md](./portfolio-status-2027-01-01.md). No merges, deployments, migrations, production-data changes, secrets or paid purchases.

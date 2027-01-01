@@ -49,3 +49,13 @@ Per-project reports:
 - TruVote PR #1 quality gate [#53156023552](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/53156023552) passed. PR #7 remains without a current-head gate.
 - Prime PR #220's current branch is still marked `dirty`/unmergeable against main; it needs a careful refresh/reconciliation, not a blind merge.
 - The model-visible parent notification was attempted but the notification action returned `HTTP 404 — Action not found`; no notification was accepted.
+
+
+## Review-branch head status at close of run
+
+- Flow PR #2 head [fafe77f0](https://github.com/testimonygboroye/tgo-flow/commit/fafe77f05af19b6440be7a1a527587485ab5ae5e): previous report head passed #53158031920; the final continuation-only commit has a queued run [#53158351825](https://github.com/testimonygboroye/tgo-flow/actions/runs/53158351825).
+- Airmark PR #9 head [a640b6d4](https://github.com/testimonygboroye/airmark-app/commit/a640b6d41fb8471b95ed0c7951b73606f724bc82): last completed run #53158047894 reproduced TS6059; the latest continuation-only head has queued run [#53158341238](https://github.com/testimonygboroye/airmark-app/actions/runs/53158341238).
+- Inkorbit PR #64 head [b8010a4a](https://github.com/testimonygboroye/tgo-inkorbit/commit/b8010a4ad69cacdf3108c778bc0c6cfc77010105): previous report head passed #53158066258; latest continuation-only head has pending run [#53158354844](https://github.com/testimonygboroye/tgo-inkorbit/actions/runs/53158354844).
+- Camverse PR #29 head [cee129fe](https://github.com/TGO-DevStudio/camverse/commit/cee129fede15c3de30ffa7f2b96d080df2a6053f): previous report head passed #53157987134; latest continuation-only head has pending run [#53158360088](https://github.com/TGO-DevStudio/camverse/actions/runs/53158360088).
+- TruVote docs PR #8 has no workflow run on its branch; PR #1's code/quality branch passed #53156023552.
+- These are documentation/continuation commits after the verified application-code heads. Do not treat pending/queued runs as completed.

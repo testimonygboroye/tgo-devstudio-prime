@@ -21,6 +21,11 @@ import {
   Megaphone,
   Search,
   Eye,
+  ChartNoAxesCombined,
+  Rocket,
+  CalendarClock,
+  Globe2,
+  LockKeyhole,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -43,7 +48,7 @@ const NAV_GROUPS = [
     { label: "AI Command Centre", hrefSuffix: "/ai-workforce", icon: Bot, badgeKey: null },
   ]},
   { title: "Growth & Marketing", items: [
-    { label: "Growth & Marketing", hrefSuffix: "/growth-marketing", icon: Megaphone, badgeKey: null },
+    { label: "Growth & Marketing", hrefSuffix: "/growth-marketing", icon: ChartNoAxesCombined, badgeKey: null },
   ]},
   { title: "Sales & Client Relations", items: [
     { label: "Sales & Client Relations", hrefSuffix: "/sales-client-relations", icon: Contact, badgeKey: null },
@@ -59,14 +64,14 @@ const NAV_GROUPS = [
     { label: "Integration Centre", hrefSuffix: "/integrations", icon: PlugZap, badgeKey: null },
   ]},
   { title: "Website & Creative Studio", items: [
-    { label: "Prelaunch Control", hrefSuffix: "/prelaunch", icon: Megaphone, badgeKey: null },
+    { label: "Prelaunch Control", hrefSuffix: "/prelaunch", icon: Rocket, badgeKey: null },
     { label: "Website Access Control", hrefSuffix: "/website-access", icon: ShieldCheck, badgeKey: null },
-    { label: "Scheduled Access Operations", hrefSuffix: "/website-access/scheduled", icon: Network, badgeKey: null },
-    { label: "Domain Routing", hrefSuffix: "/host-routing", icon: PlugZap, badgeKey: null },
+    { label: "Scheduled Access Operations", hrefSuffix: "/website-access/scheduled", icon: CalendarClock, badgeKey: null },
+    { label: "Domain Routing", hrefSuffix: "/host-routing", icon: Globe2, badgeKey: null },
     { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
   ]},
   { title: "Security, Compliance & Administration", items: [
-    { label: "Security & Administration", hrefSuffix: "/security-administration", icon: ShieldCheck, badgeKey: null },
+    { label: "Security & Administration", hrefSuffix: "/security-administration", icon: LockKeyhole, badgeKey: null },
   ]},
 ] as const;
 
@@ -258,7 +263,7 @@ export default function AdminSidebar({
           </div>
         ) : visibleGroups.map((group) => {
           return (
-            <details key={group.title} open={group.title === "Website & Creative Studio" || group.items.some((item) => pathname === resolveNavHref(item) || pathname.startsWith(resolveNavHref(item) + "/"))} className="group/nav mb-2">
+            <details key={group.title} {...(group.title === "Website & Creative Studio" ? {} : { open: group.items.some((item) => pathname === resolveNavHref(item) || pathname.startsWith(resolveNavHref(item) + "/")) })} className="group/nav mb-2">
               <summary title={group.title} className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">
                 <span>{group.title}</span><ChevronRight size={14} className="transition-transform group-open/nav:rotate-90"/>
               </summary>

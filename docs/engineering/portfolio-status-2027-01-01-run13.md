@@ -32,3 +32,9 @@ Per-project reports:
 - Camverse PR #29 corrected application-code head [4ff1583e](https://github.com/TGO-DevStudio/camverse/commit/4ff1583e483dd92d90a4cbc99997c51143e4a9b7) passed both client and server jobs in [#53157634472](https://github.com/TGO-DevStudio/camverse/actions/runs/53157634472). Newer report-only head [1d778acc](https://github.com/TGO-DevStudio/camverse/commit/1d778acc6afcd7449fa63daed209e7a915f701ef) has fresh CI pending/in progress.
 - TruVote PR #1 current quality gate [#53156023552](https://github.com/testimonygboroye/truvote-election-platform/actions/runs/53156023552) passed; earlier runner restriction is no longer current.
 - GitHub Status [official page](https://www.githubstatus.com/) reports all systems operational and no incident on 2027-01-01. The Actions runner-start-delay incident was resolved 2026-12-31 at 00:19 UTC.
+
+
+## Notification delivery
+
+- Attempted the required model-visible parent notification after publishing the portfolio and per-repository reports.
+- The available notification action returned `HTTP 404 — Action not found` before invocation. No notification was accepted; no phone push is claimed. The delivery failure is an automation integration blocker, not a repository or CI failure.

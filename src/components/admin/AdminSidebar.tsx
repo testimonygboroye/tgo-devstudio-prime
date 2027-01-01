@@ -18,7 +18,6 @@ import {
   ChevronLeft,
   ChevronRight,
   PlugZap,
-  Megaphone,
   Search,
   Eye,
   ChartNoAxesCombined,

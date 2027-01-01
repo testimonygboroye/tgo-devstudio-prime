@@ -151,7 +151,10 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
     requestController.current?.abort();
     requestController.current = null;
     setBusy(false);
+    const restoreTarget = target;
+    suppressFocusRef.current = restoreTarget;
     setTarget(null);
+    if (restoreTarget?.isConnected) window.requestAnimationFrame(() => restoreTarget.focus({ preventScroll: true }));
     setNotice("");
     setQualityFeedback(null);
     setReviewedText("");

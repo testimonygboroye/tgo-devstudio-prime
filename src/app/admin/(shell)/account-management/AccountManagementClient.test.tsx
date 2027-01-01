@@ -35,6 +35,20 @@ describe("AccountManagementClient", () => {
     );
   });
 
+
+  it("aborts the account-list request when the component unmounts", () => {
+    let requestSignal: AbortSignal | undefined;
+    fetchMock.mockImplementation((_url: string, options?: RequestInit) => {
+      requestSignal = options?.signal as AbortSignal | undefined;
+      return new Promise(() => {});
+    });
+
+    const { unmount } = render(<AccountManagementClient isFounder={false} />);
+    unmount();
+
+    expect(requestSignal?.aborted).toBe(true);
+  });
+
   it("shows a recoverable error when the account list cannot be loaded", async () => {
     fetchMock.mockRejectedValue(new Error("Temporary network failure"));
 

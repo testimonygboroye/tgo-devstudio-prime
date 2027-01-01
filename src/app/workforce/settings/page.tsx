@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/lib/db";
 import EmployeeProfile from "@/models/EmployeeProfile";
 import ScrollNavigationSettings from "@/components/settings/ScrollNavigationSettings";
 import InstallPortalApp from "@/components/shared/InstallPortalApp";
+import ThemeAndLanguageSettings from "@/components/shared/ThemeAndLanguageSettings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Workforce Settings | TGO DevStudio" };
@@ -29,6 +30,7 @@ export default async function WorkforceSettingsPage() {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">Workspace settings</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">Configure the navigation experience and installable workforce workspace on this device.</p>
       </header>
+      <ThemeAndLanguageSettings mode="theme"/>
       <ScrollNavigationSettings
         portal="workforce" canEdit={true}
         title="Workforce portal scroll speed"

@@ -48,7 +48,7 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
   const [reviewedText, setReviewedText] = useState("");
   const [refinementPrompt, setRefinementPrompt] = useState("");
   const [rememberPreference, setRememberPreference] = useState(true);
-  const [keyboardInset, setKeyboardInset] = useState(0);
+  const [keyboardInset, setKeyboardInset] = useState(0);\n  const suppressFocusRef = useRef<Editable | null>(null);
   useEffect(() => {
     let active = true;
     fetch("/api/platform/ai-refine", { cache: "no-store" })
@@ -64,7 +64,7 @@ export default function GlobalAITextRefiner({ allowRememberPreference = true }: 
       // Keep the original form field selected while the user edits the AI prompt
       // or clicks Draft/Refine inside this floating panel.
       if (event.target instanceof HTMLElement && event.target.closest("[data-tgo-ai-refiner]")) return;
-      const next = isEditable(event.target) ? event.target : null;
+      if (event.target === suppressFocusRef.current) { suppressFocusRef.current = null; return; }\n      const next = isEditable(event.target) ? event.target : null;
       setTarget(next);
       setNotice("");
       setQualityFeedback(null);

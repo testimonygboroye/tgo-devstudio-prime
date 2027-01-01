@@ -36,6 +36,21 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   const support = scope === "admin" ? adminBasePath + "/messages" : supportHref[scope];
 
   useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const updateInset = () => setKeyboardInset(Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop));
+    updateInset();
+    viewport.addEventListener("resize", updateInset);
+    viewport.addEventListener("scroll", updateInset);
+    window.addEventListener("resize", updateInset);
+    return () => {
+      viewport.removeEventListener("resize", updateInset);
+      viewport.removeEventListener("scroll", updateInset);
+      window.removeEventListener("resize", updateInset);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!showLauncher) return;
     const frame = window.requestAnimationFrame(() => {
       setLauncherPos({ x: Math.max(12, window.innerWidth - 72), y: Math.max(12, window.innerHeight - 72) });
@@ -110,22 +125,31 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
     setDraft("");
     setError("");
     setBusy(true);
-    setMessages((current) => [...current, { messageId: "pending-" + Date.now(), role: "user", content: message }]);
+    const messageId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "tgo-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    setMessages(current => [...current, { messageId, role: "user", content: message, retryState: "pending" }]);
     try {
-      const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, currentPage: pathname }) });
+      const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, messageId, currentPage: pathname }) });
       const data = await response.json();
       if (!response.ok) {
-        if(data.retryMessageId){setMessages(current=>current.map(item=>item.messageId===messageId?{...item,messageId:data.retryMessageId,retryState:"pending"}:item));setError("Your message is saved. TGO will retry automatically when an AI provider becomes available.");setShowSupportAction(false);return;}
+        if (data.retryMessageId) {
+          setMessages(current => current.map(item => item.messageId === messageId ? { ...item, messageId: data.retryMessageId, retryState: "pending" } : item));
+          setError("Your message is saved. TGO will retry automatically when an AI provider becomes available.");
+          setShowSupportAction(false);
+          return;
+        }
         throw new Error(data.message || "The assistant could not answer.");
       }
-      setMessages((current) => [...current.map(item=>item.messageId===messageId?{...item,messageId:data.userMessageId||messageId,retryState:"completed" as const}:item), { ...data.message, sources: data.sources || [] }]);
+      setMessages(current => [...current.map(item => item.messageId === messageId ? { ...item, messageId: data.userMessageId || messageId, retryState: "completed" as const } : item), { ...data.message, sources: data.sources || [] }]);
       setServiceStatus("live-success");
       setShowSupportAction(false);
-    } catch {
+    } catch (cause) {
       setServiceStatus("unavailable");
       setShowSupportAction(true);
-      setError("The assistant is temporarily unavailable. Your message remains saved for automatic retry.");
-    } finally { setBusy(false); }
+      setMessages(current => current.map(item => item.messageId === messageId ? { ...item, retryState: "pending" as const } : item));
+      setError(cause instanceof Error ? cause.message : "The assistant is temporarily unavailable. Your message remains visible and will be retried automatically.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const visibleChatMessages=messages.filter(message=>!chatSearch.trim()||message.content.toLowerCase().includes(chatSearch.trim().toLowerCase()));
@@ -204,7 +228,7 @@ export default function AIChatWidget({ scope, adminBasePath = "/admin", showLaun
   return <div className="font-sans">
     {open && <section className="fixed left-3 right-3 z-[130] sm:left-auto flex w-auto sm:w-[min(410px,calc(100vw-48px))] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0d1428] text-white shadow-2xl shadow-black/50 sm:right-6" aria-label={title}>
       <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-[radial-gradient(circle_at_85%_0%,rgba(46,197,240,.2),transparent_40%),linear-gradient(125deg,#17112f,#101b35)] p-4">
-        <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200"><Bot size={21}/></span><div><h2 className="text-sm font-bold">{title}</h2><p className="mt-0.5 text-[10px] text-slate-300">{subtitle}</p></div></div>
+        <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200"><Bot size={21}/></span><div><h2 className="text-sm font-bold">{title}</h2><p className="mt-0.5 text-[10px] text-slate-300">{subtitle}</p></div></div>
         <div className="flex items-center gap-1"><button onClick={() => void clearHistory()} title="Clear conversation history" aria-label="Clear conversation history" className="rounded-lg p-2 text-slate-300 hover:bg-white/10"><Trash2 size={16}/></button><button onClick={() => setOpen(false)} title="Minimise assistant" aria-label="Minimise assistant" className="rounded-lg p-2 text-slate-300 hover:bg-white/10"><ChevronDown size={18}/></button></div>
         {messages.length>0&&<div className="mt-3 space-y-2 border-t border-white/10 pt-3"><input aria-label="Search chatbot conversation" value={chatSearch} onChange={event=>setChatSearch(event.target.value)} placeholder="Search this conversation…" className="w-full min-w-0 rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white placeholder:text-slate-500"/><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] text-slate-400">{selectedChatMessageIds.length} selected · {visibleChatMessages.length} shown</span><button type="button" onClick={()=>void copySelectedChatMessages()} disabled={!selectedChatMessageIds.length} className="rounded-lg border border-violet-300/30 px-3 py-1.5 text-[10px] text-violet-200 disabled:opacity-40">{copiedSelection ? "Copied" : "Copy selected messages"}</button></div></div>}
       </header>

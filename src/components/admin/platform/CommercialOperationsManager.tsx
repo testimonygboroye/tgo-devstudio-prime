@@ -1,5 +1,5 @@
 "use client";
-import { useEffect,useMemo,useState } from "react";
+import { useEffect,useMemo,useRef,useState } from "react";
 import { Activity,CheckCircle2,Clipboard,Clock3,CreditCard,Scale,Layers,LoaderCircle,MessageSquareText,Plus,RefreshCw,Search,ShoppingBag,Users,Workflow,Edit3 } from "lucide-react";
 type Field={key:string;label:string;type?:"textarea"|"number"|"date"|"select"|"json"|"email"|"file";required?:boolean;options?:string[];hint?:string};
 type Tab={key:string;label:string;icon:React.ElementType;action?:string;fields?:Field[]};

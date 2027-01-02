@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse, forbiddenResponse } from "@/lib/auth/authorize";
-import cloudinary from "@/lib/cloudinary";\nimport { connectToDatabase } from "@/lib/db";\nimport MediaAsset from "@/models/MediaAsset";
+import cloudinary from "@/lib/cloudinary";
+import { connectToDatabase } from "@/lib/db";
+import MediaAsset from "@/models/MediaAsset";
 
 interface CloudinaryResource {
   public_id: string;
@@ -53,12 +55,16 @@ export async function GET(request: NextRequest) {
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
 
-    await connectToDatabase();\n    const assetRows = await MediaAsset.find({ publicId: { $in: allResources.map((resource) => resource.public_id) } }).select("_id publicId status").lean();\n    const assetByPublicId = new Map(assetRows.map((asset) => [asset.publicId, asset]));\n    const items = allResources.filter((resource) => !["deleted","replaced"].includes(assetByPublicId.get(resource.public_id)?.status || "")).map((resource) => {
+    await connectToDatabase();
+    const assetRows = await MediaAsset.find({ publicId: { $in: allResources.map((resource) => resource.public_id) } }).select("_id publicId status").lean();
+    const assetByPublicId = new Map(assetRows.map((asset) => [asset.publicId, asset]));
+    const items = allResources.filter((resource) => !["deleted","replaced"].includes(assetByPublicId.get(resource.public_id)?.status || "")).map((resource) => {
       const parts = resource.public_id.split("/");
       const folder = parts.length > 2 ? parts[1] : "root";
 
       return {
-        publicId: resource.public_id,\n        assetId: assetByPublicId.get(resource.public_id)?._id ? String(assetByPublicId.get(resource.public_id)?._id) : null,
+        publicId: resource.public_id,
+        assetId: assetByPublicId.get(resource.public_id)?._id ? String(assetByPublicId.get(resource.public_id)?._id) : null,
         url: resource.secure_url,
         resourceType: resource.resource_type,
         format: resource.format,

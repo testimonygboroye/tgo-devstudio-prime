@@ -66,7 +66,7 @@ const TeamMemberSchema = new Schema<ITeamMember>(
   { timestamps: true }
 );
 
-TeamMemberSchema.plugin(cmsVersionPlugin, { entityType: "teamMember", singleton: false });
+TeamMemberSchema.plugin(cmsVersionPlugin, { entityType: "teamMember", singleton: false, trackTranslations: true });
 const TeamMember: Model<ITeamMember> =
   models.TeamMember || model<ITeamMember>("TeamMember", TeamMemberSchema);
 

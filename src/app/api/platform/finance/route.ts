@@ -194,9 +194,26 @@ export async function POST(request:NextRequest){
    const dbSession=await mongoose.startSession();
    try{await dbSession.withTransaction(async()=>{
     const current=await PaymentTransaction.findOne({_id:payment._id,provider:"bank_transfer",status:"pending_review"}).session(dbSession);if(!current)throw new Error("Bank transfer has already been reviewed.");
+    const linkedOrder=await CommercialOrder.findOne({_id:current.orderId,clientId:current.clientId}).session(dbSession);if(!linkedOrder)throw new Error("Linked order was not found.");
+    const invoiceBefore=await FinanceInvoice.findOne({orderId:current.orderId,clientId:current.clientId,status:{$nin:["draft","void"]}}).session(dbSession);
+    const priorPaid=await PaymentTransaction.aggregate([{$match:{orderId:current.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
+    const targetMinor=invoiceBefore?invoiceBefore.totalMinor:toMinorUnits(linkedOrder.amount,linkedOrder.currency);
+    const remainingBefore=Math.max(0,targetMinor-Math.min(targetMinor,Number(priorPaid[0]?.total||0)));
+    const allocatedMinor=current.milestoneId||current.installmentId?current.amountMinor:Math.min(current.amountMinor,remainingBefore);
+    const overpaymentMinor=Math.max(0,current.amountMinor-allocatedMinor);
+    current.expectedAmountMinor=current.expectedAmountMinor||remainingBefore;
+    current.allocatedAmountMinor=allocatedMinor;
+    current.overpaymentMinor=overpaymentMinor;
     current.status="paid";current.verifiedAt=new Date();current.providerTransactionId=current.bankTransferReference||"";await current.save({session:dbSession});
     await ensureFinanceReceipt(current,dbSession);
-    const entries=buildPaymentLedgerEntries({reference:current.reference,paymentTransactionId:String(current._id),orderId:String(current.orderId),clientId:String(current.clientId),amountMinor:current.amountMinor,currency:current.currency,source:"bank_transfer"});await FinancialLedgerEntry.insertMany(entries as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
+    const ledgerCommon={paymentTransactionId:current._id,orderId:current.orderId,clientId:current.clientId,currency:current.currency,source:"bank_transfer" as const,sourceReference:current.reference,postedAt:new Date(),metadata:{bankName:current.bankTransferBankName||"",bankTransferReference:current.bankTransferReference||"",allocatedMinor,overpaymentMinor}};
+    const ledgerEntries=[
+     {entryKey:current.reference+":cash-debit",...ledgerCommon,amountMinor:current.amountMinor,accountCode:"cash" as const,direction:"debit" as const},
+     ...(allocatedMinor>0?[{entryKey:current.reference+":client-advance-credit",...ledgerCommon,amountMinor:allocatedMinor,accountCode:"client_advance" as const,direction:"credit" as const}]:[]),
+     ...(overpaymentMinor>0?[{entryKey:current.reference+":client-credit-credit",...ledgerCommon,amountMinor:overpaymentMinor,accountCode:"client_credit" as const,direction:"credit" as const}]:[]),
+    ];
+    await FinancialLedgerEntry.insertMany(ledgerEntries as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
+    if(overpaymentMinor>0)await ClientCreditAccount.findOneAndUpdate({clientId:current.clientId,currency:current.currency},{$inc:{balanceMinor:overpaymentMinor}},{upsert:true,new:true,setDefaultsOnInsert:true,session:dbSession});
     if(current.milestoneId){const project=await DeliveryProject.findOne({orderId:current.orderId,clientId:current.clientId}).session(dbSession);if(!project)throw new Error("Linked delivery project was not found.");const milestone=await DeliveryMilestone.findOne({_id:current.milestoneId,projectId:project._id}).session(dbSession);if(!milestone)throw new Error("Linked milestone was not found.");milestone.paymentStatus="paid";await milestone.save({session:dbSession});}
     if(current.installmentId){const plan=await FinanceInstallmentPlan.findOne({orderId:current.orderId,clientId:current.clientId,"installments._id":current.installmentId}).session(dbSession);const item=plan?.installments.find(entry=>String(entry._id)===String(current.installmentId));if(!plan||!item)throw new Error("Linked installment schedule was not found.");item.paidMinor=Math.min(item.amountMinor,item.paidMinor+current.amountMinor);item.status=item.paidMinor>=item.amountMinor?"paid":"partially_paid";if(plan.installments.every(entry=>entry.status==="paid"))plan.status="completed";await plan.save({session:dbSession});}
     const paid=await PaymentTransaction.aggregate([{$match:{orderId:current.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
@@ -204,7 +221,7 @@ export async function POST(request:NextRequest){
     order.paymentStatus=Number(paid[0]?.total||0)>=toMinorUnits(order.amount,order.currency)?"paid":"partially_paid";if(order.paymentStatus==="paid")order.status="confirmed";order.paymentProviderReference=current.reference;order.paymentVerifiedAt=new Date();await order.save({session:dbSession});
     const invoice=await FinanceInvoice.findOne({orderId:order._id,clientId:current.clientId,status:{$nin:["draft","void"]}}).session(dbSession);if(invoice){const invoicePaid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);invoice.amountPaidMinor=Math.min(invoice.totalMinor,Number(invoicePaid[0]?.total||0));invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);invoice.status=invoice.balanceMinor===0?"paid":invoice.amountPaidMinor>0?"partially_paid":"issued";await invoice.save({session:dbSession});}
    });}finally{await dbSession.endSession();}
-   await audit(session,"finance.bank_transfer_verified","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor:payment.amountMinor,currency:payment.currency,bankReference:payment.bankTransferReference});
+   await audit(session,"finance.bank_transfer_verified","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor:payment.amountMinor,currency:payment.currency,bankReference:payment.bankTransferReference,bankName:payment.bankTransferBankName,overpaymentMinor:payment.overpaymentMinor||0,allocatedAmountMinor:payment.allocatedAmountMinor||payment.amountMinor});
    return NextResponse.json({ok:true,message:"Bank transfer verified and posted to the immutable ledger."});
   }
   if(action==="credit.issue"){

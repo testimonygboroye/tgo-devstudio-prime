@@ -14,7 +14,7 @@ export interface IPublicSiteSettings extends Document {
   faviconUrl: string;
   openGraphImageUrl: string;
   logoUrl: string;
-  logoAlt: string;
+  logoAlt: string;\n  brandPrimaryColor: string;\n  brandSecondaryColor: string;\n  brandSecondaryAccentColor: string;\n  brandAccentColor: string;\n  brandAccentSoftColor: string;\n  brandTextColor: string;\n  brandHeadingFont: string;\n  brandBodyFont: string;
   announcementEnabled: boolean;
   announcementText: string;
   navigationGroups: IPublicNavGroup[];
@@ -93,7 +93,7 @@ const PublicSiteSettingsSchema = new Schema<IPublicSiteSettings>({
   faviconUrl: { type: String, default: "/favicon.png", trim: true, maxlength: 1000 },
   openGraphImageUrl: { type: String, default: "/opengraph-image", trim: true, maxlength: 1000 },
   logoUrl: { type: String, default: "/logo.png", trim: true, maxlength: 1000 },
-  logoAlt: { type: String, default: "TGO DevStudio logo", trim: true, maxlength: 150 },
+  logoAlt: { type: String, default: "TGO DevStudio logo", trim: true, maxlength: 150 },\n  brandPrimaryColor: { type: String, default: "#0A102A", match: /^#[0-9A-Fa-f]{6}$/ },\n  brandSecondaryColor: { type: String, default: "#5B2EE8", match: /^#[0-9A-Fa-f]{6}$/ },\n  brandSecondaryAccentColor: { type: String, default: "#6C3CE9", match: /^#[0-9A-Fa-f]{6}$/ },\n  brandAccentColor: { type: String, default: "#2EC5F0", match: /^#[0-9A-Fa-f]{6}$/ },\n  brandAccentSoftColor: { type: String, default: "#22D3EE", match: /^#[0-9A-Fa-f]{6}$/ },\n  brandTextColor: { type: String, default: "#FFFFFF", match: /^#[0-9A-Fa-f]{6}$/ },\n  brandHeadingFont: { type: String, default: "Inter", trim: true, maxlength: 80 },\n  brandBodyFont: { type: String, default: "Inter", trim: true, maxlength: 80 },
   announcementEnabled: { type: Boolean, default: false },
   announcementText: { type: String, default: "", trim: true, maxlength: 240 },
   navigationGroups: { type: [NavGroupSchema], default: [] },
@@ -140,7 +140,7 @@ const PublicSiteSettingsSchema = new Schema<IPublicSiteSettings>({
   lastUpdatedBy: { type: Schema.Types.ObjectId, ref: "User" },
 }, { timestamps: true });
 
-PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "globalBranding", singleton: true, fields: ["brandName","brandDescriptor","siteTitle","siteDescription","faviconUrl","openGraphImageUrl","logoUrl","logoAlt"] });
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "globalBranding", singleton: true, fields: ["brandName","brandDescriptor","siteTitle","siteDescription","faviconUrl","openGraphImageUrl","logoUrl","logoAlt","brandPrimaryColor","brandSecondaryColor","brandSecondaryAccentColor","brandAccentColor","brandAccentSoftColor","brandTextColor","brandHeadingFont","brandBodyFont"] });
 PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "header", singleton: true, fields: ["announcementEnabled","announcementText","headerCtaLabel","headerCtaHref","clientPortalLabel","clientPortalHref"] });
 PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "footer", singleton: true, fields: ["footerTagline","footerAddress","contactEmail","contactPhone","footerSections","socialLinks","clientPortalSocialLinks","copyrightText"] });
 PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "navigation", singleton: true, fields: ["navigationGroups"] });

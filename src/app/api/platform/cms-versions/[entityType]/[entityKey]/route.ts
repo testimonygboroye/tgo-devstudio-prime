@@ -19,7 +19,7 @@ import JobOpening from "@/models/JobOpening";
 import PublicPageContent from "@/models/PublicPageContent";
 import MediaCollection from "@/models/MediaCollection";
 import MediaAsset from "@/models/MediaAsset";
-import ProjectTemplate from "@/models/ProjectTemplate";
+import ProjectTemplate from "@/models/ProjectTemplate";\nimport CMSLayoutTemplate from "@/models/CMSLayoutTemplate";
 import FaqItem from "@/models/FaqItem";
 import HelpArticle from "@/models/HelpArticle";
 import StackItem from "@/models/StackItem";
@@ -66,7 +66,7 @@ const resources: Record<string, ResourceConfig> = {
   customPageSection: { model: PublicPageContent as unknown as Model<RecordValue>, revalidate: ["/"] },
   mediaCollection: { model: MediaCollection as unknown as Model<RecordValue>, revalidate: ["/"] },
   mediaAsset: { model: MediaAsset as unknown as Model<RecordValue> },
-  cmsTemplate: { model: ProjectTemplate as unknown as Model<RecordValue> },
+  cmsTemplate: { model: CMSLayoutTemplate as unknown as Model<RecordValue> },\n  projectWorkflowTemplate: { model: ProjectTemplate as unknown as Model<RecordValue> },
   faqItem: { model: FaqItem as unknown as Model<RecordValue>, revalidate: ["/faq"] },
   helpArticle: { model: HelpArticle as unknown as Model<RecordValue> },
   stackItem: { model: StackItem as unknown as Model<RecordValue>, revalidate: ["/stack"] },

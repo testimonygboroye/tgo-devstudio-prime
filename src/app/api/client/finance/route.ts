@@ -78,8 +78,8 @@ export async function POST(request:NextRequest){
  if(!milestone&&!installment&&await FinanceInstallmentPlan.findOne({orderId:order._id,clientId:user._id,status:"active"}))return fail("This order has an installment schedule. Submit a payment against a scheduled installment.");
  if(!milestone&&!installment){const project=await DeliveryProject.findOne({orderId:order._id,clientId:user._id});if(project&&await DeliveryMilestone.countDocuments({projectId:project._id,amount:{$gt:0}})>0)return fail("This order uses milestone billing. Submit payment for each milestone from the project delivery section.");}
  const invoice=!milestone&&!installment?await FinanceInvoice.findOne({orderId:order._id,clientId:user._id,status:{$nin:["draft","void"]}}):null;
- const paymentMatch:Record<string,unknown>={orderId:order._id,status:"paid",...(milestone?{milestoneId:milestone._id}:{milestoneId:{$exists:false},installmentId:{$exists:false},...(invoice?{$or:[{invoiceId:invoice._id},{invoiceId:{$exists:false}}]}:{invoiceId:{$exists:false}})})};
- const paid=await PaymentTransaction.aggregate([{$match:paymentMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]);
+ const paymentMatch:Record<string,unknown>={orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]},...(milestone?{milestoneId:milestone._id}:{milestoneId:{$exists:false},installmentId:{$exists:false},...(invoice?{$or:[{invoiceId:invoice._id},{invoiceId:{$exists:false}}]}:{invoiceId:{$exists:false}})})};
+ const paid=await PaymentTransaction.aggregate([{$match:paymentMatch},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor","$amountMinor"]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]);
  const paidMinor=installment?Number(installment.paidMinor||0):Number(paid[0]?.total||0);
  const targetMinor=installment?Number(installment.amountMinor):milestone?toMinorUnits(milestone.amount,currency):invoice?invoice.totalMinor:totalMinor;
  const remainingMinor=targetMinor-paidMinor;
@@ -119,14 +119,14 @@ export async function POST(request:NextRequest){
     const currentAccount=await ClientCreditAccount.findOne({clientId:user._id,currency}).session(dbSession);
     if(!currentAccount||currentAccount.balanceMinor<amountMinor)throw new Error("Available account credit changed. Refresh and try again.");
     currentAccount.balanceMinor-=amountMinor;await currentAccount.save({session:dbSession});
-    const created=await PaymentTransaction.create([{reference:transactionReference,provider:"account_credit",paymentMethod:"account_credit",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,installmentId:installment?._id,amount,amountMinor,currency,status:"paid",verifiedAt:new Date(),providerTransactionId:"account-credit"}],{session:dbSession});
+    const created=await PaymentTransaction.create([{reference:transactionReference,provider:"account_credit",paymentMethod:"account_credit",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,installmentId:installment?._id,amount,amountMinor,currency,status:{$in:["paid","partially_refunded","refunded"]},verifiedAt:new Date(),providerTransactionId:"account-credit"}],{session:dbSession});
     const currentPayment=created[0];paymentId=currentPayment._id;
     await ensureFinanceReceipt(currentPayment,dbSession);
     const entries=buildPaymentLedgerEntries({reference:currentPayment.reference,paymentTransactionId:String(currentPayment._id),orderId:String(order._id),clientId:String(user._id),amountMinor,currency,source:"account_credit"});
     await FinancialLedgerEntry.insertMany(entries as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
     if(milestone){const current=await DeliveryMilestone.findById(milestone._id).session(dbSession);if(!current)throw new Error("Milestone no longer exists.");current.paymentStatus="paid";await current.save({session:dbSession});}
     if(installment&&installmentPlan){const plan=await FinanceInstallmentPlan.findById(installmentPlan._id).session(dbSession);const item=plan?.installments.find(entry=>String(entry._id)===String(installment._id));if(!plan||!item)throw new Error("Installment schedule no longer exists.");item.paidMinor=Math.min(item.amountMinor,item.paidMinor+amountMinor);item.status=item.paidMinor>=item.amountMinor?"paid":"partially_paid";if(plan.installments.every(entry=>entry.status==="paid"))plan.status="completed";await plan.save({session:dbSession});}
-    const allPaid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
+    const allPaid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
     const orderDoc=await CommercialOrder.findById(order._id).session(dbSession);if(!orderDoc)throw new Error("Order no longer exists.");
     orderDoc.paymentStatus=Number(allPaid[0]?.total||0)>=totalMinor?"paid":"partially_paid";if(orderDoc.paymentStatus==="paid")orderDoc.status="confirmed";await orderDoc.save({session:dbSession});
     const invoice=await FinanceInvoice.findOne({orderId:order._id,status:{$nin:["void","draft"]}}).session(dbSession);

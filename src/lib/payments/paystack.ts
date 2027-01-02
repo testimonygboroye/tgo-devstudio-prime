@@ -41,10 +41,20 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    payment.status="reversed";payment.reversedAt=new Date();payment.failureReason="Paystack verification reports that this previously successful transaction was reversed.";await payment.save({session:dbSession});
    if(wasPreviouslyPaid){
     const reversalReference=payment.reference+":reversal";
-    await FinancialLedgerEntry.create([
-     {entryKey:reversalReference+":client-advance-debit",paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,accountCode:"client_advance",direction:"debit",amountMinor:payment.amountMinor,currency:payment.currency,source:"refund",sourceReference:reversalReference,postedAt:new Date(),metadata:{provider:"paystack",reason:"provider_transaction_reversed"}},
-     {entryKey:reversalReference+":cash-credit",paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,accountCode:"cash",direction:"credit",amountMinor:payment.amountMinor,currency:payment.currency,source:"refund",sourceReference:reversalReference,postedAt:new Date(),metadata:{provider:"paystack",reason:"provider_transaction_reversed"}},
-    ],{session:dbSession});
+    const overpaymentMinor=Number(payment.overpaymentMinor||0);
+    const allocatedMinor=Number(payment.allocatedAmountMinor??(payment.amountMinor-overpaymentMinor));
+    const creditAccount=overpaymentMinor>0?await ClientCreditAccount.findOne({clientId:payment.clientId,currency:payment.currency}).session(dbSession):null;
+    const availableCreditMinor=Math.min(overpaymentMinor,Number(creditAccount?.balanceMinor||0));
+    const usedCreditMinor=overpaymentMinor-availableCreditMinor;
+    const advanceReversalMinor=allocatedMinor+usedCreditMinor;
+    const reversalCommon={paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,currency:payment.currency,source:"refund" as const,sourceReference:reversalReference,postedAt:new Date(),metadata:{provider:"paystack",reason:"provider_transaction_reversed"}};
+    const reversalEntries=[
+     ...(advanceReversalMinor>0?[{entryKey:reversalReference+":client-advance-debit",...reversalCommon,accountCode:"client_advance" as const,direction:"debit" as const,amountMinor:advanceReversalMinor}]:[]),
+     ...(availableCreditMinor>0?[{entryKey:reversalReference+":client-credit-debit",...reversalCommon,accountCode:"client_credit" as const,direction:"debit" as const,amountMinor:availableCreditMinor}]:[]),
+     {entryKey:reversalReference+":cash-credit",...reversalCommon,accountCode:"cash" as const,direction:"credit" as const,amountMinor:payment.amountMinor},
+    ];
+    await FinancialLedgerEntry.insertMany(reversalEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
+    if(creditAccount&&availableCreditMinor>0)await ClientCreditAccount.updateOne({_id:creditAccount._id},{$inc:{balanceMinor:-availableCreditMinor}},{session:dbSession});
    }
    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
    const order=await CommercialOrder.findById(payment.orderId).session(dbSession);

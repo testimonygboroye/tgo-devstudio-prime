@@ -54,7 +54,7 @@ export default function MediaLibraryClient() {
 
   async function handleDelete(item: MediaItem) {
     const confirmed = window.confirm(
-      `Delete this file permanently from Cloudinary?\n\nWarning: if this file is still used somewhere on the site (a photo, image, or document), that reference will break. Only delete files you know are unused.`
+      `Archive this media asset? TGO will remove active page references but keep the original file in Cloudinary. You can recover the asset and its references through CMS Version Control.`
     );
     if (!confirmed) return;
 
@@ -68,7 +68,7 @@ export default function MediaLibraryClient() {
     if (data.status === "ok") {
       setItems((prev) => prev.filter((i) => i.publicId !== item.publicId));
     } else {
-      setError(data.message || "Failed to delete file.");
+      setError(data.message || "Failed to archive file.");
     }
     setDeletingId(null);
   }

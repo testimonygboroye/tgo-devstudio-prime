@@ -2,7 +2,7 @@ import type { Schema } from "mongoose";
 import CMSContentVersion from "@/models/CMSContentVersion";
 import User from "@/models/User";
 
-type VersionOptions = { entityType: string; singleton?: boolean; retentionDays?: number; fields?: string[] };
+type VersionOptions = { entityType: string; singleton?: boolean; retentionDays?: number; fields?: string[]; trackTranslations?: boolean };
 type PlainRecord = Record<string, unknown>;
 
 function plain(value: unknown): PlainRecord {
@@ -45,6 +45,22 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
   });
 }
 
+async function recordDocumentVersions(options: VersionOptions, snapshot: PlainRecord, changeType: "save" | "restore", note: string, deleted = false) {
+  await recordVersion(options, snapshot, changeType, note, deleted);
+  if (!options.trackTranslations || !snapshot._id) return;
+  const translations = snapshot.translations && typeof snapshot.translations === "object" ? snapshot.translations as Record<string, unknown> : {};
+  for (const [language, translation] of Object.entries(translations)) {
+    if (!/^[A-Za-z0-9-]{2,16}$/.test(language)) continue;
+    await recordVersion(
+      { entityType: options.entityType + "Translation", singleton: false },
+      { _id: snapshot._id, __versionEntityKey: String(snapshot._id) + ":" + language, language, translation, createdBy: snapshot.createdBy, lastUpdatedBy: snapshot.lastUpdatedBy, updatedBy: snapshot.updatedBy },
+      changeType,
+      note + " (language: " + language + ")",
+      deleted,
+    );
+  }
+}
+
 export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   schema.pre("save", async function () {
     const doc = this as unknown as { _id: unknown; isNew: boolean; constructor: { findById: (id: unknown) => { lean: () => Promise<unknown> } } };
@@ -58,9 +74,9 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
     const locals = (doc as { $locals?: PlainRecord }).$locals;
     const previous = locals?.cmsPrevious;
     if (previous) {
-      await recordVersion(options, previous as PlainRecord, "save", "Automatic snapshot before content update.");
+      await recordDocumentVersions(options, previous as PlainRecord, "save", "Automatic snapshot before content update.");
     } else {
-      await recordVersion(options, current, "save", "Initial content snapshot.");
+      await recordDocumentVersions(options, current, "save", "Initial content snapshot.");
     }
     if (locals) delete locals.cmsPrevious;
   });
@@ -79,8 +95,8 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
 
   schema.post("findOneAndUpdate", async function (doc: unknown) {
     const query = this as unknown as { cmsPrevious?: PlainRecord | null };
-    if (query.cmsPrevious) await recordVersion(options, query.cmsPrevious, "save", "Automatic snapshot before content update.");
-    else if (doc) await recordVersion(options, plain(doc), "save", "Initial content snapshot.");
+    if (query.cmsPrevious) await recordDocumentVersions(options, query.cmsPrevious, "save", "Automatic snapshot before content update.");
+    else if (doc) await recordDocumentVersions(options, plain(doc), "save", "Initial content snapshot.");
   });
 
   schema.pre(["updateOne", "updateMany"], async function () {
@@ -97,7 +113,7 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   schema.post(["updateOne", "updateMany"], async function () {
     const query = this as unknown as { cmsPreviousMany?: PlainRecord[] };
     for (const previous of query.cmsPreviousMany || []) {
-      await recordVersion(options, previous, "save", "Automatic snapshot before bulk content update.");
+      await recordDocumentVersions(options, previous, "save", "Automatic snapshot before bulk content update.");
     }
   });
 
@@ -108,7 +124,7 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   });
   schema.post("findOneAndDelete", async function () {
     const query = this as unknown as { cmsDeleted?: PlainRecord | null };
-    if (query.cmsDeleted) await recordVersion(options, query.cmsDeleted, "save", "Automatic recovery snapshot before deletion.", true);
+    if (query.cmsDeleted) await recordDocumentVersions(options, query.cmsDeleted, "save", "Automatic recovery snapshot before deletion.", true);
   });
 
   schema.pre(["deleteOne", "deleteMany"], async function () {
@@ -119,7 +135,7 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   schema.post(["deleteOne", "deleteMany"], async function () {
     const query = this as unknown as { cmsDeletedMany?: PlainRecord[] };
     for (const previous of query.cmsDeletedMany || []) {
-      await recordVersion(options, previous, "save", "Automatic recovery snapshot before bulk deletion.", true);
+      await recordDocumentVersions(options, previous, "save", "Automatic recovery snapshot before bulk deletion.", true);
     }
   });
 
@@ -129,6 +145,6 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   });
   schema.post("deleteOne", { document: true, query: false }, async function () {
     const doc = this as unknown as { $locals: PlainRecord };
-    if (doc.$locals?.cmsDeleted) await recordVersion(options, doc.$locals.cmsDeleted, "save", "Automatic recovery snapshot before deletion.", true);
+    if (doc.$locals?.cmsDeleted) await recordDocumentVersions(options, doc.$locals.cmsDeleted, "save", "Automatic recovery snapshot before deletion.", true);
   });
 }

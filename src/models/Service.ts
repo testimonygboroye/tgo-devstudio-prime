@@ -57,7 +57,7 @@ const ServiceSchema = new Schema<IService>(
   { timestamps: true }
 );
 
-ServiceSchema.plugin(cmsVersionPlugin, { entityType: "service", singleton: false });
+ServiceSchema.plugin(cmsVersionPlugin, { entityType: "service", singleton: false, trackTranslations: true });
 const Service: Model<IService> =
   models.Service || model<IService>("Service", ServiceSchema);
 

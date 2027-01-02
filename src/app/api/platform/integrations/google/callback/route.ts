@@ -113,6 +113,25 @@ export async function GET(request: NextRequest) {
       return fail("Google token exchange failed. Check that the exact callback URL is registered on the same Google OAuth Web client and that the new client secret is active.", origin);
     }
 
+    let grantedScope = String(tokens.scope || "");
+    if (provider === "gmail" && !grantedScope.trim()) {
+      // Google may omit the scope field from the token exchange response when
+      // the grant is unchanged. Ask Google's token-info endpoint for the actual
+      // granted scopes rather than saving an empty scope and marking Gmail connected.
+      const infoResponse = await fetch("https://oauth2.googleapis.com/tokeninfo?access_token=" + encodeURIComponent(String(tokens.access_token)), {
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      const tokenInfo = await infoResponse.json().catch(() => ({})) as { scope?: string; error_description?: string };
+      if (infoResponse.ok) grantedScope = String(tokenInfo.scope || "");
+    }
+    if (provider === "gmail") {
+      const granted = grantedScope.split(/\s+/).filter(Boolean);
+      if (!granted.includes("https://www.googleapis.com/auth/gmail.modify") && !granted.includes("https://mail.google.com/")) {
+        return fail("Google sign-in completed, but the account did not grant Gmail inbox modify access. Restart Gmail authorization, approve the Gmail permission on Google's consent screen, and confirm the same Google account is selected.", origin);
+      }
+    }
+
     const category = provider === "google_search_console" ? "search" : provider === "gmail" ? "email" : "analytics";
     const existing = await IntegrationConnection.findOne({ providerId: provider }).select("+credentialsCiphertext");
     let previousRefreshToken = "";
@@ -130,7 +149,7 @@ export async function GET(request: NextRequest) {
       accessToken: String(tokens.access_token),
       refreshToken,
       expiresAt: String(Date.now() + Number(tokens.expires_in || 3600) * 1000),
-      scope: String(tokens.scope || ""),
+      scope: grantedScope,
       tokenType: String(tokens.token_type || "Bearer"),
     });
     const row = await IntegrationConnection.findOneAndUpdate(
@@ -159,7 +178,7 @@ export async function GET(request: NextRequest) {
       targetType: "IntegrationConnection",
       targetId: String(row._id),
       outcome: "success",
-      metadata: { providerId: provider, scope: String(tokens.scope || "") },
+      metadata: { providerId: provider, scope: grantedScope },
     });
 
     const response = NextResponse.redirect(new URL(getAdminBasePath() + "/integrations?oauth_success=" + encodeURIComponent(provider), origin));

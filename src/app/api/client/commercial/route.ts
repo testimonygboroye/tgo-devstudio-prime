@@ -69,9 +69,9 @@ export async function GET() {
     ProjectDeliverable.find({projectId:{$in:projectIds},status:{$in:["client_review","approved","released"]}}).sort({createdAt:-1}).lean(),
   ]);
   const [proposals,quotes,contracts]=await Promise.all([
-    CommercialProposal.find({clientId:session.user._id,status:{$in:["sent","accepted"]}}).sort({createdAt:-1}).lean(),
-    CommercialQuote.find({clientId:session.user._id,status:{$in:["issued","accepted"]}}).sort({createdAt:-1}).lean(),
-    CommercialContract.find({clientId:session.user._id,status:{$in:["issued","accepted"]}}).sort({createdAt:-1}).lean(),
+    CommercialProposal.find({clientId:session.user._id,status:{$in:["sent","accepted","rejected","expired"]}}).sort({createdAt:-1}).lean(),
+    CommercialQuote.find({clientId:session.user._id,status:{$in:["issued","accepted","rejected","expired"]}}).sort({createdAt:-1}).lean(),
+    CommercialContract.find({clientId:session.user._id,status:{$in:["issued","accepted","declined","void"]}}).sort({createdAt:-1}).lean(),
   ]);
   const bankTransfer=financeSettings?.bankTransferEnabled?{enabled:true,bankAccounts:Array.isArray(financeSettings.bankAccounts)&&financeSettings.bankAccounts.length?financeSettings.bankAccounts:[{bankName:financeSettings.bankName,accountName:financeSettings.bankAccountName,accountNumber:financeSettings.bankAccountNumber,bankCode:financeSettings.bankCode}],bankName:financeSettings.bankName,accountName:financeSettings.bankAccountName,accountNumber:financeSettings.bankAccountNumber,bankCode:financeSettings.bankCode,instructions:financeSettings.bankTransferInstructions}:{enabled:false,bankAccounts:[]};
   const publicServices = (services as unknown as PublicService[]).map((service) => ({ ...service, currency: "USD", packages: (service.packages || []).filter((pkg) => String(pkg.currency || service.currency || "USD").toUpperCase() === "USD").map((pkg) => ({ ...pkg, currency: "USD", addOns: (pkg.addOns || []).filter((addon) => String(addon.currency || pkg.currency || "USD").toUpperCase() === "USD").map((addon) => ({ ...addon, currency: "USD" })) })) }));
@@ -105,6 +105,32 @@ export async function POST(request:NextRequest) {
       await logClient(session,"client.consultation_requested","consultation_booking",String(booking._id),"Client requested a consultation.",{topic:booking.topic,preferredAt:booking.preferredAt?.toISOString()||null});
       await notifyFounders({category:"consultation-request",title:"New client consultation request",body:user.name+" requested a consultation about "+booking.topic+".",href:getAdminBasePath()+"/commercial",actionLabel:"Review consultation",priority:"high",requiresAction:true,dedupeKey:"consultation-request:"+String(booking._id),sourceType:"ConsultationBooking",sourceId:String(booking._id)}).catch(error=>console.error("[Notifications] Consultation request notification failed:",error));
       return NextResponse.json({ok:true,message:"Your consultation request has been received. The team will confirm a time.",item:booking},{status:201});
+    }
+    if(action==="proposal.accept"||action==="proposal.reject") {
+      const proposal=await CommercialProposal.findOne({_id:String(body.proposalId),clientId:user._id,status:"sent"});
+      if(!proposal)return fail("This proposal is not available for a decision. It may already have been accepted, rejected or withdrawn.",404);
+      proposal.status=action==="proposal.accept"?"accepted":"rejected";
+      await proposal.save();
+      await logClient(session,action==="proposal.accept"?"client.proposal_accepted":"client.proposal_rejected","commercial_proposal",String(proposal._id),action==="proposal.accept"?"Client accepted a project proposal.":"Client rejected a project proposal.",{reference:proposal.reference});
+      await notifyFounders({category:"proposal-decision",title:action==="proposal.accept"?"Client accepted a proposal":"Client rejected a proposal",body:user.name+" "+(action==="proposal.accept"?"accepted ":"rejected ")+proposal.reference+".",href:getAdminBasePath()+"/commercial",actionLabel:"Review commercial record",priority:"high",sourceType:"CommercialProposal",sourceId:String(proposal._id)}).catch(error=>console.error("[Notifications] Proposal decision notification failed:",error));
+      return NextResponse.json({ok:true,message:action==="proposal.accept"?"Proposal accepted. The team can now issue the quotation and prepare the contract.":"Proposal rejected. The team has been notified."});
+    }
+    if(action==="quote.accept"||action==="quote.reject") {
+      const quote=await CommercialQuote.findOne({_id:String(body.quoteId),clientId:user._id,status:"issued"});
+      if(!quote)return fail("This quotation is not available for a decision. It may already have been accepted, rejected or withdrawn.",404);
+      quote.status=action==="quote.accept"?"accepted":"rejected";
+      await quote.save();
+      await logClient(session,action==="quote.accept"?"client.quote_accepted":"client.quote_rejected","commercial_quote",String(quote._id),action==="quote.accept"?"Client accepted a quotation.":"Client rejected a quotation.",{reference:quote.reference});
+      await notifyFounders({category:"quote-decision",title:action==="quote.accept"?"Client accepted a quotation":"Client rejected a quotation",body:user.name+" "+(action==="quote.accept"?"accepted ":"rejected ")+quote.reference+".",href:getAdminBasePath()+"/commercial",actionLabel:"Review commercial record",priority:"high",sourceType:"CommercialQuote",sourceId:String(quote._id)}).catch(error=>console.error("[Notifications] Quotation decision notification failed:",error));
+      return NextResponse.json({ok:true,message:action==="quote.accept"?"Quotation accepted. The team can issue the service contract.":"Quotation rejected. The team has been notified."});
+    }
+    if(action==="contract.decline") {
+      const contract=await CommercialContract.findOne({_id:String(body.contractId),clientId:user._id,status:"issued"});
+      if(!contract)return fail("This contract is not available for a decision.",404);
+      contract.status="declined";await contract.save();
+      await logClient(session,"client.contract_declined","commercial_contract",String(contract._id),"Client declined a service contract.",{reference:contract.reference});
+      await notifyFounders({category:"contract-decision",title:"Client declined a contract",body:user.name+" declined "+contract.reference+".",href:getAdminBasePath()+"/commercial",actionLabel:"Review commercial record",priority:"high",sourceType:"CommercialContract",sourceId:String(contract._id)}).catch(error=>console.error("[Notifications] Contract decision notification failed:",error));
+      return NextResponse.json({ok:true,message:"Contract declined. The team has been notified."});
     }
     if(action==="contract.accept") {
       const contract=await CommercialContract.findOne({_id:String(body.contractId),clientId:user._id,status:"issued"});

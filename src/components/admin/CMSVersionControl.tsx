@@ -14,6 +14,7 @@ const RESOURCES = [
   ["seoSettings","SEO settings","global"],
   ["aboutSettings","About settings","global"],
   ["aboutSettingsTranslation","About translation (per language)",""],
+  ["page","Legal and policy page",""],
   ["pageTranslation","Legal and policy page translation (per language)",""],
   ["contactSettings","Contact details","global"],
   ["bookingSettings","Discovery call settings","global"],

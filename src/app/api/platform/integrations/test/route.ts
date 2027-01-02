@@ -33,7 +33,19 @@ async function verify(providerId: string, credentials: Record<string, string>): 
       }
       return;
     }
-    else if (providerId === "gmail") response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=1", { headers: { Authorization: "Bearer " + credentials.accessToken, accept: "application/json" }, signal: controller.signal, cache: "no-store" });
+    else if (providerId === "gmail") {
+      response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=1", { headers: { Authorization: "Bearer " + credentials.accessToken, accept: "application/json" }, signal: controller.signal, cache: "no-store" });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({})) as { error?: { message?: string; status?: string; errors?: Array<{ reason?: string; message?: string }> } };
+        const reason = String(detail.error?.errors?.[0]?.reason || detail.error?.status || "").toLowerCase();
+        const providerMessage = String(detail.error?.message || "Google did not provide an explanation.").slice(0, 220);
+        if (response.status === 401) throw new Error("Google rejected the saved Gmail access token (HTTP 401). Reconnect the Gmail account from Integration Centre, approve the requested inbox permission, and complete the Google consent screen. Google: " + providerMessage);
+        if (response.status === 403 && (reason.includes("accessnotconfigured") || /has not been used|is disabled/i.test(providerMessage))) throw new Error("Gmail API is not enabled for the Google Cloud project behind this OAuth client. In Google Cloud Console, select the same project as the OAuth client, enable Gmail API, wait a few minutes, then click Verify inbox access again. Google: " + providerMessage);
+        if (response.status === 403) throw new Error("Google accepted the OAuth sign-in but denied Gmail inbox access (HTTP 403). Confirm the Google account is a test user if the OAuth app is in Testing, enable Gmail API for the OAuth client's project, and reconnect while granting https://www.googleapis.com/auth/gmail.modify. Google reason: " + (reason || "insufficient permission") + ". " + providerMessage);
+        throw new Error("Gmail inbox verification failed (HTTP " + response.status + "). " + providerMessage);
+      }
+      return;
+    }
     else if (providerId === "google_search_console") response = await fetch("https://searchconsole.googleapis.com/webmasters/v3/sites", { headers: { Authorization: "Bearer " + credentials.accessToken, accept: "application/json" }, signal: controller.signal, cache: "no-store" });
     else if (providerId === "google_analytics") response = await fetch("https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=1", { headers: { Authorization: "Bearer " + credentials.accessToken, accept: "application/json" }, signal: controller.signal, cache: "no-store" });
     else if (providerId === "paystack") response = await fetch("https://api.paystack.co/balance", { headers: { Authorization: `Bearer ${credentials.secretKey}`, accept: "application/json" }, signal: controller.signal, cache: "no-store" });

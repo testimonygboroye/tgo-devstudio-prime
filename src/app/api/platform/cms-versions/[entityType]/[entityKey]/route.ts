@@ -33,7 +33,7 @@ import LaunchSettings from "@/models/LaunchSettings";
 export const dynamic = "force-dynamic";
 type RouteParams = { params: Promise<{ entityType: string; entityKey: string }> };
 type RecordValue = Record<string, unknown>;
-type ResourceConfig = { model: Model<RecordValue>; singleton?: boolean; fields?: string[]; translation?: boolean; revalidate?: string[] };
+type ResourceConfig = { model: Model<RecordValue>; singleton?: boolean; fields?: string[]; translation?: boolean; entityKeyField?: string; revalidate?: string[] };
 
 const publicSiteBrandFields = ["brandName","brandDescriptor","logoUrl","logoAlt","brandPrimaryColor","brandSecondaryColor","brandSecondaryAccentColor","brandAccentColor","brandAccentSoftColor","brandTextColor","brandHeadingFont","brandBodyFont"];
 const publicSiteHeaderFields = ["announcementEnabled","announcementText","headerCtaLabel","headerCtaHref","clientPortalLabel","clientPortalHref"];
@@ -57,7 +57,8 @@ const resources: Record<string, ResourceConfig> = {
   caseStudyTranslation: { model: Project as unknown as Model<RecordValue>, translation: true, revalidate: ["/portfolio"] },
   serviceTranslation: { model: Service as unknown as Model<RecordValue>, translation: true, revalidate: ["/services"] },
   aboutSettingsTranslation: { model: AboutSettings as unknown as Model<RecordValue>, translation: true, revalidate: ["/about"] },
-  pageTranslation: { model: PageContent as unknown as Model<RecordValue>, translation: true, revalidate: ["/"] },
+  page: { model: PageContent as unknown as Model<RecordValue>, entityKeyField: "type", revalidate: ["/about","/privacy-policy","/terms-of-service","/usage-policy","/accessibility","/data-deletion"] },
+  pageTranslation: { model: PageContent as unknown as Model<RecordValue>, translation: true, revalidate: ["/about","/privacy-policy","/terms-of-service","/usage-policy","/accessibility","/data-deletion"] },
   teamMemberTranslation: { model: TeamMember as unknown as Model<RecordValue>, translation: true, revalidate: ["/team"] },
   testimonialTranslation: { model: Review as unknown as Model<RecordValue>, translation: true, revalidate: ["/reviews"] },
   processStepTranslation: { model: ProcessStep as unknown as Model<RecordValue>, translation: true, revalidate: ["/"] },
@@ -114,7 +115,9 @@ async function currentRecord(config: ResourceConfig, entityKey: string) {
   }
   return config.singleton
     ? config.model.findOne(config.model.modelName === "PlatformExperienceSettings" ? { key: "global" } : {})
-    : config.model.findById(entityKey);
+    : config.entityKeyField
+      ? config.model.findOne({ [config.entityKeyField]: entityKey })
+      : config.model.findById(entityKey);
 }
 async function currentSnapshot(config: ResourceConfig, entityKey: string) {
   const current = await currentRecord(config, entityKey);
@@ -131,7 +134,9 @@ async function currentSnapshot(config: ResourceConfig, entityKey: string) {
 }
 function validKey(config: ResourceConfig, key: string) {
   if (config.translation) return Boolean(translationKey(key));
-  return config.singleton ? key === "global" : Types.ObjectId.isValid(key);
+  if (config.singleton) return key === "global";
+  if (config.entityKeyField) return ["about","privacy-policy","terms-of-service","usage-policy","accessibility","data-deletion"].includes(key);
+  return Types.ObjectId.isValid(key);
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
@@ -190,6 +195,15 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   } else if (config.singleton) {
     const filter = config.model.modelName === "PlatformExperienceSettings" ? { key: "global" } : config.model.modelName === "MediaCollection" ? { key: entityKey } : {};
     restored = await config.model.findOneAndUpdate(filter, { $set: payload }, { new: true, upsert: true, runValidators: true });
+  } else if (config.entityKeyField) {
+    if (target.deleted && !current) {
+      if (String(restoreSnapshot[config.entityKeyField]) !== entityKey || !restoreSnapshot._id) {
+        return NextResponse.json({ status: "error", message: "The deleted snapshot does not match this resource." }, { status: 409 });
+      }
+      restored = await config.model.create({ ...payload, _id: restoreSnapshot._id });
+    } else {
+      restored = await config.model.findOneAndUpdate({ [config.entityKeyField]: entityKey }, { $set: payload }, { new: true, runValidators: true });
+    }
   } else if (target.deleted && !current) {
     if (!restoreSnapshot._id || String(restoreSnapshot._id) !== entityKey) return NextResponse.json({ status: "error", message: "The deleted snapshot does not match this resource." }, { status: 409 });
     restored = await config.model.create({ ...payload, _id: restoreSnapshot._id });

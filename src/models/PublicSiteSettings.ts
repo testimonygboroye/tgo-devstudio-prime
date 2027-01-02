@@ -158,8 +158,9 @@ const PublicSiteSettingsSchema = new Schema<IPublicSiteSettings>({
 
 PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "globalBranding", singleton: true, fields: ["brandName","brandDescriptor","siteTitle","siteDescription","faviconUrl","openGraphImageUrl","logoUrl","logoAlt","brandPrimaryColor","brandSecondaryColor","brandSecondaryAccentColor","brandAccentColor","brandAccentSoftColor","brandTextColor","brandHeadingFont","brandBodyFont"] });
 PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "header", singleton: true, fields: ["announcementEnabled","announcementText","headerCtaLabel","headerCtaHref","clientPortalLabel","clientPortalHref"] });
-PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "footer", singleton: true, fields: ["footerTagline","footerAddress","contactEmail","contactPhone","footerSections","socialLinks","clientPortalSocialLinks","copyrightText"] });
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "footer", singleton: true, fields: ["footerTagline","footerAddress","footerSections","socialLinks","clientPortalSocialLinks","copyrightText"] });
 PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "navigation", singleton: true, fields: ["navigationGroups"] });
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "contactSettings", singleton: true, fields: ["contactEmail","contactPhone"] });
 PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "seoSettings", singleton: true, fields: ["siteTitle","siteDescription","faviconUrl","openGraphImageUrl"] });
 const PublicSiteSettings: Model<IPublicSiteSettings> =
   models.PublicSiteSettings || model<IPublicSiteSettings>("PublicSiteSettings", PublicSiteSettingsSchema);

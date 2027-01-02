@@ -17,7 +17,8 @@ import Review from "@/models/Review";
 import ProcessStep from "@/models/ProcessStep";
 import JobOpening from "@/models/JobOpening";
 import PublicPageContent from "@/models/PublicPageContent";
-import MediaCollection from "@/models/MediaCollection";\nimport MediaAsset from "@/models/MediaAsset";
+import MediaCollection from "@/models/MediaCollection";
+import MediaAsset from "@/models/MediaAsset";
 import ProjectTemplate from "@/models/ProjectTemplate";
 import FaqItem from "@/models/FaqItem";
 import HelpArticle from "@/models/HelpArticle";
@@ -45,7 +46,8 @@ const resources: Record<string, ResourceConfig> = {
   navigation: { model: PublicSiteSettings as unknown as Model<RecordValue>, singleton: true, fields: publicSiteNavigationFields, revalidate: ["/"] },
   seoSettings: { model: PublicSiteSettings as unknown as Model<RecordValue>, singleton: true, fields: publicSiteSeoFields, revalidate: ["/"] },
   aboutSettings: { model: AboutSettings as unknown as Model<RecordValue>, singleton: true, revalidate: ["/about"] },
-  contactSettings: { model: PublicSiteSettings as unknown as Model<RecordValue>, singleton: true, fields: ["contactEmail","contactPhone"], revalidate: ["/contact"] },\n  bookingSettings: { model: BookACallSettings as unknown as Model<RecordValue>, singleton: true, revalidate: ["/contact"] },
+  contactSettings: { model: PublicSiteSettings as unknown as Model<RecordValue>, singleton: true, fields: ["contactEmail","contactPhone"], revalidate: ["/contact"] },
+  bookingSettings: { model: BookACallSettings as unknown as Model<RecordValue>, singleton: true, revalidate: ["/contact"] },
   themeSettings: { model: PlatformExperienceSettings as unknown as Model<RecordValue>, singleton: true },
   blogPost: { model: BlogPost as unknown as Model<RecordValue>, revalidate: ["/blog"] },
   caseStudy: { model: Project as unknown as Model<RecordValue>, revalidate: ["/portfolio"] },
@@ -55,7 +57,8 @@ const resources: Record<string, ResourceConfig> = {
   processStep: { model: ProcessStep as unknown as Model<RecordValue>, revalidate: ["/"] },
   jobOpening: { model: JobOpening as unknown as Model<RecordValue>, revalidate: ["/careers"] },
   customPageSection: { model: PublicPageContent as unknown as Model<RecordValue>, revalidate: ["/"] },
-  mediaCollection: { model: MediaCollection as unknown as Model<RecordValue>, revalidate: ["/"] },\n  mediaAsset: { model: MediaAsset as unknown as Model<RecordValue> },
+  mediaCollection: { model: MediaCollection as unknown as Model<RecordValue>, revalidate: ["/"] },
+  mediaAsset: { model: MediaAsset as unknown as Model<RecordValue> },
   cmsTemplate: { model: ProjectTemplate as unknown as Model<RecordValue> },
   faqItem: { model: FaqItem as unknown as Model<RecordValue>, revalidate: ["/faq"] },
   helpArticle: { model: HelpArticle as unknown as Model<RecordValue> },

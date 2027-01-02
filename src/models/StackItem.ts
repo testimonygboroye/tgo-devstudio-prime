@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type PublishStatus = "draft" | "published";
 
@@ -38,6 +39,7 @@ const StackItemSchema = new Schema<IStackItem>(
   { timestamps: true }
 );
 
+StackItemSchema.plugin(cmsVersionPlugin, { entityType: "stackItem", singleton: false });
 const StackItem: Model<IStackItem> =
   models.StackItem || model<IStackItem>("StackItem", StackItemSchema);
 

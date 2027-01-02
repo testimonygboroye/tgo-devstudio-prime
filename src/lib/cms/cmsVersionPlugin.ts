@@ -19,9 +19,7 @@ function actorId(value: PlainRecord | null | undefined): unknown {
 }
 
 async function recordVersion(options: VersionOptions, snapshot: PlainRecord, changeType: "save" | "restore", note: string, deleted = false) {
-  const key = options.singleton
-    ? String(snapshot.key || "global")
-    : String(snapshot._id || "");
+  const key = String(snapshot.__versionEntityKey || (options.singleton ? snapshot.key || "global" : snapshot._id || ""));
   if (!key) return;
   const projected: PlainRecord = options.fields ? Object.fromEntries(["_id","key","createdBy","lastUpdatedBy","updatedBy","createdAt","updatedAt",...options.fields].filter((field) => snapshot[field] !== undefined).map((field) => [field, snapshot[field]])) : snapshot;
   const actor = actorId(projected);

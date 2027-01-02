@@ -100,7 +100,7 @@ export async function POST(request:NextRequest){
  }
  const existing=couponId?null:await PaymentTransaction.findOne(existingQuery).sort({createdAt:-1});
  if(existing?.authorizationUrl)return NextResponse.json({ok:true,authorizationUrl:existing.authorizationUrl,reference:existing.reference});
- const amount=fromMinorUnits(amountMinor,currency);if(!Number.isSafeInteger(amountMinor)||amountMinor<1)return fail("The payment amount is invalid.");
+ if(currency==="NGN"&&amountMinor<5000)return fail("Paystack requires a minimum NGN payment of ₦50. For smaller partial transfers, use the manual bank-transfer option in your Client Finance workspace.");\n const amount=fromMinorUnits(amountMinor,currency);if(!Number.isSafeInteger(amountMinor)||amountMinor<1)return fail("The payment amount is invalid.");
  const reference=`TGO_${randomUUID().replace(/-/g,"").slice(0,24).toUpperCase()}`;
  const payment=await PaymentTransaction.create({reference,provider:"paystack",paymentMethod:"card",clientId:user._id,orderId:order._id,milestoneId,invoiceId,installmentId,amount,amountMinor,currency,status:"pending",...(couponCode?{couponCode,discountMinor}:{})});
  if(couponId){

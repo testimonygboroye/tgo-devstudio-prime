@@ -90,7 +90,10 @@ export async function proxy(request: NextRequest) {
 
   // Optional one-way routing between the two supported production hosts. Exactly one
   // source-to-destination direction can be active, preventing redirect loops.
-  const hostname = request.nextUrl.hostname.toLowerCase();
+  const headerHost = String(request.headers.get("host") || "").split(":")[0].trim().toLowerCase();
+  const forwardedHost = String(request.headers.get("x-forwarded-host") || "").split(",")[0].split(":")[0].trim().toLowerCase();
+  const headerIsInternal = !headerHost || headerHost === "localhost" || headerHost === "127.0.0.1" || headerHost === "0.0.0.0";
+  const hostname = (headerIsInternal && forwardedHost ? forwardedHost : headerHost || forwardedHost || request.nextUrl.hostname).toLowerCase();
   const productionHosts = {
     vercel: "tgo-devstudio-prime.vercel.app",
     render: "tgo-devstudio-prime.onrender.com",

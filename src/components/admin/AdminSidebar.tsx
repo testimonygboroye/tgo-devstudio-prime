@@ -67,7 +67,7 @@ const NAV_GROUPS = [
     { label: "Website Access Control", hrefSuffix: "/website-access", icon: ShieldCheck, badgeKey: null },
     { label: "Scheduled Access Operations", hrefSuffix: "/website-access/scheduled", icon: CalendarClock, badgeKey: null },
     { label: "Domain Routing", hrefSuffix: "/host-routing", icon: Globe2, badgeKey: null },
-    { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
+    { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },\n    { label: "CMS Version Control", hrefSuffix: "/cms-history", icon: History, badgeKey: null },
   ]},
   { title: "Security, Compliance & Administration", items: [
     { label: "Security & Administration", hrefSuffix: "/security-administration", icon: LockKeyhole, badgeKey: null },
@@ -102,7 +102,7 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
   "/roles": "/people-operations",
   "/prelaunch": "/prelaunch",
   "/founder-operations": "/website-access/scheduled",
-  "/home-settings": "/content-studio",
+  "/cms-history": "/content-studio",\n  "/home-settings": "/content-studio",
   "/pages": "/content-studio",
   "/public-pages": "/content-studio",
   "/site-settings": "/content-studio",

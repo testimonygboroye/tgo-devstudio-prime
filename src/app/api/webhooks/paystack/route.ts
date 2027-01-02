@@ -15,7 +15,8 @@ import {getVerifiedIntegrationCredentials} from "@/lib/integrations/credentials"
 import {awardEngagementPoints} from "@/lib/engagement/award";
 import {EngagementRedemption} from "@/models/Engagement";
 import { notifyUser, notifyFounders } from "@/lib/platform/notifications";
-import { getAdminBasePath } from "@/lib/adminPath";\nimport { toMinorUnits } from "@/lib/payments/money";
+import { getAdminBasePath } from "@/lib/adminPath";
+import { toMinorUnits } from "@/lib/payments/money";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 

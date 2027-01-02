@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 import type { Model } from "mongoose";
 
 export interface IAboutSettings extends Document {
@@ -37,6 +38,7 @@ const AboutSettingsSchema = new Schema<IAboutSettings>(
   { timestamps: true }
 );
 
+AboutSettingsSchema.plugin(cmsVersionPlugin, { entityType: "aboutSettings", singleton: true });
 const AboutSettings: Model<IAboutSettings> =
   models.AboutSettings || model<IAboutSettings>("AboutSettings", AboutSettingsSchema);
 

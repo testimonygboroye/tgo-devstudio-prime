@@ -87,7 +87,7 @@ export async function POST(request:NextRequest){
    payment.status="pending_review";
    payment.failureReason="Paystack reported an open dispute for this transaction. Delivery clearance is paused pending resolution.";
    await payment.save();
-   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]);
+   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor","$amountMinor"]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]);
    const order=await CommercialOrder.findById(payment.orderId);
    if(order){const totalPaid=Number(paid[0]?.total||0);order.paymentStatus=totalPaid>=toMinorUnits(order.amount,order.currency)?"paid":totalPaid>0?"partially_paid":"pending";await order.save();}
    const invoice=await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}});

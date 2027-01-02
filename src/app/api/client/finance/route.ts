@@ -79,7 +79,7 @@ export async function POST(request:NextRequest){
  if(!milestone&&!installment&&await FinanceInstallmentPlan.findOne({orderId:order._id,clientId:user._id,status:"active"}))return fail("This order has an installment schedule. Submit a payment against a scheduled installment.");
  if(!milestone&&!installment){const project=await DeliveryProject.findOne({orderId:order._id,clientId:user._id});if(project&&await DeliveryMilestone.countDocuments({projectId:project._id,amount:{$gt:0}})>0)return fail("This order uses milestone billing. Submit payment for each milestone from the project delivery section.");}
  const invoice=!milestone&&!installment?await FinanceInvoice.findOne({orderId:order._id,clientId:user._id,status:{$nin:["draft","void"]}}):null;
- const paymentMatch:Record<string,unknown>={orderId:order._id,status:"paid",...(milestone?{milestoneId:milestone._id}:{milestoneId:{$exists:false},installmentId:{$exists:false},invoiceId:invoice?invoice._id:{$exists:false}})};
+ const paymentMatch:Record<string,unknown>={orderId:order._id,status:"paid",...(milestone?{milestoneId:milestone._id}:{milestoneId:{$exists:false},installmentId:{$exists:false},...(invoice?{$or:[{invoiceId:invoice._id},{invoiceId:{$exists:false}}]}:{invoiceId:{$exists:false}})})};
  const paid=await PaymentTransaction.aggregate([{$match:paymentMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]);
  const paidMinor=installment?Number(installment.paidMinor||0):Number(paid[0]?.total||0);
  const targetMinor=installment?Number(installment.amountMinor):milestone?toMinorUnits(milestone.amount,currency):invoice?invoice.totalMinor:totalMinor;

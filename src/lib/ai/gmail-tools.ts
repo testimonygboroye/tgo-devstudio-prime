@@ -47,6 +47,17 @@ export async function searchGmailMessages(queryValue: unknown, maxResultsValue?:
   return { query, resultSizeEstimate: result.resultSizeEstimate || messages.length, messages };
 }
 
+export async function readGmailConversation(threadIdValue: unknown) {
+  const threadId = String(threadIdValue || "").trim();
+  if (!/^[A-Za-z0-9_-]{5,200}$/.test(threadId)) throw new Error("A valid Gmail thread ID is required.");
+  const thread = await gmailRequest<{ id: string; messages?: GmailMessage[] }>("/threads/" + encodeURIComponent(threadId) + "?format=full");
+  const messages = (thread.messages || []).slice(-50).map(message => {
+    const headers = ((message.payload?.headers as Array<{name:string;value:string}> | undefined) || []).reduce<Record<string,string>>((acc,h)=>{acc[h.name.toLowerCase()]=h.value;return acc;},{});
+    return {id:message.id,threadId:message.threadId,from:headers.from||"",to:headers.to||"",cc:headers.cc||"",subject:headers.subject||"(no subject)",date:headers.date||"",messageIdHeader:headers["message-id"]||"",references:headers.references||"",snippet:message.snippet||"",body:collectText(message.payload),labels:message.labelIds||[]};
+  });
+  return {id:thread.id,messages};
+}
+
 export async function readGmailMessage(messageIdValue: unknown) {
   const messageId = String(messageIdValue || "").trim();
   if (!/^[A-Za-z0-9_-]{5,200}$/.test(messageId)) throw new Error("A valid Gmail message ID is required.");

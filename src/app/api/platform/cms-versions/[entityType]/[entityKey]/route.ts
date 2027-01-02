@@ -196,9 +196,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const filter = config.model.modelName === "PlatformExperienceSettings" ? { key: "global" } : config.model.modelName === "MediaCollection" ? { key: entityKey } : {};
     restored = await config.model.findOneAndUpdate(filter, { $set: payload }, { new: true, upsert: true, runValidators: true });
   } else if (config.entityKeyField) {
-    restored = target.deleted && !current
-      ? await config.model.create({ ...payload, _id: restoreSnapshot._id })
-      : await config.model.findOneAndUpdate({ [config.entityKeyField]: entityKey }, { $set: payload }, { new: true, runValidators: true });
+    if (target.deleted && !current) {
+      if (String(restoreSnapshot[config.entityKeyField]) !== entityKey || !restoreSnapshot._id) {
+        return NextResponse.json({ status: "error", message: "The deleted snapshot does not match this resource." }, { status: 409 });
+      }
+      restored = await config.model.create({ ...payload, _id: restoreSnapshot._id });
+    } else {
+      restored = await config.model.findOneAndUpdate({ [config.entityKeyField]: entityKey }, { $set: payload }, { new: true, runValidators: true });
+    }
   } else if (target.deleted && !current) {
     if (!restoreSnapshot._id || String(restoreSnapshot._id) !== entityKey) return NextResponse.json({ status: "error", message: "The deleted snapshot does not match this resource." }, { status: 409 });
     restored = await config.model.create({ ...payload, _id: restoreSnapshot._id });

@@ -93,7 +93,7 @@ export async function POST(request:NextRequest){
  const amount=fromMinorUnits(amountMinor,currency);
  const transactionReference=ref("PAY");
 
- if(body.action==="bank_transfer.submit"){
+ if(body.action==="bank_transfer.submit"&&amountMinor<remainingMinor&&settings?.allowPartialPayments===false)return fail("Partial bank-transfer payments are disabled for this order. Contact TGO DevStudio to arrange an approved payment schedule.");\n if(body.action==="bank_transfer.submit"){
   if(!settings?.bankTransferEnabled)return fail("Bank transfer is not currently enabled. Contact TGO DevStudio for payment options.",503);
   const transferReference=String(body.transferReference||"").trim();
   const transferBankName=String(body.bankName||"").trim().slice(0,80);

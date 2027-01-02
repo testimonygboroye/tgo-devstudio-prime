@@ -30,7 +30,7 @@ import LaunchSettings from "@/models/LaunchSettings";
 export const dynamic = "force-dynamic";
 type RouteParams = { params: Promise<{ entityType: string; entityKey: string }> };
 type RecordValue = Record<string, unknown>;
-type ResourceConfig = { model: Model<RecordValue>; singleton?: boolean; fields?: string[]; revalidate?: string[] };
+type ResourceConfig = { model: Model<RecordValue>; singleton?: boolean; fields?: string[]; translation?: boolean; revalidate?: string[] };
 
 const publicSiteBrandFields = ["brandName","brandDescriptor","siteTitle","siteDescription","faviconUrl","openGraphImageUrl","logoUrl","logoAlt"];
 const publicSiteHeaderFields = ["announcementEnabled","announcementText","headerCtaLabel","headerCtaHref","clientPortalLabel","clientPortalHref"];
@@ -49,6 +49,13 @@ const resources: Record<string, ResourceConfig> = {
   contactSettings: { model: PublicSiteSettings as unknown as Model<RecordValue>, singleton: true, fields: ["contactEmail","contactPhone"], revalidate: ["/contact"] },
   bookingSettings: { model: BookACallSettings as unknown as Model<RecordValue>, singleton: true, revalidate: ["/contact"] },
   themeSettings: { model: PlatformExperienceSettings as unknown as Model<RecordValue>, singleton: true },
+  blogPostTranslation: { model: BlogPost as unknown as Model<RecordValue>, translation: true, revalidate: ["/blog"] },
+  caseStudyTranslation: { model: Project as unknown as Model<RecordValue>, translation: true, revalidate: ["/portfolio"] },
+  serviceTranslation: { model: Service as unknown as Model<RecordValue>, translation: true, revalidate: ["/services"] },
+  aboutSettingsTranslation: { model: AboutSettings as unknown as Model<RecordValue>, translation: true, revalidate: ["/about"] },
+  teamMemberTranslation: { model: TeamMember as unknown as Model<RecordValue>, translation: true, revalidate: ["/team"] },
+  testimonialTranslation: { model: Review as unknown as Model<RecordValue>, translation: true, revalidate: ["/reviews"] },
+  processStepTranslation: { model: ProcessStep as unknown as Model<RecordValue>, translation: true, revalidate: ["/"] },
   blogPost: { model: BlogPost as unknown as Model<RecordValue>, revalidate: ["/blog"] },
   caseStudy: { model: Project as unknown as Model<RecordValue>, revalidate: ["/portfolio"] },
   service: { model: Service as unknown as Model<RecordValue>, revalidate: ["/services"] },
@@ -81,13 +88,36 @@ function snapshotOf(value: unknown, fields?: string[]): RecordValue {
   }
   return projected;
 }
+function translationKey(key: string) {
+  const [id, language, ...extra] = key.split(":");
+  if (extra.length || !Types.ObjectId.isValid(id) || !/^[A-Za-z0-9-]{2,16}$/.test(language || "")) return null;
+  return { id, language };
+}
 async function currentRecord(config: ResourceConfig, entityKey: string) {
+  if (config.translation) {
+    const parsed = translationKey(entityKey);
+    return parsed ? config.model.findById(parsed.id) : null;
+  }
   return config.singleton
-    ? config.model.findOne(config.model.modelName === "PlatformExperienceSettings" ? { key: "global" } : config.model.modelName === "MediaCollection" ? { key: entityKey } : {})
+    ? config.model.findOne(config.model.modelName === "PlatformExperienceSettings" ? { key: "global" } : {})
     : config.model.findById(entityKey);
 }
+async function currentSnapshot(config: ResourceConfig, entityKey: string) {
+  const current = await currentRecord(config, entityKey);
+  if (!current) return null;
+  if (config.translation) {
+    const parsed = translationKey(entityKey);
+    if (!parsed) return null;
+    const raw = snapshotOf(current);
+    const translations = raw.translations && typeof raw.translations === "object" ? raw.translations as Record<string, unknown> : {};
+    if (translations[parsed.language] === undefined) return null;
+    return { _id: parsed.id, language: parsed.language, translation: translations[parsed.language], __versionEntityKey: entityKey };
+  }
+  return snapshotOf(current, config.fields);
+}
 function validKey(config: ResourceConfig, key: string) {
-  return config.singleton ? (config.model.modelName === "MediaCollection" ? key.length > 0 && key.length <= 80 : key === "global") : Types.ObjectId.isValid(key);
+  if (config.translation) return Boolean(translationKey(key));
+  return config.singleton ? key === "global" : Types.ObjectId.isValid(key);
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
@@ -99,12 +129,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   if (!config || !validKey(config, entityKey)) return NextResponse.json({ status: "error", message: "Unknown CMS resource or invalid resource key." }, { status: 400 });
   await connectToDatabase();
   const versions = await CMSContentVersion.find({ entityType, entityKey }).sort({ createdAt: -1 }).limit(100).lean();
-  const current = await currentRecord(config, entityKey);
+  const current = await currentSnapshot(config, entityKey);
   const previewId = request.nextUrl.searchParams.get("preview");
   const preview = previewId && Types.ObjectId.isValid(previewId)
     ? await CMSContentVersion.findOne({ _id: previewId, entityType, entityKey }).lean()
     : null;
-  return NextResponse.json({ status: "ok", entityType, entityKey, current: current ? snapshotOf(current, config.fields) : null, versions, preview: preview ? { version: preview, current: current ? snapshotOf(current, config.fields) : null, target: snapshotOf(preview.snapshot, config.fields) } : null }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  return NextResponse.json({ status: "ok", entityType, entityKey, current, versions, preview: preview ? { version: preview, current, target: snapshotOf(preview.snapshot, config.fields) } : null }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
@@ -119,9 +149,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   await connectToDatabase();
 
   if (body.action === "snapshot") {
-    const current = await currentRecord(config, entityKey);
+    const current = await currentSnapshot(config, entityKey);
     if (!current) return NextResponse.json({ status: "error", message: "The CMS resource does not exist." }, { status: 404 });
-    const version = await CMSContentVersion.create({ entityType, entityKey, snapshot: snapshotOf(current, config.fields), changeType: "save", note: (body.description || "Manual snapshot").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false });
+    const version = await CMSContentVersion.create({ entityType, entityKey, snapshot: current, changeType: "save", note: (body.description || "Manual snapshot").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false });
     return NextResponse.json({ status: "ok", version }, { status: 201 });
   }
 
@@ -131,14 +161,19 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   if (!target) return NextResponse.json({ status: "error", message: "The selected version does not belong to this resource." }, { status: 404 });
 
   const current = await currentRecord(config, entityKey);
-  if (current) await CMSContentVersion.create({ entityType, entityKey, snapshot: snapshotOf(current, config.fields), changeType: "save", note: "Automatic safety snapshot before restoration.", actor: session.user._id, actorName: actorName(session), deleted: false });
+  const currentVersionSnapshot = await currentSnapshot(config, entityKey);
+  if (currentVersionSnapshot) await CMSContentVersion.create({ entityType, entityKey, snapshot: currentVersionSnapshot, changeType: "save", note: "Automatic safety snapshot before restoration.", actor: session.user._id, actorName: actorName(session), deleted: false });
 
   const restoreSnapshot = snapshotOf(target.snapshot, config.fields);
   const payload: RecordValue = { ...restoreSnapshot };
   delete payload._id; delete payload.__v; delete payload.createdAt; delete payload.updatedAt;
   payload.lastUpdatedBy = session.user._id;
   let restored: unknown;
-  if (config.singleton) {
+  if (config.translation) {
+    const parsed = translationKey(entityKey);
+    if (!parsed) return NextResponse.json({ status: "error", message: "Invalid language-specific resource key." }, { status: 400 });
+    restored = await config.model.findByIdAndUpdate(parsed.id, { $set: { ["translations." + parsed.language]: restoreSnapshot.translation, lastUpdatedBy: session.user._id } }, { new: true, runValidators: true });
+  } else if (config.singleton) {
     const filter = config.model.modelName === "PlatformExperienceSettings" ? { key: "global" } : config.model.modelName === "MediaCollection" ? { key: entityKey } : {};
     restored = await config.model.findOneAndUpdate(filter, { $set: payload }, { new: true, upsert: true, runValidators: true });
   } else if (target.deleted && !current) {
@@ -148,7 +183,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     restored = await config.model.findByIdAndUpdate(entityKey, { $set: payload }, { new: true, runValidators: true });
   }
   if (!restored) return NextResponse.json({ status: "error", message: "The CMS resource could not be restored." }, { status: 404 });
-  await CMSContentVersion.create({ entityType, entityKey, snapshot: snapshotOf(restored, config.fields), changeType: "restore", note: (body.description || "Restored selected CMS version").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false });
+  await CMSContentVersion.create({ entityType, entityKey, snapshot: (await currentSnapshot(config, entityKey)) || snapshotOf(restored, config.fields), changeType: "restore", note: (body.description || "Restored selected CMS version").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false });
   for (const path of config.revalidate || []) revalidatePath(path);
-  return NextResponse.json({ status: "ok", resource: snapshotOf(restored, config.fields), message: "The selected version has been restored. A safety snapshot and restoration audit record were retained." }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  return NextResponse.json({ status: "ok", resource: (await currentSnapshot(config, entityKey)) || snapshotOf(restored, config.fields), message: "The selected version has been restored. A safety snapshot and restoration audit record were retained." }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }

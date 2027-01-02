@@ -15,7 +15,7 @@ import {getVerifiedIntegrationCredentials} from "@/lib/integrations/credentials"
 import {awardEngagementPoints} from "@/lib/engagement/award";
 import {EngagementRedemption} from "@/models/Engagement";
 import { notifyUser, notifyFounders } from "@/lib/platform/notifications";
-import { getAdminBasePath } from "@/lib/adminPath";
+import { getAdminBasePath } from "@/lib/adminPath";\nimport { toMinorUnits } from "@/lib/payments/money";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 
@@ -69,6 +69,35 @@ export async function POST(request:NextRequest){
    ]).catch(error=>console.error("[Notifications] Failed payment notifications could not be saved:",error));
   }
   return NextResponse.json({received:true,processed:Boolean(payment)});
+ }
+ if(["charge.dispute.create","charge.dispute.remind","charge.dispute.resolve"].includes(String(payload.event))){
+  await connectToDatabase();
+  const disputeReference=String(data.reference||"");
+  const disputeTransactionId=String(data.transaction||data.id||"");
+  const payment=disputeReference
+    ? await PaymentTransaction.findOne({reference:disputeReference,provider:"paystack"})
+    : await PaymentTransaction.findOne({provider:"paystack",providerTransactionId:disputeTransactionId});
+  if(!payment)return NextResponse.json({received:true,ignored:true,reason:"Disputed payment reference was not found in TGO."});
+  if(payload.event==="charge.dispute.resolve"){
+   try{const reconciled=await verifyAndRecordPaystackPayment(payment.reference);return NextResponse.json({received:true,processed:true,status:reconciled?.status||"unknown"});}
+   catch(error){return NextResponse.json({received:true,processed:false,requiresReview:true,message:error instanceof Error?error.message:"Dispute resolution requires manual reconciliation."});}
+  }
+  if(payment.status==="paid"){
+   payment.status="pending_review";
+   payment.failureReason="Paystack reported an open dispute for this transaction. Delivery clearance is paused pending resolution.";
+   await payment.save();
+   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]);
+   const order=await CommercialOrder.findById(payment.orderId);
+   if(order){const totalPaid=Number(paid[0]?.total||0);order.paymentStatus=totalPaid>=toMinorUnits(order.amount,order.currency)?"paid":totalPaid>0?"partially_paid":"pending";await order.save();}
+   const invoice=await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}});
+   if(invoice){invoice.amountPaidMinor=Math.min(invoice.totalMinor,Number(paid[0]?.total||0));invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);invoice.status=invoice.balanceMinor===0?"paid":invoice.amountPaidMinor>0?"partially_paid":"issued";await invoice.save();}
+   await writePlatformAuditEvent({actorType:"system",actorId:"paystack-dispute-webhook",actorLabel:"Paystack dispute webhook",action:"commerce.payment_disputed",module:"finance",targetType:"payment_transaction",targetId:String(payment._id),outcome:"failure",metadata:{reference:payment.reference,event:payload.event}});
+   await Promise.all([
+    notifyUser(payment.clientId,{category:"payment-review",title:"Payment requires review",body:"Paystack has opened a dispute for payment "+payment.reference+". TGO has paused payment clearance while the provider resolves it.",href:"/client/finance",actionLabel:"View payment",priority:"urgent",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(payment._id)}),
+    notifyFounders({category:"payment-review",title:"Paystack payment dispute opened",body:"Payment "+payment.reference+" is under dispute. Delivery clearance has been paused pending provider resolution.",href:getAdminBasePath()+"/finance",actionLabel:"Review payment",priority:"urgent",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(payment._id)}),
+   ]).catch(error=>console.error("[Notifications] Dispute notifications failed:",error));
+  }
+  return NextResponse.json({received:true,processed:true,status:payment.status});
  }
  if(["refund.processed","refund.failed","refund.pending","refund.processing"].includes(String(payload.event))){
   await connectToDatabase();

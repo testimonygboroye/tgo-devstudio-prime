@@ -41,6 +41,7 @@ const models: Record<string,CatalogModel> = {
   aboutSettings:{model:AboutSettings as unknown as CatalogModel["model"],singleton:true},
   availabilitySettings:{model:AvailabilityStatus as unknown as CatalogModel["model"],singleton:true},
   launchSettings:{model:LaunchSettings as unknown as CatalogModel["model"],singleton:true},
+  homepageSettingsTranslation:{model:HomeSettings as unknown as CatalogModel["model"],translations:true},
   blogPost:{model:BlogPost as unknown as CatalogModel["model"],filter:{},translations:true},
   homepageSettingsTranslation:{model:HomeSettings as unknown as CatalogModel["model"],singleton:true,translations:true},
   blogPostTranslation:{model:BlogPost as unknown as CatalogModel["model"],translations:true},
@@ -57,14 +58,18 @@ const models: Record<string,CatalogModel> = {
   aboutSettingsTranslation:{model:AboutSettings as unknown as CatalogModel["model"],singleton:true,translations:true},
   pageTranslation:{model:PageContent as unknown as CatalogModel["model"],translations:true},
   jobOpening:{model:JobOpening as unknown as CatalogModel["model"]},
+  jobOpeningTranslation:{model:JobOpening as unknown as CatalogModel["model"],translations:true},
   customPageSection:{model:PublicPageContent as unknown as CatalogModel["model"]},
   mediaCollection:{model:MediaCollection as unknown as CatalogModel["model"]},
   mediaAsset:{model:MediaAsset as unknown as CatalogModel["model"]},
   cmsTemplate:{model:CMSLayoutTemplate as unknown as CatalogModel["model"]},
   projectWorkflowTemplate:{model:ProjectTemplate as unknown as CatalogModel["model"]},
   faqItem:{model:FaqItem as unknown as CatalogModel["model"]},
+  faqItemTranslation:{model:FaqItem as unknown as CatalogModel["model"],translations:true},
   helpArticle:{model:HelpArticle as unknown as CatalogModel["model"]},
+  helpArticleTranslation:{model:HelpArticle as unknown as CatalogModel["model"],translations:true},
   stackItem:{model:StackItem as unknown as CatalogModel["model"]},
+  stackItemTranslation:{model:StackItem as unknown as CatalogModel["model"],translations:true},
 };
 function labelOf(item:Record<string,unknown>,id:string){return String(item.name||item.title||item.label||item.slug||item.publicId||item.key||id);}
 export async function GET(request:NextRequest){

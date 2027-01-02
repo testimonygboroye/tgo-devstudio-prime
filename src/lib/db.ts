@@ -42,7 +42,9 @@ async function ensureIdentityIndexes(): Promise<void> {
         if (keys.email === 1 || keys.googleSub === 1) await users.dropIndex(String(index.name));
       }
       const payments = database.collection("paymenttransactions");
-      await payments.createIndex({ bankTransferReference: 1 }, { unique: true, partialFilterExpression: { provider: "bank_transfer", bankTransferReference: { $type: "string" } }, name: "bank_transfer_reference_unique" });
+      const paymentIndexes = await payments.listIndexes().toArray();
+      for (const index of paymentIndexes) if (index.name === "bank_transfer_reference_unique") await payments.dropIndex(String(index.name));
+      await payments.createIndex({ bankTransferBankName: 1, bankTransferReference: 1 }, { unique: true, partialFilterExpression: { provider: "bank_transfer", bankTransferReference: { $type: "string" } }, name: "bank_transfer_bank_reference_unique" });
       const refunds = database.collection("financerefunds");
       await refunds.createIndex({ providerReference: 1 }, { unique: true, partialFilterExpression: { providerReference: { $type: "string" } }, name: "refund_provider_reference_unique" });
       const receipts = database.collection("financereceipts");

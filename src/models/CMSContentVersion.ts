@@ -11,7 +11,8 @@ export interface ICMSContentVersion extends Document {
   note: string;
   actor?: Types.ObjectId | null;
   actorName: string;
-  deleted?: boolean;\n  expiresAt?: Date | null;\n  createdAt: Date;
+  deleted?: boolean;
+  expiresAt?: Date | null;\n  createdAt: Date;
 }
 
 const CMSContentVersionSchema = new Schema<ICMSContentVersion>({

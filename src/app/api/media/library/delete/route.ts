@@ -17,6 +17,6 @@ export async function POST(request:NextRequest){
   await connectToDatabase();
   await MediaAsset.findOneAndUpdate({publicId},{$set:{status:"deleted",deletedAt:new Date()}},{new:true});\n  const refs=await MediaCollection.updateMany({},{$pull:{items:{publicId}}});
   const legacy=await LaunchSettings.findOne();if(legacy){for(const field of ["videoUrl","flyerUrl","afterLaunchVideoUrl","afterLaunchFlyerUrl"] as const){if(typeof legacy[field]==="string"&&legacy[field].includes(publicId))legacy[field]="";}await legacy.save();}
-  return NextResponse.json({status:"ok",message:"Stored file deleted and all collection references removed.",cloudinary:result.result,updatedCollections:refs.modifiedCount});
+  return NextResponse.json({status:"ok",message:"Media asset archived and all collection references removed. The original Cloudinary object is retained for recovery.",cloudinary:result.result,updatedCollections:refs.modifiedCount});
  }catch(error){console.error("[Media delete]",error);return NextResponse.json({status:"error",message:"Asset deletion or reference cleanup failed. Check the media library and Cloudinary before retrying; some cleanup may already have completed."},{status:502})}
 }

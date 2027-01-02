@@ -246,7 +246,7 @@ export async function POST(request:NextRequest){
     await FinancialLedgerEntry.insertMany([{entryKey:reference+":clearing-debit",...common,accountCode:"bank_transfer_clearing",direction:"debit"},{entryKey:reference+":client-credit-credit",...common,accountCode:"client_credit",direction:"credit"}] as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
     current.excessResolutionStatus="credited";current.excessResolvedAt=new Date();current.excessResolvedBy=session.user._id;current.excessResolutionReference=reference;await current.save({session:dbSession});
    });}finally{await dbSession.endSession();}
-   await audit(session,"finance.excess_payment_credited","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor:payment.overpaymentMinor,resolutionReference:reference});
+   await audit(session,"finance.excess_payment_credited","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor:payment.overpaymentMinor,resolutionReference:reference});await notifyUser(payment.clientId,{category:"payment-credit",title:"Excess payment added to your TGO credit balance",body:"The excess amount from payment "+payment.reference+" has been reconciled and added to your client credit balance.",href:"/client/finance",actionLabel:"View finance",priority:"normal",sourceType:"PaymentTransaction",sourceId:String(payment._id)}).catch(()=>undefined);
    return NextResponse.json({ok:true,message:"Excess payment transferred from reconciliation clearing to the client's credit balance.",reference});
   }
   if(action==="excess.refund_request"){
@@ -258,7 +258,7 @@ export async function POST(request:NextRequest){
    const refund=await FinanceRefund.create({reference:ref("RFD"),paymentTransactionId:payment._id,clientId:payment.clientId,orderId:payment.orderId,amountMinor,currency:payment.currency,reason,status:"requested",requestedBy:session.user._id});
    const approval=await FinanceApproval.create({action:"refund",targetId:refund._id,amountMinor,currency:payment.currency,requestedBy:session.user._id,status:"pending"});
    payment.excessResolutionStatus="refund_requested";payment.excessResolvedAt=new Date();payment.excessResolvedBy=session.user._id;payment.excessResolutionReference=refund.reference;await payment.save();
-   await audit(session,"finance.excess_payment_refund_requested","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor,refundReference:refund.reference});
+   await audit(session,"finance.excess_payment_refund_requested","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor,refundReference:refund.reference});await notifyUser(payment.clientId,{category:"refund-requested",title:"Excess payment refund under review",body:"TGO has submitted a refund request for the excess amount from payment "+payment.reference+". You will be notified when the refund is confirmed.",href:"/client/finance",actionLabel:"View finance",priority:"normal",sourceType:"PaymentTransaction",sourceId:String(payment._id)}).catch(()=>undefined);
    return NextResponse.json({ok:true,item:refund,approval,message:"Refund request created for the excess amount and submitted to the existing approval workflow."},{status:201});
   }
   if(action==="refund.request"){

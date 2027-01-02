@@ -4,6 +4,7 @@ import {randomUUID} from "node:crypto";
 import {getServerSession} from "@/lib/auth/serverSession";
 import {connectToDatabase} from "@/lib/db";
 import FinanceSettings from "@/models/FinanceSettings";
+import FinanceInvoice from "@/models/FinanceInvoice";
 import IntegrationConnection from "@/models/IntegrationConnection";
 import FinanceInvoice from "@/models/FinanceInvoice";
 import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";
@@ -77,9 +78,11 @@ export async function POST(request:NextRequest){
  if(typeof body.installmentId==="string"){if(!validId(body.installmentId)||body.milestoneId)return fail("Invalid installment payment request.");installmentPlan=await FinanceInstallmentPlan.findOne({orderId:order._id,clientId:user._id,status:"active"});installment=installmentPlan?.installments.find(item=>String(item._id)===body.installmentId)||null;if(!installment)return fail("Installment not found in your payment schedule.",404);if(installment.status==="paid")return fail("This installment has already been paid.");if(body.amount!==undefined)return fail("Installment payments use the configured scheduled amount.");}
  if(!milestone&&!installment&&await FinanceInstallmentPlan.findOne({orderId:order._id,clientId:user._id,status:"active"}))return fail("This order has an installment schedule. Submit a payment against a scheduled installment.");
  if(!milestone&&!installment){const project=await DeliveryProject.findOne({orderId:order._id,clientId:user._id});if(project&&await DeliveryMilestone.countDocuments({projectId:project._id,amount:{$gt:0}})>0)return fail("This order uses milestone billing. Submit payment for each milestone from the project delivery section.");}
- const paid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:"paid",...(milestone?{milestoneId:milestone._id}:{milestoneId:{$exists:false}})}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]);
+ const invoice=!milestone&&!installment?await FinanceInvoice.findOne({orderId:order._id,clientId:user._id,status:{$nin:["draft","void"]}}):null;
+ const paymentMatch:Record<string,unknown>={orderId:order._id,status:"paid",...(milestone?{milestoneId:milestone._id}:{milestoneId:{$exists:false},installmentId:{$exists:false},invoiceId:invoice?invoice._id:{$exists:false}})};
+ const paid=await PaymentTransaction.aggregate([{$match:paymentMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]);
  const paidMinor=installment?Number(installment.paidMinor||0):Number(paid[0]?.total||0);
- const targetMinor=installment?Number(installment.amountMinor):milestone?toMinorUnits(milestone.amount,currency):totalMinor;
+ const targetMinor=installment?Number(installment.amountMinor):milestone?toMinorUnits(milestone.amount,currency):invoice?invoice.totalMinor:totalMinor;
  const remainingMinor=targetMinor-paidMinor;
  if(remainingMinor<=0)return fail("There is no outstanding balance for this payment.");
  let amountMinor=remainingMinor;
@@ -102,7 +105,7 @@ export async function POST(request:NextRequest){
   if(transferBankName.length<2)return fail("Select or enter the bank or wallet used to send this transfer (for example OPay or PalmPay).");
   if(await PaymentTransaction.exists({provider:"bank_transfer",bankTransferBankName:transferBankName,bankTransferReference:transferReference}))return fail("This bank transfer reference has already been submitted from this bank or wallet.",409);
   if((milestone||installment)&&amountMinor!==remainingMinor)return fail("Milestone and scheduled installment transfers must match the remaining configured amount.");
-  const payment=await PaymentTransaction.create({reference:transactionReference,provider:"bank_transfer",paymentMethod:"bank_transfer",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,installmentId:installment?._id,amount,amountMinor,expectedAmountMinor:remainingMinor,allocatedAmountMinor:0,overpaymentMinor:0,currency,status:"pending_review",bankTransferReference:transferReference,bankTransferBankName:transferBankName,proofUrl:typeof body.proofUrl==="string"?body.proofUrl:undefined});
+  const payment=await PaymentTransaction.create({reference:transactionReference,provider:"bank_transfer",paymentMethod:"bank_transfer",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,invoiceId:invoice?._id,installmentId:installment?._id,amount,amountMinor,expectedAmountMinor:remainingMinor,allocatedAmountMinor:0,overpaymentMinor:0,currency,status:"pending_review",bankTransferReference:transferReference,bankTransferBankName:transferBankName,proofUrl:typeof body.proofUrl==="string"?body.proofUrl:undefined});
   if(order.paymentStatus!=="partially_paid"){order.paymentStatus="pending";await order.save();}
   await log(session,"finance.bank_transfer_submitted","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor,currency,transferReference});
   return NextResponse.json({ok:true,item:payment,message:"Bank transfer details submitted. Your payment remains pending until TGO verifies the funds."},{status:201});

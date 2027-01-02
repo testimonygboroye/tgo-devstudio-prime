@@ -6,7 +6,6 @@ import {connectToDatabase} from "@/lib/db";
 import FinanceSettings from "@/models/FinanceSettings";
 import FinanceInvoice from "@/models/FinanceInvoice";
 import IntegrationConnection from "@/models/IntegrationConnection";
-import FinanceInvoice from "@/models/FinanceInvoice";
 import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";
 import ClientCreditAccount from "@/models/ClientCreditAccount";
 import FinanceReceipt from "@/models/FinanceReceipt";

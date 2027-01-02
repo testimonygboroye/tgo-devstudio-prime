@@ -44,12 +44,19 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
   });
 }
 
-async function recordDocumentVersions(options: VersionOptions, snapshot: PlainRecord, changeType: "save" | "restore", note: string, deleted = false) {
+async function recordDocumentVersions(options: VersionOptions, snapshot: PlainRecord, changeType: "save" | "restore", note: string, deleted = false, current?: PlainRecord) {
+  if (current && options.fields) {
+    const before = snapshotOf(snapshot, options.fields);
+    const after = snapshotOf(current, options.fields);
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+  }
   await recordVersion(options, snapshot, changeType, note, deleted);
   if (!options.trackTranslations || !snapshot._id) return;
-  const translations = snapshot.translations && typeof snapshot.translations === "object" ? snapshot.translations as Record<string, unknown> : {};
-  for (const [language, translation] of Object.entries(translations)) {
+  const previousMap = snapshot.translations && typeof snapshot.translations === "object" ? snapshot.translations as Record<string, unknown> : {};
+  const currentMap = current?.translations && typeof current.translations === "object" ? current.translations as Record<string, unknown> : {};
+  for (const [language, translation] of Object.entries(previousMap)) {
     if (!/^[A-Za-z0-9-]{2,16}$/.test(language)) continue;
+    if (current && currentMap[language] !== undefined && JSON.stringify(currentMap[language]) === JSON.stringify(translation)) continue;
     await recordVersion(
       { entityType: options.entityType + "Translation", singleton: false },
       { _id: snapshot._id, __versionEntityKey: String(snapshot._id) + ":" + language, language, translation, createdBy: snapshot.createdBy, lastUpdatedBy: snapshot.lastUpdatedBy, updatedBy: snapshot.updatedBy },
@@ -58,20 +65,16 @@ async function recordDocumentVersions(options: VersionOptions, snapshot: PlainRe
       deleted,
     );
   }
-}
-
-async function recordAddedTranslations(options: VersionOptions, current: PlainRecord, previous: PlainRecord | null) {
-  if (!options.trackTranslations || !current._id) return;
-  const nextMap = current.translations && typeof current.translations === "object" ? current.translations as Record<string, unknown> : {};
-  const priorMap = previous?.translations && typeof previous.translations === "object" ? previous.translations as Record<string, unknown> : {};
-  for (const [language, translation] of Object.entries(nextMap)) {
-    if (priorMap[language] !== undefined || !/^[A-Za-z0-9-]{2,16}$/.test(language)) continue;
-    await recordVersion(
-      { entityType: options.entityType + "Translation", singleton: false },
-      { _id: current._id, __versionEntityKey: String(current._id) + ":" + language, language, translation, createdBy: current.createdBy, lastUpdatedBy: current.lastUpdatedBy, updatedBy: current.updatedBy },
-      "save",
-      "Initial language-specific content snapshot (" + language + ").",
-    );
+  if (current) {
+    for (const [language, translation] of Object.entries(currentMap)) {
+      if (previousMap[language] !== undefined || !/^[A-Za-z0-9-]{2,16}$/.test(language)) continue;
+      await recordVersion(
+        { entityType: options.entityType + "Translation", singleton: false },
+        { _id: current._id || snapshot._id, __versionEntityKey: String(snapshot._id) + ":" + language, language, translation, createdBy: current.createdBy, lastUpdatedBy: current.lastUpdatedBy, updatedBy: current.updatedBy },
+        "save",
+        "Initial language-specific content snapshot (" + language + ").",
+      );
+    }
   }
 }
 
@@ -90,8 +93,7 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
     if (previous) {
       const editor = actorId(current);
       if (editor) previous.lastUpdatedBy = editor;
-      await recordDocumentVersions(options, previous as PlainRecord, "save", "Automatic snapshot before content update.");
-      await recordAddedTranslations(options, current, previous as PlainRecord);
+      await recordDocumentVersions(options, previous as PlainRecord, "save", "Automatic snapshot before content update.", false, current);
     } else {
       await recordDocumentVersions(options, current, "save", "Initial content snapshot.");
     }
@@ -113,8 +115,8 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   schema.post("findOneAndUpdate", async function (doc: unknown) {
     const query = this as unknown as { cmsPrevious?: PlainRecord | null };
     if (query.cmsPrevious) {
-      await recordDocumentVersions(options, query.cmsPrevious, "save", "Automatic snapshot before content update.");
-      if (doc) await recordAddedTranslations(options, plain(doc), query.cmsPrevious);
+      if (doc) await recordDocumentVersions(options, query.cmsPrevious, "save", "Automatic snapshot before content update.", false, plain(doc));
+      else await recordDocumentVersions(options, query.cmsPrevious, "save", "Automatic snapshot before content update.");
     } else if (doc) await recordDocumentVersions(options, plain(doc), "save", "Initial content snapshot.");
   });
 
@@ -130,9 +132,11 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
     }
   });
   schema.post(["updateOne", "updateMany"], async function () {
-    const query = this as unknown as { cmsPreviousMany?: PlainRecord[] };
+    const query = this as unknown as { cmsPreviousMany?: PlainRecord[]; model: { find: (filter: unknown) => Promise<unknown[]> }; getQuery: () => unknown };
+    const currentRows = await query.model.find(query.getQuery());
+    const currentById = new Map(currentRows.map((row) => { const value = plain(row); return [String(value._id), value] as const; }));
     for (const previous of query.cmsPreviousMany || []) {
-      await recordDocumentVersions(options, previous, "save", "Automatic snapshot before bulk content update.");
+      await recordDocumentVersions(options, previous, "save", "Automatic snapshot before bulk content update.", false, currentById.get(String(previous._id)));
     }
   });
 

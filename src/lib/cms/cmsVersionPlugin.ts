@@ -15,7 +15,7 @@ function plain(value: unknown): PlainRecord {
 
 function actorId(value: PlainRecord | null | undefined): unknown {
   if (!value) return null;
-  return value.lastUpdatedBy || value.updatedBy || value.createdBy || null;
+  return value.lastUpdatedBy || value.updatedBy || value.uploadedBy || value.createdBy || null;
 }
 
 async function recordVersion(options: VersionOptions, snapshot: PlainRecord, changeType: "save" | "restore", note: string, deleted = false) {

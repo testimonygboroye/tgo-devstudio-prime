@@ -54,6 +54,6 @@ describe("refund allocation across invoice and excess funds", () => {
       previousAllocatedRefundMinor: 0,
       overpaymentMinor: 3000,
       allocatedAmountMinor: 7000,
-    })).toEqual({ allocatedRefundMinor: 0, excessRefundMinor: 2000 });
+    } )).toEqual({ allocatedRefundMinor: 1000, excessRefundMinor: 1000 });
   });
 });

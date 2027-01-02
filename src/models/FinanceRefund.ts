@@ -11,4 +11,5 @@ const D=new Schema<IFinanceRefund>({
  providerReference:{type:String},requestedBy:{type:Schema.Types.ObjectId,ref:"User",required:true},approvedBy:{type:Schema.Types.ObjectId,ref:"User"},
  approvedAt:{type:Date},processedAt:{type:Date},failureReason:{type:String,maxlength:1000},
 },{timestamps:true});
+D.index({paymentTransactionId:1},{unique:true,partialFilterExpression:{status:{$in:["requested","approved","processing"]}},name:"active_refund_per_payment_unique"});
 const M:Model<IFinanceRefund>=models.FinanceRefund||model<IFinanceRefund>("FinanceRefund",D);export default M;

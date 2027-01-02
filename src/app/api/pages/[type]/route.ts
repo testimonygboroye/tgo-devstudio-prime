@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { connectToDatabase } from "@/lib/db";
 import PageContent, { PageContentType } from "@/models/PageContent";
+import CMSContentVersion from "@/models/CMSContentVersion";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { unauthorizedResponse, forbiddenResponse, requireContentPermission } from "@/lib/auth/authorize";
 import { sanitizeBlogHtml } from "@/lib/sanitizeHtml";
@@ -55,6 +56,18 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   }
   await connectToDatabase();
   const sanitizedContent = sanitizeBlogHtml(content);
+  const previous = await PageContent.findOne({ type: resolvedType }).lean();
+  const previousSnapshot = previous
+    ? { title: previous.title, content: previous.content, contentVersion: previous.contentVersion, translations: previous.translations }
+    : { title: PAGE_DEFAULTS[resolvedType].title, content: PAGE_DEFAULTS[resolvedType].content, contentVersion: "editorial-default", translations: {} };
+  const nextContent = { title: title.trim(), content: sanitizedContent };
+  if (previousSnapshot.title !== nextContent.title || previousSnapshot.content !== nextContent.content) {
+    await CMSContentVersion.create({
+      entityType: "page", entityKey: resolvedType, snapshot: previousSnapshot, changeType: "save",
+      note: previous ? "Automatically captured before publishing an update." : "Original editorial default captured before the first custom publish.",
+      actor: session.user._id, actorName: session.user.name?.trim() || session.user.email?.trim() || "TGO administrator",
+    });
+  }
   const page = await PageContent.findOneAndUpdate(
     { type: resolvedType },
     {

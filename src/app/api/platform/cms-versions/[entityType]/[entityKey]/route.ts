@@ -193,7 +193,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     restored = await config.model.findByIdAndUpdate(entityKey, { $set: payload }, { new: true, runValidators: true });
   }
   if (!restored) return NextResponse.json({ status: "error", message: "The CMS resource could not be restored." }, { status: 404 });
-  await CMSContentVersion.create({ entityType, entityKey, snapshot: (await currentSnapshot(config, entityKey)) || snapshotOf(restored, config.fields), changeType: "restore", note: (body.description || "Restored selected CMS version").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false });
+  await CMSContentVersion.create({ entityType, entityKey, snapshot: (await currentSnapshot(config, entityKey)) || snapshotOf(restored, config.fields), changeType: "restore", note: (body.description || "Restored selected CMS version").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false, expiresAt: versionExpiry() });
   await writePlatformAuditEvent({ actorType: "human", actorId: String(session.user._id), actorLabel: actorName(session), action: "cms.version.restored", module: "cms", targetType: entityType, targetId: entityKey, outcome: "success", metadata: { versionId: String(target._id), description: (body.description || "Restored selected CMS version").slice(0, 300), restoredDeletedContent: Boolean(target.deleted) } });
   if (config.model.modelName === "PublicSiteSettings") revalidateTag("public-site-settings", { expire: 0 });
   for (const path of config.revalidate || []) revalidatePath(path);

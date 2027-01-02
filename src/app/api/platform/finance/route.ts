@@ -235,12 +235,12 @@ export async function POST(request:NextRequest){
   }
   if(action==="excess.credit"){
    if(!validId(body.paymentTransactionId))return fail("Valid payment transaction id required.");
-   const payment=await PaymentTransaction.findOne({_id:body.paymentTransactionId,status:{$in:["paid","partially_refunded","refunded"]}});if(!payment||Number(payment.overpaymentMinor||0)<1)return fail("No verified excess payment is available to resolve.",404);
+   const payment=await PaymentTransaction.findOne({_id:body.paymentTransactionId,status:{$in:["paid","partially_refunded"]}});if(!payment||Number(payment.overpaymentMinor||0)<1)return fail("No verified excess payment is available to resolve.",404);
    if(payment.excessResolutionStatus&&payment.excessResolutionStatus!=="pending")return fail("This excess payment has already been resolved or submitted for refund.",409);
    const dbSession=await mongoose.startSession();const reference=ref("EXC");
    try{await dbSession.withTransaction(async()=>{
-    const current=await PaymentTransaction.findOne({_id:payment._id,status:{$in:["paid","partially_refunded","refunded"]},excessResolutionStatus:{$in:[null,"pending"]}}).session(dbSession);if(!current)throw new Error("Excess payment was already resolved.");
-    const amountMinor=Number(current.overpaymentMinor||0);if(amountMinor<1)throw new Error("No excess balance remains.");
+    const current=await PaymentTransaction.findOne({_id:payment._id,status:{$in:["paid","partially_refunded"]},excessResolutionStatus:{$in:[null,"pending"]}}).session(dbSession);if(!current)throw new Error("Excess payment was already resolved.");
+    const amountMinor=Math.max(0,Number(current.overpaymentMinor||0)-Math.max(0,Number(current.refundAmountMinor||0)-Number(current.refundedAllocatedMinor||0)));if(amountMinor<1)throw new Error("No excess balance remains.");
     await ClientCreditAccount.findOneAndUpdate({clientId:current.clientId,currency:current.currency},{$inc:{balanceMinor:amountMinor}},{upsert:true,new:true,setDefaultsOnInsert:true,session:dbSession});
     const common={paymentTransactionId:current._id,orderId:current.orderId,clientId:current.clientId,currency:current.currency,amountMinor,source:"manual_adjustment" as const,sourceReference:reference,postedAt:new Date(),metadata:{reason:"founder_approved_excess_payment_credit",paymentReference:current.reference}};
     await FinancialLedgerEntry.insertMany([{entryKey:reference+":clearing-debit",...common,accountCode:"bank_transfer_clearing",direction:"debit"},{entryKey:reference+":client-credit-credit",...common,accountCode:"client_credit",direction:"credit"}] as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
@@ -251,9 +251,9 @@ export async function POST(request:NextRequest){
   }
   if(action==="excess.refund_request"){
    if(!validId(body.paymentTransactionId))return fail("Valid payment transaction id required.");
-   const payment=await PaymentTransaction.findOne({_id:body.paymentTransactionId,status:{$in:["paid","partially_refunded","refunded"]}});if(!payment||Number(payment.overpaymentMinor||0)<1)return fail("No verified excess payment is available to refund.",404);
+   const payment=await PaymentTransaction.findOne({_id:body.paymentTransactionId,status:{$in:["paid","partially_refunded"]}});if(!payment||Number(payment.overpaymentMinor||0)<1)return fail("No verified excess payment is available to refund.",404);
    if(payment.excessResolutionStatus&&payment.excessResolutionStatus!=="pending")return fail("This excess payment has already been resolved or submitted for refund.",409);
-   const amountMinor=Number(payment.overpaymentMinor||0);const prior=await FinanceRefund.aggregate([{$match:{paymentTransactionId:payment._id,status:{$nin:["failed"]}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]);if(Number(prior[0]?.total||0)>0)return fail("A refund has already been requested or processed for this payment.",409);
+   const amountMinor=Math.max(0,Number(payment.overpaymentMinor||0)-Math.max(0,Number(payment.refundAmountMinor||0)-Number(payment.refundedAllocatedMinor||0)));if(amountMinor<1)return fail("No excess balance remains to refund.",409);const prior=await FinanceRefund.aggregate([{$match:{paymentTransactionId:payment._id,status:{$nin:["failed"]}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]);if(Number(prior[0]?.total||0)>0)return fail("A refund has already been requested or processed for this payment.",409);
    const reason=String(body.reason||"Excess payment refund requested by founder").trim();if(reason.length<5)return fail("Provide a refund reason.");
    const refund=await FinanceRefund.create({reference:ref("RFD"),paymentTransactionId:payment._id,clientId:payment.clientId,orderId:payment.orderId,amountMinor,currency:payment.currency,reason,status:"requested",requestedBy:session.user._id});
    const approval=await FinanceApproval.create({action:"refund",targetId:refund._id,amountMinor,currency:payment.currency,requestedBy:session.user._id,status:"pending"});

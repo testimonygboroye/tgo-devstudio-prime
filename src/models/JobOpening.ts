@@ -59,7 +59,7 @@ const JobOpeningSchema = new Schema<IJobOpening>(
   { timestamps: true }
 );
 
-JobOpeningSchema.plugin(cmsVersionPlugin, { entityType: "jobOpening", singleton: false });
+JobOpeningSchema.plugin(cmsVersionPlugin, { entityType: "jobOpening", singleton: false, trackTranslations: true });
 const JobOpening: Model<IJobOpening> =
   models.JobOpening || model<IJobOpening>("JobOpening", JobOpeningSchema);
 

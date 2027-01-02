@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type EmploymentType = "full-time" | "part-time" | "contract" | "internship" | "freelance";
 export type LocationType = "remote" | "onsite" | "hybrid";
@@ -58,6 +59,7 @@ const JobOpeningSchema = new Schema<IJobOpening>(
   { timestamps: true }
 );
 
+JobOpeningSchema.plugin(cmsVersionPlugin, { entityType: "jobOpening", singleton: false });
 const JobOpening: Model<IJobOpening> =
   models.JobOpening || model<IJobOpening>("JobOpening", JobOpeningSchema);
 

@@ -8,7 +8,7 @@ export const PUBLIC_SITE_SETTINGS_DEFAULTS = {
   faviconUrl: "/favicon.png",
   openGraphImageUrl: "/opengraph-image",
   logoUrl: "/logo.png",
-  logoAlt: "TGO DevStudio logo",
+  logoAlt: "TGO DevStudio logo",\n  brandPrimaryColor: "#0A102A",\n  brandSecondaryColor: "#5B2EE8",\n  brandSecondaryAccentColor: "#6C3CE9",\n  brandAccentColor: "#2EC5F0",\n  brandAccentSoftColor: "#22D3EE",\n  brandTextColor: "#FFFFFF",\n  brandHeadingFont: "Inter",\n  brandBodyFont: "Inter",
   announcementEnabled: false,
   announcementText: "",
   headerCtaLabel: "Start a project",

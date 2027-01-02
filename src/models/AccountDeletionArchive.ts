@@ -9,7 +9,7 @@ const S = new Schema<IAccountDeletionArchive>({
   email: { type: String, required: true, lowercase: true, maxlength: 254 },
   accountType: { type: String, enum: ["staff", "client"], required: true },
   roleId: { type: Schema.Types.ObjectId, required: true },
-  originalCreatedAt: { type: Date, required: true },
+  originalCreatedAt: { type: Date, required: true, default: Date.now },
   deletedAt: { type: Date, required: true, default: Date.now },
   deletedBy: { type: String, required: true },
   relationshipSummary: { type: Schema.Types.Mixed, default: () => ({}) },

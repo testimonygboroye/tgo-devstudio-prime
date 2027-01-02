@@ -34,6 +34,26 @@ export async function POST(request:NextRequest){
  const payload=event as Record<string,unknown>;
  if(payload.event==="ping")return NextResponse.json({received:true,ping:true});
  const data=payload.data&&typeof payload.data==="object"&&!Array.isArray(payload.data)?payload.data as Record<string,unknown>:{};
+ if(payload.event==="bank.transfer.rejected"){
+  await connectToDatabase();
+  const rejectedReference=String(data.reference||"");
+  if(!rejectedReference)return NextResponse.json({error:"Rejected bank transfer event is missing its reference."},{status:400});
+  const payment=await PaymentTransaction.findOne({reference:rejectedReference});
+  if(!payment)return NextResponse.json({received:true,ignored:true,reason:"No matching TGO payment reference."});
+  if(payment.status==="pending"){
+   payment.status="failed";
+   payment.paymentMethod="bank_transfer";
+   payment.failureReason=String(data.gateway_response||data.message||"Paystack rejected the bank transfer because the amount was incorrect or the transaction was flagged for review.").slice(0,1000);
+   await payment.save();
+   if(payment.couponCode)await EngagementRedemption.updateOne({couponCode:payment.couponCode,couponStatus:"reserved",couponPaymentReference:rejectedReference},{$set:{couponStatus:"issued"},$unset:{couponPaymentReference:1}});
+   await writePlatformAuditEvent({actorType:"system",actorId:"paystack-webhook",actorLabel:"Paystack rejected bank transfer webhook",action:"commerce.bank_transfer_rejected",module:"finance",targetType:"payment_transaction",targetId:String(payment._id),outcome:"failure",metadata:{reference:rejectedReference,amount:payment.amount,currency:payment.currency,reason:payment.failureReason}});
+   await Promise.all([
+    notifyUser(payment.clientId,{category:"payment-failed",title:"Bank transfer was not accepted",body:"Paystack did not accept the transfer for "+rejectedReference+". No payment has been applied to your invoice. Check the transfer amount and start a new payment if needed.",href:"/client/finance",actionLabel:"Review payment",priority:"high",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(payment._id)}),
+    notifyFounders({category:"payment-failed",title:"Bank transfer rejected",body:"Paystack rejected bank transfer "+rejectedReference+". Review the transaction before taking further action.",href:getAdminBasePath()+"/finance",actionLabel:"Review payment",priority:"high",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(payment._id)}),
+   ]).catch(error=>console.error("[Notifications] Rejected transfer notifications failed:",error));
+  }
+  return NextResponse.json({received:true,processed:true});
+ }
  if(payload.event==="charge.failed"){
   await connectToDatabase();
   const failedReference=String(data.reference||"");
@@ -97,8 +117,28 @@ export async function POST(request:NextRequest){
  if(payload.event!=="charge.success")return NextResponse.json({received:true,ignored:true});
  const reference=String(data.reference||"");
  if(!/^TGO_[A-Z0-9]{24}$/.test(reference))return NextResponse.json({error:"Unknown payment reference."},{status:400});
+ await connectToDatabase();
+ const expectedPayment=await PaymentTransaction.findOne({reference});
+ if(!expectedPayment)return NextResponse.json({error:"Unknown payment reference."},{status:400});
+ const receivedAmount=Number(data.amount);
+ const receivedCurrency=String(data.currency||"").toUpperCase();
+ if((Number.isFinite(receivedAmount)&&receivedAmount!==expectedPayment.amountMinor)||(receivedCurrency&&receivedCurrency!==expectedPayment.currency)){
+  if(expectedPayment.status==="pending"){
+   expectedPayment.status="pending_review";
+   expectedPayment.paymentMethod=String(data.channel||"")==="bank_transfer"?"bank_transfer":expectedPayment.paymentMethod;
+   expectedPayment.failureReason=("Provider success event amount/currency mismatch. Expected "+expectedPayment.amountMinor+" "+expectedPayment.currency+"; received "+(Number.isFinite(receivedAmount)?receivedAmount:"unknown")+" "+(receivedCurrency||"unknown")+". No payment credit was applied; administrator reconciliation is required.").slice(0,1000);
+   await expectedPayment.save();
+   await writePlatformAuditEvent({actorType:"system",actorId:"paystack-webhook",actorLabel:"Paystack amount-mismatch webhook",action:"commerce.payment_amount_mismatch",module:"finance",targetType:"payment_transaction",targetId:String(expectedPayment._id),outcome:"failure",metadata:{reference,expectedAmountMinor:expectedPayment.amountMinor,receivedAmountMinor:Number.isFinite(receivedAmount)?receivedAmount:null,expectedCurrency:expectedPayment.currency,receivedCurrency}});
+   await Promise.all([
+    notifyUser(expectedPayment.clientId,{category:"payment-review",title:"Payment is being reviewed",body:"Paystack reported a payment amount that does not match the requested amount. TGO has not marked your invoice as paid. We will update you after reconciliation.",href:"/client/finance",actionLabel:"View payment",priority:"high",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(expectedPayment._id)}),
+    notifyFounders({category:"payment-review",title:"Payment amount mismatch requires review",body:"Payment "+reference+" was reported with an amount or currency different from its TGO instruction. No invoice credit was applied.",href:getAdminBasePath()+"/finance",actionLabel:"Reconcile payment",priority:"urgent",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(expectedPayment._id)}),
+   ]).catch(error=>console.error("[Notifications] Payment mismatch notifications failed:",error));
+  }
+  return NextResponse.json({received:true,processed:true,requiresReview:true});
+ }
+
  try{
-  const payment=await verifyAndRecordPaystackPayment(reference);if(!payment)throw new Error("Verified payment record was not found.");
+  const payment=await verifyAndRecordPaystackPayment(reference);if(!payment)throw new Error("Verified payment record was not found.");if(String(data.channel||"")==="bank_transfer"&&payment.paymentMethod!=="bank_transfer"){payment.paymentMethod="bank_transfer";await payment.save();}
   if(payment.clientId){await awardEngagementPoints({clientId:String(payment.clientId),eventKey:"payment-verified:"+String(payment._id),eventType:"payment_verified",metadata:{paymentTransactionId:String(payment._id),reference}});}
   if((payment as unknown as {couponCode?:string}).couponCode){await EngagementRedemption.findOneAndUpdate({couponCode:(payment as unknown as {couponCode:string}).couponCode,couponStatus:"reserved",couponPaymentReference:reference},{$set:{couponStatus:"used"}});}
   try{await writePlatformAuditEvent({actorType:"system",actorId:"paystack-webhook",actorLabel:"Paystack payment webhook",action:"commerce.payment_webhook_verified",module:"finance",targetType:"payment_transaction",targetId:String(payment._id),outcome:"success",metadata:{reference,providerTransactionId:payment.providerTransactionId}});}catch(auditError){console.error("Paystack webhook audit write failed",auditError);}

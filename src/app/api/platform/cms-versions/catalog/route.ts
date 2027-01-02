@@ -41,7 +41,6 @@ const models: Record<string,CatalogModel> = {
   aboutSettings:{model:AboutSettings as unknown as CatalogModel["model"],singleton:true},
   availabilitySettings:{model:AvailabilityStatus as unknown as CatalogModel["model"],singleton:true},
   launchSettings:{model:LaunchSettings as unknown as CatalogModel["model"],singleton:true},
-  homepageSettingsTranslation:{model:HomeSettings as unknown as CatalogModel["model"],translations:true},
   blogPost:{model:BlogPost as unknown as CatalogModel["model"],filter:{},translations:true},
   homepageSettingsTranslation:{model:HomeSettings as unknown as CatalogModel["model"],singleton:true,translations:true},
   blogPostTranslation:{model:BlogPost as unknown as CatalogModel["model"],translations:true},

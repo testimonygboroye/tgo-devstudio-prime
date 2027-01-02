@@ -38,7 +38,7 @@ const AboutSettingsSchema = new Schema<IAboutSettings>(
   { timestamps: true }
 );
 
-AboutSettingsSchema.plugin(cmsVersionPlugin, { entityType: "aboutSettings", singleton: true });
+AboutSettingsSchema.plugin(cmsVersionPlugin, { entityType: "aboutSettings", singleton: true, trackTranslations: true });
 const AboutSettings: Model<IAboutSettings> =
   models.AboutSettings || model<IAboutSettings>("AboutSettings", AboutSettingsSchema);
 

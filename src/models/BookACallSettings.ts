@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 import type { Model } from "mongoose";
 
 export interface IBookACallSettings extends Document {
@@ -32,6 +33,7 @@ const BookACallSettingsSchema = new Schema<IBookACallSettings>(
   { timestamps: true }
 );
 
+BookACallSettingsSchema.plugin(cmsVersionPlugin, { entityType: "contactSettings", singleton: true });
 const BookACallSettings: Model<IBookACallSettings> =
   models.BookACallSettings || model<IBookACallSettings>("BookACallSettings", BookACallSettingsSchema);
 

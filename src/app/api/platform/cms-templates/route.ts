@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { forbiddenResponse, requireContentPermission, unauthorizedResponse } from "@/lib/auth/authorize";
-import CMSLayoutTemplate from "@/models/CMSLayoutTemplate";
+import CMSLayoutTemplate, { type ICMSLayoutTemplate } from "@/models/CMSLayoutTemplate";
 
 export const dynamic = "force-dynamic";
 const PAGE_TYPES = ["homepage","about","services","blog","case-study","landing","custom"];
@@ -25,10 +25,10 @@ export async function POST(request: NextRequest) {
   try { body = await request.json() as Record<string, unknown>; } catch { return NextResponse.json({ status: "error", message: "Invalid template body." }, { status: 400 }); }
   const name = String(body.name || "").trim();
   const slug = String(body.slug || "").trim().toLowerCase();
-  const pageType = String(body.pageType || "");
+  const pageType = String(body.pageType || "") as ICMSLayoutTemplate["pageType"];
   if (name.length < 2 || name.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 140 || !PAGE_TYPES.includes(pageType) || !validSections(body.sections || [])) return NextResponse.json({ status: "error", message: "Provide a valid template name, slug, page type and section list (maximum 50 sections)." }, { status: 400 });
   await connectToDatabase();
   if (await CMSLayoutTemplate.exists({ slug })) return NextResponse.json({ status: "error", message: "A CMS template with this slug already exists." }, { status: 409 });
-  const template = await CMSLayoutTemplate.create({ name, slug, pageType, description: String(body.description || "").slice(0,3000), sections: body.sections || [], status: "draft", createdBy: session.user._id, lastUpdatedBy: session.user._id });
+  const template = await CMSLayoutTemplate.create({ name, slug, pageType, description: String(body.description || "").slice(0,3000), sections: (body.sections || []) as ICMSLayoutTemplate["sections"], status: "draft", createdBy: session.user._id, lastUpdatedBy: session.user._id });
   return NextResponse.json({ status: "ok", template }, { status: 201 });
 }

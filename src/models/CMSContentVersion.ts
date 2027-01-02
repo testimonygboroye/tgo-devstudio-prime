@@ -9,9 +9,9 @@ export interface ICMSContentVersion extends Document {
   snapshot: Record<string, unknown>;
   changeType: CMSVersionChangeType;
   note: string;
-  actor: Types.ObjectId;
+  actor?: Types.ObjectId | null;
   actorName: string;
-  createdAt: Date;
+  deleted?: boolean;\n  expiresAt?: Date | null;\n  createdAt: Date;
 }
 
 const CMSContentVersionSchema = new Schema<ICMSContentVersion>({

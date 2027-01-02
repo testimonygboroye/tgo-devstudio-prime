@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {getServerSession} from "@/lib/auth/serverSession";
 import {connectToDatabase} from "@/lib/db";
-import {searchGmailMessages,readGmailMessage,readGmailAttachments,listGmailLabels,updateGmailMessageLabels,setGmailMessageReadState,createGmailDraft,sendGmailMessage} from "@/lib/ai/gmail-tools";
+import {searchGmailMessages,readGmailMessage,readGmailConversation,readGmailAttachments,listGmailLabels,updateGmailMessageLabels,setGmailMessageReadState,createGmailDraft,sendGmailMessage} from "@/lib/ai/gmail-tools";
 import {writePlatformAuditEvent} from "@/lib/platform/audit";
 export const dynamic="force-dynamic";
 function fail(message:string,status=400){return NextResponse.json({ok:false,error:message},{status});}
@@ -10,6 +10,7 @@ export async function GET(request:NextRequest){const auth=await authorize();if(a
 export async function POST(request:NextRequest){const auth=await authorize();if(auth.response)return auth.response;const session=auth.session!;let body:Record<string,unknown>;try{body=await request.json();}catch{return fail("Invalid Gmail request body.");}const action=String(body.action||"");try{let result:unknown;
  if(action==="search")result=await searchGmailMessages(body.query,body.maxResults);
  else if(action==="read")result=await readGmailMessage(body.messageId);
+ else if(action==="thread")result=await readGmailConversation(body.threadId);
  else if(action==="attachments")result=await readGmailAttachments(body.messageId);
  else if(action==="labels")result=await listGmailLabels();
  else if(action==="mark_read"||action==="mark_unread")result=await setGmailMessageReadState(body.messageId,action==="mark_read");

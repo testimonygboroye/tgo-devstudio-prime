@@ -79,7 +79,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
  try{
   await session.withTransaction(async()=>{
    const payment=await PaymentTransaction.findOne({reference}).session(session);if(!payment)throw new Error("Payment reference was not found.");
-   if(payment.status==="paid")return;
+   if(["paid","partially_refunded","refunded"].includes(payment.status))return;
    const wasPreviouslyPaid=Boolean(payment.verifiedAt);
    const invoiceBefore=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
    const priorPaidMatch:Record<string,unknown>={orderId:payment.orderId,status:"paid",milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)priorPaidMatch.$or=[{invoiceId:payment.invoiceId},{invoiceId:{$exists:false}}];else priorPaidMatch.invoiceId={$exists:false};const priorPaid=await PaymentTransaction.aggregate([{$match:priorPaidMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(session);

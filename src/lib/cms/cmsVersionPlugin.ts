@@ -22,8 +22,9 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
   const key = String(snapshot.__versionEntityKey || (options.singleton ? snapshot.key || "global" : snapshot._id || ""));
   if (!key) return;
   const projected: PlainRecord = options.fields ? Object.fromEntries(["_id","key","createdBy","lastUpdatedBy","updatedBy","createdAt","updatedAt",...options.fields].filter((field) => snapshot[field] !== undefined).map((field) => [field, snapshot[field]])) : snapshot;
-  const actor = actorId(projected);
-  let actorName = "System";
+  const actorCandidate = actorId(projected);
+  const actor = actorCandidate && Types.ObjectId.isValid(String(actorCandidate)) ? actorCandidate : null;
+  let actorName = typeof snapshot.actorName === "string" ? snapshot.actorName : "System";
   if (actor) {
     const user = await User.findById(actor as string).select("name email").lean();
     actorName = user?.name?.trim() || user?.email?.trim() || "Authenticated administrator";

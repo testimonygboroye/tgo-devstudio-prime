@@ -56,7 +56,7 @@ export async function readGmailMessage(messageIdValue: unknown) {
 }
 
 function encodeRaw(value: string) { return Buffer.from(value, "utf8").toString("base64url"); }
-function safeHeader(value: string, label: string) {
+function safeHeader(value: unknown, label: string) {
   const text = String(value || "").trim();
   if (!text || /[\r\n]/.test(text) || text.length > 500) throw new Error("A valid " + label + " is required.");
   return text;

@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type PublishStatus = "draft" | "published";
 
@@ -38,5 +39,6 @@ const FaqItemSchema = new Schema<IFaqItem>(
   { timestamps: true }
 );
 
+FaqItemSchema.plugin(cmsVersionPlugin, { entityType: "faqItem", singleton: false });
 const FaqItem: Model<IFaqItem> = models.FaqItem || model<IFaqItem>("FaqItem", FaqItemSchema);
 export default FaqItem;

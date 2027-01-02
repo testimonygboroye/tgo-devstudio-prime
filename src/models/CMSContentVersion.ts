@@ -1,0 +1,32 @@
+import { Schema, model, models, type Document, type Model, type Types } from "mongoose";
+
+export type CMSVersionEntityType = "page";
+export type CMSVersionChangeType = "save" | "restore";
+
+export interface ICMSContentVersion extends Document {
+  entityType: CMSVersionEntityType;
+  entityKey: string;
+  snapshot: Record<string, unknown>;
+  changeType: CMSVersionChangeType;
+  note: string;
+  actor: Types.ObjectId;
+  actorName: string;
+  createdAt: Date;
+}
+
+const CMSContentVersionSchema = new Schema<ICMSContentVersion>({
+  entityType: { type: String, enum: ["page"], required: true, index: true },
+  entityKey: { type: String, required: true, trim: true, maxlength: 80, index: true },
+  snapshot: { type: Schema.Types.Mixed, required: true },
+  changeType: { type: String, enum: ["save", "restore"], required: true, default: "save" },
+  note: { type: String, default: "", maxlength: 300 },
+  actor: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  actorName: { type: String, required: true, maxlength: 160 },
+}, { timestamps: { createdAt: true, updatedAt: false } });
+
+CMSContentVersionSchema.index({ entityType: 1, entityKey: 1, createdAt: -1 });
+
+const CMSContentVersion: Model<ICMSContentVersion> =
+  models.CMSContentVersion || model<ICMSContentVersion>("CMSContentVersion", CMSContentVersionSchema);
+
+export default CMSContentVersion;

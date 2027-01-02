@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
       if (infoResponse.ok) grantedScope = String(tokenInfo.scope || "");
     }
     if (provider === "gmail") {
-      const granted = grantedScope.split(/\\s+/).filter(Boolean);
+      const granted = grantedScope.split(/\s+/).filter(Boolean);
       if (!granted.includes("https://www.googleapis.com/auth/gmail.modify") && !granted.includes("https://mail.google.com/")) {
         return fail("Google sign-in completed, but the account did not grant Gmail inbox modify access. Restart Gmail authorization, approve the Gmail permission on Google's consent screen, and confirm the same Google account is selected.", origin);
       }

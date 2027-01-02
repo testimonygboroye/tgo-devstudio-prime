@@ -50,7 +50,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ status: "error", message: "That version could not be found or is not restorable." }, { status: 404 });
   }
 
-  const current = await PageContent.findOne({ type }).lean();
+  const current = await PageContent.findOne({ type: type as PageContentType }).lean();
   if (current) {
     await CMSContentVersion.create({
       entityType: "page", entityKey: type,
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   }
 
   const restored = await PageContent.findOneAndUpdate(
-    { type },
+    { type: type as PageContentType },
     { $set: { type, title: target.snapshot.title, content: sanitizeBlogHtml(target.snapshot.content), contentVersion: PAGE_CONTENT_VERSION, lastUpdatedBy: session.user._id, translations: target.snapshot.translations ?? {} } },
     { new: true, upsert: true, runValidators: true },
   ).lean();

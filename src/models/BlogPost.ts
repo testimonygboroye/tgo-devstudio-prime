@@ -61,7 +61,7 @@ const BlogPostSchema = new Schema<IBlogPost>(
   { timestamps: true }
 );
 
-BlogPostSchema.plugin(cmsVersionPlugin, { entityType: "blogPost", singleton: false });
+BlogPostSchema.plugin(cmsVersionPlugin, { entityType: "blogPost", singleton: false, trackTranslations: true });
 const BlogPost: Model<IBlogPost> = models.BlogPost || model<IBlogPost>("BlogPost", BlogPostSchema);
 
 export default BlogPost;

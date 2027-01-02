@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { History, RotateCcw, Save, Eye, RefreshCw, AlertTriangle } from "lucide-react";\nimport CMSLayoutTemplateManager from "@/components/admin/CMSLayoutTemplateManager";
+import { History, RotateCcw, Save, Eye, RefreshCw, AlertTriangle } from "lucide-react";
+import CMSLayoutTemplateManager from "@/components/admin/CMSLayoutTemplateManager";
 
 const RESOURCES = [
   ["homepageSettings","Homepage settings","global"],

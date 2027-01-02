@@ -111,6 +111,9 @@ export async function POST(request:NextRequest){
  }
 
  if(body.action==="account_credit.apply"){
+  const invoice=await FinanceInvoice.findOne({orderId:order._id,clientId:user._id,status:{$nin:["draft","void"]}});
+  const invoiceRemainingMinor=invoice?Number(invoice.balanceMinor||0):totalMinor;
+  if(amountMinor>invoiceRemainingMinor)return fail("The credit amount exceeds the remaining invoice balance.");
   const account=await ClientCreditAccount.findOne({clientId:user._id,currency});
   if(!account||account.balanceMinor<amountMinor)return fail("Your available account credit is not enough to cover this payment.");
   const dbSession=await mongoose.startSession();let paymentId:Types.ObjectId|null=null;
@@ -119,18 +122,17 @@ export async function POST(request:NextRequest){
     const currentAccount=await ClientCreditAccount.findOne({clientId:user._id,currency}).session(dbSession);
     if(!currentAccount||currentAccount.balanceMinor<amountMinor)throw new Error("Available account credit changed. Refresh and try again.");
     currentAccount.balanceMinor-=amountMinor;await currentAccount.save({session:dbSession});
-    const created=await PaymentTransaction.create([{reference:transactionReference,provider:"account_credit",paymentMethod:"account_credit",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,installmentId:installment?._id,amount,amountMinor,currency,status:{$in:["paid","partially_refunded","refunded"]},verifiedAt:new Date(),providerTransactionId:"account-credit"}],{session:dbSession});
+    const created=await PaymentTransaction.create([{reference:transactionReference,provider:"account_credit",paymentMethod:"account_credit",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,invoiceId:invoice?._id,installmentId:installment?._id,amount,amountMinor,allocatedAmountMinor:amountMinor,overpaymentMinor:0,currency,status:"paid",verifiedAt:new Date(),providerTransactionId:"account-credit"}],{session:dbSession});
     const currentPayment=created[0];paymentId=currentPayment._id;
     await ensureFinanceReceipt(currentPayment,dbSession);
     const entries=buildPaymentLedgerEntries({reference:currentPayment.reference,paymentTransactionId:String(currentPayment._id),orderId:String(order._id),clientId:String(user._id),amountMinor,currency,source:"account_credit"});
     await FinancialLedgerEntry.insertMany(entries as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
     if(milestone){const current=await DeliveryMilestone.findById(milestone._id).session(dbSession);if(!current)throw new Error("Milestone no longer exists.");current.paymentStatus="paid";await current.save({session:dbSession});}
     if(installment&&installmentPlan){const plan=await FinanceInstallmentPlan.findById(installmentPlan._id).session(dbSession);const item=plan?.installments.find(entry=>String(entry._id)===String(installment._id));if(!plan||!item)throw new Error("Installment schedule no longer exists.");item.paidMinor=Math.min(item.amountMinor,item.paidMinor+amountMinor);item.status=item.paidMinor>=item.amountMinor?"paid":"partially_paid";if(plan.installments.every(entry=>entry.status==="paid"))plan.status="completed";await plan.save({session:dbSession});}
-    const allPaid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
+    const allPaid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]).session(dbSession);
     const orderDoc=await CommercialOrder.findById(order._id).session(dbSession);if(!orderDoc)throw new Error("Order no longer exists.");
-    orderDoc.paymentStatus=Number(allPaid[0]?.total||0)>=totalMinor?"paid":"partially_paid";if(orderDoc.paymentStatus==="paid")orderDoc.status="confirmed";await orderDoc.save({session:dbSession});
-    const invoice=await FinanceInvoice.findOne({orderId:order._id,status:{$nin:["void","draft"]}}).session(dbSession);
-    if(invoice){invoice.amountPaidMinor=Math.min(invoice.totalMinor,Number(allPaid[0]?.total||0));invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);invoice.status=invoice.balanceMinor===0?"paid":invoice.amountPaidMinor>0?"partially_paid":"issued";await invoice.save({session:dbSession});}
+    orderDoc.paymentStatus=Number(allPaid[0]?.total||0)>=totalMinor?"paid":Number(allPaid[0]?.total||0)>0?"partially_paid":"pending";if(orderDoc.paymentStatus==="paid")orderDoc.status="confirmed";await orderDoc.save({session:dbSession});
+    if(invoice){const currentInvoice=await FinanceInvoice.findById(invoice._id).session(dbSession);if(currentInvoice){const invoicePaid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]},$or:[{invoiceId:invoice._id},{invoiceId:{$exists:false}}]}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]).session(dbSession);currentInvoice.amountPaidMinor=Math.min(currentInvoice.totalMinor,Number(invoicePaid[0]?.total||0));currentInvoice.balanceMinor=Math.max(0,currentInvoice.totalMinor-currentInvoice.amountPaidMinor);currentInvoice.status=currentInvoice.balanceMinor===0?"paid":currentInvoice.amountPaidMinor>0?"partially_paid":"issued";await currentInvoice.save({session:dbSession});}}
    });
   }finally{await dbSession.endSession();}
   if(!paymentId)return fail("The account-credit payment could not be recorded.",500);

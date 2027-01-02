@@ -97,7 +97,7 @@ export async function POST(request:NextRequest){
  if(body.action==="bank_transfer.submit"){
   if(!settings?.bankTransferEnabled)return fail("Bank transfer is not currently enabled. Contact TGO DevStudio for payment options.",503);
   const transferReference=String(body.transferReference||"").trim();
-  const transferBankName=String(body.bankName||"").trim().slice(0,80);
+  const transferBankName=String(body.bankName||"").trim().toUpperCase().slice(0,80);
   if(transferReference.length<4||transferReference.length>160)return fail("Enter the bank transfer reference or narration from your bank receipt.");
   if(transferBankName.length<2)return fail("Select or enter the bank or wallet used to send this transfer (for example OPay or PalmPay).");
   if(await PaymentTransaction.exists({provider:"bank_transfer",bankTransferBankName:transferBankName,bankTransferReference:transferReference}))return fail("This bank transfer reference has already been submitted from this bank or wallet.",409);

@@ -217,9 +217,7 @@ export async function POST(request:NextRequest) {
       if(!validId(body.proposalId))return fail("Choose a valid proposal.");
       const proposal=await CommercialProposal.findById(body.proposalId);if(!proposal||!["sent","accepted"].includes(proposal.status))return fail("A sent or accepted proposal is required.");
       const quote=await CommercialQuote.create({reference:reference("QUOT"),proposalId:proposal._id,leadId:proposal.leadId,clientId:proposal.clientId,currency:proposal.currency,subtotal:proposal.subtotal,discount:proposal.discount,tax:proposal.tax,total:proposal.total,lineItems:proposal.lines.map((l:any)=>({description:l.description,quantity:l.quantity,unitPrice:l.unitPrice,amount:l.amount})),status:"draft",validUntil:body.validUntil?new Date(body.validUntil):proposal.validUntil,createdBy:session.user._id});
-      await audit(session,"sales.quote_issued","commercial_quote",String(quote._id),{reference:quote.reference,total:quote.total});
-      if(quote.clientId)await notifyUser(quote.clientId,{category:"quote-issued",title:"A quotation is ready",body:"Quotation "+quote.reference+" is ready for your review.",href:"/client/services",actionLabel:"Review quotation",priority:"high",requiresAction:true,dedupeKey:"quote-issued:"+String(quote._id),sourceType:"CommercialQuote",sourceId:String(quote._id)}).catch(error=>console.error("[Notifications] Quotation notification failed:",error));
-      await notifyFounders({category:"quote-issued",title:"A quotation was issued",body:"Quotation "+quote.reference+" is ready for client review.",href:getAdminBasePath()+"/commercial",actionLabel:"Review quotation activity",priority:"normal",sourceType:"CommercialQuote",sourceId:String(quote._id),dedupeKey:"quote-issued:"+String(quote._id)}).catch(error=>console.error("[Notifications] Staff quotation notification failed:",error));
+      await audit(session,"sales.quote_draft_created","commercial_quote",String(quote._id),{reference:quote.reference,total:quote.total});
       return NextResponse.json({ok:true,item:quote},{status:201});
     }
     if(action==="quote.update") {
@@ -247,13 +245,11 @@ export async function POST(request:NextRequest) {
     }
     if(action==="contract.create") {
       if(!validId(body.quoteId))return fail("Choose a valid quotation.");
-      const quote=await CommercialQuote.findById(body.quoteId);if(!quote)return fail("Quotation not found.",404);
+      const quote=await CommercialQuote.findById(body.quoteId);if(!quote)return fail("Quotation not found.",404);if(quote.status!=="accepted")return fail("The quotation must be accepted by the client before preparing a contract.",409);
       const proposal=await CommercialProposal.findById(quote.proposalId);if(!proposal)return fail("Related proposal not found.",404);
       if(typeof body.terms!=="string"||body.terms.trim().length<30)return fail("Contract terms must contain at least 30 characters.");
       const contract=await CommercialContract.create({reference:reference("CONT"),proposalId:proposal._id,quoteId:quote._id,leadId:quote.leadId,clientId:quote.clientId,title:String(body.title||proposal.title),terms:body.terms.trim(),status:"draft",createdBy:session.user._id});
-      await audit(session,"sales.contract_issued","commercial_contract",String(contract._id),{reference:contract.reference});
-      if(contract.clientId)await notifyUser(contract.clientId,{category:"contract-issued",title:"A contract is ready for your review",body:"Contract "+contract.reference+" has been issued for your review and acceptance.",href:"/client/services",actionLabel:"Review contract",priority:"urgent",requiresAction:true,dedupeKey:"contract-issued:"+String(contract._id),sourceType:"CommercialContract",sourceId:String(contract._id)}).catch(error=>console.error("[Notifications] Contract notification failed:",error));
-      await notifyFounders({category:"contract-issued",title:"A contract was issued",body:"Contract "+contract.reference+" is awaiting client acceptance.",href:getAdminBasePath()+"/commercial",actionLabel:"Review contract activity",priority:"high",requiresAction:true,sourceType:"CommercialContract",sourceId:String(contract._id),dedupeKey:"contract-issued:"+String(contract._id)}).catch(error=>console.error("[Notifications] Staff contract notification failed:",error));
+      await audit(session,"sales.contract_draft_created","commercial_contract",String(contract._id),{reference:contract.reference});
       return NextResponse.json({ok:true,item:contract},{status:201});
     }
     if(action==="contract.update") {

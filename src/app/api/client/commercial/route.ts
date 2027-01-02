@@ -109,27 +109,35 @@ export async function POST(request:NextRequest) {
     if(action==="proposal.accept"||action==="proposal.reject") {
       const proposal=await CommercialProposal.findOne({_id:String(body.proposalId),clientId:user._id,status:"sent"});
       if(!proposal)return fail("This proposal is not available for a decision. It may already have been accepted, rejected or withdrawn.",404);
+      const rejectionReason=typeof body.rejectionReason==="string"?body.rejectionReason.trim().slice(0,3000):"";
+      if(action==="proposal.reject"&&rejectionReason.length<10)return fail("Please provide at least 10 characters explaining why you are rejecting this proposal.");
       proposal.status=action==="proposal.accept"?"accepted":"rejected";
+      proposal.rejectionReason=action==="proposal.reject"?rejectionReason:"";
       await proposal.save();
-      await logClient(session,action==="proposal.accept"?"client.proposal_accepted":"client.proposal_rejected","commercial_proposal",String(proposal._id),action==="proposal.accept"?"Client accepted a project proposal.":"Client rejected a project proposal.",{reference:proposal.reference});
-      await notifyFounders({category:"proposal-decision",title:action==="proposal.accept"?"Client accepted a proposal":"Client rejected a proposal",body:user.name+" "+(action==="proposal.accept"?"accepted ":"rejected ")+proposal.reference+".",href:getAdminBasePath()+"/commercial",actionLabel:"Review commercial record",priority:"high",sourceType:"CommercialProposal",sourceId:String(proposal._id)}).catch(error=>console.error("[Notifications] Proposal decision notification failed:",error));
+      await logClient(session,action==="proposal.accept"?"client.proposal_accepted":"client.proposal_rejected","commercial_proposal",String(proposal._id),action==="proposal.accept"?"Client accepted a project proposal.":"Client rejected a project proposal.",{reference:proposal.reference,...(action==="proposal.reject"?{rejectionReason}: {})});
+      await notifyFounders({category:"proposal-decision",title:action==="proposal.accept"?"Client accepted a proposal":"Client rejected a proposal",body:user.name+" "+(action==="proposal.accept"?"accepted ":"rejected ")+proposal.reference+"."+(action==="proposal.reject"?" Reason: "+rejectionReason:""),href:getAdminBasePath()+"/commercial",actionLabel:"Review commercial record",priority:"high",sourceType:"CommercialProposal",sourceId:String(proposal._id)}).catch(error=>console.error("[Notifications] Proposal decision notification failed:",error));
       return NextResponse.json({ok:true,message:action==="proposal.accept"?"Proposal accepted. The team can now issue the quotation and prepare the contract.":"Proposal rejected. The team has been notified."});
     }
     if(action==="quote.accept"||action==="quote.reject") {
       const quote=await CommercialQuote.findOne({_id:String(body.quoteId),clientId:user._id,status:"issued"});
       if(!quote)return fail("This quotation is not available for a decision. It may already have been accepted, rejected or withdrawn.",404);
+      const rejectionReason=typeof body.rejectionReason==="string"?body.rejectionReason.trim().slice(0,3000):"";
+      if(action==="quote.reject"&&rejectionReason.length<10)return fail("Please provide at least 10 characters explaining why you are rejecting this quotation.");
       quote.status=action==="quote.accept"?"accepted":"rejected";
+      quote.rejectionReason=action==="quote.reject"?rejectionReason:"";
       await quote.save();
-      await logClient(session,action==="quote.accept"?"client.quote_accepted":"client.quote_rejected","commercial_quote",String(quote._id),action==="quote.accept"?"Client accepted a quotation.":"Client rejected a quotation.",{reference:quote.reference});
-      await notifyFounders({category:"quote-decision",title:action==="quote.accept"?"Client accepted a quotation":"Client rejected a quotation",body:user.name+" "+(action==="quote.accept"?"accepted ":"rejected ")+quote.reference+".",href:getAdminBasePath()+"/commercial",actionLabel:"Review commercial record",priority:"high",sourceType:"CommercialQuote",sourceId:String(quote._id)}).catch(error=>console.error("[Notifications] Quotation decision notification failed:",error));
+      await logClient(session,action==="quote.accept"?"client.quote_accepted":"client.quote_rejected","commercial_quote",String(quote._id),action==="quote.accept"?"Client accepted a quotation.":"Client rejected a quotation.",{reference:quote.reference,...(action==="quote.reject"?{rejectionReason}: {})});
+      await notifyFounders({category:"quote-decision",title:action==="quote.accept"?"Client accepted a quotation":"Client rejected a quotation",body:user.name+" "+(action==="quote.accept"?"accepted ":"rejected ")+quote.reference+"."+(action==="quote.reject"?" Reason: "+rejectionReason:""),href:getAdminBasePath()+"/commercial",actionLabel:"Review commercial record",priority:"high",sourceType:"CommercialQuote",sourceId:String(quote._id)}).catch(error=>console.error("[Notifications] Quotation decision notification failed:",error));
       return NextResponse.json({ok:true,message:action==="quote.accept"?"Quotation accepted. The team can issue the service contract.":"Quotation rejected. The team has been notified."});
     }
     if(action==="contract.decline") {
       const contract=await CommercialContract.findOne({_id:String(body.contractId),clientId:user._id,status:"issued"});
       if(!contract)return fail("This contract is not available for a decision.",404);
-      contract.status="declined";await contract.save();
-      await logClient(session,"client.contract_declined","commercial_contract",String(contract._id),"Client declined a service contract.",{reference:contract.reference});
-      await notifyFounders({category:"contract-decision",title:"Client declined a contract",body:user.name+" declined "+contract.reference+".",href:getAdminBasePath()+"/commercial",actionLabel:"Review commercial record",priority:"high",sourceType:"CommercialContract",sourceId:String(contract._id)}).catch(error=>console.error("[Notifications] Contract decision notification failed:",error));
+      const rejectionReason=typeof body.rejectionReason==="string"?body.rejectionReason.trim().slice(0,3000):"";
+      if(rejectionReason.length<10)return fail("Please provide at least 10 characters explaining why you are declining this contract.");
+      contract.status="declined";contract.rejectionReason=rejectionReason;await contract.save();
+      await logClient(session,"client.contract_declined","commercial_contract",String(contract._id),"Client declined a service contract.",{reference:contract.reference,rejectionReason});
+      await notifyFounders({category:"contract-decision",title:"Client declined a contract",body:user.name+" declined "+contract.reference+". Reason: "+rejectionReason,href:getAdminBasePath()+"/commercial",actionLabel:"Review commercial record",priority:"high",sourceType:"CommercialContract",sourceId:String(contract._id)}).catch(error=>console.error("[Notifications] Contract decision notification failed:",error));
       return NextResponse.json({ok:true,message:"Contract declined. The team has been notified."});
     }
     if(action==="contract.accept") {

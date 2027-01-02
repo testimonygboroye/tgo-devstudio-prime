@@ -5,6 +5,7 @@ import { Copy, Trash2, FileText } from "lucide-react";
 
 interface MediaItem {
   publicId: string;
+  assetId?: string | null;
   url: string;
   resourceType: string;
   format: string;
@@ -79,8 +80,7 @@ export default function MediaLibraryClient() {
   return (
     <div>
       <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300">
-        Deleting a file here removes it permanently from storage. It does not automatically
-        update any page still referencing it — only delete files you know are no longer in use.
+        Archiving a file removes its active page references but keeps the original Cloudinary asset. Restore the media asset and its collection versions from CMS Version Control if it was removed by mistake.
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -126,6 +126,7 @@ export default function MediaLibraryClient() {
               <p className="text-xs text-neutral-600">
                 {item.folder} · {formatBytes(item.bytes)}
               </p>
+              {item.assetId && <p className="mt-1 truncate text-[10px] text-neutral-500" title={item.assetId}>Version ID: {item.assetId}</p>}
               <div className="mt-2 flex gap-1">
                 <button
                   onClick={() => handleCopy(item.url, item.publicId)}

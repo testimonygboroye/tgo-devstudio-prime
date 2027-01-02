@@ -233,6 +233,34 @@ export async function POST(request:NextRequest){
    await audit(session,"finance.client_credit_issued","client_credit_account",String(client._id),{reference,amountMinor,currency,reason:body.reason.trim()});
    return NextResponse.json({ok:true,message:"Client credit issued and recorded in the ledger.",reference});
   }
+  if(action==="excess.credit"){
+   if(!validId(body.paymentTransactionId))return fail("Valid payment transaction id required.");
+   const payment=await PaymentTransaction.findOne({_id:body.paymentTransactionId,status:"paid"});if(!payment||Number(payment.overpaymentMinor||0)<1)return fail("No verified excess payment is available to resolve.",404);
+   if(payment.excessResolutionStatus&&payment.excessResolutionStatus!=="pending")return fail("This excess payment has already been resolved or submitted for refund.",409);
+   const dbSession=await mongoose.startSession();const reference=ref("EXC");
+   try{await dbSession.withTransaction(async()=>{
+    const current=await PaymentTransaction.findOne({_id:payment._id,status:"paid",excessResolutionStatus:{$in:[null,"pending"]}}).session(dbSession);if(!current)throw new Error("Excess payment was already resolved.");
+    const amountMinor=Number(current.overpaymentMinor||0);if(amountMinor<1)throw new Error("No excess balance remains.");
+    await ClientCreditAccount.findOneAndUpdate({clientId:current.clientId,currency:current.currency},{$inc:{balanceMinor:amountMinor}},{upsert:true,new:true,setDefaultsOnInsert:true,session:dbSession});
+    const common={paymentTransactionId:current._id,orderId:current.orderId,clientId:current.clientId,currency:current.currency,amountMinor,source:"manual_adjustment" as const,sourceReference:reference,postedAt:new Date(),metadata:{reason:"founder_approved_excess_payment_credit",paymentReference:current.reference}};
+    await FinancialLedgerEntry.insertMany([{entryKey:reference+":clearing-debit",...common,accountCode:"bank_transfer_clearing",direction:"debit"},{entryKey:reference+":client-credit-credit",...common,accountCode:"client_credit",direction:"credit"}] as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
+    current.excessResolutionStatus="credited";current.excessResolvedAt=new Date();current.excessResolvedBy=session.user._id;current.excessResolutionReference=reference;await current.save({session:dbSession});
+   });}finally{await dbSession.endSession();}
+   await audit(session,"finance.excess_payment_credited","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor:payment.overpaymentMinor,resolutionReference:reference});
+   return NextResponse.json({ok:true,message:"Excess payment transferred from reconciliation clearing to the client's credit balance.",reference});
+  }
+  if(action==="excess.refund_request"){
+   if(!validId(body.paymentTransactionId))return fail("Valid payment transaction id required.");
+   const payment=await PaymentTransaction.findOne({_id:body.paymentTransactionId,status:"paid"});if(!payment||Number(payment.overpaymentMinor||0)<1)return fail("No verified excess payment is available to refund.",404);
+   if(payment.excessResolutionStatus&&payment.excessResolutionStatus!=="pending")return fail("This excess payment has already been resolved or submitted for refund.",409);
+   const amountMinor=Number(payment.overpaymentMinor||0);const prior=await FinanceRefund.aggregate([{$match:{paymentTransactionId:payment._id,status:{$nin:["failed"]}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]);if(Number(prior[0]?.total||0)>0)return fail("A refund has already been requested or processed for this payment.",409);
+   const reason=String(body.reason||"Excess payment refund requested by founder").trim();if(reason.length<5)return fail("Provide a refund reason.");
+   const refund=await FinanceRefund.create({reference:ref("RFD"),paymentTransactionId:payment._id,clientId:payment.clientId,orderId:payment.orderId,amountMinor,currency:payment.currency,reason,status:"requested",requestedBy:session.user._id});
+   const approval=await FinanceApproval.create({action:"refund",targetId:refund._id,amountMinor,currency:payment.currency,requestedBy:session.user._id,status:"pending"});
+   payment.excessResolutionStatus="refund_requested";payment.excessResolvedAt=new Date();payment.excessResolvedBy=session.user._id;payment.excessResolutionReference=refund.reference;await payment.save();
+   await audit(session,"finance.excess_payment_refund_requested","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor,refundReference:refund.reference});
+   return NextResponse.json({ok:true,item:refund,approval,message:"Refund request created for the excess amount and submitted to the existing approval workflow."},{status:201});
+  }
   if(action==="refund.request"){
    if(!validId(body.paymentTransactionId))return fail("Valid payment transaction id required.");
    const payment=await PaymentTransaction.findById(body.paymentTransactionId);if(!payment||!["paid","partially_refunded"].includes(payment.status))return fail("Only verified payments with a refundable balance can be refunded.",409);

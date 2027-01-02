@@ -27,7 +27,7 @@ import AvailabilityStatus from "@/models/AvailabilityStatus";
 import LaunchSettings from "@/models/LaunchSettings";
 
 export const dynamic = "force-dynamic";
-type CatalogModel = { model: { find: (filter?: unknown) => { sort: (value: unknown) => { limit: (n: number) => { lean: () => Promise<Record<string,unknown>[]> } } }; findOne: (filter?: unknown) => { lean: () => Promise<Record<string,unknown>|null> } }; singleton?: boolean; translations?: boolean; filter?: Record<string,unknown> };
+type CatalogModel = { model: { find: (filter?: unknown) => { sort: (value: unknown) => { limit: (n: number) => { lean: () => Promise<Record<string,unknown>[]> } } }; findOne: (filter?: unknown) => { lean: () => Promise<Record<string,unknown>|null> } }; singleton?: boolean; translations?: boolean; entityKeyField?: string; filter?: Record<string,unknown> };
 const models: Record<string,CatalogModel> = {
   homepageSettings:{model:HomeSettings as unknown as CatalogModel["model"],singleton:true},
   globalBranding:{model:PublicSiteSettings as unknown as CatalogModel["model"],singleton:true},
@@ -55,6 +55,7 @@ const models: Record<string,CatalogModel> = {
   processStep:{model:ProcessStep as unknown as CatalogModel["model"],translations:true},
   processStepTranslation:{model:ProcessStep as unknown as CatalogModel["model"],translations:true},
   aboutSettingsTranslation:{model:AboutSettings as unknown as CatalogModel["model"],singleton:true,translations:true},
+  page:{model:PageContent as unknown as CatalogModel["model"],entityKeyField:"type"},
   pageTranslation:{model:PageContent as unknown as CatalogModel["model"],translations:true},
   jobOpening:{model:JobOpening as unknown as CatalogModel["model"]},
   jobOpeningTranslation:{model:JobOpening as unknown as CatalogModel["model"],translations:true},
@@ -86,7 +87,8 @@ export async function GET(request:NextRequest){
    const languages=translations instanceof Map?Array.from(translations.keys()):Object.keys(translations);
    return languages.map(language=>({id:id+":"+language,label:labelOf(row,id)+" — "+language}));
   }
-  return [{id,label:labelOf(row,id)}];
+  const itemId=config.entityKeyField?String(row[config.entityKeyField]||""):id;
+  return itemId?[{id:itemId,label:labelOf(row,itemId)}]:[];
  });
  return NextResponse.json({status:"ok",items},{headers:{"Cache-Control":"no-store, max-age=0"}});
 }

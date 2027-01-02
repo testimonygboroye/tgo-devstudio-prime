@@ -4,6 +4,13 @@ export function allocateIncomingPayment(actualAmountMinor:number,outstandingMino
  return {allocatedAmountMinor,overpaymentMinor:actualAmountMinor-allocatedAmountMinor};
 }
 
+export function allocateRefundAcrossPayment(input:{refundAmountMinor:number;previousRefundMinor:number;previousAllocatedRefundMinor:number;overpaymentMinor:number;allocatedAmountMinor:number}){
+ const values=Object.values(input);if(values.some(value=>!Number.isSafeInteger(value)||value<0))throw new Error("Refund allocation requires non-negative integer minor-unit amounts.");
+ const excessRefundableBefore=Math.max(0,input.overpaymentMinor-Math.max(0,input.previousRefundMinor-input.previousAllocatedRefundMinor));
+ const allocatedRefundMinor=Math.min(Math.max(0,input.allocatedAmountMinor-input.previousAllocatedRefundMinor),Math.max(0,input.refundAmountMinor-excessRefundableBefore));
+ return {allocatedRefundMinor,excessRefundMinor:input.refundAmountMinor-allocatedRefundMinor};
+}
+
 type PaymentLedgerSource={
  reference:string;paymentTransactionId:string;orderId:string;clientId:string;amountMinor:number;currency:string;
  providerTransactionId?:string;source?:"paystack"|"bank_transfer"|"account_credit";

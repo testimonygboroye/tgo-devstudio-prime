@@ -216,22 +216,68 @@ export async function POST(request:NextRequest) {
     if(action==="quote.create") {
       if(!validId(body.proposalId))return fail("Choose a valid proposal.");
       const proposal=await CommercialProposal.findById(body.proposalId);if(!proposal||!["sent","accepted"].includes(proposal.status))return fail("A sent or accepted proposal is required.");
-      const quote=await CommercialQuote.create({reference:reference("QUOT"),proposalId:proposal._id,leadId:proposal.leadId,clientId:proposal.clientId,currency:proposal.currency,subtotal:proposal.subtotal,discount:proposal.discount,tax:proposal.tax,total:proposal.total,lineItems:proposal.lines.map((l:any)=>({description:l.description,quantity:l.quantity,unitPrice:l.unitPrice,amount:l.amount})),status:"issued",validUntil:body.validUntil?new Date(body.validUntil):proposal.validUntil,createdBy:session.user._id});
+      const quote=await CommercialQuote.create({reference:reference("QUOT"),proposalId:proposal._id,leadId:proposal.leadId,clientId:proposal.clientId,currency:proposal.currency,subtotal:proposal.subtotal,discount:proposal.discount,tax:proposal.tax,total:proposal.total,lineItems:proposal.lines.map((l:any)=>({description:l.description,quantity:l.quantity,unitPrice:l.unitPrice,amount:l.amount})),status:"draft",validUntil:body.validUntil?new Date(body.validUntil):proposal.validUntil,createdBy:session.user._id});
       await audit(session,"sales.quote_issued","commercial_quote",String(quote._id),{reference:quote.reference,total:quote.total});
       if(quote.clientId)await notifyUser(quote.clientId,{category:"quote-issued",title:"A quotation is ready",body:"Quotation "+quote.reference+" is ready for your review.",href:"/client/services",actionLabel:"Review quotation",priority:"high",requiresAction:true,dedupeKey:"quote-issued:"+String(quote._id),sourceType:"CommercialQuote",sourceId:String(quote._id)}).catch(error=>console.error("[Notifications] Quotation notification failed:",error));
       await notifyFounders({category:"quote-issued",title:"A quotation was issued",body:"Quotation "+quote.reference+" is ready for client review.",href:getAdminBasePath()+"/commercial",actionLabel:"Review quotation activity",priority:"normal",sourceType:"CommercialQuote",sourceId:String(quote._id),dedupeKey:"quote-issued:"+String(quote._id)}).catch(error=>console.error("[Notifications] Staff quotation notification failed:",error));
       return NextResponse.json({ok:true,item:quote},{status:201});
+    }
+    if(action==="quote.update") {
+      if(!validId(body.id))return fail("Valid quotation id required.");
+      const quote=await CommercialQuote.findById(body.id);if(!quote)return fail("Quotation not found.",404);
+      if(quote.status!=="draft")return fail("Only draft quotations can be edited.",409);
+      if(body.validUntil)quote.validUntil=new Date(body.validUntil);
+      if(Array.isArray(body.lineItems)){quote.lineItems=body.lineItems.map((line:any)=>{const quantity=Number(line.quantity||1),unitPrice=Number(line.unitPrice);if(!line.description||quantity<=0||unitPrice<0)throw new Error("Quotation line items are invalid.");return {description:String(line.description).slice(0,500),quantity,unitPrice,amount:Math.round(quantity*unitPrice*100)/100};});quote.subtotal=quote.lineItems.reduce((s:number,x:any)=>s+x.amount,0);quote.total=Math.round((quote.subtotal-quote.discount+quote.tax)*100)/100;}
+      await quote.save();await audit(session,"sales.quote_updated","commercial_quote",String(quote._id),{reference:quote.reference});
+      return NextResponse.json({ok:true,item:quote,message:"Draft quotation updated."});
+    }
+    if(action==="quote.revise") {
+      if(!validId(body.id))return fail("Valid quotation id required.");
+      const previous=await CommercialQuote.findById(body.id);if(!previous||previous.status!=="rejected")return fail("Only rejected quotations can be copied into a revised draft.",409);
+      const revised=await CommercialQuote.create({reference:reference("QUOT"),proposalId:previous.proposalId,leadId:previous.leadId,clientId:previous.clientId,currency:previous.currency,subtotal:previous.subtotal,discount:previous.discount,tax:previous.tax,total:previous.total,lineItems:previous.lineItems,validUntil:previous.validUntil,status:"draft",supersedesQuoteId:previous._id,createdBy:session.user._id});
+      await audit(session,"sales.quote_revision_drafted","commercial_quote",String(revised._id),{reference:revised.reference,supersedes:previous.reference});
+      return NextResponse.json({ok:true,item:revised,message:"A new editable quotation draft was created. The rejected quotation remains unchanged."},{status:201});
+    }
+    if(action==="quote.issue") {
+      if(!validId(body.id))return fail("Valid quotation id required.");
+      const quote=await CommercialQuote.findById(body.id);if(!quote||quote.status!=="draft")return fail("Only draft quotations can be issued.",409);
+      quote.status="issued";await quote.save();await audit(session,"sales.quote_issued","commercial_quote",String(quote._id),{reference:quote.reference});
+      if(quote.clientId)void notifyUser(quote.clientId,{category:"quote-issued",title:"A quotation is ready",body:"Quotation "+quote.reference+" is ready for your review.",href:"/client/services",actionLabel:"Review quotation",priority:"high",requiresAction:true,sourceType:"CommercialQuote",sourceId:String(quote._id)}).catch(()=>undefined);
+      return NextResponse.json({ok:true,item:quote,message:"Quotation issued to the client."});
     }
     if(action==="contract.create") {
       if(!validId(body.quoteId))return fail("Choose a valid quotation.");
       const quote=await CommercialQuote.findById(body.quoteId);if(!quote)return fail("Quotation not found.",404);
       const proposal=await CommercialProposal.findById(quote.proposalId);if(!proposal)return fail("Related proposal not found.",404);
       if(typeof body.terms!=="string"||body.terms.trim().length<30)return fail("Contract terms must contain at least 30 characters.");
-      const contract=await CommercialContract.create({reference:reference("CONT"),proposalId:proposal._id,quoteId:quote._id,leadId:quote.leadId,clientId:quote.clientId,title:String(body.title||proposal.title),terms:body.terms.trim(),status:"issued",issuedAt:new Date(),createdBy:session.user._id});
+      const contract=await CommercialContract.create({reference:reference("CONT"),proposalId:proposal._id,quoteId:quote._id,leadId:quote.leadId,clientId:quote.clientId,title:String(body.title||proposal.title),terms:body.terms.trim(),status:"draft",createdBy:session.user._id});
       await audit(session,"sales.contract_issued","commercial_contract",String(contract._id),{reference:contract.reference});
       if(contract.clientId)await notifyUser(contract.clientId,{category:"contract-issued",title:"A contract is ready for your review",body:"Contract "+contract.reference+" has been issued for your review and acceptance.",href:"/client/services",actionLabel:"Review contract",priority:"urgent",requiresAction:true,dedupeKey:"contract-issued:"+String(contract._id),sourceType:"CommercialContract",sourceId:String(contract._id)}).catch(error=>console.error("[Notifications] Contract notification failed:",error));
       await notifyFounders({category:"contract-issued",title:"A contract was issued",body:"Contract "+contract.reference+" is awaiting client acceptance.",href:getAdminBasePath()+"/commercial",actionLabel:"Review contract activity",priority:"high",requiresAction:true,sourceType:"CommercialContract",sourceId:String(contract._id),dedupeKey:"contract-issued:"+String(contract._id)}).catch(error=>console.error("[Notifications] Staff contract notification failed:",error));
       return NextResponse.json({ok:true,item:contract},{status:201});
+    }
+    if(action==="contract.update") {
+      if(!validId(body.id))return fail("Valid contract id required.");
+      const contract=await CommercialContract.findById(body.id);if(!contract)return fail("Contract not found.",404);
+      if(contract.status!=="draft")return fail("Only draft contracts can be edited.",409);
+      if(typeof body.title==="string")contract.title=body.title.trim();
+      if(typeof body.terms==="string")contract.terms=body.terms.trim();
+      await contract.save();await audit(session,"sales.contract_updated","commercial_contract",String(contract._id),{reference:contract.reference});
+      return NextResponse.json({ok:true,item:contract,message:"Draft contract updated."});
+    }
+    if(action==="contract.revise") {
+      if(!validId(body.id))return fail("Valid contract id required.");
+      const previous=await CommercialContract.findById(body.id);if(!previous||previous.status!=="declined")return fail("Only declined contracts can be copied into a revised draft.",409);
+      const revised=await CommercialContract.create({reference:reference("CONT"),proposalId:previous.proposalId,quoteId:previous.quoteId,leadId:previous.leadId,clientId:previous.clientId,title:previous.title,terms:previous.terms,status:"draft",createdBy:session.user._id});
+      await audit(session,"sales.contract_revision_drafted","commercial_contract",String(revised._id),{reference:revised.reference,supersedes:previous.reference});
+      return NextResponse.json({ok:true,item:revised,message:"A new editable contract draft was created. The declined contract remains unchanged."},{status:201});
+    }
+    if(action==="contract.issue") {
+      if(!validId(body.id))return fail("Valid contract id required.");
+      const contract=await CommercialContract.findById(body.id);if(!contract||contract.status!=="draft")return fail("Only draft contracts can be issued.",409);
+      contract.status="issued";contract.issuedAt=new Date();await contract.save();await audit(session,"sales.contract_issued","commercial_contract",String(contract._id),{reference:contract.reference});
+      if(contract.clientId)void notifyUser(contract.clientId,{category:"contract-issued",title:"A contract is ready for your review",body:"Contract "+contract.reference+" has been issued for your review and acceptance.",href:"/client/services",actionLabel:"Review contract",priority:"urgent",requiresAction:true,sourceType:"CommercialContract",sourceId:String(contract._id)}).catch(()=>undefined);
+      return NextResponse.json({ok:true,item:contract,message:"Contract issued to the client."});
     }
     if(action==="order.create") {
       if(!validId(body.contractId))return fail("Choose a valid contract.");

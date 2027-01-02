@@ -59,6 +59,21 @@ async function recordDocumentVersions(options: VersionOptions, snapshot: PlainRe
   }
 }
 
+async function recordAddedTranslations(options: VersionOptions, current: PlainRecord, previous: PlainRecord | null) {
+  if (!options.trackTranslations || !current._id) return;
+  const nextMap = current.translations && typeof current.translations === "object" ? current.translations as Record<string, unknown> : {};
+  const priorMap = previous?.translations && typeof previous.translations === "object" ? previous.translations as Record<string, unknown> : {};
+  for (const [language, translation] of Object.entries(nextMap)) {
+    if (priorMap[language] !== undefined || !/^[A-Za-z0-9-]{2,16}$/.test(language)) continue;
+    await recordVersion(
+      { entityType: options.entityType + "Translation", singleton: false },
+      { _id: current._id, __versionEntityKey: String(current._id) + ":" + language, language, translation, createdBy: current.createdBy, lastUpdatedBy: current.lastUpdatedBy, updatedBy: current.updatedBy },
+      "save",
+      "Initial language-specific content snapshot (" + language + ").",
+    );
+  }
+}
+
 export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   schema.pre("save", async function () {
     const doc = this as unknown as { _id: unknown; isNew: boolean; constructor: { findById: (id: unknown) => { lean: () => Promise<unknown> } } };
@@ -73,6 +88,7 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
     const previous = locals?.cmsPrevious;
     if (previous) {
       await recordDocumentVersions(options, previous as PlainRecord, "save", "Automatic snapshot before content update.");
+      await recordAddedTranslations(options, current, previous as PlainRecord);
     } else {
       await recordDocumentVersions(options, current, "save", "Initial content snapshot.");
     }
@@ -93,8 +109,10 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
 
   schema.post("findOneAndUpdate", async function (doc: unknown) {
     const query = this as unknown as { cmsPrevious?: PlainRecord | null };
-    if (query.cmsPrevious) await recordDocumentVersions(options, query.cmsPrevious, "save", "Automatic snapshot before content update.");
-    else if (doc) await recordDocumentVersions(options, plain(doc), "save", "Initial content snapshot.");
+    if (query.cmsPrevious) {
+      await recordDocumentVersions(options, query.cmsPrevious, "save", "Automatic snapshot before content update.");
+      if (doc) await recordAddedTranslations(options, plain(doc), query.cmsPrevious);
+    } else if (doc) await recordDocumentVersions(options, plain(doc), "save", "Initial content snapshot.");
   });
 
   schema.pre(["updateOne", "updateMany"], async function () {

@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type PageContentType = "about" | "privacy-policy" | "terms-of-service" | "usage-policy" | "accessibility" | "data-deletion";
 
@@ -39,6 +40,8 @@ const PageContentSchema = new Schema<IPageContent>(
   },
   { timestamps: true }
 );
+
+PageContentSchema.plugin(cmsVersionPlugin, { entityType: "page", entityKeyField: "type", trackTranslations: true });
 
 const PageContent: Model<IPageContent> =
   models.PageContent || model<IPageContent>("PageContent", PageContentSchema);

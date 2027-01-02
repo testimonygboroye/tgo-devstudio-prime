@@ -11,6 +11,14 @@ export interface PublicSiteChromeSettings {
   openGraphImageUrl: string;
   logoUrl: string;
   logoAlt: string;
+  brandPrimaryColor: string;
+  brandSecondaryColor: string;
+  brandSecondaryAccentColor: string;
+  brandAccentColor: string;
+  brandAccentSoftColor: string;
+  brandTextColor: string;
+  brandHeadingFont: string;
+  brandBodyFont: string;
   announcementEnabled: boolean;
   announcementText: string;
   navigationGroups: PublicSiteNavGroup[];

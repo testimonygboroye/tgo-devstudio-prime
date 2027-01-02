@@ -1,4 +1,5 @@
 import { Schema, model, models, type Document, type Model, type Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export interface IPublicNavLink { label: string; href: string; icon?: string; }
 export interface IPublicNavGroup { title: string; links: IPublicNavLink[]; }
@@ -14,6 +15,14 @@ export interface IPublicSiteSettings extends Document {
   openGraphImageUrl: string;
   logoUrl: string;
   logoAlt: string;
+  brandPrimaryColor: string;
+  brandSecondaryColor: string;
+  brandSecondaryAccentColor: string;
+  brandAccentColor: string;
+  brandAccentSoftColor: string;
+  brandTextColor: string;
+  brandHeadingFont: string;
+  brandBodyFont: string;
   announcementEnabled: boolean;
   announcementText: string;
   navigationGroups: IPublicNavGroup[];
@@ -93,6 +102,14 @@ const PublicSiteSettingsSchema = new Schema<IPublicSiteSettings>({
   openGraphImageUrl: { type: String, default: "/opengraph-image", trim: true, maxlength: 1000 },
   logoUrl: { type: String, default: "/logo.png", trim: true, maxlength: 1000 },
   logoAlt: { type: String, default: "TGO DevStudio logo", trim: true, maxlength: 150 },
+  brandPrimaryColor: { type: String, default: "#0A102A", match: /^#[0-9A-Fa-f]{6}$/ },
+  brandSecondaryColor: { type: String, default: "#5B2EE8", match: /^#[0-9A-Fa-f]{6}$/ },
+  brandSecondaryAccentColor: { type: String, default: "#6C3CE9", match: /^#[0-9A-Fa-f]{6}$/ },
+  brandAccentColor: { type: String, default: "#2EC5F0", match: /^#[0-9A-Fa-f]{6}$/ },
+  brandAccentSoftColor: { type: String, default: "#22D3EE", match: /^#[0-9A-Fa-f]{6}$/ },
+  brandTextColor: { type: String, default: "#FFFFFF", match: /^#[0-9A-Fa-f]{6}$/ },
+  brandHeadingFont: { type: String, default: "Inter", trim: true, maxlength: 80 },
+  brandBodyFont: { type: String, default: "Inter", trim: true, maxlength: 80 },
   announcementEnabled: { type: Boolean, default: false },
   announcementText: { type: String, default: "", trim: true, maxlength: 240 },
   navigationGroups: { type: [NavGroupSchema], default: [] },
@@ -139,6 +156,12 @@ const PublicSiteSettingsSchema = new Schema<IPublicSiteSettings>({
   lastUpdatedBy: { type: Schema.Types.ObjectId, ref: "User" },
 }, { timestamps: true });
 
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "globalBranding", singleton: true, fields: ["brandName","brandDescriptor","siteTitle","siteDescription","faviconUrl","openGraphImageUrl","logoUrl","logoAlt","brandPrimaryColor","brandSecondaryColor","brandSecondaryAccentColor","brandAccentColor","brandAccentSoftColor","brandTextColor","brandHeadingFont","brandBodyFont"] });
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "header", singleton: true, fields: ["announcementEnabled","announcementText","headerCtaLabel","headerCtaHref","clientPortalLabel","clientPortalHref"] });
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "footer", singleton: true, fields: ["footerTagline","footerAddress","footerSections","socialLinks","clientPortalSocialLinks","copyrightText"] });
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "navigation", singleton: true, fields: ["navigationGroups"] });
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "contactSettings", singleton: true, fields: ["contactEmail","contactPhone"] });
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "seoSettings", singleton: true, fields: ["siteTitle","siteDescription","faviconUrl","openGraphImageUrl"] });
 const PublicSiteSettings: Model<IPublicSiteSettings> =
   models.PublicSiteSettings || model<IPublicSiteSettings>("PublicSiteSettings", PublicSiteSettingsSchema);
 

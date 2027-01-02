@@ -13,36 +13,62 @@ import FinanceInvoice from "@/models/FinanceInvoice";
 import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";
 import {ensureFinanceReceipt} from "@/lib/finance/receipts";
 import {enqueueWebhookDeliveries} from "@/lib/integrations/webhooks";
+import {writePlatformAuditEvent} from "@/lib/platform/audit";
+import {notifyUser,notifyFounders} from "@/lib/platform/notifications";
 export async function verifyAndRecordPaystackPayment(reference:string){
  await connectToDatabase();
  const initial=await PaymentTransaction.findOne({reference});if(!initial)throw new Error("Payment reference was not found.");if(initial.provider!=="paystack")throw new Error("This transaction was not initiated through Paystack.");
- if(initial.status==="paid"){
-  // A payment may have been committed successfully even if webhook enqueueing failed
-  // immediately afterwards. Re-enqueue the same idempotent event on every retry.
-  await enqueueWebhookDeliveries({
-   eventId:"payment:"+String(initial._id)+":paid",
-   eventName:"commerce.payment.succeeded",
-   payload:{
-    paymentId:String(initial._id),
-    reference:initial.reference,
-    amount:initial.amount,
-    currency:initial.currency,
-    orderId:String(initial.orderId),
-    clientId:String(initial.clientId),
-    verifiedAt:initial.verifiedAt?.toISOString()||new Date().toISOString(),
-   },
-  });
-  return initial;
-}
  const provider=getPaymentProvider("paystack");
  const data=await provider.verify(reference);
- if(data.status!=="success"||data.reference!==initial.reference||data.amountMinor!==initial.amountMinor||data.currency!==initial.currency)throw new Error("Payment verification failed: provider status, amount, currency or reference did not match the order.");
+ if(data.reference!==initial.reference||data.amountMinor!==initial.amountMinor||data.currency!==initial.currency)throw new Error("Payment verification failed: provider amount, currency or reference did not match the order.");
+ if(["failed","abandoned"].includes(data.status)&&["pending","pending_review"].includes(initial.status)){
+  const terminalStatus=data.status==="abandoned"?"abandoned":"failed";
+  const updated=await PaymentTransaction.findOneAndUpdate({reference,status:{$in:["pending","pending_review"]}},{$set:{status:terminalStatus,failureReason:"Paystack verification reports "+data.status+" for this checkout."}},{new:true});
+  if(updated){
+   await writePlatformAuditEvent({actorType:"system",actorId:"paystack-verify",actorLabel:"Paystack transaction reconciliation",action:"commerce.payment_checkout_ended",module:"finance",targetType:"payment_transaction",targetId:String(updated._id),outcome:"failure",metadata:{reference,status:terminalStatus}});
+   await notifyUser(updated.clientId,{category:"payment-failed",title:terminalStatus==="abandoned"?"Payment checkout expired":"Payment was not successful",body:terminalStatus==="abandoned"?"Paystack reports that this checkout was abandoned. No payment was applied to your invoice. You can start a new payment when ready.":"Paystack reports that this transaction failed. No payment was applied to your invoice.",href:"/client/finance",actionLabel:"Review payment",priority:"high",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(updated._id)}).catch(()=>undefined);
+   return updated;
+  }
+ }
+ if(data.status==="reversed"){
+  if(initial.status==="reversed")return initial;
+  const dbSession=await mongoose.startSession();
+  try{await dbSession.withTransaction(async()=>{
+   const payment=await PaymentTransaction.findOne({reference}).session(dbSession);if(!payment)throw new Error("Payment reference was not found.");
+   if(payment.status==="reversed")return;
+   const wasPreviouslyPaid=Boolean(payment.verifiedAt);
+   payment.status="reversed";payment.reversedAt=new Date();payment.failureReason="Paystack verification reports that this previously successful transaction was reversed.";await payment.save({session:dbSession});
+   if(wasPreviouslyPaid){
+    const reversalReference=payment.reference+":reversal";
+    await FinancialLedgerEntry.create([
+     {entryKey:reversalReference+":client-advance-debit",paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,accountCode:"client_advance",direction:"debit",amountMinor:payment.amountMinor,currency:payment.currency,source:"refund",sourceReference:reversalReference,postedAt:new Date(),metadata:{provider:"paystack",reason:"provider_transaction_reversed"}},
+     {entryKey:reversalReference+":cash-credit",paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,accountCode:"cash",direction:"credit",amountMinor:payment.amountMinor,currency:payment.currency,source:"refund",sourceReference:reversalReference,postedAt:new Date(),metadata:{provider:"paystack",reason:"provider_transaction_reversed"}},
+    ],{session:dbSession});
+   }
+   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
+   const order=await CommercialOrder.findById(payment.orderId).session(dbSession);
+   if(order){const paidMinor=Number(paid[0]?.total||0);order.paymentStatus=paidMinor>=toMinorUnits(order.amount,order.currency)?"paid":paidMinor>0?"partially_paid":"pending";order.paymentProviderReference="";await order.save({session:dbSession});}
+   const invoice=payment.invoiceId?await FinanceInvoice.findById(payment.invoiceId).session(dbSession):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(dbSession);
+   if(invoice){invoice.amountPaidMinor=Math.min(invoice.totalMinor,Number(paid[0]?.total||0));invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);invoice.status=invoice.balanceMinor===0?"paid":invoice.amountPaidMinor>0?"partially_paid":"issued";await invoice.save({session:dbSession});}
+   if(payment.milestoneId){const project=await DeliveryProject.findOne({orderId:payment.orderId,clientId:payment.clientId}).session(dbSession);const milestone=project?await DeliveryMilestone.findOne({_id:payment.milestoneId,projectId:project._id}).session(dbSession):null;if(milestone){milestone.paymentStatus="pending";await milestone.save({session:dbSession});}}
+   if(payment.installmentId){const plan=await FinanceInstallmentPlan.findOne({orderId:payment.orderId,clientId:payment.clientId,"installments._id":payment.installmentId}).session(dbSession);const item=plan?.installments.find(entry=>String(entry._id)===String(payment.installmentId));if(plan&&item){item.paidMinor=Math.max(0,item.paidMinor-payment.amountMinor);item.status=item.paidMinor===0?"pending":"partially_paid";if(plan.status==="completed")plan.status="active";await plan.save({session:dbSession});}}
+  });}finally{await dbSession.endSession();}
+  const reversed=await PaymentTransaction.findOne({reference});if(reversed){await writePlatformAuditEvent({actorType:"system",actorId:"paystack-verify",actorLabel:"Paystack transaction reconciliation",action:"commerce.payment_reversed",module:"finance",targetType:"payment_transaction",targetId:String(reversed._id),outcome:"failure",metadata:{reference,amountMinor:reversed.amountMinor,currency:reversed.currency}});await Promise.all([notifyUser(reversed.clientId,{category:"payment-reversed",title:"Payment reversal detected",body:"Paystack reports that payment "+reference+" was reversed. TGO has removed it from your paid balance and updated the invoice. Contact TGO if you believe this is incorrect.",href:"/client/finance",actionLabel:"Review payment",priority:"urgent",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(reversed._id)}),notifyFounders({category:"payment-reversed",title:"Paystack payment reversed",body:"Paystack verification reports a reversal for "+reference+". The invoice and ledger have been reconciled.",href:"/command-deck/finance",actionLabel:"Review payment",priority:"urgent",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(reversed._id)})]).catch(()=>undefined);}
+  return reversed;
+ }
+ if(data.status!=="success")throw new Error("Payment is not successful yet. Current Paystack status: "+data.status+".");
+ if(initial.status==="paid"){
+  const verifiedMethod=data.channel==="bank_transfer"?"bank_transfer":"card";
+  if(initial.paymentMethod!==verifiedMethod){initial.paymentMethod=verifiedMethod;await initial.save();}
+  await enqueueWebhookDeliveries({eventId:"payment:"+String(initial._id)+":paid",eventName:"commerce.payment.succeeded",payload:{paymentId:String(initial._id),reference:initial.reference,amount:initial.amount,currency:initial.currency,orderId:String(initial.orderId),clientId:String(initial.clientId),verifiedAt:initial.verifiedAt?.toISOString()||new Date().toISOString()}});
+  return initial;
+ }
  const session=await mongoose.startSession();
  try{
   await session.withTransaction(async()=>{
    const payment=await PaymentTransaction.findOne({reference}).session(session);if(!payment)throw new Error("Payment reference was not found.");
    if(payment.status==="paid")return;
-   payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();await payment.save({session});
+   payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=payment.amountMinor;payment.overpaymentMinor=0;await payment.save({session});
     await ensureFinanceReceipt(payment,session);
    if(payment.couponCode&&Number(payment.discountMinor||0)>0){
     const coupon=await EngagementRedemption.findOneAndUpdate({clientId:payment.clientId,couponCode:payment.couponCode,couponStatus:"reserved",couponPaymentReference:payment.reference},{$set:{couponStatus:"used"}},{new:true}).session(session);

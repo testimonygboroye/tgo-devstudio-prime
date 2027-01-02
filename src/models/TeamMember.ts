@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type PublishStatus = "draft" | "published";
 
@@ -65,6 +66,7 @@ const TeamMemberSchema = new Schema<ITeamMember>(
   { timestamps: true }
 );
 
+TeamMemberSchema.plugin(cmsVersionPlugin, { entityType: "teamMember", singleton: false, trackTranslations: true });
 const TeamMember: Model<ITeamMember> =
   models.TeamMember || model<ITeamMember>("TeamMember", TeamMemberSchema);
 

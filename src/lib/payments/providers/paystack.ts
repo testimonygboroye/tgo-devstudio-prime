@@ -39,7 +39,7 @@ export const paystackAdapter: PaymentProviderAdapter = {
       headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
       cache: "no-store",
     });
-    const payload = await response.json() as { status?: boolean; message?: string; data?: { status?: string; amount?: number; currency?: string; id?: number; reference?: string } };
+    const payload = await response.json() as { status?: boolean; message?: string; data?: { status?: string; amount?: number; currency?: string; id?: number; reference?: string; channel?: string } };
     if (!response.ok || !payload.status || !payload.data) {
       throw new Error(payload.message || "Paystack could not verify this payment.");
     }
@@ -49,6 +49,7 @@ export const paystackAdapter: PaymentProviderAdapter = {
       amountMinor: Number(payload.data.amount),
       currency: String(payload.data.currency || "").toUpperCase(),
       status: String(payload.data.status || ""),
+      channel: String(payload.data.channel || ""),
     };
   },
 };

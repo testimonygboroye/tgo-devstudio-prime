@@ -1,3 +1,9 @@
+export function allocateIncomingPayment(actualAmountMinor:number,outstandingMinor:number){
+ if(!Number.isSafeInteger(actualAmountMinor)||actualAmountMinor<0||!Number.isSafeInteger(outstandingMinor)||outstandingMinor<0)throw new Error("Payment allocation requires non-negative integer minor-unit amounts.");
+ const allocatedAmountMinor=Math.min(actualAmountMinor,outstandingMinor);
+ return {allocatedAmountMinor,overpaymentMinor:actualAmountMinor-allocatedAmountMinor};
+}
+
 type PaymentLedgerSource={
  reference:string;paymentTransactionId:string;orderId:string;clientId:string;amountMinor:number;currency:string;
  providerTransactionId?:string;source?:"paystack"|"bank_transfer"|"account_credit";

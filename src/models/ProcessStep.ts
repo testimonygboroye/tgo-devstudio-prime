@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type PublishStatus = "draft" | "published";
 
@@ -37,6 +38,7 @@ const ProcessStepSchema = new Schema<IProcessStep>(
   { timestamps: true }
 );
 
+ProcessStepSchema.plugin(cmsVersionPlugin, { entityType: "processStep", singleton: false, trackTranslations: true });
 const ProcessStep: Model<IProcessStep> =
   models.ProcessStep || model<IProcessStep>("ProcessStep", ProcessStepSchema);
 

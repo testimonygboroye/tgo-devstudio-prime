@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 import type { Model } from "mongoose";
 
 export type AvailabilityState = "accepting" | "limited" | "booked";
@@ -27,6 +28,7 @@ const AvailabilityStatusSchema = new Schema<IAvailabilityStatus>(
   { timestamps: true }
 );
 
+AvailabilityStatusSchema.plugin(cmsVersionPlugin, { entityType: "availabilitySettings", singleton: true });
 const AvailabilityStatus: Model<IAvailabilityStatus> =
   models.AvailabilityStatus || model<IAvailabilityStatus>("AvailabilityStatus", AvailabilityStatusSchema);
 

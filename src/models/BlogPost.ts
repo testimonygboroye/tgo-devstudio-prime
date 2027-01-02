@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type BlogPublishStatus = "draft" | "scheduled" | "published";
 
@@ -60,6 +61,7 @@ const BlogPostSchema = new Schema<IBlogPost>(
   { timestamps: true }
 );
 
+BlogPostSchema.plugin(cmsVersionPlugin, { entityType: "blogPost", singleton: false, trackTranslations: true });
 const BlogPost: Model<IBlogPost> = models.BlogPost || model<IBlogPost>("BlogPost", BlogPostSchema);
 
 export default BlogPost;

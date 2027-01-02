@@ -41,6 +41,7 @@ import PaymentTransaction from "@/models/PaymentTransaction";
 import FinancialLedgerEntry from "@/models/FinancialLedgerEntry";
 import IntegrationConnection from "@/models/IntegrationConnection";
 import { readGitHubRepository, readGitHubFile, writeGitHubFile, createGitHubPullRequest } from "@/lib/ai/github-tools";
+import { searchGmailMessages, readGmailMessage, createGmailDraft, sendGmailMessage, replyToGmailMessage } from "@/lib/ai/gmail-tools";
 import { AI_ROLE_BLUEPRINT_NAMES, getAIRoleBlueprint, getAIRolePermissions } from "@/lib/ai/role-blueprints";
 import { parseGitHubCodeChangeResponse } from "@/lib/ai/github-code-change";
 import { buildAccessibleAIAgentFilter } from "@/lib/messaging/aiAgentAccess";
@@ -899,7 +900,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ status: "ok", agentId: agent._id, message: "Agent created disabled and with no operational permissions. Enablement requires a separate reviewed workflow." }, { status: 201 });
     }
     if (body.action === "agent.permissions.save") {
-      const allowed = ["clients.read_summary", "projects.read_summary", "projects.status.update", "site.routes.health_check", "finance.summary.read", "integrations.status.read", "github.repository.read", "github.file.read", "github.file.write", "github.pull_request.create", "github.code_change.propose"];
+      const allowed = ["clients.read_summary", "projects.read_summary", "projects.status.update", "site.routes.health_check", "finance.summary.read", "integrations.status.read", "github.repository.read", "github.file.read", "github.file.write", "github.pull_request.create", "github.code_change.propose", "gmail.messages.search", "gmail.message.read", "gmail.draft.create", "gmail.message.send", "gmail.message.reply"];
       if (!Array.isArray(body.permissions) || body.permissions.some((p: unknown) => typeof p !== "string" || !allowed.includes(p))) return NextResponse.json({ status: "error", message: "One or more requested permissions are not in the approved tool registry." }, { status: 400 });
       const agent = await AIAgent.findById(body.agentId);
       if (!agent) return NextResponse.json({ status: "error", message: "Agent not found." }, { status: 404 });
@@ -942,8 +943,12 @@ export async function POST(request: NextRequest) {
       if (!title || !input) return NextResponse.json({ status: "error", message: "Task title and instructions are required." }, { status: 400 });
       const operation = body.operation ? String(body.operation) : "";
       const operationPayload = body.operationPayload && typeof body.operationPayload === "object" && !Array.isArray(body.operationPayload) ? body.operationPayload as Record<string, unknown> : {};
-      if (operation && (!["clients.read_summary", "projects.read_summary", "projects.status.update", "site.routes.health_check", "finance.summary.read", "integrations.status.read", "github.repository.read", "github.file.read", "github.file.write", "github.pull_request.create", "github.code_change.propose", "workforce.directory.read", "workforce.recruitment.read", "governance.contracts.read"].includes(operation) || !agent.permissions.includes(operation))) return NextResponse.json({ status: "error", message: "This agent has not been granted the selected business-operation permission." }, { status: 403 });
+      if (operation && (!["clients.read_summary", "projects.read_summary", "projects.status.update", "site.routes.health_check", "finance.summary.read", "integrations.status.read", "github.repository.read", "github.file.read", "github.file.write", "github.pull_request.create", "github.code_change.propose", "gmail.messages.search", "gmail.message.read", "gmail.draft.create", "gmail.message.send", "gmail.message.reply", "workforce.directory.read", "workforce.recruitment.read", "governance.contracts.read"].includes(operation) || !agent.permissions.includes(operation))) return NextResponse.json({ status: "error", message: "This agent has not been granted the selected business-operation permission." }, { status: 403 });
       if (operation && JSON.stringify(operationPayload).length > 4000) return NextResponse.json({ status: "error", message: "Business-operation parameters are too large." }, { status: 400 });
+      if (operation === "gmail.messages.search" && !String(operationPayload.query || "").trim()) return NextResponse.json({ status: "error", message: "A Gmail search query is required." }, { status: 400 });
+      if (operation === "gmail.message.read" && !/^[A-Za-z0-9_-]{5,200}$/.test(String(operationPayload.messageId || ""))) return NextResponse.json({ status: "error", message: "A valid Gmail message ID is required." }, { status: 400 });
+      if (operation === "gmail.message.reply" && (!/^[A-Za-z0-9_-]{5,200}$/.test(String(operationPayload.messageId || "")) || !String(operationPayload.body || "").trim())) return NextResponse.json({ status: "error", message: "A valid Gmail message ID and reply body are required." }, { status: 400 });
+      if (["gmail.draft.create", "gmail.message.send"].includes(operation) && (!String(operationPayload.to || "").trim() || !String(operationPayload.subject || "").trim() || !String(operationPayload.body || "").trim())) return NextResponse.json({ status: "error", message: "Gmail recipient, subject and body are required." }, { status: 400 });
       if (operation === "clients.read_summary" && !mongoose.isValidObjectId(String(operationPayload.clientId || ""))) return NextResponse.json({ status: "error", message: "A valid client ID is required for this tool." }, { status: 400 });
       if (["projects.read_summary", "projects.status.update"].includes(operation) && !mongoose.isValidObjectId(String(operationPayload.projectId || ""))) return NextResponse.json({ status: "error", message: "A valid project ID is required for this tool." }, { status: 400 });
       if (operation === "projects.status.update" && !["active", "on_hold", "in_qa", "awaiting_client"].includes(String(operationPayload.status || ""))) return NextResponse.json({ status: "error", message: "Only non-terminal project statuses can be set by an AI agent." }, { status: 400 });
@@ -1157,6 +1162,21 @@ export async function POST(request: NextRequest) {
               lastTestedAt: provider.lastTestedAt,
             })),
           };
+        } else if (task.operation === "gmail.messages.search") {
+          if (!agent.permissions.includes("gmail.messages.search")) throw new Error("Agent lacks gmail.messages.search permission.");
+          operationResult = await searchGmailMessages(payload.query, payload.maxResults);
+        } else if (task.operation === "gmail.message.read") {
+          if (!agent.permissions.includes("gmail.message.read")) throw new Error("Agent lacks gmail.message.read permission.");
+          operationResult = await readGmailMessage(payload.messageId);
+        } else if (task.operation === "gmail.message.reply") {
+          if (!agent.permissions.includes("gmail.message.reply")) throw new Error("Agent lacks gmail.message.reply permission.");
+          operationResult = await replyToGmailMessage(payload.messageId, payload.body);
+        } else if (task.operation === "gmail.draft.create") {
+          if (!agent.permissions.includes("gmail.draft.create")) throw new Error("Agent lacks gmail.draft.create permission.");
+          operationResult = await createGmailDraft({ to: payload.to, cc: payload.cc, subject: payload.subject, body: payload.body, replyTo: payload.replyTo, threadId: payload.threadId });
+        } else if (task.operation === "gmail.message.send") {
+          if (!agent.permissions.includes("gmail.message.send")) throw new Error("Agent lacks gmail.message.send permission.");
+          operationResult = await sendGmailMessage({ to: payload.to, cc: payload.cc, subject: payload.subject, body: payload.body, replyTo: payload.replyTo, threadId: payload.threadId });
         } else if (task.operation === "github.repository.read") {
           if (!agent.permissions.includes("github.repository.read")) throw new Error("Agent lacks github.repository.read permission.");
           operationResult = await readGitHubRepository(payload.repository);

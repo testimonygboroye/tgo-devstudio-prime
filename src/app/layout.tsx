@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -173,16 +174,27 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await getServerLocale();
+  const [locale, siteSettings] = await Promise.all([getServerLocale(), getPublicSiteSettings()]);
 
   const dir = RTL_LOCALES.includes(locale)
     ? "rtl"
     : "ltr";
+  const brandStyle = {
+    "--color-base-950": siteSettings?.brandPrimaryColor || "#0A102A",
+    "--color-brand-violet-600": siteSettings?.brandSecondaryColor || "#5B2EE8",
+    "--color-brand-violet-500": siteSettings?.brandSecondaryAccentColor || "#6C3CE9",
+    "--color-brand-cyan-400": siteSettings?.brandAccentColor || "#2EC5F0",
+    "--color-brand-cyan-300": siteSettings?.brandAccentSoftColor || "#22D3EE",
+    "--color-neutral-100": siteSettings?.brandTextColor || "#FFFFFF",
+    "--font-display": (siteSettings?.brandHeadingFont || "Cabinet Grotesk") + ", sans-serif",
+    "--font-body": (siteSettings?.brandBodyFont || "Satoshi") + ", sans-serif",
+  } as CSSProperties;
 
   return (
     <html
       lang={locale}
       dir={dir}
+      style={brandStyle}
       className={jetbrainsMono.variable}
       suppressHydrationWarning
     >

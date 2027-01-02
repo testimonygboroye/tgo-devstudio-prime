@@ -25,6 +25,7 @@ import {
   CalendarClock,
   Globe2,
   LockKeyhole,
+  History,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -68,6 +69,7 @@ const NAV_GROUPS = [
     { label: "Scheduled Access Operations", hrefSuffix: "/website-access/scheduled", icon: CalendarClock, badgeKey: null },
     { label: "Domain Routing", hrefSuffix: "/host-routing", icon: Globe2, badgeKey: null },
     { label: "Content Studio", hrefSuffix: "/content-studio", icon: Image, badgeKey: null },
+    { label: "CMS Version Control", hrefSuffix: "/cms-history", icon: History, badgeKey: null },
   ]},
   { title: "Security, Compliance & Administration", items: [
     { label: "Security & Administration", hrefSuffix: "/security-administration", icon: LockKeyhole, badgeKey: null },

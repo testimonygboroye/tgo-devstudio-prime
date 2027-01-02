@@ -86,19 +86,23 @@ export async function POST(request:NextRequest){
  if(body.amount!==undefined){
   if(typeof body.amount!=="number"||!Number.isFinite(body.amount)||body.amount<=0)return fail("Enter a valid positive payment amount.");
   amountMinor=toMinorUnits(body.amount,currency);
-  if(amountMinor<1||amountMinor>remainingMinor)return fail("Payment amount must not exceed the outstanding balance.");
+  if(amountMinor<1||(amountMinor>remainingMinor&&body.action!=="bank_transfer.submit"))return fail("Payment amount must be positive and cannot exceed the outstanding balance for this payment method.");
  }
  if(installment&&amountMinor!==remainingMinor)return fail("Installments must be paid at their configured scheduled amount.");
  if(milestone&&amountMinor!==remainingMinor)return fail("Milestone payments must be paid in full. Partial payments are available for order balances.");
  const amount=fromMinorUnits(amountMinor,currency);
  const transactionReference=ref("PAY");
 
+ if(body.action==="bank_transfer.submit"&&amountMinor<remainingMinor&&settings?.allowPartialPayments===false)return fail("Partial bank-transfer payments are disabled for this order. Contact TGO DevStudio to arrange an approved payment schedule.");
  if(body.action==="bank_transfer.submit"){
   if(!settings?.bankTransferEnabled)return fail("Bank transfer is not currently enabled. Contact TGO DevStudio for payment options.",503);
   const transferReference=String(body.transferReference||"").trim();
+  const transferBankName=String(body.bankName||"").trim().toUpperCase().slice(0,80);
   if(transferReference.length<4||transferReference.length>160)return fail("Enter the bank transfer reference or narration from your bank receipt.");
-  if(await PaymentTransaction.exists({provider:"bank_transfer",bankTransferReference:transferReference}))return fail("This bank transfer reference has already been submitted.",409);
-  const payment=await PaymentTransaction.create({reference:transactionReference,provider:"bank_transfer",paymentMethod:"bank_transfer",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,installmentId:installment?._id,amount,amountMinor,currency,status:"pending_review",bankTransferReference:transferReference,proofUrl:typeof body.proofUrl==="string"?body.proofUrl:undefined});
+  if(transferBankName.length<2)return fail("Select or enter the bank or wallet used to send this transfer (for example OPay or PalmPay).");
+  if(await PaymentTransaction.exists({provider:"bank_transfer",bankTransferBankName:transferBankName,bankTransferReference:transferReference}))return fail("This bank transfer reference has already been submitted from this bank or wallet.",409);
+  if((milestone||installment)&&amountMinor!==remainingMinor)return fail("Milestone and scheduled installment transfers must match the remaining configured amount.");
+  const payment=await PaymentTransaction.create({reference:transactionReference,provider:"bank_transfer",paymentMethod:"bank_transfer",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,installmentId:installment?._id,amount,amountMinor,expectedAmountMinor:remainingMinor,allocatedAmountMinor:0,overpaymentMinor:0,currency,status:"pending_review",bankTransferReference:transferReference,bankTransferBankName:transferBankName,proofUrl:typeof body.proofUrl==="string"?body.proofUrl:undefined});
   if(order.paymentStatus!=="partially_paid"){order.paymentStatus="pending";await order.save();}
   await log(session,"finance.bank_transfer_submitted","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor,currency,transferReference});
   return NextResponse.json({ok:true,item:payment,message:"Bank transfer details submitted. Your payment remains pending until TGO verifies the funds."},{status:201});

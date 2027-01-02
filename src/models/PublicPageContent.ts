@@ -1,4 +1,5 @@
 import { Schema, model, models, type Document, type Model, type Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type PublicPageKey = "industries" | "engagement-models" | "about" | "contact" | "process" | "services" | "portfolio" | "blog" | "team" | "careers" | "testimonials" | "stack" | "help" | "book-a-call" | "services-catalogue" | "faq";
 export interface IPublicPageCard {
@@ -74,6 +75,7 @@ const PublicPageContentSchema = new Schema<IPublicPageContent>({
   lastUpdatedBy: { type: Schema.Types.ObjectId, ref: "User" },
 }, { timestamps: true });
 
+PublicPageContentSchema.plugin(cmsVersionPlugin, { entityType: "customPageSection", singleton: false });
 const PublicPageContent: Model<IPublicPageContent> =
   models.PublicPageContent || model<IPublicPageContent>("PublicPageContent", PublicPageContentSchema);
 

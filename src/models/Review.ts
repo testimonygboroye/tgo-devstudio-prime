@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 import { REVIEW_TARGET_TYPES, ReviewTargetType } from "@/lib/constants/reviewTargets";
 
 export type ReviewStatus = "pending" | "approved" | "rejected";
@@ -73,5 +74,6 @@ const ReviewSchema = new Schema<IReview>(
   { timestamps: true }
 );
 
+ReviewSchema.plugin(cmsVersionPlugin, { entityType: "testimonial", singleton: false, trackTranslations: true });
 const Review: Model<IReview> = models.Review || model<IReview>("Review", ReviewSchema);
 export default Review;

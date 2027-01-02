@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type PublishStatus = "draft" | "published";
 
@@ -56,6 +57,7 @@ const ServiceSchema = new Schema<IService>(
   { timestamps: true }
 );
 
+ServiceSchema.plugin(cmsVersionPlugin, { entityType: "service", singleton: false, trackTranslations: true });
 const Service: Model<IService> =
   models.Service || model<IService>("Service", ServiceSchema);
 

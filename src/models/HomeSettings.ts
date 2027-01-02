@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 import type { Model } from "mongoose";
 
 export interface IHomeSettings extends Document {
@@ -131,6 +132,7 @@ const HomeSettingsSchema = new Schema<IHomeSettings>(
   { timestamps: true }
 );
 
+HomeSettingsSchema.plugin(cmsVersionPlugin, { entityType: "homepageSettings", singleton: true, trackTranslations: true });
 const HomeSettings: Model<IHomeSettings> =
   models.HomeSettings || model<IHomeSettings>("HomeSettings", HomeSettingsSchema);
 

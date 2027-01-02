@@ -1,4 +1,4 @@
-import { allocateIncomingPayment } from "@/lib/finance/ledger";
+import { allocateIncomingPayment, allocateRefundAcrossPayment } from "@/lib/finance/ledger";
 
 describe("verified invoice payment allocation", () => {
   it("allocates separate verified payments only up to the remaining invoice balance", () => {
@@ -23,5 +23,37 @@ describe("verified invoice payment allocation", () => {
       allocatedAmountMinor: 0,
       overpaymentMinor: 7000,
     });
+  });
+});
+
+describe("refund allocation across invoice and excess funds", () => {
+  it("refunds excess funds first without reducing the invoice paid amount", () => {
+    expect(allocateRefundAcrossPayment({
+      refundAmountMinor: 3000,
+      previousRefundMinor: 0,
+      previousAllocatedRefundMinor: 0,
+      overpaymentMinor: 3000,
+      allocatedAmountMinor: 7000,
+    })).toEqual({ allocatedRefundMinor: 0, excessRefundMinor: 3000 });
+  });
+
+  it("allocates only the refund amount beyond excess to the invoice", () => {
+    expect(allocateRefundAcrossPayment({
+      refundAmountMinor: 4000,
+      previousRefundMinor: 0,
+      previousAllocatedRefundMinor: 0,
+      overpaymentMinor: 3000,
+      allocatedAmountMinor: 7000,
+    })).toEqual({ allocatedRefundMinor: 1000, excessRefundMinor: 3000 });
+  });
+
+  it("tracks sequential refunds without refunding the same excess twice", () => {
+    expect(allocateRefundAcrossPayment({
+      refundAmountMinor: 2000,
+      previousRefundMinor: 2000,
+      previousAllocatedRefundMinor: 0,
+      overpaymentMinor: 3000,
+      allocatedAmountMinor: 7000,
+    })).toEqual({ allocatedRefundMinor: 0, excessRefundMinor: 2000 });
   });
 });

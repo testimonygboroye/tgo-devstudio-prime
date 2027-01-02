@@ -1,4 +1,5 @@
 import { Schema, model, models, type Document, type Model, type Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export interface IPublicNavLink { label: string; href: string; icon?: string; }
 export interface IPublicNavGroup { title: string; links: IPublicNavLink[]; }
@@ -139,6 +140,7 @@ const PublicSiteSettingsSchema = new Schema<IPublicSiteSettings>({
   lastUpdatedBy: { type: Schema.Types.ObjectId, ref: "User" },
 }, { timestamps: true });
 
+PublicSiteSettingsSchema.plugin(cmsVersionPlugin, { entityType: "globalBranding", singleton: true });
 const PublicSiteSettings: Model<IPublicSiteSettings> =
   models.PublicSiteSettings || model<IPublicSiteSettings>("PublicSiteSettings", PublicSiteSettingsSchema);
 

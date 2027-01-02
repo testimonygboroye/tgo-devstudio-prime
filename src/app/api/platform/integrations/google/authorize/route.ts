@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const scopes: Record<string, string> = {
-  gmail: "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.metadata",
+  gmail: "https://www.googleapis.com/auth/gmail.modify",
   google_search_console: "https://www.googleapis.com/auth/webmasters.readonly",
   google_analytics: "https://www.googleapis.com/auth/analytics.readonly",
 };

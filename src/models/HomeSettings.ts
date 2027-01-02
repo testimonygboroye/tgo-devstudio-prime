@@ -132,7 +132,7 @@ const HomeSettingsSchema = new Schema<IHomeSettings>(
   { timestamps: true }
 );
 
-HomeSettingsSchema.plugin(cmsVersionPlugin, { entityType: "homepageSettings", singleton: true });
+HomeSettingsSchema.plugin(cmsVersionPlugin, { entityType: "homepageSettings", singleton: true, trackTranslations: true });
 const HomeSettings: Model<IHomeSettings> =
   models.HomeSettings || model<IHomeSettings>("HomeSettings", HomeSettingsSchema);
 

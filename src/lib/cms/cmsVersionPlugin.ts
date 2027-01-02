@@ -82,6 +82,24 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
     else if (doc) await recordVersion(options, plain(doc), "save", "Initial content snapshot.");
   });
 
+  schema.pre(["updateOne", "updateMany"], async function () {
+    const query = this as unknown as { model: { find: (filter: unknown) => { lean: () => Promise<unknown[]> } }; getQuery: () => unknown; getUpdate: () => unknown; cmsPreviousMany?: PlainRecord[] };
+    const previous = await query.model.find(query.getQuery()).lean();
+    query.cmsPreviousMany = (previous || []).slice(0, 500).map((item) => plain(item));
+    const update = query.getUpdate() as { $set?: PlainRecord } | PlainRecord | null;
+    const changes = update && "$set" in update && update.$set ? update.$set : update;
+    if (changes && typeof changes === "object") {
+      const actor = (changes as PlainRecord).lastUpdatedBy || (changes as PlainRecord).updatedBy;
+      if (actor) for (const item of query.cmsPreviousMany) item.lastUpdatedBy = actor;
+    }
+  });
+  schema.post(["updateOne", "updateMany"], async function () {
+    const query = this as unknown as { cmsPreviousMany?: PlainRecord[] };
+    for (const previous of query.cmsPreviousMany || []) {
+      await recordVersion(options, previous, "save", "Automatic snapshot before bulk content update.");
+    }
+  });
+
   schema.pre("findOneAndDelete", async function () {
     const query = this as unknown as { model: { findOne: (filter: unknown) => { lean: () => Promise<unknown> } }; getQuery: () => unknown; cmsDeleted?: PlainRecord | null };
     const previous = await query.model.findOne(query.getQuery()).lean();

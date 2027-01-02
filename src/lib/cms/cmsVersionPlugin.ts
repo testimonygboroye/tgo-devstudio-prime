@@ -53,8 +53,8 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
 
 async function recordDocumentVersions(options: VersionOptions, snapshot: PlainRecord, changeType: "save" | "restore", note: string, deleted = false, current?: PlainRecord) {
   if (current && options.fields) {
-    const before = snapshotOf(snapshot, options.fields);
-    const after = snapshotOf(current, options.fields);
+    const before = projectSnapshot(snapshot, options.fields);
+    const after = projectSnapshot(current, options.fields);
     if (JSON.stringify(before) === JSON.stringify(after)) return;
   }
   await recordVersion(options, snapshot, changeType, note, deleted);

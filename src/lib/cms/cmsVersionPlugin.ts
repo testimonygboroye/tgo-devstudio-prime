@@ -33,7 +33,7 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
   const actor = actorCandidate && Types.ObjectId.isValid(String(actorCandidate)) ? actorCandidate as Types.ObjectId : null;
   let actorName = typeof snapshot.actorName === "string" ? snapshot.actorName : "System";
   if (actor) {
-    const user = await User.findById(actor as string).select("name email").lean();
+    const user = await User.findById(actor).select("name email").lean();
     actorName = user?.name?.trim() || user?.email?.trim() || "Authenticated administrator";
   }
   const retentionDays = options.retentionDays ?? Number(process.env.CMS_VERSION_RETENTION_DAYS || 0);

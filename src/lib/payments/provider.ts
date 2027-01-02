@@ -10,7 +10,7 @@ export type InitializePaymentInput = {
   metadata: Record<string, string | null>;
 };
 export type InitializePaymentResult = { authorizationUrl: string; accessCode?: string; reference: string };
-export type VerifiedProviderPayment = { transactionId?: string; reference: string; amountMinor: number; currency: string; status: string };
+export type VerifiedProviderPayment = { transactionId?: string; reference: string; amountMinor: number; currency: string; status: string; channel?: string };
 
 export interface PaymentProviderAdapter {
   readonly id: PaymentProviderId;

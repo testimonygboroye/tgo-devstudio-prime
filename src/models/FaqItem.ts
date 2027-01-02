@@ -39,6 +39,6 @@ const FaqItemSchema = new Schema<IFaqItem>(
   { timestamps: true }
 );
 
-FaqItemSchema.plugin(cmsVersionPlugin, { entityType: "faqItem", singleton: false });
+FaqItemSchema.plugin(cmsVersionPlugin, { entityType: "faqItem", singleton: false, trackTranslations: true });
 const FaqItem: Model<IFaqItem> = models.FaqItem || model<IFaqItem>("FaqItem", FaqItemSchema);
 export default FaqItem;

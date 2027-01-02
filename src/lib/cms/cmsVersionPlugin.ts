@@ -110,6 +110,18 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
     if (query.cmsDeleted) await recordVersion(options, query.cmsDeleted, "save", "Automatic recovery snapshot before deletion.", true);
   });
 
+  schema.pre(["deleteOne", "deleteMany"], async function () {
+    const query = this as unknown as { model: { find: (filter: unknown) => { lean: () => Promise<unknown[]> } }; getQuery: () => unknown; cmsDeletedMany?: PlainRecord[] };
+    const previous = await query.model.find(query.getQuery()).lean();
+    query.cmsDeletedMany = (previous || []).slice(0, 500).map((item) => plain(item));
+  });
+  schema.post(["deleteOne", "deleteMany"], async function () {
+    const query = this as unknown as { cmsDeletedMany?: PlainRecord[] };
+    for (const previous of query.cmsDeletedMany || []) {
+      await recordVersion(options, previous, "save", "Automatic recovery snapshot before bulk deletion.", true);
+    }
+  });
+
   schema.pre("deleteOne", { document: true, query: false }, async function () {
     const doc = this as unknown as { toObject: (options?: unknown) => PlainRecord; $locals: PlainRecord };
     doc.$locals.cmsDeleted = plain(doc);

@@ -1,4 +1,4 @@
-import type { Schema } from "mongoose";
+import { Types, type Schema } from "mongoose";
 import CMSContentVersion from "@/models/CMSContentVersion";
 import User from "@/models/User";
 

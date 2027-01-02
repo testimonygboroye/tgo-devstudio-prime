@@ -68,7 +68,8 @@ function buildRaw(input: { to: unknown; subject: unknown; body: unknown; cc?: un
   if (!body.trim() || body.length > 30000) throw new Error("Message body must contain 1–30,000 characters.");
   const headers = ["To: " + to, "Subject: " + subject, "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit"];
   if (input.cc) headers.splice(1, 0, "Cc: " + safeHeader(input.cc, "CC recipient"));
-  if (input.replyTo) headers.splice(1, 0, "In-Reply-To: " + safeHeader(input.replyTo, "reply reference"));\n  if (input.references) headers.splice(1, 0, "References: " + safeHeader(input.references, "message references"));
+  if (input.replyTo) headers.splice(1, 0, "In-Reply-To: " + safeHeader(input.replyTo, "reply reference"));
+  if (input.references) headers.splice(1, 0, "References: " + safeHeader(input.references, "message references"));
   return encodeRaw(headers.join("\r\n") + "\r\n\r\n" + body);
 }
 export async function createGmailDraft(input: { to: unknown; subject: unknown; body: unknown; cc?: unknown; replyTo?: unknown; threadId?: unknown }) {

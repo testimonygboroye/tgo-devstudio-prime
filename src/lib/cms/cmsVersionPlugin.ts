@@ -13,14 +13,11 @@ function plain(value: unknown): PlainRecord {
   return {};
 }
 
-function snapshotOf(value: unknown, fields?: string[]): PlainRecord {
-  const source = plain(value);
-  if (!fields) return source;
-  const projected: PlainRecord = {};
-  for (const field of ["_id","key","createdBy","lastUpdatedBy","updatedBy","createdAt","updatedAt","__v",...fields]) {
-    if (source[field] !== undefined) projected[field] = source[field];
-  }
-  return projected;
+function projectSnapshot(snapshot: PlainRecord, fields?: string[]): PlainRecord {
+  if (!fields) return snapshot;
+  return Object.fromEntries(["_id","key","createdBy","lastUpdatedBy","updatedBy","uploadedBy","createdAt","updatedAt",...fields]
+    .filter((field) => snapshot[field] !== undefined)
+    .map((field) => [field, snapshot[field]]));
 }
 
 function actorId(value: PlainRecord | null | undefined): unknown {
@@ -31,12 +28,12 @@ function actorId(value: PlainRecord | null | undefined): unknown {
 async function recordVersion(options: VersionOptions, snapshot: PlainRecord, changeType: "save" | "restore", note: string, deleted = false) {
   const key = String(snapshot.__versionEntityKey || (options.singleton ? snapshot.key || "global" : options.entityKeyField ? snapshot[options.entityKeyField] || "" : snapshot._id || ""));
   if (!key) return;
-  const projected: PlainRecord = options.fields ? Object.fromEntries(["_id","key","createdBy","lastUpdatedBy","updatedBy","createdAt","updatedAt",...options.fields].filter((field) => snapshot[field] !== undefined).map((field) => [field, snapshot[field]])) : snapshot;
+  const projected = projectSnapshot(snapshot, options.fields);
   const actorCandidate = actorId(projected);
-  const actor = actorCandidate && Types.ObjectId.isValid(String(actorCandidate)) ? new Types.ObjectId(String(actorCandidate)) : null;
+  const actor = actorCandidate && Types.ObjectId.isValid(String(actorCandidate)) ? actorCandidate as Types.ObjectId : null;
   let actorName = typeof snapshot.actorName === "string" ? snapshot.actorName : "System";
   if (actor) {
-    const user = await User.findById(actor).select("name email").lean();
+    const user = await User.findById(actor as string).select("name email").lean();
     actorName = user?.name?.trim() || user?.email?.trim() || "Authenticated administrator";
   }
   const retentionDays = options.retentionDays ?? Number(process.env.CMS_VERSION_RETENTION_DAYS || 0);
@@ -56,8 +53,8 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
 
 async function recordDocumentVersions(options: VersionOptions, snapshot: PlainRecord, changeType: "save" | "restore", note: string, deleted = false, current?: PlainRecord) {
   if (current && options.fields) {
-    const before = snapshotOf(snapshot, options.fields);
-    const after = snapshotOf(current, options.fields);
+    const before = projectSnapshot(snapshot, options.fields);
+    const after = projectSnapshot(current, options.fields);
     if (JSON.stringify(before) === JSON.stringify(after)) return;
   }
   await recordVersion(options, snapshot, changeType, note, deleted);
@@ -151,8 +148,8 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   });
 
   schema.pre("findOneAndDelete", async function () {
-    const query = this as unknown as { model: { findOne: (filter: unknown) => { lean: () => Promise<unknown> } }; getQuery: () => unknown; cmsDeleted?: PlainRecord | null };
-    const previous = await query.model.findOne(query.getQuery()).lean();
+    const query = this as unknown as { model: { findOne: (filter: unknown) => Promise<unknown> }; getQuery: () => unknown; cmsDeleted?: PlainRecord | null };
+    const previous = await query.model.findOne(query.getQuery());
     query.cmsDeleted = previous ? plain(previous) : null;
   });
   schema.post("findOneAndDelete", async function () {
@@ -161,8 +158,8 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   });
 
   schema.pre(["deleteOne", "deleteMany"], async function () {
-    const query = this as unknown as { model: { find: (filter: unknown) => { lean: () => Promise<unknown[]> } }; getQuery: () => unknown; cmsDeletedMany?: PlainRecord[] };
-    const previous = await query.model.find(query.getQuery()).lean();
+    const query = this as unknown as { model: { find: (filter: unknown) => Promise<unknown[]> }; getQuery: () => unknown; cmsDeletedMany?: PlainRecord[] };
+    const previous = await query.model.find(query.getQuery());
     query.cmsDeletedMany = (previous || []).slice(0, 500).map((item) => plain(item));
   });
   schema.post(["deleteOne", "deleteMany"], async function () {
@@ -178,7 +175,6 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   });
   schema.post("deleteOne", { document: true, query: false }, async function () {
     const doc = this as unknown as { $locals: PlainRecord };
-    const deleted = doc.$locals?.cmsDeleted;
-    if (deleted) await recordDocumentVersions(options, deleted as PlainRecord, "save", "Automatic recovery snapshot before deletion.", true);
+    if (doc.$locals?.cmsDeleted) await recordDocumentVersions(options, doc.$locals.cmsDeleted as PlainRecord, "save", "Automatic recovery snapshot before deletion.", true);
   });
 }

@@ -39,6 +39,15 @@ export function buildRefundLedgerEntries(refund:{reference:string;refundId:strin
  ];
 }
 
+export function buildExcessRefundLedgerEntries(refund:{reference:string;refundId:string;paymentTransactionId:string;orderId:string;clientId:string;amountMinor:number;currency:string},postedAt=new Date()){
+ assertAmount(refund.amountMinor);
+ const common={refundId:refund.refundId,paymentTransactionId:refund.paymentTransactionId,orderId:refund.orderId,clientId:refund.clientId,amountMinor:refund.amountMinor,currency:refund.currency,source:"refund" as const,sourceReference:refund.reference,postedAt,metadata:{reason:"refund_of_excess_payment"}};
+ return [
+  {entryKey:`${refund.reference}:excess-clearing-debit`,...common,accountCode:"bank_transfer_clearing" as const,direction:"debit" as const},
+  {entryKey:`${refund.reference}:cash-credit`,...common,accountCode:"cash" as const,direction:"credit" as const},
+ ];
+}
+
 export function buildCreditAdjustmentEntries(input:{reference:string;clientId:string;amountMinor:number;currency:string;reason:string},postedAt=new Date()){
  assertAmount(input.amountMinor);
  const common={clientId:input.clientId,amountMinor:input.amountMinor,currency:input.currency,source:"manual_adjustment" as const,sourceReference:input.reference,postedAt,metadata:{reason:input.reason}};

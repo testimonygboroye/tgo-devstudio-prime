@@ -39,7 +39,7 @@ const StackItemSchema = new Schema<IStackItem>(
   { timestamps: true }
 );
 
-StackItemSchema.plugin(cmsVersionPlugin, { entityType: "stackItem", singleton: false });
+StackItemSchema.plugin(cmsVersionPlugin, { entityType: "stackItem", singleton: false, trackTranslations: true });
 const StackItem: Model<IStackItem> =
   models.StackItem || model<IStackItem>("StackItem", StackItemSchema);
 

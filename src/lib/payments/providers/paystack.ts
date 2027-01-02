@@ -17,7 +17,7 @@ export const paystackAdapter: PaymentProviderAdapter = {
         reference: input.reference,
         callback_url: input.callbackUrl,
         metadata: input.metadata,
-        channels: ["card", "bank_transfer"],
+        channels: input.currency === "NGN" && input.amountMinor < 10000 ? ["card"] : ["card", "bank_transfer"],
       }),
       cache: "no-store",
     });

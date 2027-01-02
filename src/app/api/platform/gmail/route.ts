@@ -21,8 +21,8 @@ export async function POST(request:NextRequest){const auth=await authorize();if(
   result={draftText:completion.text,providerId:completion.providerId,model:completion.model};
   }
   else if(action==="draft"||action==="reply_draft"){
-  let input={to:body.to,subject:body.subject,body:body.body,cc:body.cc,threadId:body.threadId,replyTo:body.replyTo};
-  if(action==="reply_draft"){const original=await readGmailMessage(body.messageId);if(!original.from||!original.threadId||!original.messageIdHeader)return fail("Original message is missing threaded-reply headers.");input={to:original.from,subject:/^re:/i.test(original.subject)?original.subject:"Re: "+original.subject,body:body.body,threadId:original.threadId,replyTo:original.messageIdHeader};}
+  let input={to:body.to,subject:body.subject,body:body.body,cc:body.cc,threadId:body.threadId,replyTo:body.replyTo,references:body.references};
+  if(action==="reply_draft"){const original=await readGmailMessage(body.messageId);if(!original.from||!original.threadId||!original.messageIdHeader)return fail("Original message is missing threaded-reply headers.");input={to:original.from,subject:/^re:/i.test(original.subject)?original.subject:"Re: "+original.subject,body:body.body,threadId:original.threadId,replyTo:original.messageIdHeader,references:[original.references,original.messageIdHeader].filter(Boolean).join(" ")};}
   result=await createGmailDraft(input);
  }else if(action==="send_approved"){
   if(body.approved!==true)return fail("Explicit founder approval is required before sending.",403);

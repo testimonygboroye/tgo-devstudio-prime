@@ -68,7 +68,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
   return reversed;
  }
  if(data.status!=="success")throw new Error("Payment is not successful yet. Current Paystack status: "+data.status+".");
- if(initial.status==="paid"){
+ if(["paid","partially_refunded","refunded"].includes(initial.status)){
   if(data.transactionId&&initial.providerTransactionId&&String(data.transactionId)!==String(initial.providerTransactionId))throw new Error("Paystack transaction ID does not match the already-recorded successful payment. Founder reconciliation is required.");
   const verifiedMethod=data.channel==="bank_transfer"?"bank_transfer":"card";
   if(initial.paymentMethod!==verifiedMethod){initial.paymentMethod=verifiedMethod;await initial.save();}

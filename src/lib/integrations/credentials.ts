@@ -32,6 +32,17 @@ export async function getVerifiedIntegrationCredentials(providerId: string): Pro
   }
   if (!credentials) return null;
 
+  if (row && providerId === "gmail") {
+    const scopes = String(credentials.scope || "").split(/\s+/);
+    const hasInboxAndSendAccess = scopes.includes("https://www.googleapis.com/auth/gmail.modify") || scopes.includes("https://mail.google.com/");
+    if (!hasInboxAndSendAccess) {
+      row.status = "error";
+      row.lastError = "Gmail inbox access requires reconnecting Google and granting the Gmail modify permission.";
+      await row.save();
+      return null;
+    }
+  }
+
   if (row && (providerId === "gmail" || providerId === "google_search_console" || providerId === "google_analytics")) {
     const expiresAt = Number(credentials.expiresAt || 0);
     if ((!credentials.refreshToken && (!Number.isFinite(expiresAt) || expiresAt <= Date.now() + 60_000))) {

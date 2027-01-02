@@ -77,6 +77,16 @@ export async function POST(request:NextRequest) {
   let body:Record<string,any>;try{body=await request.json();}catch{return fail("Invalid request body.");}
   const action=String(body.action||"");
   try {
+    if(["proposal.delete","quote.delete","contract.delete"].includes(action)) {
+      if(!validId(body.id))return fail("Valid draft record id required.");
+      const config=action==="proposal.delete"?{model:CommercialProposal,label:"proposal",event:"sales.proposal_draft_deleted"}:action==="quote.delete"?{model:CommercialQuote,label:"quotation",event:"sales.quote_draft_deleted"}:{model:CommercialContract,label:"contract",event:"sales.contract_draft_deleted"};
+      const record=await config.model.findById(body.id);
+      if(!record)return fail(config.label[0].toUpperCase()+config.label.slice(1)+" not found.",404);
+      if(record.status!=="draft")return fail("Only draft "+config.label+"s can be deleted. Issued or decided records are retained for the audit trail.",409);
+      await config.model.deleteOne({_id:record._id});
+      await audit(session,config.event,"commercial_"+(action==="proposal.delete"?"proposal":action==="quote.delete"?"quote":"contract"),String(record._id),{reference:record.reference});
+      return NextResponse.json({ok:true,message:"Draft "+config.label+" deleted."});
+    }
     if (action === "service.benchmarks.import_research") {
       let updated = 0;
       const skipped: string[] = [];

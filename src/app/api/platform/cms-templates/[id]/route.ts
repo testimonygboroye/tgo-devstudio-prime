@@ -37,7 +37,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   const { id } = await params;
   if (!Types.ObjectId.isValid(id)) return NextResponse.json({ status: "error", message: "Invalid template ID." }, { status: 400 });
   await connectToDatabase();
-  await CMSLayoutTemplate.findByIdAndUpdate(id, { $set: { lastUpdatedBy: session.user._id } });\n  const deleted = await CMSLayoutTemplate.findByIdAndDelete(id);
+  await CMSLayoutTemplate.findByIdAndUpdate(id, { $set: { lastUpdatedBy: session.user._id } });
+  const deleted = await CMSLayoutTemplate.findByIdAndDelete(id);
   if (!deleted) return NextResponse.json({ status: "error", message: "CMS template not found." }, { status: 404 });
   return NextResponse.json({ status: "ok", message: "CMS template deleted. Its previous version is recoverable from CMS Version Control." });
 }

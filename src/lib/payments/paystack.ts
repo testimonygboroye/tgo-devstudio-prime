@@ -70,7 +70,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    if(payment.status==="paid")return;
    payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=payment.amountMinor;payment.overpaymentMinor=0;await payment.save({session});
     await ensureFinanceReceipt(payment,session);
-   if(payment.couponCode&&Number(payment.discountMinor||0)>0){
+   if(!wasPreviouslyPaid&&payment.couponCode&&Number(payment.discountMinor||0)>0){
     const coupon=await EngagementRedemption.findOneAndUpdate({clientId:payment.clientId,couponCode:payment.couponCode,couponStatus:"reserved",couponPaymentReference:payment.reference},{$set:{couponStatus:"used"}},{new:true}).session(session);
     if(!coupon)throw new Error("The reserved discount coupon could not be verified for this payment.");
     const discountedOrder=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);
@@ -124,7 +124,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     if(!plan)throw new Error("The linked installment plan could not be found.");
     const installment=plan.installments.find(item=>String(item._id)===String(payment.installmentId));
     if(!installment)throw new Error("The linked installment could not be found.");
-    installment.paidMinor=Math.min(installment.amountMinor,installment.paidMinor+payment.amountMinor);
+    if(!wasPreviouslyPaid)installment.paidMinor=Math.min(installment.amountMinor,installment.paidMinor+payment.amountMinor);
     installment.status=installment.paidMinor>=installment.amountMinor?"paid":"partially_paid";
     if(plan.installments.every(item=>item.status==="paid"))plan.status="completed";
     await plan.save({session});

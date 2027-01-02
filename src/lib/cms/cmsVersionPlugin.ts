@@ -34,7 +34,7 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
   await CMSContentVersion.create({
     entityType: options.entityType,
     entityKey: key,
-    snapshot,
+    snapshot: projected,
     changeType,
     note: note.slice(0, 300),
     actor: actor || null,

@@ -78,8 +78,9 @@ export async function GET(request:NextRequest){
  const items=rows.flatMap((row)=>{
   const id=String(row._id||"");
   if(entityType.endsWith("Translation")){
-   const translations=row.translations&&typeof row.translations==="object"?row.translations as Record<string,unknown>:{};
-   return Object.keys(translations).map(language=>({id:id+":"+language,label:labelOf(row,id)+" — "+language}));
+   const translations=row.translations&&typeof row.translations==="object"?row.translations as Record<string,unknown>|Map<string,unknown>:{};
+   const languages=translations instanceof Map?Array.from(translations.keys()):Object.keys(translations);
+   return languages.map(language=>({id:id+":"+language,label:labelOf(row,id)+" — "+language}));
   }
   return [{id,label:labelOf(row,id)}];
  });

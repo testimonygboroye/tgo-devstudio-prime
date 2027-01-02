@@ -84,6 +84,62 @@ export async function replyToGmailMessage(messageIdValue: unknown, bodyValue: un
   const subject = /^re:/i.test(original.subject) ? original.subject : "Re: " + original.subject;
   return sendGmailMessage({ to: original.from, subject, body: bodyValue, threadId: original.threadId, replyTo: original.messageIdHeader, references: [original.references, original.messageIdHeader].filter(Boolean).join(" ") });
 }
+export async function listGmailLabels() {
+  const result = await gmailRequest<{ labels?: Array<{ id: string; name: string; type?: string }> }>("/labels");
+  return (result.labels || []).map(label => ({ id: label.id, name: label.name, type: label.type || "user" }));
+}
+
+export async function updateGmailMessageLabels(messageIdValue: unknown, addLabelIdsValue: unknown = [], removeLabelIdsValue: unknown = []) {
+  const messageId = String(messageIdValue || "").trim();
+  if (!/^[A-Za-z0-9_-]{5,200}$/.test(messageId)) throw new Error("A valid Gmail message ID is required.");
+  const validIds = (value: unknown) => Array.isArray(value) ? value.map(String).filter(id => /^[A-Za-z0-9_-]{1,100}$/.test(id)).slice(0, 50) : [];
+  const addLabelIds = validIds(addLabelIdsValue);
+  const removeLabelIds = validIds(removeLabelIdsValue);
+  if (!addLabelIds.length && !removeLabelIds.length) throw new Error("At least one valid label change is required.");
+  return gmailRequest<{ id: string; labelIds?: string[] }>("/messages/" + encodeURIComponent(messageId) + "/modify", {
+    method: "POST", body: JSON.stringify({ addLabelIds, removeLabelIds }),
+  });
+}
+
+export async function setGmailMessageReadState(messageIdValue: unknown, isRead: boolean) {
+  return updateGmailMessageLabels(messageIdValue, isRead ? [] : ["UNREAD"], isRead ? ["UNREAD"] : []);
+}
+
+export async function readGmailAttachments(messageIdValue: unknown) {
+  const messageId = String(messageIdValue || "").trim();
+  if (!/^[A-Za-z0-9_-]{5,200}$/.test(messageId)) throw new Error("A valid Gmail message ID is required.");
+  const message = await gmailRequest<GmailMessage>("/messages/" + encodeURIComponent(messageId) + "?format=full");
+  const found: Array<{ filename: string; mimeType: string; size: number; attachmentId: string }> = [];
+  const visit = (part: Record<string, unknown> | undefined) => {
+    if (!part) return;
+    const body = part.body && typeof part.body === "object" ? part.body as Record<string, unknown> : {};
+    if (typeof body.attachmentId === "string") found.push({
+      filename: String(part.filename || "attachment"),
+      mimeType: String(part.mimeType || "application/octet-stream"),
+      size: Number(body.size || 0),
+      attachmentId: body.attachmentId,
+    });
+    const children = Array.isArray(part.parts) ? part.parts as Record<string, unknown>[] : [];
+    children.forEach(visit);
+  };
+  visit(message.payload);
+  if (found.length > 20) throw new Error("This message has more than 20 attachments. Narrow the request before reading them.");
+  return Promise.all(found.map(async item => {
+    const result = await gmailRequest<{ data?: string; size?: number }>("/messages/" + encodeURIComponent(messageId) + "/attachments/" + encodeURIComponent(item.attachmentId));
+    const data = String(result.data || "").replace(/-/g, "+").replace(/_/g, "/");
+    const buffer = Buffer.from(data, "base64");
+    if (buffer.length > 10 * 1024 * 1024) throw new Error("Attachment " + item.filename + " exceeds the 10 MB AI-reading limit.");
+    const textLike = /^text\//i.test(item.mimeType) || /json|xml|csv|javascript|typescript|markdown/i.test(item.mimeType + " " + item.filename);
+    return {
+      filename: item.filename,
+      mimeType: item.mimeType,
+      size: buffer.length,
+      content: textLike ? buffer.toString("utf8").slice(0, 100000) : "",
+      base64: textLike ? undefined : buffer.toString("base64"),
+    };
+  }));
+}
+
 export async function sendGmailMessage(input: { to: unknown; subject: unknown; body: unknown; cc?: unknown; replyTo?: unknown; references?: unknown; threadId?: unknown }) {
   const raw = buildRaw(input);
   const threadId = String(input.threadId || "").trim();

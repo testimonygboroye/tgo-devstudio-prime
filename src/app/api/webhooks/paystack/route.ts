@@ -117,6 +117,26 @@ export async function POST(request:NextRequest){
  if(payload.event!=="charge.success")return NextResponse.json({received:true,ignored:true});
  const reference=String(data.reference||"");
  if(!/^TGO_[A-Z0-9]{24}$/.test(reference))return NextResponse.json({error:"Unknown payment reference."},{status:400});
+ await connectToDatabase();
+ const expectedPayment=await PaymentTransaction.findOne({reference});
+ if(!expectedPayment)return NextResponse.json({error:"Unknown payment reference."},{status:400});
+ const receivedAmount=Number(data.amount);
+ const receivedCurrency=String(data.currency||"").toUpperCase();
+ if((Number.isFinite(receivedAmount)&&receivedAmount!==expectedPayment.amountMinor)||(receivedCurrency&&receivedCurrency!==expectedPayment.currency)){
+  if(expectedPayment.status==="pending"){
+   expectedPayment.status="pending_review";
+   expectedPayment.paymentMethod=String(data.channel||"")==="bank_transfer"?"bank_transfer":expectedPayment.paymentMethod;
+   expectedPayment.failureReason=("Provider success event amount/currency mismatch. Expected "+expectedPayment.amountMinor+" "+expectedPayment.currency+"; received "+(Number.isFinite(receivedAmount)?receivedAmount:"unknown")+" "+(receivedCurrency||"unknown")+". No payment credit was applied; administrator reconciliation is required.").slice(0,1000);
+   await expectedPayment.save();
+   await writePlatformAuditEvent({actorType:"system",actorId:"paystack-webhook",actorLabel:"Paystack amount-mismatch webhook",action:"commerce.payment_amount_mismatch",module:"finance",targetType:"payment_transaction",targetId:String(expectedPayment._id),outcome:"review_required",metadata:{reference,expectedAmountMinor:expectedPayment.amountMinor,receivedAmountMinor:Number.isFinite(receivedAmount)?receivedAmount:null,expectedCurrency:expectedPayment.currency,receivedCurrency}});
+   await Promise.all([
+    notifyUser(expectedPayment.clientId,{category:"payment-review",title:"Payment is being reviewed",body:"Paystack reported a payment amount that does not match the requested amount. TGO has not marked your invoice as paid. We will update you after reconciliation.",href:"/client/finance",actionLabel:"View payment",priority:"high",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(expectedPayment._id)}),
+    notifyFounders({category:"payment-review",title:"Payment amount mismatch requires review",body:"Payment "+reference+" was reported with an amount or currency different from its TGO instruction. No invoice credit was applied.",href:getAdminBasePath()+"/finance",actionLabel:"Reconcile payment",priority:"urgent",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(expectedPayment._id)}),
+   ]).catch(error=>console.error("[Notifications] Payment mismatch notifications failed:",error));
+  }
+  return NextResponse.json({received:true,processed:true,requiresReview:true});
+ }
+
  try{
   const payment=await verifyAndRecordPaystackPayment(reference);if(!payment)throw new Error("Verified payment record was not found.");if(String(data.channel||"")==="bank_transfer"&&payment.paymentMethod!=="bank_transfer"){payment.paymentMethod="bank_transfer";await payment.save();}
   if(payment.clientId){await awardEngagementPoints({clientId:String(payment.clientId),eventKey:"payment-verified:"+String(payment._id),eventType:"payment_verified",metadata:{paymentTransactionId:String(payment._id),reference}});}

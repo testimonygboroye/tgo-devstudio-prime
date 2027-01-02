@@ -34,7 +34,7 @@ type ResourceConfig = { model: Model<RecordValue>; singleton?: boolean; fields?:
 
 const publicSiteBrandFields = ["brandName","brandDescriptor","siteTitle","siteDescription","faviconUrl","openGraphImageUrl","logoUrl","logoAlt"];
 const publicSiteHeaderFields = ["announcementEnabled","announcementText","headerCtaLabel","headerCtaHref","clientPortalLabel","clientPortalHref"];
-const publicSiteFooterFields = ["footerTagline","footerAddress","contactEmail","contactPhone","footerSections","socialLinks","clientPortalSocialLinks","copyrightText"];
+const publicSiteFooterFields = ["footerTagline","footerAddress","footerSections","socialLinks","clientPortalSocialLinks","copyrightText"];
 const publicSiteNavigationFields = ["navigationGroups"];
 const publicSiteSeoFields = ["siteTitle","siteDescription","faviconUrl","openGraphImageUrl"];
 

@@ -135,7 +135,7 @@ export async function POST(request:NextRequest){
     orderDoc.paymentStatus=Number(allPaid[0]?.total||0)>=totalMinor?"paid":Number(allPaid[0]?.total||0)>0?"partially_paid":"pending";if(orderDoc.paymentStatus==="paid")orderDoc.status="confirmed";await orderDoc.save({session:dbSession});
      if(currentInvoice){
       const invoicePaid=await PaymentTransaction.aggregate([
-       {$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]},$or:[{invoiceId:invoice._id},{invoiceId:{$exists:false}}]}},
+       {$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]},$or:[{invoiceId:currentInvoice._id},{invoiceId:{$exists:false}}]}},
        {$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},
        {$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}},
       ]).session(dbSession);

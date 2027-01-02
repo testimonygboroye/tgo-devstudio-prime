@@ -74,6 +74,6 @@ const ReviewSchema = new Schema<IReview>(
   { timestamps: true }
 );
 
-ReviewSchema.plugin(cmsVersionPlugin, { entityType: "testimonial", singleton: false });
+ReviewSchema.plugin(cmsVersionPlugin, { entityType: "testimonial", singleton: false, trackTranslations: true });
 const Review: Model<IReview> = models.Review || model<IReview>("Review", ReviewSchema);
 export default Review;

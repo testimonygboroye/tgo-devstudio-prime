@@ -167,6 +167,29 @@ export async function POST(request:NextRequest) {
       lead.stage="proposal";await lead.save();await audit(session,"sales.proposal_created","commercial_proposal",String(proposal._id),{reference:proposal.reference,total:proposal.total});
       return NextResponse.json({ok:true,item:proposal},{status:201});
     }
+    if(action==="proposal.update") {
+      if(!validId(body.id))return fail("Valid proposal id required.");
+      const proposal=await CommercialProposal.findById(body.id);if(!proposal)return fail("Proposal not found.",404);
+      if(proposal.status!=="draft")return fail("Only draft proposals can be edited. Use Prepare revised draft for a rejected proposal.",409);
+      if(typeof body.title==="string")proposal.title=body.title.trim();
+      if(typeof body.scope==="string")proposal.scope=body.scope.trim();
+      if(typeof body.exclusions==="string")proposal.exclusions=body.exclusions;
+      if(Array.isArray(body.deliverables))proposal.deliverables=body.deliverables.filter((x:any)=>typeof x==="string").slice(0,50);
+      if(Array.isArray(body.lines)){
+        proposal.lines=body.lines.map((line:any)=>{const quantity=Number(line.quantity||1),unitPrice=Number(line.unitPrice);if(!line.description||!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitPrice)||unitPrice<0)throw new Error("Proposal line items contain invalid quantities or prices.");return {description:String(line.description).slice(0,500),quantity,unitPrice,amount:Math.round(quantity*unitPrice*100)/100};});
+        proposal.subtotal=proposal.lines.reduce((sum:number,line:any)=>sum+line.amount,0);
+        proposal.total=Math.round((proposal.subtotal-Number(proposal.discount||0)+Number(proposal.tax||0))*100)/100;
+      }
+      await proposal.save();await audit(session,"sales.proposal_updated","commercial_proposal",String(proposal._id),{reference:proposal.reference});
+      return NextResponse.json({ok:true,item:proposal,message:"Draft proposal updated."});
+    }
+    if(action==="proposal.revise") {
+      if(!validId(body.id))return fail("Valid proposal id required.");
+      const previous=await CommercialProposal.findById(body.id);if(!previous||previous.status!=="rejected")return fail("Only rejected proposals can be copied into a revised draft.",409);
+      const revised=await CommercialProposal.create({reference:reference("PROP"),leadId:previous.leadId,clientId:previous.clientId,title:previous.title,scope:previous.scope,exclusions:previous.exclusions,deliverables:previous.deliverables,lines:previous.lines.map((line:any)=>({description:line.description,serviceId:line.serviceId,packageKey:line.packageKey,quantity:line.quantity,unitPrice:line.unitPrice,amount:line.amount})),currency:previous.currency,subtotal:previous.subtotal,discount:previous.discount,tax:previous.tax,total:previous.total,status:"draft",validUntil:previous.validUntil,version:Number(previous.version||1)+1,supersedesProposalId:previous._id,createdBy:session.user._id});
+      await audit(session,"sales.proposal_revision_drafted","commercial_proposal",String(revised._id),{reference:revised.reference,supersedes:previous.reference});
+      return NextResponse.json({ok:true,item:revised,message:"A new editable draft was created. The rejected proposal remains unchanged."},{status:201});
+    }
     if(action==="proposal.send") {
       if(!validId(body.id))return fail("Valid proposal id required.");
       const proposal=await CommercialProposal.findById(body.id);if(!proposal)return fail("Proposal not found.",404);

@@ -45,7 +45,7 @@ const resources: Record<string, ResourceConfig> = {
   navigation: { model: PublicSiteSettings as unknown as Model<RecordValue>, singleton: true, fields: publicSiteNavigationFields, revalidate: ["/"] },
   seoSettings: { model: PublicSiteSettings as unknown as Model<RecordValue>, singleton: true, fields: publicSiteSeoFields, revalidate: ["/"] },
   aboutSettings: { model: AboutSettings as unknown as Model<RecordValue>, singleton: true, revalidate: ["/about"] },
-  contactSettings: { model: BookACallSettings as unknown as Model<RecordValue>, singleton: true, revalidate: ["/contact"] },
+  contactSettings: { model: PublicSiteSettings as unknown as Model<RecordValue>, singleton: true, fields: ["contactEmail","contactPhone"], revalidate: ["/contact"] },\n  bookingSettings: { model: BookACallSettings as unknown as Model<RecordValue>, singleton: true, revalidate: ["/contact"] },
   themeSettings: { model: PlatformExperienceSettings as unknown as Model<RecordValue>, singleton: true },
   blogPost: { model: BlogPost as unknown as Model<RecordValue>, revalidate: ["/blog"] },
   caseStudy: { model: Project as unknown as Model<RecordValue>, revalidate: ["/portfolio"] },

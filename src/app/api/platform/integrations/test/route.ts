@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
     let credentials: Record<string, string> | null = providerId === "gmail" || providerId === "google_search_console" || providerId === "google_analytics"
       ? await getVerifiedIntegrationCredentials(providerId)
       : { ...storedCredentials };
-    if (!credentials) throw new Error("Google OAuth authorization has expired or could not be refreshed. Reconnect the Google account.");
+    if (!credentials) throw new Error(providerId === "gmail" ? "Gmail inbox access requires reconnecting Google and granting the Gmail modify permission." : "Google OAuth authorization has expired or could not be refreshed. Reconnect the Google account.");
     // Prefer the production mail/SMS environment values during verification so an older encrypted form entry cannot mask a working provider setup.
     if (providerId === "brevo") {
       credentials = {

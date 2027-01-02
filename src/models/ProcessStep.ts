@@ -38,7 +38,7 @@ const ProcessStepSchema = new Schema<IProcessStep>(
   { timestamps: true }
 );
 
-ProcessStepSchema.plugin(cmsVersionPlugin, { entityType: "processStep", singleton: false });
+ProcessStepSchema.plugin(cmsVersionPlugin, { entityType: "processStep", singleton: false, trackTranslations: true });
 const ProcessStep: Model<IProcessStep> =
   models.ProcessStep || model<IProcessStep>("ProcessStep", ProcessStepSchema);
 

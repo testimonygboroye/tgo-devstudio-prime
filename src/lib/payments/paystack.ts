@@ -21,6 +21,15 @@ export async function verifyAndRecordPaystackPayment(reference:string){
  const provider=getPaymentProvider("paystack");
  const data=await provider.verify(reference);
  if(data.reference!==initial.reference||data.amountMinor!==initial.amountMinor||data.currency!==initial.currency)throw new Error("Payment verification failed: provider amount, currency or reference did not match the order.");
+ if(["failed","abandoned"].includes(data.status)&&["pending","pending_review"].includes(initial.status)){
+  const terminalStatus=data.status==="abandoned"?"abandoned":"failed";
+  const updated=await PaymentTransaction.findOneAndUpdate({reference,status:{$in:["pending","pending_review"]}},{$set:{status:terminalStatus,failureReason:"Paystack verification reports "+data.status+" for this checkout."}},{new:true});
+  if(updated){
+   await writePlatformAuditEvent({actorType:"system",actorId:"paystack-verify",actorLabel:"Paystack transaction reconciliation",action:"commerce.payment_checkout_ended",module:"finance",targetType:"payment_transaction",targetId:String(updated._id),outcome:"failure",metadata:{reference,status:terminalStatus}});
+   await notifyUser(updated.clientId,{category:"payment-failed",title:terminalStatus==="abandoned"?"Payment checkout expired":"Payment was not successful",body:terminalStatus==="abandoned"?"Paystack reports that this checkout was abandoned. No payment was applied to your invoice. You can start a new payment when ready.":"Paystack reports that this transaction failed. No payment was applied to your invoice.",href:"/client/finance",actionLabel:"Review payment",priority:"high",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(updated._id)}).catch(()=>undefined);
+   return updated;
+  }
+ }
  if(data.status==="reversed"){
   if(initial.status==="reversed")return initial;
   const dbSession=await mongoose.startSession();

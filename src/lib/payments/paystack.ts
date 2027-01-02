@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import {connectToDatabase} from "@/lib/db";
 import PaymentTransaction from "@/models/PaymentTransaction";
 import FinancialLedgerEntry from "@/models/FinancialLedgerEntry";
-import {buildPaymentLedgerEntries} from "@/lib/finance/ledger";
+import {allocateIncomingPayment} from "@/lib/finance/ledger";
 import CommercialOrder from "@/models/CommercialOrder";
 import DeliveryProject from "@/models/DeliveryProject";
 import DeliveryMilestone from "@/models/DeliveryMilestone";
@@ -11,6 +11,7 @@ import {EngagementRedemption} from "@/models/Engagement";
 import {getPaymentProvider} from "@/lib/payments/provider";
 import FinanceInvoice from "@/models/FinanceInvoice";
 import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";
+import ClientCreditAccount from "@/models/ClientCreditAccount";
 import {ensureFinanceReceipt} from "@/lib/finance/receipts";
 import {enqueueWebhookDeliveries} from "@/lib/integrations/webhooks";
 import {writePlatformAuditEvent} from "@/lib/platform/audit";
@@ -40,10 +41,20 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    payment.status="reversed";payment.reversedAt=new Date();payment.failureReason="Paystack verification reports that this previously successful transaction was reversed.";await payment.save({session:dbSession});
    if(wasPreviouslyPaid){
     const reversalReference=payment.reference+":reversal";
-    await FinancialLedgerEntry.create([
-     {entryKey:reversalReference+":client-advance-debit",paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,accountCode:"client_advance",direction:"debit",amountMinor:payment.amountMinor,currency:payment.currency,source:"refund",sourceReference:reversalReference,postedAt:new Date(),metadata:{provider:"paystack",reason:"provider_transaction_reversed"}},
-     {entryKey:reversalReference+":cash-credit",paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,accountCode:"cash",direction:"credit",amountMinor:payment.amountMinor,currency:payment.currency,source:"refund",sourceReference:reversalReference,postedAt:new Date(),metadata:{provider:"paystack",reason:"provider_transaction_reversed"}},
-    ],{session:dbSession});
+    const overpaymentMinor=Number(payment.overpaymentMinor||0);
+    const allocatedMinor=Number(payment.allocatedAmountMinor??(payment.amountMinor-overpaymentMinor));
+    const creditAccount=overpaymentMinor>0?await ClientCreditAccount.findOne({clientId:payment.clientId,currency:payment.currency}).session(dbSession):null;
+    const availableCreditMinor=Math.min(overpaymentMinor,Number(creditAccount?.balanceMinor||0));
+    const usedCreditMinor=overpaymentMinor-availableCreditMinor;
+    const advanceReversalMinor=allocatedMinor+usedCreditMinor;
+    const reversalCommon={paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,currency:payment.currency,source:"refund" as const,sourceReference:reversalReference,postedAt:new Date(),metadata:{provider:"paystack",reason:"provider_transaction_reversed"}};
+    const reversalEntries=[
+     ...(advanceReversalMinor>0?[{entryKey:reversalReference+":client-advance-debit",...reversalCommon,accountCode:"client_advance" as const,direction:"debit" as const,amountMinor:advanceReversalMinor}]:[]),
+     ...(availableCreditMinor>0?[{entryKey:reversalReference+":client-credit-debit",...reversalCommon,accountCode:"client_credit" as const,direction:"debit" as const,amountMinor:availableCreditMinor}]:[]),
+     {entryKey:reversalReference+":cash-credit",...reversalCommon,accountCode:"cash" as const,direction:"credit" as const,amountMinor:payment.amountMinor},
+    ];
+    await FinancialLedgerEntry.insertMany(reversalEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
+    if(creditAccount&&availableCreditMinor>0)await ClientCreditAccount.updateOne({_id:creditAccount._id},{$inc:{balanceMinor:-availableCreditMinor}},{session:dbSession});
    }
    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
    const order=await CommercialOrder.findById(payment.orderId).session(dbSession);
@@ -68,9 +79,16 @@ export async function verifyAndRecordPaystackPayment(reference:string){
   await session.withTransaction(async()=>{
    const payment=await PaymentTransaction.findOne({reference}).session(session);if(!payment)throw new Error("Payment reference was not found.");
    if(payment.status==="paid")return;
-   payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=payment.amountMinor;payment.overpaymentMinor=0;await payment.save({session});
+   const wasPreviouslyPaid=Boolean(payment.verifiedAt);
+   const invoiceBefore=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
+   const priorPaid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+   const linkedOrder=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);if(!linkedOrder)throw new Error("The paid order could not be found.");
+   const targetMinor=invoiceBefore?invoiceBefore.totalMinor:toMinorUnits(linkedOrder.amount,linkedOrder.currency);
+   const remainingBefore=Math.max(0,targetMinor-Math.min(targetMinor,Number(priorPaid[0]?.total||0)));
+   const allocation=payment.milestoneId||payment.installmentId?{allocatedAmountMinor:payment.amountMinor,overpaymentMinor:0}:allocateIncomingPayment(payment.amountMinor,remainingBefore);
+   payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=allocation.allocatedAmountMinor;payment.overpaymentMinor=allocation.overpaymentMinor;await payment.save({session});
     await ensureFinanceReceipt(payment,session);
-   if(payment.couponCode&&Number(payment.discountMinor||0)>0){
+   if(!wasPreviouslyPaid&&payment.couponCode&&Number(payment.discountMinor||0)>0){
     const coupon=await EngagementRedemption.findOneAndUpdate({clientId:payment.clientId,couponCode:payment.couponCode,couponStatus:"reserved",couponPaymentReference:payment.reference},{$set:{couponStatus:"used"}},{new:true}).session(session);
     if(!coupon)throw new Error("The reserved discount coupon could not be verified for this payment.");
     const discountedOrder=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);
@@ -124,13 +142,21 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     if(!plan)throw new Error("The linked installment plan could not be found.");
     const installment=plan.installments.find(item=>String(item._id)===String(payment.installmentId));
     if(!installment)throw new Error("The linked installment could not be found.");
-    installment.paidMinor=Math.min(installment.amountMinor,installment.paidMinor+payment.amountMinor);
+    if(!wasPreviouslyPaid)installment.paidMinor=Math.min(installment.amountMinor,installment.paidMinor+payment.amountMinor);
     installment.status=installment.paidMinor>=installment.amountMinor?"paid":"partially_paid";
     if(plan.installments.every(item=>item.status==="paid"))plan.status="completed";
     await plan.save({session});
    }
-   const ledgerEntries=buildPaymentLedgerEntries({reference:payment.reference,paymentTransactionId:String(payment._id),orderId:String(payment.orderId),clientId:String(payment.clientId),amountMinor:payment.amountMinor,currency:payment.currency,providerTransactionId:payment.providerTransactionId});
-   await FinancialLedgerEntry.insertMany(ledgerEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session});
+   if(!wasPreviouslyPaid){
+    const ledgerCommon={paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,currency:payment.currency,source:"paystack" as const,sourceReference:payment.reference,postedAt:new Date(),metadata:{providerTransactionId:payment.providerTransactionId,allocatedMinor:allocation.allocatedAmountMinor,overpaymentMinor:allocation.overpaymentMinor}};
+    const ledgerEntries=[
+     {entryKey:payment.reference+":cash-debit",...ledgerCommon,amountMinor:payment.amountMinor,accountCode:"cash" as const,direction:"debit" as const},
+     ...(allocation.allocatedAmountMinor>0?[{entryKey:payment.reference+":client-advance-credit",...ledgerCommon,amountMinor:allocation.allocatedAmountMinor,accountCode:"client_advance" as const,direction:"credit" as const}]:[]),
+     ...(allocation.overpaymentMinor>0?[{entryKey:payment.reference+":client-credit-credit",...ledgerCommon,amountMinor:allocation.overpaymentMinor,accountCode:"client_credit" as const,direction:"credit" as const}]:[]),
+    ];
+    await FinancialLedgerEntry.insertMany(ledgerEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session});
+    if(allocation.overpaymentMinor>0)await ClientCreditAccount.findOneAndUpdate({clientId:payment.clientId,currency:payment.currency},{$inc:{balanceMinor:allocation.overpaymentMinor}},{upsert:true,new:true,setDefaultsOnInsert:true,session});
+   }
   });
  }finally{await session.endSession();}
  const verified=await PaymentTransaction.findOne({reference});if(!verified)throw new Error("Verified payment record was not found.");if(verified.status==="paid")await enqueueWebhookDeliveries({eventId:"payment:"+String(verified._id)+":paid",eventName:"commerce.payment.succeeded",payload:{paymentId:String(verified._id),reference:verified.reference,amount:verified.amount,currency:verified.currency,orderId:String(verified.orderId),clientId:String(verified.clientId),verifiedAt:verified.verifiedAt?.toISOString()||new Date().toISOString()}});return verified;

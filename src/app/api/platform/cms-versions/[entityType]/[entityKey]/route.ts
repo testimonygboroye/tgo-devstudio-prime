@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { forbiddenResponse, requireContentPermission, unauthorizedResponse } from "@/lib/auth/authorize";
 import CMSContentVersion from "@/models/CMSContentVersion";
+import { writePlatformAuditEvent } from "@/lib/platform/audit";
 import HomeSettings from "@/models/HomeSettings";
 import PublicSiteSettings from "@/models/PublicSiteSettings";
 import AboutSettings from "@/models/AboutSettings";
@@ -33,7 +34,7 @@ type RouteParams = { params: Promise<{ entityType: string; entityKey: string }> 
 type RecordValue = Record<string, unknown>;
 type ResourceConfig = { model: Model<RecordValue>; singleton?: boolean; fields?: string[]; translation?: boolean; revalidate?: string[] };
 
-const publicSiteBrandFields = ["brandName","brandDescriptor","siteTitle","siteDescription","faviconUrl","openGraphImageUrl","logoUrl","logoAlt"];
+const publicSiteBrandFields = ["brandName","brandDescriptor","siteTitle","siteDescription","faviconUrl","openGraphImageUrl","logoUrl","logoAlt","brandPrimaryColor","brandSecondaryColor","brandSecondaryAccentColor","brandAccentColor","brandAccentSoftColor","brandTextColor","brandHeadingFont","brandBodyFont"];
 const publicSiteHeaderFields = ["announcementEnabled","announcementText","headerCtaLabel","headerCtaHref","clientPortalLabel","clientPortalHref"];
 const publicSiteFooterFields = ["footerTagline","footerAddress","footerSections","socialLinks","clientPortalSocialLinks","copyrightText"];
 const publicSiteNavigationFields = ["navigationGroups"];
@@ -186,6 +187,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   }
   if (!restored) return NextResponse.json({ status: "error", message: "The CMS resource could not be restored." }, { status: 404 });
   await CMSContentVersion.create({ entityType, entityKey, snapshot: (await currentSnapshot(config, entityKey)) || snapshotOf(restored, config.fields), changeType: "restore", note: (body.description || "Restored selected CMS version").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false });
+  await writePlatformAuditEvent({ actorType: "human", actorId: String(session.user._id), actorLabel: actorName(session), action: "cms.version.restored", module: "cms", targetType: entityType, targetId: entityKey, outcome: "success", metadata: { versionId: String(target._id), description: (body.description || "Restored selected CMS version").slice(0, 300), restoredDeletedContent: Boolean(target.deleted) } });
   for (const path of config.revalidate || []) revalidatePath(path);
   return NextResponse.json({ status: "ok", resource: (await currentSnapshot(config, entityKey)) || snapshotOf(restored, config.fields), message: "The selected version has been restored. A safety snapshot and restoration audit record were retained." }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }

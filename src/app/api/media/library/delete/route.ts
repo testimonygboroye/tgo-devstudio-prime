@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
       asset = await MediaAsset.create({ publicId, url: remote.secure_url, resourceType, format: remote.format || "", bytes: Number(remote.bytes || 0), folder: String(remote.folder || ""), status: "active", uploadedBy: session.user._id });
     }
     if (asset.status === "deleted") return NextResponse.json({ status: "ok", message: "This media asset is already archived.", assetId: String(asset._id) });
-    await MediaAsset.findOneAndUpdate({ _id: asset._id, status: "active" }, { $set: { status: "deleted", deletedAt: new Date(), uploadedBy: asset.uploadedBy || session.user._id } }, { new: true });
+    await MediaAsset.findOneAndUpdate({ _id: asset._id, status: { $in: ["active", "replaced"] } }, { $set: { status: "deleted", deletedAt: new Date(), uploadedBy: asset.uploadedBy || session.user._id } }, { new: true });
     const refs = await MediaCollection.updateMany({}, { $pull: { items: { publicId } } });
     const legacy = await LaunchSettings.findOne();
     if (legacy) {

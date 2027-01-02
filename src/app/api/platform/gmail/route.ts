@@ -26,7 +26,7 @@ export async function POST(request:NextRequest){const auth=await authorize();if(
   if(action==="reply_draft"){const original=await readGmailMessage(body.messageId);if(!original.from||!original.threadId||!original.messageIdHeader)return fail("Original message is missing threaded-reply headers.");input={to:original.from,subject:/^re:/i.test(original.subject)?original.subject:"Re: "+original.subject,body:body.body,cc:undefined,threadId:original.threadId,replyTo:original.messageIdHeader,references:[original.references,original.messageIdHeader].filter(Boolean).join(" ")};}
   result=await createGmailDraft(input);
  }else if(action==="send_approved"){
-  if(body.approved!==true)return fail("Explicit founder approval is required before sending.",403);
+  if(!session.role?.isFounderRole||body.approved!==true)return fail("Only an authenticated founder can approve and send this email.",403);
   result=await sendGmailMessage({to:body.to,subject:body.subject,body:body.body,cc:body.cc,threadId:body.threadId,replyTo:body.replyTo,references:body.references});
  }else return fail("Unsupported Gmail action.");
  await writePlatformAuditEvent({actorType:"human",actorId:String(session.user._id),actorLabel:session.user.name,action:"gmail."+action,module:"integrations",targetType:"gmail_message",targetId:String(body.messageId||"draft"),outcome:"success",metadata:{approved:action==="send_approved"&&body.approved===true,recipient:action==="send_approved"||action==="draft"||action==="reply_draft"?String(body.to||"").slice(0,200):undefined}}).catch(error=>console.error("[Gmail] Audit write failed after operation:",error));

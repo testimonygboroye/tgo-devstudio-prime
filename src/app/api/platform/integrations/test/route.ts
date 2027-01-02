@@ -33,7 +33,7 @@ async function verify(providerId: string, credentials: Record<string, string>): 
       }
       return;
     }
-    else if (providerId === "google_search_console") response = await fetch("https://searchconsole.googleapis.com/webmasters/v3/sites", { headers: { Authorization: "Bearer " + credentials.accessToken, accept: "application/json" }, signal: controller.signal, cache: "no-store" });
+    else if (providerId === "gmail") response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: "Bearer " + credentials.accessToken, accept: "application/json" }, signal: controller.signal, cache: "no-store" });\n    else if (providerId === "google_search_console") response = await fetch("https://searchconsole.googleapis.com/webmasters/v3/sites", { headers: { Authorization: "Bearer " + credentials.accessToken, accept: "application/json" }, signal: controller.signal, cache: "no-store" });
     else if (providerId === "google_analytics") response = await fetch("https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=1", { headers: { Authorization: "Bearer " + credentials.accessToken, accept: "application/json" }, signal: controller.signal, cache: "no-store" });
     else if (providerId === "paystack") response = await fetch("https://api.paystack.co/balance", { headers: { Authorization: `Bearer ${credentials.secretKey}`, accept: "application/json" }, signal: controller.signal, cache: "no-store" });
     else if (providerId === "github") {
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
     let storedCredentials: Record<string, string> = {};
     try { storedCredentials = decryptCredentials(row.credentialsCiphertext); }
     catch (error) { if (providerId !== "paystack" || !process.env.PAYSTACK_SECRET_KEY) throw error; }
-    let credentials: Record<string, string> | null = providerId === "google_search_console" || providerId === "google_analytics"
+    let credentials: Record<string, string> | null = providerId === "gmail" || providerId === "google_search_console" || providerId === "google_analytics"
       ? await getVerifiedIntegrationCredentials(providerId)
       : { ...storedCredentials };
     if (!credentials) throw new Error("Google OAuth authorization has expired or could not be refreshed. Reconnect the Google account.");

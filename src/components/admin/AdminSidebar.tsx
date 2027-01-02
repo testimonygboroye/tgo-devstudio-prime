@@ -104,7 +104,6 @@ const NAV_ROUTE_ALIASES: Record<string, string> = {
   "/roles": "/people-operations",
   "/prelaunch": "/prelaunch",
   "/founder-operations": "/website-access/scheduled",
-  "/cms-history": "/content-studio",
   "/home-settings": "/content-studio",
   "/pages": "/content-studio",
   "/public-pages": "/content-studio",

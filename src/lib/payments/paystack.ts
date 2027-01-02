@@ -10,7 +10,8 @@ import {toMinorUnits,fromMinorUnits} from "@/lib/payments/money";
 import {EngagementRedemption} from "@/models/Engagement";
 import {getPaymentProvider} from "@/lib/payments/provider";
 import FinanceInvoice from "@/models/FinanceInvoice";
-import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";\nimport ClientCreditAccount from "@/models/ClientCreditAccount";
+import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";
+import ClientCreditAccount from "@/models/ClientCreditAccount";
 import {ensureFinanceReceipt} from "@/lib/finance/receipts";
 import {enqueueWebhookDeliveries} from "@/lib/integrations/webhooks";
 import {writePlatformAuditEvent} from "@/lib/platform/audit";
@@ -69,7 +70,13 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    const payment=await PaymentTransaction.findOne({reference}).session(session);if(!payment)throw new Error("Payment reference was not found.");
    if(payment.status==="paid")return;
    const wasPreviouslyPaid=Boolean(payment.verifiedAt);
-   payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=payment.amountMinor;payment.overpaymentMinor=0;await payment.save({session});
+   const invoiceBefore=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
+   const priorPaid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+   const linkedOrder=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);if(!linkedOrder)throw new Error("The paid order could not be found.");
+   const targetMinor=invoiceBefore?invoiceBefore.totalMinor:toMinorUnits(linkedOrder.amount,linkedOrder.currency);
+   const remainingBefore=Math.max(0,targetMinor-Math.min(targetMinor,Number(priorPaid[0]?.total||0)));
+   const allocation=payment.milestoneId||payment.installmentId?{allocatedAmountMinor:payment.amountMinor,overpaymentMinor:0}:allocateIncomingPayment(payment.amountMinor,remainingBefore);
+   payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=allocation.allocatedAmountMinor;payment.overpaymentMinor=allocation.overpaymentMinor;await payment.save({session});
     await ensureFinanceReceipt(payment,session);
    if(!wasPreviouslyPaid&&payment.couponCode&&Number(payment.discountMinor||0)>0){
     const coupon=await EngagementRedemption.findOneAndUpdate({clientId:payment.clientId,couponCode:payment.couponCode,couponStatus:"reserved",couponPaymentReference:payment.reference},{$set:{couponStatus:"used"}},{new:true}).session(session);

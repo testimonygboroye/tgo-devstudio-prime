@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type ArticleVisibility = "public" | "preLogin" | "anyAuthenticated" | "permission";
 
@@ -44,6 +45,7 @@ const HelpArticleSchema = new Schema<IHelpArticle>(
   { timestamps: true }
 );
 
+HelpArticleSchema.plugin(cmsVersionPlugin, { entityType: "helpArticle", singleton: false });
 const HelpArticle: Model<IHelpArticle> =
   models.HelpArticle || model<IHelpArticle>("HelpArticle", HelpArticleSchema);
 

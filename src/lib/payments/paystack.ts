@@ -68,6 +68,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
   await session.withTransaction(async()=>{
    const payment=await PaymentTransaction.findOne({reference}).session(session);if(!payment)throw new Error("Payment reference was not found.");
    if(payment.status==="paid")return;
+   const wasPreviouslyPaid=Boolean(payment.verifiedAt);
    payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=payment.amountMinor;payment.overpaymentMinor=0;await payment.save({session});
     await ensureFinanceReceipt(payment,session);
    if(!wasPreviouslyPaid&&payment.couponCode&&Number(payment.discountMinor||0)>0){
@@ -129,8 +130,10 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     if(plan.installments.every(item=>item.status==="paid"))plan.status="completed";
     await plan.save({session});
    }
-   const ledgerEntries=buildPaymentLedgerEntries({reference:payment.reference,paymentTransactionId:String(payment._id),orderId:String(payment.orderId),clientId:String(payment.clientId),amountMinor:payment.amountMinor,currency:payment.currency,providerTransactionId:payment.providerTransactionId});
-   await FinancialLedgerEntry.insertMany(ledgerEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session});
+   if(!wasPreviouslyPaid){
+    const ledgerEntries=buildPaymentLedgerEntries({reference:payment.reference,paymentTransactionId:String(payment._id),orderId:String(payment.orderId),clientId:String(payment.clientId),amountMinor:payment.amountMinor,currency:payment.currency,providerTransactionId:payment.providerTransactionId});
+    await FinancialLedgerEntry.insertMany(ledgerEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session});
+   }
   });
  }finally{await session.endSession();}
  const verified=await PaymentTransaction.findOne({reference});if(!verified)throw new Error("Verified payment record was not found.");if(verified.status==="paid")await enqueueWebhookDeliveries({eventId:"payment:"+String(verified._id)+":paid",eventName:"commerce.payment.succeeded",payload:{paymentId:String(verified._id),reference:verified.reference,amount:verified.amount,currency:verified.currency,orderId:String(verified.orderId),clientId:String(verified.clientId),verifiedAt:verified.verifiedAt?.toISOString()||new Date().toISOString()}});return verified;

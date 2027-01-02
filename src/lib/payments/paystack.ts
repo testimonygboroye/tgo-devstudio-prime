@@ -12,7 +12,9 @@ import {getPaymentProvider} from "@/lib/payments/provider";
 import FinanceInvoice from "@/models/FinanceInvoice";
 import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";
 import {ensureFinanceReceipt} from "@/lib/finance/receipts";
-import {enqueueWebhookDeliveries} from "@/lib/integrations/webhooks";\nimport {writePlatformAuditEvent} from "@/lib/platform/audit";\nimport {notifyUser,notifyFounders} from "@/lib/platform/notifications";
+import {enqueueWebhookDeliveries} from "@/lib/integrations/webhooks";
+import {writePlatformAuditEvent} from "@/lib/platform/audit";
+import {notifyUser,notifyFounders} from "@/lib/platform/notifications";
 export async function verifyAndRecordPaystackPayment(reference:string){
  await connectToDatabase();
  const initial=await PaymentTransaction.findOne({reference});if(!initial)throw new Error("Payment reference was not found.");if(initial.provider!=="paystack")throw new Error("This transaction was not initiated through Paystack.");

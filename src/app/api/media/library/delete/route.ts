@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {connectToDatabase} from "@/lib/db";
 import {getAuthenticatedSession} from "@/lib/auth/session";
 import {unauthorizedResponse,forbiddenResponse,requireAnyContentPermission} from "@/lib/auth/authorize";
-import MediaCollection from "@/models/MediaCollection";
+import MediaCollection from "@/models/MediaCollection";\nimport MediaAsset from "@/models/MediaAsset";
 import LaunchSettings from "@/models/LaunchSettings";
 import cloudinary from "@/lib/cloudinary";
 export async function POST(request:NextRequest){
@@ -15,7 +15,7 @@ export async function POST(request:NextRequest){
   const result=await cloudinary.uploader.destroy(publicId,{resource_type:resourceType,invalidate:true});
   if(result.result!=="ok"&&result.result!=="not found")throw new Error("Cloudinary did not confirm deletion.");
   await connectToDatabase();
-  const refs=await MediaCollection.updateMany({},{$pull:{items:{publicId}}});
+  await MediaAsset.findOneAndUpdate({publicId},{$set:{status:"deleted",deletedAt:new Date()}},{new:true});\n  const refs=await MediaCollection.updateMany({},{$pull:{items:{publicId}}});
   const legacy=await LaunchSettings.findOne();if(legacy){for(const field of ["videoUrl","flyerUrl","afterLaunchVideoUrl","afterLaunchFlyerUrl"] as const){if(typeof legacy[field]==="string"&&legacy[field].includes(publicId))legacy[field]="";}await legacy.save();}
   return NextResponse.json({status:"ok",message:"Stored file deleted and all collection references removed.",cloudinary:result.result,updatedCollections:refs.modifiedCount});
  }catch(error){console.error("[Media delete]",error);return NextResponse.json({status:"error",message:"Asset deletion or reference cleanup failed. Check the media library and Cloudinary before retrying; some cleanup may already have completed."},{status:502})}

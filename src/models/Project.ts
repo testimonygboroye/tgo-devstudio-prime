@@ -83,7 +83,7 @@ const ProjectSchema = new Schema<IProject>(
   { timestamps: true }
 );
 
-ProjectSchema.plugin(cmsVersionPlugin, { entityType: "caseStudy", singleton: false });
+ProjectSchema.plugin(cmsVersionPlugin, { entityType: "caseStudy", singleton: false, trackTranslations: true });
 const Project: Model<IProject> = models.Project || model<IProject>("Project", ProjectSchema);
 
 export default Project;

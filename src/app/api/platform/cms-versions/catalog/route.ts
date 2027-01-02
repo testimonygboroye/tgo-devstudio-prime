@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { forbiddenResponse, requireContentPermission, unauthorizedResponse } from "@/lib/auth/authorize";
 import HomeSettings from "@/models/HomeSettings";
+import PageContent from "@/models/PageContent";
 import PublicSiteSettings from "@/models/PublicSiteSettings";
 import AboutSettings from "@/models/AboutSettings";
 import PlatformExperienceSettings from "@/models/PlatformExperienceSettings";
@@ -54,6 +55,7 @@ const models: Record<string,CatalogModel> = {
   processStep:{model:ProcessStep as unknown as CatalogModel["model"],translations:true},
   processStepTranslation:{model:ProcessStep as unknown as CatalogModel["model"],translations:true},
   aboutSettingsTranslation:{model:AboutSettings as unknown as CatalogModel["model"],singleton:true,translations:true},
+  pageTranslation:{model:PageContent as unknown as CatalogModel["model"],translations:true},
   jobOpening:{model:JobOpening as unknown as CatalogModel["model"]},
   customPageSection:{model:PublicPageContent as unknown as CatalogModel["model"]},
   mediaCollection:{model:MediaCollection as unknown as CatalogModel["model"]},

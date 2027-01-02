@@ -58,6 +58,8 @@ export async function verifyAndRecordPaystackPayment(reference:string){
  }
  if(data.status!=="success")throw new Error("Payment is not successful yet. Current Paystack status: "+data.status+".");
  if(initial.status==="paid"){
+  const verifiedMethod=data.channel==="bank_transfer"?"bank_transfer":"card";
+  if(initial.paymentMethod!==verifiedMethod){initial.paymentMethod=verifiedMethod;await initial.save();}
   await enqueueWebhookDeliveries({eventId:"payment:"+String(initial._id)+":paid",eventName:"commerce.payment.succeeded",payload:{paymentId:String(initial._id),reference:initial.reference,amount:initial.amount,currency:initial.currency,orderId:String(initial.orderId),clientId:String(initial.clientId),verifiedAt:initial.verifiedAt?.toISOString()||new Date().toISOString()}});
   return initial;
  }

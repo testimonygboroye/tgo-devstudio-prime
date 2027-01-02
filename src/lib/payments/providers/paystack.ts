@@ -48,7 +48,8 @@ export const paystackAdapter: PaymentProviderAdapter = {
       reference: String(payload.data.reference || ""),
       amountMinor: Number(payload.data.amount),
       currency: String(payload.data.currency || "").toUpperCase(),
-      status: String(payload.data.status || ""),\n      channel: String(payload.data.channel || ""),
+      status: String(payload.data.status || ""),
+      channel: String(payload.data.channel || ""),
     };
   },
 };

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { History, RotateCcw, Save, Eye, RefreshCw, AlertTriangle } from "lucide-react";
 import CMSLayoutTemplateManager from "@/components/admin/CMSLayoutTemplateManager";
 
@@ -58,12 +58,12 @@ export default function CMSVersionControl() {
   const [confirmation,setConfirmation]=useState("");
   const [selected,setSelected]=useState<Version|null>(null);
   const [catalog,setCatalog]=useState<CatalogItem[]>([]);
-  const [catalogLoading,setCatalogLoading]=useState(false);
+  const [catalogLoading,setCatalogLoading]=useState(false);\n  const preserveKeyRef=useRef(false);
   const selectedResource=RESOURCES.find((item)=>item[0]===entityType);
   const singleton=Boolean(selectedResource?.[2]);
   const endpoint=useMemo(()=>"/api/platform/cms-versions/"+encodeURIComponent(entityType)+"/"+encodeURIComponent(singleton?"global":entityKey.trim()),[entityType,entityKey,singleton]);
 
-  useEffect(()=>{if(singleton)setEntityKey("global");else setEntityKey("");},[entityType,singleton]);
+  useEffect(()=>{if(preserveKeyRef.current){preserveKeyRef.current=false;return;}if(singleton)setEntityKey("global");else setEntityKey("");},[entityType,singleton]);
   useEffect(()=>{let active=true;setCatalogLoading(true);fetch("/api/platform/cms-versions/catalog?entityType="+encodeURIComponent(entityType),{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active&&d.status==="ok")setCatalog(d.items||[]);}).catch(()=>{if(active)setCatalog([]);}).finally(()=>{if(active)setCatalogLoading(false);});return()=>{active=false;};},[entityType]);
 
   async function load() {
@@ -72,7 +72,7 @@ export default function CMSVersionControl() {
     try{const response=await fetch(endpoint,{cache:"no-store",credentials:"same-origin"});const result=await response.json() as ApiData;if(!response.ok||result.status!=="ok")throw new Error(result.message||"Could not load version history.");setData(result);}catch(e){setError(e instanceof Error?e.message:"Could not load version history.");}finally{setLoading(false);}
   }
   async function viewTemplateVersions(id:string) {
-    setEntityType("cmsTemplate");setEntityKey(id);setLoading(true);setError("");setPreview(null);setSelected(null);
+    preserveKeyRef.current=true;setEntityType("cmsTemplate");setEntityKey(id);setLoading(true);setError("");setPreview(null);setSelected(null);
     try{const response=await fetch("/api/platform/cms-versions/cmsTemplate/"+encodeURIComponent(id),{cache:"no-store",credentials:"same-origin"});const result=await response.json() as ApiData;if(!response.ok||result.status!=="ok")throw new Error(result.message||"Could not load template versions.");setData(result);}catch(e){setError(e instanceof Error?e.message:"Could not load template versions.");}finally{setLoading(false);}
   }
   async function snapshot(){

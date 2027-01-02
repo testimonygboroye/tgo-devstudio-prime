@@ -20,7 +20,7 @@ const RESOURCES = [
   ["processStep","Process step",""],
   ["jobOpening","Job opening",""],
   ["customPageSection","Custom page section",""],
-  ["mediaCollection","Media collection",""],
+  ["mediaCollection","Media collection",""],\n  ["mediaAsset","Media asset",""],
   ["cmsTemplate","CMS template",""],
   ["faqItem","FAQ item",""],
   ["helpArticle","Help article",""],

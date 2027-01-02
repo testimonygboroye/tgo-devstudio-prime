@@ -14,7 +14,13 @@ export async function POST(request:NextRequest){const auth=await authorize();if(
  else if(action==="labels")result=await listGmailLabels();
  else if(action==="mark_read"||action==="mark_unread")result=await setGmailMessageReadState(body.messageId,action==="mark_read");
  else if(action==="modify_labels")result=await updateGmailMessageLabels(body.messageId,body.addLabelIds,body.removeLabelIds);
- else if(action==="draft"||action==="reply_draft"){
+ else if(action==="ai_draft"){
+  const prompt=String(body.prompt||"").trim();if(prompt.length<5||prompt.length>12000)return fail("Provide email context or a draft of 5–12,000 characters.");
+  const {runProviderCompletionWithFallback}=await import("@/lib/ai/provider-runtime");
+  const completion=await runProviderCompletionWithFallback("","", "You are TGO DevStudio's email writing assistant. Draft or improve business email copy using only the supplied facts. Do not invent commitments, dates, prices, attachments, or actions. Return only the email body, with a professional, clear and human tone. Never send email.",prompt,"admin");
+  result={draftText:completion.text,providerId:completion.providerId,model:completion.model};
+  }
+  else if(action==="draft"||action==="reply_draft"){
   let input={to:body.to,subject:body.subject,body:body.body,cc:body.cc,threadId:body.threadId,replyTo:body.replyTo};
   if(action==="reply_draft"){const original=await readGmailMessage(body.messageId);if(!original.from||!original.threadId||!original.messageIdHeader)return fail("Original message is missing threaded-reply headers.");input={to:original.from,subject:/^re:/i.test(original.subject)?original.subject:"Re: "+original.subject,body:body.body,threadId:original.threadId,replyTo:original.messageIdHeader};}
   result=await createGmailDraft(input);

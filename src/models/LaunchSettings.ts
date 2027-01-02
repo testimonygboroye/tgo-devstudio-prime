@@ -1,4 +1,5 @@
 import { Schema, model, models, type Model, type Document } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 export interface ILaunchSettings extends Document {
  enabled:boolean; countdownEnabled:boolean; countdownVisible:boolean; launchDate?:Date; title:string; description:string;
  countdownLabel:string; countdownStatusLabel:string; countdownYearsLabel:string; countdownMonthsLabel:string; countdownDaysLabel:string; countdownHoursLabel:string; countdownMinutesLabel:string; countdownSecondsLabel:string;
@@ -17,5 +18,6 @@ const SchemaDefinition=new Schema<ILaunchSettings>({
  videoSeconds:{type:Number,default:0,min:0,max:86400},flyerSeconds:{type:Number,default:8,min:1,max:86400},
  videoDurationHours:{type:Number,default:0,min:0,max:24},videoDurationMinutes:{type:Number,default:0,min:0,max:59},videoDurationSeconds:{type:Number,default:0,min:0,max:59},useVideoDurationOverride:{type:Boolean,default:false}
 },{timestamps:true});
+SchemaDefinition.plugin(cmsVersionPlugin, { entityType: "launchSettings", singleton: true });
 const LaunchSettings:Model<ILaunchSettings>=models.LaunchSettings||model<ILaunchSettings>("LaunchSettings",SchemaDefinition);
 export default LaunchSettings;

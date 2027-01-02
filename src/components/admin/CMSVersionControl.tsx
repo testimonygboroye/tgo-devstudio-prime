@@ -58,7 +58,8 @@ export default function CMSVersionControl() {
   const [confirmation,setConfirmation]=useState("");
   const [selected,setSelected]=useState<Version|null>(null);
   const [catalog,setCatalog]=useState<CatalogItem[]>([]);
-  const [catalogLoading,setCatalogLoading]=useState(false);\n  const preserveKeyRef=useRef(false);
+  const [catalogLoading,setCatalogLoading]=useState(false);
+  const preserveKeyRef=useRef(false);
   const selectedResource=RESOURCES.find((item)=>item[0]===entityType);
   const singleton=Boolean(selectedResource?.[2]);
   const endpoint=useMemo(()=>"/api/platform/cms-versions/"+encodeURIComponent(entityType)+"/"+encodeURIComponent(singleton?"global":entityKey.trim()),[entityType,entityKey,singleton]);

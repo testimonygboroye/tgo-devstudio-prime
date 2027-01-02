@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {getAuthenticatedSession} from "@/lib/auth/session";
 import {unauthorizedResponse,forbiddenResponse,requireAnyContentPermission} from "@/lib/auth/authorize";
-import cloudinary from "@/lib/cloudinary";
+import cloudinary from "@/lib/cloudinary";\nimport { connectToDatabase } from "@/lib/db";\nimport MediaAsset from "@/models/MediaAsset";
 const MAX_FILE_SIZE_BYTES=50*1024*1024;
 const IMAGE_TYPES=["image/jpeg","image/png","image/webp","image/avif","image/gif"];
 const FOLDERS=["case-studies","team","about","blog","services","job-applications","launch","homepage-media","advertisements","partners","brand"] as const;

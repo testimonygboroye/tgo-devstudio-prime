@@ -82,6 +82,20 @@ export async function PUT(request: NextRequest) {
     update[field] = body[field].trim();
   }
 
+  const brandFields = ["brandPrimaryColor","brandSecondaryColor","brandSecondaryAccentColor","brandAccentColor","brandAccentSoftColor","brandTextColor"] as const;
+  for (const field of brandFields) {
+    if (body[field] !== undefined) {
+      if (typeof body[field] !== "string" || !/^#[0-9A-Fa-f]{6}$/.test(body[field] as string)) return NextResponse.json({ status: "error", message: field + " must be a six-digit hex colour." }, { status: 400 });
+      update[field] = body[field];
+    }
+  }
+  for (const field of ["brandHeadingFont","brandBodyFont"] as const) {
+    if (body[field] !== undefined) {
+      if (typeof body[field] !== "string" || !/^[A-Za-z0-9 ,_-]{1,80}$/.test(body[field] as string)) return NextResponse.json({ status: "error", message: field + " contains unsupported font-family characters." }, { status: 400 });
+      update[field] = (body[field] as string).trim();
+    }
+  }
+
   if (!update.brandName || !update.logoAlt || !update.headerCtaLabel || !update.clientPortalLabel) {
     return NextResponse.json({ status: "error", message: "Brand name, logo description, and header action labels are required." }, { status: 400 });
   }

@@ -72,7 +72,7 @@ function buildRaw(input: { to: unknown; subject: unknown; body: unknown; cc?: un
   if (input.references) headers.splice(1, 0, "References: " + safeHeader(input.references, "message references"));
   return encodeRaw(headers.join("\r\n") + "\r\n\r\n" + body);
 }
-export async function createGmailDraft(input: { to: unknown; subject: unknown; body: unknown; cc?: unknown; replyTo?: unknown; threadId?: unknown }) {
+export async function createGmailDraft(input: { to: unknown; subject: unknown; body: unknown; cc?: unknown; replyTo?: unknown; references?: unknown; threadId?: unknown }) {
   const raw = buildRaw(input);
   const threadId = String(input.threadId || "").trim();
   const draft = await gmailRequest<{ id: string; message?: { id?: string; threadId?: string } }>("/drafts", { method: "POST", body: JSON.stringify({ message: { raw, ...(threadId ? { threadId } : {}) } }) });

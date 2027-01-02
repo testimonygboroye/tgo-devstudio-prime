@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Types, type Model } from "mongoose";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import { forbiddenResponse, requireContentPermission, unauthorizedResponse } from "@/lib/auth/authorize";
@@ -80,6 +80,10 @@ const resources: Record<string, ResourceConfig> = {
   launchSettings: { model: LaunchSettings as unknown as Model<RecordValue>, singleton: true, revalidate: ["/"] },
 };
 
+function versionExpiry() {
+  const retentionDays = Math.max(0, Number(process.env.CMS_VERSION_RETENTION_DAYS || 0));
+  return retentionDays > 0 ? new Date(Date.now() + retentionDays * 86400000) : null;
+}
 function actorName(session: { user: { name?: string | null; email?: string | null } }) {
   return session.user.name?.trim() || session.user.email?.trim() || "TGO administrator";
 }
@@ -157,7 +161,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   if (body.action === "snapshot") {
     const current = await currentSnapshot(config, entityKey);
     if (!current) return NextResponse.json({ status: "error", message: "The CMS resource does not exist." }, { status: 404 });
-    const version = await CMSContentVersion.create({ entityType, entityKey, snapshot: current, changeType: "save", note: (body.description || "Manual snapshot").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false });
+    const version = await CMSContentVersion.create({ entityType, entityKey, snapshot: current, changeType: "save", note: (body.description || "Manual snapshot").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false, expiresAt: versionExpiry() });
     return NextResponse.json({ status: "ok", version }, { status: 201 });
   }
 
@@ -168,7 +172,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
   const current = await currentRecord(config, entityKey);
   const currentVersionSnapshot = await currentSnapshot(config, entityKey);
-  if (currentVersionSnapshot) await CMSContentVersion.create({ entityType, entityKey, snapshot: currentVersionSnapshot, changeType: "save", note: "Automatic safety snapshot before restoration.", actor: session.user._id, actorName: actorName(session), deleted: false });
+  if (currentVersionSnapshot) await CMSContentVersion.create({ entityType, entityKey, snapshot: currentVersionSnapshot, changeType: "save", note: "Automatic safety snapshot before restoration.", actor: session.user._id, actorName: actorName(session), deleted: false, expiresAt: versionExpiry() });
 
   const restoreSnapshot = snapshotOf(target.snapshot, config.fields);
   const payload: RecordValue = { ...restoreSnapshot };
@@ -191,6 +195,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   if (!restored) return NextResponse.json({ status: "error", message: "The CMS resource could not be restored." }, { status: 404 });
   await CMSContentVersion.create({ entityType, entityKey, snapshot: (await currentSnapshot(config, entityKey)) || snapshotOf(restored, config.fields), changeType: "restore", note: (body.description || "Restored selected CMS version").slice(0, 300), actor: session.user._id, actorName: actorName(session), deleted: false });
   await writePlatformAuditEvent({ actorType: "human", actorId: String(session.user._id), actorLabel: actorName(session), action: "cms.version.restored", module: "cms", targetType: entityType, targetId: entityKey, outcome: "success", metadata: { versionId: String(target._id), description: (body.description || "Restored selected CMS version").slice(0, 300), restoredDeletedContent: Boolean(target.deleted) } });
+  if (config.model.modelName === "PublicSiteSettings") revalidateTag("public-site-settings", { expire: 0 });
   for (const path of config.revalidate || []) revalidatePath(path);
   return NextResponse.json({ status: "ok", resource: (await currentSnapshot(config, entityKey)) || snapshotOf(restored, config.fields), message: "The selected version has been restored. A safety snapshot and restoration audit record were retained." }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }

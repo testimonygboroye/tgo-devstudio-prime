@@ -314,11 +314,11 @@ export async function POST(request:NextRequest){
      }
      const order=await CommercialOrder.findById(currentPayment.orderId).session(dbSession);
      if(order){
-      const totals=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$group:{_id:null,captured:{$sum:"$amountMinor"},refunded:{$sum:"$refundAmountMinor"}}}]).session(dbSession);
-      const captured=Number(totals[0]?.captured||0),refunded=Number(totals[0]?.refunded||0);
-      order.paymentStatus=refunded>=captured&&captured>0?"refunded":refunded>0?"partially_paid":order.paymentStatus;await order.save({session:dbSession});
+      const totals=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor","$amountMinor"]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,netPaid:{$sum:"$netAllocatedMinor"}}}]).session(dbSession);
+      const netPaid=Number(totals[0]?.netPaid||0);
+      order.paymentStatus=netPaid>=toMinorUnits(order.amount,order.currency)?"paid":netPaid>0?"partially_paid":"pending";await order.save({session:dbSession});
       const invoice=await FinanceInvoice.findOne({orderId:order._id,clientId:currentPayment.clientId,status:{$nin:["draft","void"]}}).session(dbSession);
-      if(invoice){invoice.amountPaidMinor=Math.max(0,Math.min(invoice.totalMinor,captured-refunded));invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);invoice.status=invoice.amountPaidMinor===0?"issued":invoice.balanceMinor===0?"paid":"partially_paid";await invoice.save({session:dbSession});}
+      if(invoice){const invoiceTotals=await PaymentTransaction.aggregate([{$match:{orderId:order._id,invoiceId:invoice._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor","$amountMinor"]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,netPaid:{$sum:"$netAllocatedMinor"}}}]).session(dbSession);invoice.amountPaidMinor=Math.max(0,Math.min(invoice.totalMinor,Number(invoiceTotals[0]?.netPaid||0)));invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);invoice.status=invoice.amountPaidMinor===0?"issued":invoice.balanceMinor===0?"paid":"partially_paid";await invoice.save({session:dbSession});}
      }
     });
    }finally{await dbSession.endSession();}

@@ -35,7 +35,7 @@ type RouteParams = { params: Promise<{ entityType: string; entityKey: string }> 
 type RecordValue = Record<string, unknown>;
 type ResourceConfig = { model: Model<RecordValue>; singleton?: boolean; fields?: string[]; translation?: boolean; revalidate?: string[] };
 
-const publicSiteBrandFields = ["brandName","brandDescriptor","siteTitle","siteDescription","faviconUrl","openGraphImageUrl","logoUrl","logoAlt","brandPrimaryColor","brandSecondaryColor","brandSecondaryAccentColor","brandAccentColor","brandAccentSoftColor","brandTextColor","brandHeadingFont","brandBodyFont"];
+const publicSiteBrandFields = ["brandName","brandDescriptor","logoUrl","logoAlt","brandPrimaryColor","brandSecondaryColor","brandSecondaryAccentColor","brandAccentColor","brandAccentSoftColor","brandTextColor","brandHeadingFont","brandBodyFont"];
 const publicSiteHeaderFields = ["announcementEnabled","announcementText","headerCtaLabel","headerCtaHref","clientPortalLabel","clientPortalHref"];
 const publicSiteFooterFields = ["footerTagline","footerAddress","footerSections","socialLinks","clientPortalSocialLinks","copyrightText"];
 const publicSiteNavigationFields = ["navigationGroups"];

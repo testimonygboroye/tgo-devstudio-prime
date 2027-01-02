@@ -52,7 +52,7 @@ export async function readGmailMessage(messageIdValue: unknown) {
   if (!/^[A-Za-z0-9_-]{5,200}$/.test(messageId)) throw new Error("A valid Gmail message ID is required.");
   const message = await gmailRequest<GmailMessage>("/messages/" + encodeURIComponent(messageId) + "?format=full");
   const headers = ((message.payload?.headers as Array<{name:string;value:string}> | undefined) || []).reduce<Record<string,string>>((acc,h)=>{acc[h.name.toLowerCase()]=h.value;return acc;},{});
-  return { id: message.id, threadId: message.threadId, from: headers.from || "", to: headers.to || "", cc: headers.cc || "", subject: headers.subject || "(no subject)", date: headers.date || "", snippet: message.snippet || "", body: collectText(message.payload), labels: message.labelIds || [] };
+  return { id: message.id, threadId: message.threadId, from: headers.from || "", to: headers.to || "", cc: headers.cc || "", subject: headers.subject || "(no subject)", date: headers.date || "", messageIdHeader: headers["message-id"] || "", references: headers.references || "", snippet: message.snippet || "", body: collectText(message.payload), labels: message.labelIds || [] };
 }
 
 function encodeRaw(value: string) { return Buffer.from(value, "utf8").toString("base64url"); }
@@ -61,14 +61,14 @@ function safeHeader(value: string, label: string) {
   if (!text || /[\r\n]/.test(text) || text.length > 500) throw new Error("A valid " + label + " is required.");
   return text;
 }
-function buildRaw(input: { to: unknown; subject: unknown; body: unknown; cc?: unknown; replyTo?: unknown }) {
+function buildRaw(input: { to: unknown; subject: unknown; body: unknown; cc?: unknown; replyTo?: unknown; references?: unknown }) {
   const to = safeHeader(input.to, "recipient");
   const subject = safeHeader(input.subject, "subject");
   const body = String(input.body || "");
   if (!body.trim() || body.length > 30000) throw new Error("Message body must contain 1–30,000 characters.");
   const headers = ["To: " + to, "Subject: " + subject, "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit"];
   if (input.cc) headers.splice(1, 0, "Cc: " + safeHeader(input.cc, "CC recipient"));
-  if (input.replyTo) headers.splice(1, 0, "In-Reply-To: " + safeHeader(input.replyTo, "reply reference"));
+  if (input.replyTo) headers.splice(1, 0, "In-Reply-To: " + safeHeader(input.replyTo, "reply reference"));\n  if (input.references) headers.splice(1, 0, "References: " + safeHeader(input.references, "message references"));
   return encodeRaw(headers.join("\r\n") + "\r\n\r\n" + body);
 }
 export async function createGmailDraft(input: { to: unknown; subject: unknown; body: unknown; cc?: unknown; replyTo?: unknown; threadId?: unknown }) {
@@ -77,7 +77,13 @@ export async function createGmailDraft(input: { to: unknown; subject: unknown; b
   const draft = await gmailRequest<{ id: string; message?: { id?: string; threadId?: string } }>("/drafts", { method: "POST", body: JSON.stringify({ message: { raw, ...(threadId ? { threadId } : {}) } }) });
   return { draftId: draft.id, messageId: draft.message?.id, threadId: draft.message?.threadId, status: "draft_saved" };
 }
-export async function sendGmailMessage(input: { to: unknown; subject: unknown; body: unknown; cc?: unknown; replyTo?: unknown; threadId?: unknown }) {
+export async function replyToGmailMessage(messageIdValue: unknown, bodyValue: unknown) {
+  const original = await readGmailMessage(messageIdValue);
+  if (!original.from || !original.messageIdHeader || !original.threadId) throw new Error("The original Gmail message does not contain the headers needed for a threaded reply.");
+  const subject = /^re:/i.test(original.subject) ? original.subject : "Re: " + original.subject;
+  return sendGmailMessage({ to: original.from, subject, body: bodyValue, threadId: original.threadId, replyTo: original.messageIdHeader, references: [original.references, original.messageIdHeader].filter(Boolean).join(" ") });
+}
+export async function sendGmailMessage(input: { to: unknown; subject: unknown; body: unknown; cc?: unknown; replyTo?: unknown; references?: unknown; threadId?: unknown }) {
   const raw = buildRaw(input);
   const threadId = String(input.threadId || "").trim();
   const sent = await gmailRequest<{ id: string; threadId?: string }>("/messages/send", { method: "POST", body: JSON.stringify({ raw, ...(threadId ? { threadId } : {}) }) });

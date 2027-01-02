@@ -2,7 +2,7 @@ import { Types, type Schema } from "mongoose";
 import CMSContentVersion from "@/models/CMSContentVersion";
 import User from "@/models/User";
 
-type VersionOptions = { entityType: string; singleton?: boolean; retentionDays?: number; fields?: string[]; trackTranslations?: boolean };
+type VersionOptions = { entityType: string; singleton?: boolean; retentionDays?: number; fields?: string[]; trackTranslations?: boolean; entityKeyField?: string };
 type PlainRecord = Record<string, unknown>;
 
 function plain(value: unknown): PlainRecord {
@@ -19,7 +19,7 @@ function actorId(value: PlainRecord | null | undefined): unknown {
 }
 
 async function recordVersion(options: VersionOptions, snapshot: PlainRecord, changeType: "save" | "restore", note: string, deleted = false) {
-  const key = String(snapshot.__versionEntityKey || (options.singleton ? snapshot.key || "global" : snapshot._id || ""));
+  const key = String(snapshot.__versionEntityKey || (options.singleton ? snapshot.key || "global" : options.entityKeyField ? snapshot[options.entityKeyField] || "" : snapshot._id || ""));
   if (!key) return;
   const projected: PlainRecord = options.fields ? Object.fromEntries(["_id","key","createdBy","lastUpdatedBy","updatedBy","createdAt","updatedAt",...options.fields].filter((field) => snapshot[field] !== undefined).map((field) => [field, snapshot[field]])) : snapshot;
   const actorCandidate = actorId(projected);

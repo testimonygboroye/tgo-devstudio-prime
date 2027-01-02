@@ -33,7 +33,7 @@ const BookACallSettingsSchema = new Schema<IBookACallSettings>(
   { timestamps: true }
 );
 
-BookACallSettingsSchema.plugin(cmsVersionPlugin, { entityType: "contactSettings", singleton: true });
+BookACallSettingsSchema.plugin(cmsVersionPlugin, { entityType: "bookingSettings", singleton: true });
 const BookACallSettings: Model<IBookACallSettings> =
   models.BookACallSettings || model<IBookACallSettings>("BookACallSettings", BookACallSettingsSchema);
 

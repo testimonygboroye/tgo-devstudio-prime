@@ -4,6 +4,13 @@ export function allocateIncomingPayment(actualAmountMinor:number,outstandingMino
  return {allocatedAmountMinor,overpaymentMinor:actualAmountMinor-allocatedAmountMinor};
 }
 
+export function allocateRefundAcrossPayment(input:{refundAmountMinor:number;previousRefundMinor:number;previousAllocatedRefundMinor:number;overpaymentMinor:number;allocatedAmountMinor:number}){
+ const values=Object.values(input);if(values.some(value=>!Number.isSafeInteger(value)||value<0))throw new Error("Refund allocation requires non-negative integer minor-unit amounts.");
+ const excessRefundableBefore=Math.max(0,input.overpaymentMinor-Math.max(0,input.previousRefundMinor-input.previousAllocatedRefundMinor));
+ const allocatedRefundMinor=Math.min(Math.max(0,input.allocatedAmountMinor-input.previousAllocatedRefundMinor),Math.max(0,input.refundAmountMinor-excessRefundableBefore));
+ return {allocatedRefundMinor,excessRefundMinor:input.refundAmountMinor-allocatedRefundMinor};
+}
+
 type PaymentLedgerSource={
  reference:string;paymentTransactionId:string;orderId:string;clientId:string;amountMinor:number;currency:string;
  providerTransactionId?:string;source?:"paystack"|"bank_transfer"|"account_credit";
@@ -35,6 +42,15 @@ export function buildRefundLedgerEntries(refund:{reference:string;refundId:strin
  const common={refundId:refund.refundId,paymentTransactionId:refund.paymentTransactionId,orderId:refund.orderId,clientId:refund.clientId,amountMinor:refund.amountMinor,currency:refund.currency,source:"refund" as const,sourceReference:refund.reference,postedAt,metadata:{}};
  return [
   {entryKey:`${refund.reference}:client-advance-debit`,...common,accountCode:"client_advance" as const,direction:"debit" as const},
+  {entryKey:`${refund.reference}:cash-credit`,...common,accountCode:"cash" as const,direction:"credit" as const},
+ ];
+}
+
+export function buildExcessRefundLedgerEntries(refund:{reference:string;refundId:string;paymentTransactionId:string;orderId:string;clientId:string;amountMinor:number;currency:string},postedAt=new Date()){
+ assertAmount(refund.amountMinor);
+ const common={refundId:refund.refundId,paymentTransactionId:refund.paymentTransactionId,orderId:refund.orderId,clientId:refund.clientId,amountMinor:refund.amountMinor,currency:refund.currency,source:"refund" as const,sourceReference:refund.reference,postedAt,metadata:{reason:"refund_of_excess_payment"}};
+ return [
+  {entryKey:`${refund.reference}:excess-clearing-debit`,...common,accountCode:"bank_transfer_clearing" as const,direction:"debit" as const},
   {entryKey:`${refund.reference}:cash-credit`,...common,accountCode:"cash" as const,direction:"credit" as const},
  ];
 }

@@ -4,8 +4,8 @@ import {randomUUID} from "node:crypto";
 import {getServerSession} from "@/lib/auth/serverSession";
 import {connectToDatabase} from "@/lib/db";
 import FinanceSettings from "@/models/FinanceSettings";
-import IntegrationConnection from "@/models/IntegrationConnection";
 import FinanceInvoice from "@/models/FinanceInvoice";
+import IntegrationConnection from "@/models/IntegrationConnection";
 import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";
 import ClientCreditAccount from "@/models/ClientCreditAccount";
 import FinanceReceipt from "@/models/FinanceReceipt";
@@ -77,9 +77,11 @@ export async function POST(request:NextRequest){
  if(typeof body.installmentId==="string"){if(!validId(body.installmentId)||body.milestoneId)return fail("Invalid installment payment request.");installmentPlan=await FinanceInstallmentPlan.findOne({orderId:order._id,clientId:user._id,status:"active"});installment=installmentPlan?.installments.find(item=>String(item._id)===body.installmentId)||null;if(!installment)return fail("Installment not found in your payment schedule.",404);if(installment.status==="paid")return fail("This installment has already been paid.");if(body.amount!==undefined)return fail("Installment payments use the configured scheduled amount.");}
  if(!milestone&&!installment&&await FinanceInstallmentPlan.findOne({orderId:order._id,clientId:user._id,status:"active"}))return fail("This order has an installment schedule. Submit a payment against a scheduled installment.");
  if(!milestone&&!installment){const project=await DeliveryProject.findOne({orderId:order._id,clientId:user._id});if(project&&await DeliveryMilestone.countDocuments({projectId:project._id,amount:{$gt:0}})>0)return fail("This order uses milestone billing. Submit payment for each milestone from the project delivery section.");}
- const paid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:"paid",...(milestone?{milestoneId:milestone._id}:{milestoneId:{$exists:false}})}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]);
+ const invoice=!milestone&&!installment?await FinanceInvoice.findOne({orderId:order._id,clientId:user._id,status:{$nin:["draft","void"]}}):null;
+ const paymentMatch:Record<string,unknown>={orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]},...(milestone?{milestoneId:milestone._id}:{milestoneId:{$exists:false},installmentId:{$exists:false},...(invoice?{$or:[{invoiceId:invoice._id},{invoiceId:{$exists:false}}]}:{invoiceId:{$exists:false}})})};
+ const paid=await PaymentTransaction.aggregate([{$match:paymentMatch},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]);
  const paidMinor=installment?Number(installment.paidMinor||0):Number(paid[0]?.total||0);
- const targetMinor=installment?Number(installment.amountMinor):milestone?toMinorUnits(milestone.amount,currency):totalMinor;
+ const targetMinor=installment?Number(installment.amountMinor):milestone?toMinorUnits(milestone.amount,currency):invoice?invoice.totalMinor:totalMinor;
  const remainingMinor=targetMinor-paidMinor;
  if(remainingMinor<=0)return fail("There is no outstanding balance for this payment.");
  let amountMinor=remainingMinor;
@@ -102,13 +104,16 @@ export async function POST(request:NextRequest){
   if(transferBankName.length<2)return fail("Select or enter the bank or wallet used to send this transfer (for example OPay or PalmPay).");
   if(await PaymentTransaction.exists({provider:"bank_transfer",bankTransferBankName:transferBankName,bankTransferReference:transferReference}))return fail("This bank transfer reference has already been submitted from this bank or wallet.",409);
   if((milestone||installment)&&amountMinor!==remainingMinor)return fail("Milestone and scheduled installment transfers must match the remaining configured amount.");
-  const payment=await PaymentTransaction.create({reference:transactionReference,provider:"bank_transfer",paymentMethod:"bank_transfer",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,installmentId:installment?._id,amount,amountMinor,expectedAmountMinor:remainingMinor,allocatedAmountMinor:0,overpaymentMinor:0,currency,status:"pending_review",bankTransferReference:transferReference,bankTransferBankName:transferBankName,proofUrl:typeof body.proofUrl==="string"?body.proofUrl:undefined});
+  const payment=await PaymentTransaction.create({reference:transactionReference,provider:"bank_transfer",paymentMethod:"bank_transfer",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,invoiceId:invoice?._id,installmentId:installment?._id,amount,amountMinor,expectedAmountMinor:remainingMinor,allocatedAmountMinor:0,overpaymentMinor:0,currency,status:"pending_review",bankTransferReference:transferReference,bankTransferBankName:transferBankName,proofUrl:typeof body.proofUrl==="string"?body.proofUrl:undefined});
   if(order.paymentStatus!=="partially_paid"){order.paymentStatus="pending";await order.save();}
   await log(session,"finance.bank_transfer_submitted","payment_transaction",String(payment._id),{reference:payment.reference,amountMinor,currency,transferReference});
   return NextResponse.json({ok:true,item:payment,message:"Bank transfer details submitted. Your payment remains pending until TGO verifies the funds."},{status:201});
  }
 
  if(body.action==="account_credit.apply"){
+  const invoice=await FinanceInvoice.findOne({orderId:order._id,clientId:user._id,status:{$nin:["draft","void"]}});
+  const invoiceRemainingMinor=invoice?Number(invoice.balanceMinor||0):totalMinor;
+  if(amountMinor>invoiceRemainingMinor)return fail("The credit amount exceeds the remaining invoice balance.");
   const account=await ClientCreditAccount.findOne({clientId:user._id,currency});
   if(!account||account.balanceMinor<amountMinor)return fail("Your available account credit is not enough to cover this payment.");
   const dbSession=await mongoose.startSession();let paymentId:Types.ObjectId|null=null;
@@ -116,19 +121,29 @@ export async function POST(request:NextRequest){
    await dbSession.withTransaction(async()=>{
     const currentAccount=await ClientCreditAccount.findOne({clientId:user._id,currency}).session(dbSession);
     if(!currentAccount||currentAccount.balanceMinor<amountMinor)throw new Error("Available account credit changed. Refresh and try again.");
+    const currentInvoice=invoice?await FinanceInvoice.findById(invoice._id).session(dbSession):null;if(invoice&&(!currentInvoice||amountMinor>Number(currentInvoice.balanceMinor||0)))throw new Error("Invoice balance changed. Refresh and try again.");
     currentAccount.balanceMinor-=amountMinor;await currentAccount.save({session:dbSession});
-    const created=await PaymentTransaction.create([{reference:transactionReference,provider:"account_credit",paymentMethod:"account_credit",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,installmentId:installment?._id,amount,amountMinor,currency,status:"paid",verifiedAt:new Date(),providerTransactionId:"account-credit"}],{session:dbSession});
+    const created=await PaymentTransaction.create([{reference:transactionReference,provider:"account_credit",paymentMethod:"account_credit",clientId:user._id,orderId:order._id,milestoneId:milestone?._id,invoiceId:invoice?._id,installmentId:installment?._id,amount,amountMinor,allocatedAmountMinor:amountMinor,overpaymentMinor:0,currency,status:"paid",verifiedAt:new Date(),providerTransactionId:"account-credit"}],{session:dbSession});
     const currentPayment=created[0];paymentId=currentPayment._id;
     await ensureFinanceReceipt(currentPayment,dbSession);
     const entries=buildPaymentLedgerEntries({reference:currentPayment.reference,paymentTransactionId:String(currentPayment._id),orderId:String(order._id),clientId:String(user._id),amountMinor,currency,source:"account_credit"});
     await FinancialLedgerEntry.insertMany(entries as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
     if(milestone){const current=await DeliveryMilestone.findById(milestone._id).session(dbSession);if(!current)throw new Error("Milestone no longer exists.");current.paymentStatus="paid";await current.save({session:dbSession});}
     if(installment&&installmentPlan){const plan=await FinanceInstallmentPlan.findById(installmentPlan._id).session(dbSession);const item=plan?.installments.find(entry=>String(entry._id)===String(installment._id));if(!plan||!item)throw new Error("Installment schedule no longer exists.");item.paidMinor=Math.min(item.amountMinor,item.paidMinor+amountMinor);item.status=item.paidMinor>=item.amountMinor?"paid":"partially_paid";if(plan.installments.every(entry=>entry.status==="paid"))plan.status="completed";await plan.save({session:dbSession});}
-    const allPaid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
+    const allPaid=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]).session(dbSession);
     const orderDoc=await CommercialOrder.findById(order._id).session(dbSession);if(!orderDoc)throw new Error("Order no longer exists.");
-    orderDoc.paymentStatus=Number(allPaid[0]?.total||0)>=totalMinor?"paid":"partially_paid";if(orderDoc.paymentStatus==="paid")orderDoc.status="confirmed";await orderDoc.save({session:dbSession});
-    const invoice=await FinanceInvoice.findOne({orderId:order._id,status:{$nin:["void","draft"]}}).session(dbSession);
-    if(invoice){invoice.amountPaidMinor=Math.min(invoice.totalMinor,Number(allPaid[0]?.total||0));invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);invoice.status=invoice.balanceMinor===0?"paid":invoice.amountPaidMinor>0?"partially_paid":"issued";await invoice.save({session:dbSession});}
+    orderDoc.paymentStatus=Number(allPaid[0]?.total||0)>=totalMinor?"paid":Number(allPaid[0]?.total||0)>0?"partially_paid":"pending";if(orderDoc.paymentStatus==="paid")orderDoc.status="confirmed";await orderDoc.save({session:dbSession});
+     if(currentInvoice){
+      const invoicePaid=await PaymentTransaction.aggregate([
+       {$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]},$or:[{invoiceId:currentInvoice._id},{invoiceId:{$exists:false}}]}},
+       {$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},
+       {$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}},
+      ]).session(dbSession);
+      currentInvoice.amountPaidMinor=Math.min(currentInvoice.totalMinor,Number(invoicePaid[0]?.total||0));
+      currentInvoice.balanceMinor=Math.max(0,currentInvoice.totalMinor-currentInvoice.amountPaidMinor);
+      currentInvoice.status=currentInvoice.balanceMinor===0?"paid":currentInvoice.amountPaidMinor>0?"partially_paid":"issued";
+      await currentInvoice.save({session:dbSession});
+     }
    });
   }finally{await dbSession.endSession();}
   if(!paymentId)return fail("The account-credit payment could not be recorded.",500);

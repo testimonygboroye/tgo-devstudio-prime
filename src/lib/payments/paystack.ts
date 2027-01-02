@@ -56,7 +56,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     await FinancialLedgerEntry.insertMany(reversalEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
     if(creditAccount&&availableCreditMinor>0)await ClientCreditAccount.updateOne({_id:creditAccount._id},{$inc:{balanceMinor:-availableCreditMinor}},{session:dbSession});
    }
-   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
+   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]).session(dbSession);
    const order=await CommercialOrder.findById(payment.orderId).session(dbSession);
    if(order){const paidMinor=Number(paid[0]?.total||0);order.paymentStatus=paidMinor>=toMinorUnits(order.amount,order.currency)?"paid":paidMinor>0?"partially_paid":"pending";order.paymentProviderReference="";await order.save({session:dbSession});}
    const invoice=payment.invoiceId?await FinanceInvoice.findById(payment.invoiceId).session(dbSession):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(dbSession);
@@ -68,7 +68,8 @@ export async function verifyAndRecordPaystackPayment(reference:string){
   return reversed;
  }
  if(data.status!=="success")throw new Error("Payment is not successful yet. Current Paystack status: "+data.status+".");
- if(initial.status==="paid"){
+ if(["paid","partially_refunded","refunded"].includes(initial.status)){
+  if(data.transactionId&&initial.providerTransactionId&&String(data.transactionId)!==String(initial.providerTransactionId))throw new Error("Paystack transaction ID does not match the already-recorded successful payment. Founder reconciliation is required.");
   const verifiedMethod=data.channel==="bank_transfer"?"bank_transfer":"card";
   if(initial.paymentMethod!==verifiedMethod){initial.paymentMethod=verifiedMethod;await initial.save();}
   await enqueueWebhookDeliveries({eventId:"payment:"+String(initial._id)+":paid",eventName:"commerce.payment.succeeded",payload:{paymentId:String(initial._id),reference:initial.reference,amount:initial.amount,currency:initial.currency,orderId:String(initial.orderId),clientId:String(initial.clientId),verifiedAt:initial.verifiedAt?.toISOString()||new Date().toISOString()}});
@@ -78,15 +79,15 @@ export async function verifyAndRecordPaystackPayment(reference:string){
  try{
   await session.withTransaction(async()=>{
    const payment=await PaymentTransaction.findOne({reference}).session(session);if(!payment)throw new Error("Payment reference was not found.");
-   if(payment.status==="paid")return;
+   if(["paid","partially_refunded","refunded"].includes(payment.status))return;
    const wasPreviouslyPaid=Boolean(payment.verifiedAt);
    const invoiceBefore=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
-   const priorPaid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+   const priorPaidMatch:Record<string,unknown>={orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]},milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)priorPaidMatch.$or=[{invoiceId:payment.invoiceId},{invoiceId:{$exists:false}}];else priorPaidMatch.invoiceId={$exists:false};const priorPaid=await PaymentTransaction.aggregate([{$match:priorPaidMatch},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]).session(session);
    const linkedOrder=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);if(!linkedOrder)throw new Error("The paid order could not be found.");
    const targetMinor=invoiceBefore?invoiceBefore.totalMinor:toMinorUnits(linkedOrder.amount,linkedOrder.currency);
    const remainingBefore=Math.max(0,targetMinor-Math.min(targetMinor,Number(priorPaid[0]?.total||0)));
    const allocation=payment.milestoneId||payment.installmentId?{allocatedAmountMinor:payment.amountMinor,overpaymentMinor:0}:allocateIncomingPayment(payment.amountMinor,remainingBefore);
-   payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=allocation.allocatedAmountMinor;payment.overpaymentMinor=allocation.overpaymentMinor;await payment.save({session});
+   payment.status="paid";if(data.transactionId)payment.providerTransactionId=String(data.transactionId);else payment.providerTransactionId=undefined;payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=allocation.allocatedAmountMinor;payment.overpaymentMinor=allocation.overpaymentMinor;await payment.save({session});
     await ensureFinanceReceipt(payment,session);
    if(!wasPreviouslyPaid&&payment.couponCode&&Number(payment.discountMinor||0)>0){
     const coupon=await EngagementRedemption.findOneAndUpdate({clientId:payment.clientId,couponCode:payment.couponCode,couponStatus:"reserved",couponPaymentReference:payment.reference},{$set:{couponStatus:"used"}},{new:true}).session(session);
@@ -114,14 +115,14 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     const milestone=await DeliveryMilestone.findOne({_id:payment.milestoneId,projectId:project._id}).session(session);
     if(!milestone)throw new Error("The paid milestone is no longer linked to this order.");
     milestone.paymentStatus="paid";if(milestone.qaStatus==="passed")milestone.status="awaiting_payment";await milestone.save({session});
-    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
     const order=await CommercialOrder.findById(payment.orderId).session(session);
     if(!order)throw new Error("The paid order could not be found.");
     const totalPaid=Number(paid[0]?.total||0);order.paymentStatus=totalPaid>=toMinorUnits(order.amount,order.currency)?"paid":"partially_paid";order.paymentProviderReference=payment.reference;order.paymentVerifiedAt=new Date();if(order.paymentStatus==="paid")order.status="confirmed";await order.save({session});
    }else{
     const order=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);
     if(!order)throw new Error("The paid order could not be found.");
-    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid",milestoneId:{$exists:false}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]},milestoneId:{$exists:false}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
     const totalPaid=Number(paid[0]?.total||0);
     order.paymentStatus=totalPaid>=toMinorUnits(order.amount,order.currency)?"paid":"partially_paid";
     if(order.paymentStatus==="paid")order.status="confirmed";
@@ -131,7 +132,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    }
    const invoice=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
    if(invoice){
-    const invoicePaid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+    const invoicePaidMatch:Record<string,unknown>={orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]},milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)invoicePaidMatch.$or=[{invoiceId:payment.invoiceId},{invoiceId:{$exists:false}}];else invoicePaidMatch.invoiceId={$exists:false};const invoicePaid=await PaymentTransaction.aggregate([{$match:invoicePaidMatch},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]).session(session);
     invoice.amountPaidMinor=Math.min(invoice.totalMinor,Number(invoicePaid[0]?.total||0));
     invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);
     invoice.status=invoice.balanceMinor===0?"paid":invoice.amountPaidMinor>0?"partially_paid":"issued";
@@ -152,12 +153,12 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     const ledgerEntries=[
      {entryKey:payment.reference+":cash-debit",...ledgerCommon,amountMinor:payment.amountMinor,accountCode:"cash" as const,direction:"debit" as const},
      ...(allocation.allocatedAmountMinor>0?[{entryKey:payment.reference+":client-advance-credit",...ledgerCommon,amountMinor:allocation.allocatedAmountMinor,accountCode:"client_advance" as const,direction:"credit" as const}]:[]),
-     ...(allocation.overpaymentMinor>0?[{entryKey:payment.reference+":client-credit-credit",...ledgerCommon,amountMinor:allocation.overpaymentMinor,accountCode:"client_credit" as const,direction:"credit" as const}]:[]),
+     ...(allocation.overpaymentMinor>0?[{entryKey:payment.reference+":excess-clearing-credit",...ledgerCommon,amountMinor:allocation.overpaymentMinor,accountCode:"bank_transfer_clearing" as const,direction:"credit" as const}]:[]),
     ];
     await FinancialLedgerEntry.insertMany(ledgerEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session});
-    if(allocation.overpaymentMinor>0)await ClientCreditAccount.findOneAndUpdate({clientId:payment.clientId,currency:payment.currency},{$inc:{balanceMinor:allocation.overpaymentMinor}},{upsert:true,new:true,setDefaultsOnInsert:true,session});
+    // Excess funds remain in the reconciliation clearing account until an authorised founder resolves them. Never auto-credit a client.
    }
   });
  }finally{await session.endSession();}
- const verified=await PaymentTransaction.findOne({reference});if(!verified)throw new Error("Verified payment record was not found.");if(verified.status==="paid")await enqueueWebhookDeliveries({eventId:"payment:"+String(verified._id)+":paid",eventName:"commerce.payment.succeeded",payload:{paymentId:String(verified._id),reference:verified.reference,amount:verified.amount,currency:verified.currency,orderId:String(verified.orderId),clientId:String(verified.clientId),verifiedAt:verified.verifiedAt?.toISOString()||new Date().toISOString()}});return verified;
+ const verified=await PaymentTransaction.findOne({reference});if(!verified)throw new Error("Verified payment record was not found.");if(verified.status==="paid"&&Number(verified.overpaymentMinor||0)>0){await notifyFounders({category:"payment-review",title:"Excess payment requires founder reconciliation",body:"Payment "+verified.reference+" includes "+fromMinorUnits(Number(verified.overpaymentMinor),verified.currency)+" "+verified.currency+" above the invoice balance. The excess has been held in reconciliation clearing and has not been credited to the client. Review the original provider transaction and authorise a refund or credit adjustment.",href:"/command-deck/finance",actionLabel:"Reconcile excess payment",priority:"urgent",requiresAction:true,sourceType:"PaymentTransaction",sourceId:String(verified._id)}).catch(error=>console.error("[Notifications] Excess payment reconciliation alert failed:",error));}if(verified.status==="paid")await enqueueWebhookDeliveries({eventId:"payment:"+String(verified._id)+":paid",eventName:"commerce.payment.succeeded",payload:{paymentId:String(verified._id),reference:verified.reference,amount:verified.amount,currency:verified.currency,orderId:String(verified.orderId),clientId:String(verified.clientId),verifiedAt:verified.verifiedAt?.toISOString()||new Date().toISOString()}});return verified;
 }

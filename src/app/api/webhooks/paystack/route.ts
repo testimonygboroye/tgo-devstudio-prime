@@ -1,8 +1,8 @@
+import {allocateRefundAcrossPayment} from "@/lib/finance/ledger";
 import {NextRequest,NextResponse} from "next/server";
 import mongoose from "mongoose";
 import {verifyPaystackWebhookSignature} from "@/lib/payments/paystack-webhook";
 import {verifyAndRecordPaystackPayment} from "@/lib/payments/paystack";
-import {buildRefundLedgerEntries} from "@/lib/finance/ledger";
 import {writePlatformAuditEvent} from "@/lib/platform/audit";
 import FinanceRefund from "@/models/FinanceRefund";
 import PaymentTransaction from "@/models/PaymentTransaction";
@@ -87,7 +87,7 @@ export async function POST(request:NextRequest){
    payment.status="pending_review";
    payment.failureReason="Paystack reported an open dispute for this transaction. Delivery clearance is paused pending resolution.";
    await payment.save();
-   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]);
+   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]);
    const order=await CommercialOrder.findById(payment.orderId);
    if(order){const totalPaid=Number(paid[0]?.total||0);order.paymentStatus=totalPaid>=toMinorUnits(order.amount,order.currency)?"paid":totalPaid>0?"partially_paid":"pending";await order.save();}
    const invoice=await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}});
@@ -105,7 +105,7 @@ export async function POST(request:NextRequest){
   const providerRefundId=String(data.id||"");if(!providerRefundId)return NextResponse.json({error:"Refund event is missing its provider refund id."},{status:400});
   const refund=await FinanceRefund.findOne({providerReference:providerRefundId});if(!refund)return NextResponse.json({received:true,ignored:true,reason:"Refund is not managed by this finance workspace."});
   if(payload.event==="refund.failed"){
-   refund.status="failed";refund.failureReason=String(data.failure_reason||data.message||"Paystack reported that the refund failed.");await refund.save();
+   refund.status="failed";refund.failureReason=String(data.failure_reason||data.message||"Paystack reported that the refund failed.");await refund.save();await PaymentTransaction.updateOne({_id:refund.paymentTransactionId,excessResolutionStatus:"refund_requested"},{$set:{excessResolutionStatus:"pending"},$unset:{excessResolvedAt:1,excessResolvedBy:1,excessResolutionReference:1}});
    await writePlatformAuditEvent({actorType:"system",actorId:"paystack-webhook",actorLabel:"Paystack refund webhook",action:"finance.refund_failed",module:"finance",targetType:"finance_refund",targetId:String(refund._id),outcome:"failure",metadata:{reference:refund.reference,providerRefundId}});
    await Promise.all([
     notifyUser(refund.clientId,{category:"refund-failed",title:"Refund could not be completed",body:"Your refund "+refund.reference+" could not be completed. TGO Support will review it.",href:"/client/finance",actionLabel:"View refund",priority:"high",requiresAction:true,sourceType:"FinanceRefund",sourceId:String(refund._id)}),
@@ -123,17 +123,13 @@ export async function POST(request:NextRequest){
     if(current.status==="processed")return;
     const payment=await PaymentTransaction.findById(current.paymentTransactionId).session(dbSession);if(!payment)throw new Error("Original payment record was not found.");
     current.status="processed";current.processedAt=new Date();await current.save({session:dbSession});
-    payment.refundAmountMinor=Number(payment.refundAmountMinor||0)+current.amountMinor;
-    payment.status=payment.refundAmountMinor>=payment.amountMinor?"refunded":"partially_refunded";await payment.save({session:dbSession});
-    const entries=buildRefundLedgerEntries({reference:current.reference,refundId:String(current._id),paymentTransactionId:String(payment._id),orderId:String(payment.orderId),clientId:String(payment.clientId),amountMinor:current.amountMinor,currency:current.currency});
-    await FinancialLedgerEntry.insertMany(entries as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
+    const previousRefundMinor=Number(payment.refundAmountMinor||0);const previousAllocatedRefundMinor=Number(payment.refundedAllocatedMinor||0);const {allocatedRefundMinor,excessRefundMinor}=allocateRefundAcrossPayment({refundAmountMinor:current.amountMinor,previousRefundMinor,previousAllocatedRefundMinor,overpaymentMinor:Number(payment.overpaymentMinor||0),allocatedAmountMinor:Number(payment.allocatedAmountMinor||payment.amountMinor)});payment.refundAmountMinor=previousRefundMinor+current.amountMinor;payment.refundedAllocatedMinor=previousAllocatedRefundMinor+allocatedRefundMinor;if(Number(payment.overpaymentMinor||0)>0&&payment.refundAmountMinor-payment.refundedAllocatedMinor>=Number(payment.overpaymentMinor||0))payment.excessResolutionStatus="refunded";payment.status=payment.refundAmountMinor>=payment.amountMinor?"refunded":"partially_refunded";await payment.save({session:dbSession});const common={refundId:current._id,paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,currency:payment.currency,source:"refund" as const,sourceReference:current.reference,postedAt:new Date(),metadata:{allocatedRefundMinor,excessRefundMinor}};const entries=[...(allocatedRefundMinor>0?[{entryKey:current.reference+":client-advance-debit",...common,amountMinor:allocatedRefundMinor,accountCode:"client_advance" as const,direction:"debit" as const}]:[]),...(excessRefundMinor>0?[{entryKey:current.reference+":excess-clearing-debit",...common,amountMinor:excessRefundMinor,accountCode:"bank_transfer_clearing" as const,direction:"debit" as const}]:[]),{entryKey:current.reference+":cash-credit",...common,amountMinor:current.amountMinor,accountCode:"cash" as const,direction:"credit" as const}];await FinancialLedgerEntry.insertMany(entries as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
     const order=await CommercialOrder.findById(payment.orderId).session(dbSession);
     if(order){
-     const totals=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$group:{_id:null,captured:{$sum:"$amountMinor"},refunded:{$sum:"$refundAmountMinor"}}}]).session(dbSession);
-     const captured=Number(totals[0]?.captured||0);const refunded=Number(totals[0]?.refunded||0);
-     order.paymentStatus=refunded>=captured&&captured>0?"refunded":refunded>0?"partially_paid":order.paymentStatus;await order.save({session:dbSession});
+     const totals=await PaymentTransaction.aggregate([{$match:{orderId:order._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,netPaid:{$sum:"$netAllocatedMinor"}}}]).session(dbSession);
+     const netPaid=Number(totals[0]?.netPaid||0);order.paymentStatus=netPaid>=toMinorUnits(order.amount,order.currency)?"paid":netPaid>0?"partially_paid":"pending";await order.save({session:dbSession});
      const invoice=await FinanceInvoice.findOne({orderId:order._id,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(dbSession);
-     if(invoice){invoice.amountPaidMinor=Math.max(0,Math.min(invoice.totalMinor,captured-refunded));invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);invoice.status=invoice.amountPaidMinor===0?"issued":invoice.balanceMinor===0?"paid":"partially_paid";await invoice.save({session:dbSession});}
+     if(invoice){const invoiceTotals=await PaymentTransaction.aggregate([{$match:{orderId:order._id,invoiceId:invoice._id,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor",{$max:[0,{$subtract:["$amountMinor",{$ifNull:["$overpaymentMinor",0]}]}]}]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,netPaid:{$sum:"$netAllocatedMinor"}}}]).session(dbSession);invoice.amountPaidMinor=Math.max(0,Math.min(invoice.totalMinor,Number(invoiceTotals[0]?.netPaid||0)));invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);invoice.status=invoice.amountPaidMinor===0?"issued":invoice.balanceMinor===0?"paid":"partially_paid";await invoice.save({session:dbSession});}
     }
    });
   }finally{await dbSession.endSession();}
@@ -150,6 +146,7 @@ export async function POST(request:NextRequest){
  await connectToDatabase();
  const expectedPayment=await PaymentTransaction.findOne({reference});
  if(!expectedPayment)return NextResponse.json({error:"Unknown payment reference."},{status:400});
+ const webhookTransactionId=String(data.id||"");if(["paid","partially_refunded","refunded"].includes(expectedPayment.status)&&(!webhookTransactionId||String(expectedPayment.providerTransactionId||"")===webhookTransactionId))return NextResponse.json({received:true,processed:true,duplicate:true});
  const receivedAmount=Number(data.amount);
  const receivedCurrency=String(data.currency||"").toUpperCase();
  if((Number.isFinite(receivedAmount)&&receivedAmount!==expectedPayment.amountMinor)||(receivedCurrency&&receivedCurrency!==expectedPayment.currency)){

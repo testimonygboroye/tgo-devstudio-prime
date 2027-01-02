@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { History, RotateCcw, Save, Eye, RefreshCw, AlertTriangle } from "lucide-react";
+import { History, RotateCcw, Save, Eye, RefreshCw, AlertTriangle } from "lucide-react";\nimport CMSLayoutTemplateManager from "@/components/admin/CMSLayoutTemplateManager";
 
 const RESOURCES = [
   ["homepageSettings","Homepage settings","global"],
@@ -64,6 +64,10 @@ export default function CMSVersionControl() {
     setLoading(true);setError("");setPreview(null);setSelected(null);
     try{const response=await fetch(endpoint,{cache:"no-store",credentials:"same-origin"});const result=await response.json() as ApiData;if(!response.ok||result.status!=="ok")throw new Error(result.message||"Could not load version history.");setData(result);}catch(e){setError(e instanceof Error?e.message:"Could not load version history.");}finally{setLoading(false);}
   }
+  async function viewTemplateVersions(id:string) {
+    setEntityType("cmsTemplate");setEntityKey(id);setLoading(true);setError("");setPreview(null);setSelected(null);
+    try{const response=await fetch("/api/platform/cms-versions/cmsTemplate/"+encodeURIComponent(id),{cache:"no-store",credentials:"same-origin"});const result=await response.json() as ApiData;if(!response.ok||result.status!=="ok")throw new Error(result.message||"Could not load template versions.");setData(result);}catch(e){setError(e instanceof Error?e.message:"Could not load template versions.");}finally{setLoading(false);}
+  }
   async function snapshot(){
     setBusy(true);setError("");
     try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({action:"snapshot",description:note.trim()||"Manual snapshot"})});const result=await response.json();if(!response.ok||result.status!=="ok")throw new Error(result.message||"Snapshot failed.");setNote("");await load();}catch(e){setError(e instanceof Error?e.message:"Snapshot failed.");}finally{setBusy(false);}
@@ -80,6 +84,7 @@ export default function CMSVersionControl() {
   const json=(value:unknown)=>JSON.stringify(value??{},null,2);
   return <div className="space-y-6">
     <header><div className="flex items-center gap-3"><History className="h-7 w-7 text-[var(--accent)]"/><h1 className="text-3xl font-bold">CMS Version Control</h1></div><p className="mt-2 max-w-3xl text-sm text-[var(--text-secondary)]">Review automatic snapshots, create manual snapshots, compare saved content with the current resource, and restore a selected version. Every restore creates a safety snapshot and an audit record.</p></header>
+    <CMSLayoutTemplateManager onViewVersions={viewTemplateVersions}/>
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
       <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
         <label className="text-sm font-medium">CMS resource<select className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3" value={entityType} onChange={e=>setEntityType(e.target.value)}>{RESOURCES.map(r=><option key={r[0]} value={r[0]}>{r[1]}</option>)}</select></label>

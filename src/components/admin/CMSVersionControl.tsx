@@ -30,7 +30,7 @@ const RESOURCES = [
   ["customPageSection","Custom page section",""],
   ["mediaCollection","Media collection",""],
   ["mediaAsset","Media asset",""],
-  ["cmsTemplate","CMS template",""],
+  ["cmsTemplate","CMS layout template",""],\n  ["projectWorkflowTemplate","Project workflow template",""],
   ["faqItem","FAQ item",""],
   ["helpArticle","Help article",""],
   ["stackItem","Stack item",""],

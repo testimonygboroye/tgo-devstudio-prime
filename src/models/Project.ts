@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Model, Types } from "mongoose";
+import { cmsVersionPlugin } from "@/lib/cms/cmsVersionPlugin";
 
 export type ProjectStatus = "live" | "in-progress" | "concept";
 export type PublishStatus = "draft" | "published";
@@ -82,6 +83,7 @@ const ProjectSchema = new Schema<IProject>(
   { timestamps: true }
 );
 
+ProjectSchema.plugin(cmsVersionPlugin, { entityType: "caseStudy", singleton: false });
 const Project: Model<IProject> = models.Project || model<IProject>("Project", ProjectSchema);
 
 export default Project;

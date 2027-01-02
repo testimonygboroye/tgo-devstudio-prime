@@ -2,7 +2,7 @@ import type { Schema } from "mongoose";
 import CMSContentVersion from "@/models/CMSContentVersion";
 import User from "@/models/User";
 
-type VersionOptions = { entityType: string; singleton?: boolean; retentionDays?: number };
+type VersionOptions = { entityType: string; singleton?: boolean; retentionDays?: number; fields?: string[] };
 type PlainRecord = Record<string, unknown>;
 
 function plain(value: unknown): PlainRecord {
@@ -23,7 +23,7 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
     ? String(snapshot.key || "global")
     : String(snapshot._id || "");
   if (!key) return;
-  const actor = actorId(snapshot);
+  const projected: PlainRecord = options.fields ? Object.fromEntries(["_id","key","createdBy","lastUpdatedBy","updatedBy","createdAt","updatedAt",...options.fields].filter((field) => snapshot[field] !== undefined).map((field) => [field, snapshot[field]])) : snapshot;\n  const actor = actorId(projected);
   let actorName = "System";
   if (actor) {
     const user = await User.findById(actor as string).select("name email").lean();

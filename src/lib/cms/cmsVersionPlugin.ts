@@ -76,9 +76,9 @@ async function recordAddedTranslations(options: VersionOptions, current: PlainRe
 
 export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   schema.pre("save", async function () {
-    const doc = this as unknown as { _id: unknown; isNew: boolean; constructor: { findById: (id: unknown) => { lean: () => Promise<unknown> } } };
+    const doc = this as unknown as { _id: unknown; isNew: boolean; constructor: { findById: (id: unknown) => Promise<unknown> } };
     if (doc.isNew) return;
-    const previous = await doc.constructor.findById(doc._id).lean();
+    const previous = await doc.constructor.findById(doc._id);
     (this as unknown as { $locals: PlainRecord }).$locals.cmsPrevious = previous ? plain(previous) : null;
   });
 
@@ -96,8 +96,8 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   });
 
   schema.pre("findOneAndUpdate", async function () {
-    const query = this as unknown as { model: { findOne: (filter: unknown) => { lean: () => Promise<unknown> } }; getQuery: () => unknown; getUpdate: () => unknown; cmsPrevious?: PlainRecord | null };
-    const previous = await query.model.findOne(query.getQuery()).lean();
+    const query = this as unknown as { model: { findOne: (filter: unknown) => Promise<unknown> }; getQuery: () => unknown; getUpdate: () => unknown; cmsPrevious?: PlainRecord | null };
+    const previous = await query.model.findOne(query.getQuery());
     query.cmsPrevious = previous ? plain(previous) : null;
     const update = query.getUpdate() as { $set?: PlainRecord } | PlainRecord | null;
     const changes = update && "$set" in update && update.$set ? update.$set : update;
@@ -116,8 +116,8 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   });
 
   schema.pre(["updateOne", "updateMany"], async function () {
-    const query = this as unknown as { model: { find: (filter: unknown) => { lean: () => Promise<unknown[]> } }; getQuery: () => unknown; getUpdate: () => unknown; cmsPreviousMany?: PlainRecord[] };
-    const previous = await query.model.find(query.getQuery()).lean();
+    const query = this as unknown as { model: { find: (filter: unknown) => Promise<unknown[]> }; getQuery: () => unknown; getUpdate: () => unknown; cmsPreviousMany?: PlainRecord[] };
+    const previous = await query.model.find(query.getQuery());
     query.cmsPreviousMany = (previous || []).slice(0, 500).map((item) => plain(item));
     const update = query.getUpdate() as { $set?: PlainRecord } | PlainRecord | null;
     const changes = update && "$set" in update && update.$set ? update.$set : update;

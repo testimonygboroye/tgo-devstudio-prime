@@ -81,12 +81,12 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    if(payment.status==="paid")return;
    const wasPreviouslyPaid=Boolean(payment.verifiedAt);
    const invoiceBefore=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
-   const priorPaid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+   const priorPaidMatch:Record<string,unknown>={orderId:payment.orderId,status:"paid",milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)priorPaidMatch.invoiceId=payment.invoiceId;else priorPaidMatch.invoiceId={$exists:false};const priorPaid=await PaymentTransaction.aggregate([{$match:priorPaidMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(session);
    const linkedOrder=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);if(!linkedOrder)throw new Error("The paid order could not be found.");
    const targetMinor=invoiceBefore?invoiceBefore.totalMinor:toMinorUnits(linkedOrder.amount,linkedOrder.currency);
    const remainingBefore=Math.max(0,targetMinor-Math.min(targetMinor,Number(priorPaid[0]?.total||0)));
    const allocation=payment.milestoneId||payment.installmentId?{allocatedAmountMinor:payment.amountMinor,overpaymentMinor:0}:allocateIncomingPayment(payment.amountMinor,remainingBefore);
-   payment.status="paid";payment.providerTransactionId=data.transactionId||"";payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=allocation.allocatedAmountMinor;payment.overpaymentMinor=allocation.overpaymentMinor;await payment.save({session});
+   payment.status="paid";if(data.transactionId)payment.providerTransactionId=String(data.transactionId);else payment.providerTransactionId=undefined;payment.verifiedAt=new Date();payment.paymentMethod=data.channel==="bank_transfer"?"bank_transfer":"card";payment.expectedAmountMinor=payment.expectedAmountMinor||payment.amountMinor;payment.allocatedAmountMinor=allocation.allocatedAmountMinor;payment.overpaymentMinor=allocation.overpaymentMinor;await payment.save({session});
     await ensureFinanceReceipt(payment,session);
    if(!wasPreviouslyPaid&&payment.couponCode&&Number(payment.discountMinor||0)>0){
     const coupon=await EngagementRedemption.findOneAndUpdate({clientId:payment.clientId,couponCode:payment.couponCode,couponStatus:"reserved",couponPaymentReference:payment.reference},{$set:{couponStatus:"used"}},{new:true}).session(session);
@@ -131,7 +131,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    }
    const invoice=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
    if(invoice){
-    const invoicePaid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+    const invoicePaidMatch:Record<string,unknown>={orderId:payment.orderId,status:"paid",milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)invoicePaidMatch.invoiceId=payment.invoiceId;else invoicePaidMatch.invoiceId={$exists:false};const invoicePaid=await PaymentTransaction.aggregate([{$match:invoicePaidMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(session);
     invoice.amountPaidMinor=Math.min(invoice.totalMinor,Number(invoicePaid[0]?.total||0));
     invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);
     invoice.status=invoice.balanceMinor===0?"paid":invoice.amountPaidMinor>0?"partially_paid":"issued";

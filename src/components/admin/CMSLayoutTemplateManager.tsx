@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LayoutTemplate, Plus, RefreshCw, History } from "lucide-react";
 
 type Template = { _id: string; name: string; slug: string; pageType: string; description: string; status: "draft"|"active"|"archived"; updatedAt: string };
@@ -15,7 +15,7 @@ export default function CMSLayoutTemplateManager({ onViewVersions }: Props) {
   const [error,setError]=useState("");
   const load=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/platform/cms-templates",{cache:"no-store"});const d=await r.json();if(!r.ok||d.status!=="ok")throw new Error(d.message||"Could not load CMS templates.");setItems(d.templates||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load CMS templates.");}finally{setLoading(false);}},[]);
   useEffect(()=>{void load();},[load]);
-  async function create(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/platform/cms-templates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,slug,pageType,description,sections:[]})});const d=await r.json();if(!r.ok||d.status!=="ok")throw new Error(d.message||"Could not create CMS template.");setName("");setSlug("");setDescription("");await load();}catch(e){setError(e instanceof Error?e.message:"Could not create CMS template.");}finally{setBusy(false);}}
+  async function create(e:FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/platform/cms-templates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,slug,pageType,description,sections:[]})});const d=await r.json();if(!r.ok||d.status!=="ok")throw new Error(d.message||"Could not create CMS template.");setName("");setSlug("");setDescription("");await load();}catch(e){setError(e instanceof Error?e.message:"Could not create CMS template.");}finally{setBusy(false);}}
   return <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
     <div className="flex items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 text-xl font-semibold"><LayoutTemplate className="h-5 w-5"/>CMS layout templates</h2><p className="mt-1 text-sm text-[var(--text-secondary)]">Create and manage reusable page-layout templates. Every edit and deletion is versioned automatically.</p></div><button onClick={()=>void load()} disabled={loading} className="rounded-lg border border-[var(--border)] p-2"><RefreshCw className="h-4 w-4"/></button></div>
     <form onSubmit={create} className="grid gap-3 md:grid-cols-2">

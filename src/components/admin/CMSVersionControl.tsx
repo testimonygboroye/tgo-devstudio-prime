@@ -5,6 +5,7 @@ import CMSLayoutTemplateManager from "@/components/admin/CMSLayoutTemplateManage
 
 const RESOURCES = [
   ["homepageSettings","Homepage settings","global"],
+  ["homepageSettingsTranslation","Homepage translation (per language)",""],
   ["globalBranding","Global branding","global"],
   ["header","Header","global"],
   ["footer","Footer","global"],

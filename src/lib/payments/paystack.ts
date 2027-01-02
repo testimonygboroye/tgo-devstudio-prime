@@ -56,7 +56,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     await FinancialLedgerEntry.insertMany(reversalEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
     if(creditAccount&&availableCreditMinor>0)await ClientCreditAccount.updateOne({_id:creditAccount._id},{$inc:{balanceMinor:-availableCreditMinor}},{session:dbSession});
    }
-   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(dbSession);
+   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(dbSession);
    const order=await CommercialOrder.findById(payment.orderId).session(dbSession);
    if(order){const paidMinor=Number(paid[0]?.total||0);order.paymentStatus=paidMinor>=toMinorUnits(order.amount,order.currency)?"paid":paidMinor>0?"partially_paid":"pending";order.paymentProviderReference="";await order.save({session:dbSession});}
    const invoice=payment.invoiceId?await FinanceInvoice.findById(payment.invoiceId).session(dbSession):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(dbSession);

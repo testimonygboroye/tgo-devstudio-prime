@@ -132,7 +132,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    }
    const invoice=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
    if(invoice){
-    const invoicePaidMatch:Record<string,unknown>={orderId:payment.orderId,status:"paid",milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)invoicePaidMatch.invoiceId=payment.invoiceId;else invoicePaidMatch.invoiceId={$exists:false};const invoicePaid=await PaymentTransaction.aggregate([{$match:invoicePaidMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(session);
+    const invoicePaidMatch:Record<string,unknown>={orderId:payment.orderId,status:"paid",milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)invoicePaidMatch.$or=[{invoiceId:payment.invoiceId},{invoiceId:{$exists:false}}];else invoicePaidMatch.invoiceId={$exists:false};const invoicePaid=await PaymentTransaction.aggregate([{$match:invoicePaidMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(session);
     invoice.amountPaidMinor=Math.min(invoice.totalMinor,Number(invoicePaid[0]?.total||0));
     invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);
     invoice.status=invoice.balanceMinor===0?"paid":invoice.amountPaidMinor>0?"partially_paid":"issued";

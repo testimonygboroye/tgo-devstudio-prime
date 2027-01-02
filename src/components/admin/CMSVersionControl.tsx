@@ -92,7 +92,7 @@ export default function CMSVersionControl() {
   const json=(value:unknown)=>JSON.stringify(value??{},null,2);
   const changedFields=preview?Array.from(new Set([...Object.keys(preview.current||{}),...Object.keys(preview.target||{})])).filter(key=>JSON.stringify((preview.current||{})[key])!==JSON.stringify((preview.target||{})[key])):[];
   return <div className="space-y-6">
-    <header><div className="flex items-center gap-3"><History className="h-7 w-7 text-[var(--accent)]"/><h1 className="text-3xl font-bold">CMS Version Control</h1></div><p className="mt-2 max-w-3xl text-sm text-[var(--text-secondary)]">Review automatic snapshots, create manual snapshots, compare saved content with the current resource, and restore a selected version. Every restore creates a safety snapshot and an audit record.</p></header>
+    <header><div className="flex items-center gap-3"><History className="h-7 w-7 text-[var(--accent)]"/><h1 className="text-3xl font-bold">CMS Version Control</h1></div><p className="mt-2 max-w-3xl text-sm text-[var(--text-secondary)]">Review automatic snapshots, create manual snapshots, compare saved content with the current resource, and restore a selected version. Every restore creates a safety snapshot and an audit record. Retention is controlled by CMS_VERSION_RETENTION_DAYS (0 keeps versions indefinitely).</p></header>
     <CMSLayoutTemplateManager onViewVersions={viewTemplateVersions}/>
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
       <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">

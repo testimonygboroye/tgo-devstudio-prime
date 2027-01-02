@@ -30,7 +30,7 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
   if (!key) return;
   const projected = projectSnapshot(snapshot, options.fields);
   const actorCandidate = actorId(projected);
-  const actor = actorCandidate && Types.ObjectId.isValid(String(actorCandidate)) ? actorCandidate as Types.ObjectId : null;
+  const actor = actorCandidate && Types.ObjectId.isValid(String(actorCandidate)) ? new Types.ObjectId(String(actorCandidate)) : null;
   let actorName = typeof snapshot.actorName === "string" ? snapshot.actorName : "System";
   if (actor) {
     const user = await User.findById(actor).select("name email").lean();

@@ -82,7 +82,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    if(payment.status==="paid")return;
    const wasPreviouslyPaid=Boolean(payment.verifiedAt);
    const invoiceBefore=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
-   const priorPaidMatch:Record<string,unknown>={orderId:payment.orderId,status:"paid",milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)priorPaidMatch.invoiceId=payment.invoiceId;else priorPaidMatch.invoiceId={$exists:false};const priorPaid=await PaymentTransaction.aggregate([{$match:priorPaidMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(session);
+   const priorPaidMatch:Record<string,unknown>={orderId:payment.orderId,status:"paid",milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)priorPaidMatch.$or=[{invoiceId:payment.invoiceId},{invoiceId:{$exists:false}}];else priorPaidMatch.invoiceId={$exists:false};const priorPaid=await PaymentTransaction.aggregate([{$match:priorPaidMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(session);
    const linkedOrder=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);if(!linkedOrder)throw new Error("The paid order could not be found.");
    const targetMinor=invoiceBefore?invoiceBefore.totalMinor:toMinorUnits(linkedOrder.amount,linkedOrder.currency);
    const remainingBefore=Math.max(0,targetMinor-Math.min(targetMinor,Number(priorPaid[0]?.total||0)));

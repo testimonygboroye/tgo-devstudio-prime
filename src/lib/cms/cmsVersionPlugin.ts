@@ -13,6 +13,16 @@ function plain(value: unknown): PlainRecord {
   return {};
 }
 
+function snapshotOf(value: unknown, fields?: string[]): PlainRecord {
+  const source = plain(value);
+  if (!fields) return source;
+  const projected: PlainRecord = {};
+  for (const field of ["_id","key","createdBy","lastUpdatedBy","updatedBy","createdAt","updatedAt","__v",...fields]) {
+    if (source[field] !== undefined) projected[field] = source[field];
+  }
+  return projected;
+}
+
 function actorId(value: PlainRecord | null | undefined): unknown {
   if (!value) return null;
   return value.lastUpdatedBy || value.updatedBy || value.uploadedBy || value.createdBy || null;
@@ -23,10 +33,10 @@ async function recordVersion(options: VersionOptions, snapshot: PlainRecord, cha
   if (!key) return;
   const projected: PlainRecord = options.fields ? Object.fromEntries(["_id","key","createdBy","lastUpdatedBy","updatedBy","createdAt","updatedAt",...options.fields].filter((field) => snapshot[field] !== undefined).map((field) => [field, snapshot[field]])) : snapshot;
   const actorCandidate = actorId(projected);
-  const actor = actorCandidate && Types.ObjectId.isValid(String(actorCandidate)) ? actorCandidate : null;
+  const actor = actorCandidate && Types.ObjectId.isValid(String(actorCandidate)) ? new Types.ObjectId(String(actorCandidate)) : null;
   let actorName = typeof snapshot.actorName === "string" ? snapshot.actorName : "System";
   if (actor) {
-    const user = await User.findById(actor as string).select("name email").lean();
+    const user = await User.findById(actor).select("name email").lean();
     actorName = user?.name?.trim() || user?.email?.trim() || "Authenticated administrator";
   }
   const retentionDays = options.retentionDays ?? Number(process.env.CMS_VERSION_RETENTION_DAYS || 0);
@@ -89,7 +99,7 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   schema.post("save", async function (doc: unknown) {
     const current = plain(doc);
     const locals = (doc as { $locals?: PlainRecord }).$locals;
-    const previous = locals?.cmsPrevious;
+    const previous = locals?.cmsPrevious as PlainRecord | null | undefined;
     if (previous) {
       const editor = actorId(current);
       if (editor) previous.lastUpdatedBy = editor;
@@ -168,6 +178,7 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
   });
   schema.post("deleteOne", { document: true, query: false }, async function () {
     const doc = this as unknown as { $locals: PlainRecord };
-    if (doc.$locals?.cmsDeleted) await recordDocumentVersions(options, doc.$locals.cmsDeleted, "save", "Automatic recovery snapshot before deletion.", true);
+    const deleted = doc.$locals?.cmsDeleted;
+    if (deleted) await recordDocumentVersions(options, deleted as PlainRecord, "save", "Automatic recovery snapshot before deletion.", true);
   });
 }

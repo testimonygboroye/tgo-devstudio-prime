@@ -10,7 +10,7 @@ const RESOURCES = [
   ["navigation","Navigation","global"],
   ["seoSettings","SEO settings","global"],
   ["aboutSettings","About settings","global"],
-  ["contactSettings","Contact settings","global"],
+  ["contactSettings","Contact details","global"],\n  ["bookingSettings","Discovery call settings","global"],
   ["themeSettings","Theme settings","global"],
   ["blogPost","Blog post",""],
   ["caseStudy","Case study",""],

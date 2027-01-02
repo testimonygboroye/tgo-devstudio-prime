@@ -56,7 +56,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     await FinancialLedgerEntry.insertMany(reversalEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session:dbSession});
     if(creditAccount&&availableCreditMinor>0)await ClientCreditAccount.updateOne({_id:creditAccount._id},{$inc:{balanceMinor:-availableCreditMinor}},{session:dbSession});
    }
-   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(dbSession);
+   const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]}}},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor","$amountMinor"]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]).session(dbSession);
    const order=await CommercialOrder.findById(payment.orderId).session(dbSession);
    if(order){const paidMinor=Number(paid[0]?.total||0);order.paymentStatus=paidMinor>=toMinorUnits(order.amount,order.currency)?"paid":paidMinor>0?"partially_paid":"pending";order.paymentProviderReference="";await order.save({session:dbSession});}
    const invoice=payment.invoiceId?await FinanceInvoice.findById(payment.invoiceId).session(dbSession):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(dbSession);
@@ -82,7 +82,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    if(["paid","partially_refunded","refunded"].includes(payment.status))return;
    const wasPreviouslyPaid=Boolean(payment.verifiedAt);
    const invoiceBefore=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
-   const priorPaidMatch:Record<string,unknown>={orderId:payment.orderId,status:"paid",milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)priorPaidMatch.$or=[{invoiceId:payment.invoiceId},{invoiceId:{$exists:false}}];else priorPaidMatch.invoiceId={$exists:false};const priorPaid=await PaymentTransaction.aggregate([{$match:priorPaidMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(session);
+   const priorPaidMatch:Record<string,unknown>={orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]},milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)priorPaidMatch.$or=[{invoiceId:payment.invoiceId},{invoiceId:{$exists:false}}];else priorPaidMatch.invoiceId={$exists:false};const priorPaid=await PaymentTransaction.aggregate([{$match:priorPaidMatch},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor","$amountMinor"]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]).session(session);
    const linkedOrder=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);if(!linkedOrder)throw new Error("The paid order could not be found.");
    const targetMinor=invoiceBefore?invoiceBefore.totalMinor:toMinorUnits(linkedOrder.amount,linkedOrder.currency);
    const remainingBefore=Math.max(0,targetMinor-Math.min(targetMinor,Number(priorPaid[0]?.total||0)));
@@ -115,14 +115,14 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     const milestone=await DeliveryMilestone.findOne({_id:payment.milestoneId,projectId:project._id}).session(session);
     if(!milestone)throw new Error("The paid milestone is no longer linked to this order.");
     milestone.paymentStatus="paid";if(milestone.qaStatus==="passed")milestone.status="awaiting_payment";await milestone.save({session});
-    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid"}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
     const order=await CommercialOrder.findById(payment.orderId).session(session);
     if(!order)throw new Error("The paid order could not be found.");
     const totalPaid=Number(paid[0]?.total||0);order.paymentStatus=totalPaid>=toMinorUnits(order.amount,order.currency)?"paid":"partially_paid";order.paymentProviderReference=payment.reference;order.paymentVerifiedAt=new Date();if(order.paymentStatus==="paid")order.status="confirmed";await order.save({session});
    }else{
     const order=await CommercialOrder.findOne({_id:payment.orderId,clientId:payment.clientId}).session(session);
     if(!order)throw new Error("The paid order could not be found.");
-    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:"paid",milestoneId:{$exists:false}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
+    const paid=await PaymentTransaction.aggregate([{$match:{orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]},milestoneId:{$exists:false}}},{$group:{_id:null,total:{$sum:"$amountMinor"}}}]).session(session);
     const totalPaid=Number(paid[0]?.total||0);
     order.paymentStatus=totalPaid>=toMinorUnits(order.amount,order.currency)?"paid":"partially_paid";
     if(order.paymentStatus==="paid")order.status="confirmed";
@@ -132,7 +132,7 @@ export async function verifyAndRecordPaystackPayment(reference:string){
    }
    const invoice=payment.invoiceId?await FinanceInvoice.findOne({_id:payment.invoiceId,orderId:payment.orderId,clientId:payment.clientId}).session(session):await FinanceInvoice.findOne({orderId:payment.orderId,clientId:payment.clientId,status:{$nin:["draft","void"]}}).session(session);
    if(invoice){
-    const invoicePaidMatch:Record<string,unknown>={orderId:payment.orderId,status:"paid",milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)invoicePaidMatch.$or=[{invoiceId:payment.invoiceId},{invoiceId:{$exists:false}}];else invoicePaidMatch.invoiceId={$exists:false};const invoicePaid=await PaymentTransaction.aggregate([{$match:invoicePaidMatch},{$group:{_id:null,total:{$sum:"$allocatedAmountMinor"}}}]).session(session);
+    const invoicePaidMatch:Record<string,unknown>={orderId:payment.orderId,status:{$in:["paid","partially_refunded","refunded"]},milestoneId:{$exists:false},installmentId:{$exists:false}};if(payment.invoiceId)invoicePaidMatch.$or=[{invoiceId:payment.invoiceId},{invoiceId:{$exists:false}}];else invoicePaidMatch.invoiceId={$exists:false};const invoicePaid=await PaymentTransaction.aggregate([{$match:invoicePaidMatch},{$addFields:{netAllocatedMinor:{$max:[0,{$subtract:[{$ifNull:["$allocatedAmountMinor","$amountMinor"]},{$ifNull:["$refundedAllocatedMinor",0]}]}]}}},{$group:{_id:null,total:{$sum:"$netAllocatedMinor"}}}]).session(session);
     invoice.amountPaidMinor=Math.min(invoice.totalMinor,Number(invoicePaid[0]?.total||0));
     invoice.balanceMinor=Math.max(0,invoice.totalMinor-invoice.amountPaidMinor);
     invoice.status=invoice.balanceMinor===0?"paid":invoice.amountPaidMinor>0?"partially_paid":"issued";

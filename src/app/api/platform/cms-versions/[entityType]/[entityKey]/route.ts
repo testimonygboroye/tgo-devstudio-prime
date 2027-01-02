@@ -52,6 +52,7 @@ const resources: Record<string, ResourceConfig> = {
   contactSettings: { model: PublicSiteSettings as unknown as Model<RecordValue>, singleton: true, fields: ["contactEmail","contactPhone"], revalidate: ["/contact"] },
   bookingSettings: { model: BookACallSettings as unknown as Model<RecordValue>, singleton: true, revalidate: ["/contact"] },
   themeSettings: { model: PlatformExperienceSettings as unknown as Model<RecordValue>, singleton: true },
+  homepageSettingsTranslation: { model: HomeSettings as unknown as Model<RecordValue>, translation: true, revalidate: ["/"] },
   blogPostTranslation: { model: BlogPost as unknown as Model<RecordValue>, translation: true, revalidate: ["/blog"] },
   caseStudyTranslation: { model: Project as unknown as Model<RecordValue>, translation: true, revalidate: ["/portfolio"] },
   serviceTranslation: { model: Service as unknown as Model<RecordValue>, translation: true, revalidate: ["/services"] },

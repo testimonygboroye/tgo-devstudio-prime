@@ -146,7 +146,7 @@ export async function POST(request:NextRequest){
  await connectToDatabase();
  const expectedPayment=await PaymentTransaction.findOne({reference});
  if(!expectedPayment)return NextResponse.json({error:"Unknown payment reference."},{status:400});
- const webhookTransactionId=String(data.id||"");if(expectedPayment.status==="paid"&&(!webhookTransactionId||String(expectedPayment.providerTransactionId||"")===webhookTransactionId))return NextResponse.json({received:true,processed:true,duplicate:true});
+ const webhookTransactionId=String(data.id||"");if(["paid","partially_refunded","refunded"].includes(expectedPayment.status)&&(!webhookTransactionId||String(expectedPayment.providerTransactionId||"")===webhookTransactionId))return NextResponse.json({received:true,processed:true,duplicate:true});
  const receivedAmount=Number(data.amount);
  const receivedCurrency=String(data.currency||"").toUpperCase();
  if((Number.isFinite(receivedAmount)&&receivedAmount!==expectedPayment.amountMinor)||(receivedCurrency&&receivedCurrency!==expectedPayment.currency)){

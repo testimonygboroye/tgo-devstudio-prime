@@ -42,6 +42,7 @@ const RESOURCES = [
 
 type Version = { _id: string; snapshot: Record<string, unknown>; changeType: string; note: string; actorName: string; createdAt: string; deleted?: boolean };
 type ApiData = { status: string; current: Record<string, unknown> | null; versions: Version[]; preview?: { version: Version; target: Record<string, unknown>; current: Record<string, unknown> | null } | null; message?: string };
+type CatalogItem = { id: string; label: string };
 
 export default function CMSVersionControl() {
   const [entityType,setEntityType]=useState<string>("homepageSettings");
@@ -54,11 +55,14 @@ export default function CMSVersionControl() {
   const [busy,setBusy]=useState(false);
   const [confirmation,setConfirmation]=useState("");
   const [selected,setSelected]=useState<Version|null>(null);
+  const [catalog,setCatalog]=useState<CatalogItem[]>([]);
+  const [catalogLoading,setCatalogLoading]=useState(false);
   const selectedResource=RESOURCES.find((item)=>item[0]===entityType);
   const singleton=Boolean(selectedResource?.[2]);
   const endpoint=useMemo(()=>"/api/platform/cms-versions/"+encodeURIComponent(entityType)+"/"+encodeURIComponent(singleton?"global":entityKey.trim()),[entityType,entityKey,singleton]);
 
   useEffect(()=>{if(singleton)setEntityKey("global");else setEntityKey("");},[entityType,singleton]);
+  useEffect(()=>{let active=true;setCatalogLoading(true);fetch("/api/platform/cms-versions/catalog?entityType="+encodeURIComponent(entityType),{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active&&d.status==="ok")setCatalog(d.items||[]);}).catch(()=>{if(active)setCatalog([]);}).finally(()=>{if(active)setCatalogLoading(false);});return()=>{active=false;};},[entityType]);
 
   async function load() {
     if(!singleton&&!entityKey.trim()){setError("Enter the exact CMS resource ID.");return;}
@@ -89,7 +93,7 @@ export default function CMSVersionControl() {
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
       <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
         <label className="text-sm font-medium">CMS resource<select className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3" value={entityType} onChange={e=>setEntityType(e.target.value)}>{RESOURCES.map(r=><option key={r[0]} value={r[0]}>{r[1]}</option>)}</select></label>
-        <label className="text-sm font-medium">Resource ID{singleton?<span className="mt-2 block rounded-xl border border-[var(--border)] p-3 text-[var(--text-secondary)]">Global singleton</span>:<input className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3" value={entityKey} onChange={e=>setEntityKey(e.target.value)} placeholder="Paste the resource MongoDB ID"/>}</label>
+        <label className="text-sm font-medium">Resource ID{singleton?<span className="mt-2 block rounded-xl border border-[var(--border)] p-3 text-[var(--text-secondary)]">Global singleton</span>:<><select className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3" value={catalog.some(item=>item.id===entityKey)?entityKey:""} onChange={e=>setEntityKey(e.target.value)}><option value="">{catalogLoading?"Loading resources…":"Select a resource (or enter its ID below)"}</option>{catalog.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select><input className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3" value={entityKey} onChange={e=>setEntityKey(e.target.value)} placeholder={entityType.endsWith("Translation")?"MongoDB ID:language (e.g. 64…:fr)":"Paste the exact resource MongoDB ID"}/></>}</label>
         <button onClick={()=>void load()} disabled={loading||(!singleton&&!entityKey.trim())} className="self-end rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white disabled:opacity-50"><RefreshCw className="mr-2 inline h-4 w-4"/>{loading?"Loading…":"Load history"}</button>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row"><input value={note} onChange={e=>setNote(e.target.value)} maxLength={300} placeholder="Optional snapshot description" className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3"/><button onClick={()=>void snapshot()} disabled={!data||busy||loading} className="rounded-xl border border-[var(--border)] px-5 py-3 font-semibold disabled:opacity-50"><Save className="mr-2 inline h-4 w-4"/>Create manual snapshot</button></div>

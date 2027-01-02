@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import {connectToDatabase} from "@/lib/db";
 import PaymentTransaction from "@/models/PaymentTransaction";
 import FinancialLedgerEntry from "@/models/FinancialLedgerEntry";
-import {buildPaymentLedgerEntries} from "@/lib/finance/ledger";
+import {allocateIncomingPayment} from "@/lib/finance/ledger";
 import CommercialOrder from "@/models/CommercialOrder";
 import DeliveryProject from "@/models/DeliveryProject";
 import DeliveryMilestone from "@/models/DeliveryMilestone";
@@ -10,7 +10,7 @@ import {toMinorUnits,fromMinorUnits} from "@/lib/payments/money";
 import {EngagementRedemption} from "@/models/Engagement";
 import {getPaymentProvider} from "@/lib/payments/provider";
 import FinanceInvoice from "@/models/FinanceInvoice";
-import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";
+import FinanceInstallmentPlan from "@/models/FinanceInstallmentPlan";\nimport ClientCreditAccount from "@/models/ClientCreditAccount";
 import {ensureFinanceReceipt} from "@/lib/finance/receipts";
 import {enqueueWebhookDeliveries} from "@/lib/integrations/webhooks";
 import {writePlatformAuditEvent} from "@/lib/platform/audit";
@@ -131,8 +131,14 @@ export async function verifyAndRecordPaystackPayment(reference:string){
     await plan.save({session});
    }
    if(!wasPreviouslyPaid){
-    const ledgerEntries=buildPaymentLedgerEntries({reference:payment.reference,paymentTransactionId:String(payment._id),orderId:String(payment.orderId),clientId:String(payment.clientId),amountMinor:payment.amountMinor,currency:payment.currency,providerTransactionId:payment.providerTransactionId});
+    const ledgerCommon={paymentTransactionId:payment._id,orderId:payment.orderId,clientId:payment.clientId,currency:payment.currency,source:"paystack" as const,sourceReference:payment.reference,postedAt:new Date(),metadata:{providerTransactionId:payment.providerTransactionId,allocatedMinor:allocation.allocatedAmountMinor,overpaymentMinor:allocation.overpaymentMinor}};
+    const ledgerEntries=[
+     {entryKey:payment.reference+":cash-debit",...ledgerCommon,amountMinor:payment.amountMinor,accountCode:"cash" as const,direction:"debit" as const},
+     ...(allocation.allocatedAmountMinor>0?[{entryKey:payment.reference+":client-advance-credit",...ledgerCommon,amountMinor:allocation.allocatedAmountMinor,accountCode:"client_advance" as const,direction:"credit" as const}]:[]),
+     ...(allocation.overpaymentMinor>0?[{entryKey:payment.reference+":client-credit-credit",...ledgerCommon,amountMinor:allocation.overpaymentMinor,accountCode:"client_credit" as const,direction:"credit" as const}]:[]),
+    ];
     await FinancialLedgerEntry.insertMany(ledgerEntries as unknown as Parameters<typeof FinancialLedgerEntry.insertMany>[0],{session});
+    if(allocation.overpaymentMinor>0)await ClientCreditAccount.findOneAndUpdate({clientId:payment.clientId,currency:payment.currency},{$inc:{balanceMinor:allocation.overpaymentMinor}},{upsert:true,new:true,setDefaultsOnInsert:true,session});
    }
   });
  }finally{await session.endSession();}

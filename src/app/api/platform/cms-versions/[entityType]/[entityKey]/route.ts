@@ -7,6 +7,7 @@ import { forbiddenResponse, requireContentPermission, unauthorizedResponse } fro
 import CMSContentVersion from "@/models/CMSContentVersion";
 import { writePlatformAuditEvent } from "@/lib/platform/audit";
 import HomeSettings from "@/models/HomeSettings";
+import PageContent from "@/models/PageContent";
 import PublicSiteSettings from "@/models/PublicSiteSettings";
 import AboutSettings from "@/models/AboutSettings";
 import PlatformExperienceSettings from "@/models/PlatformExperienceSettings";
@@ -55,6 +56,7 @@ const resources: Record<string, ResourceConfig> = {
   caseStudyTranslation: { model: Project as unknown as Model<RecordValue>, translation: true, revalidate: ["/portfolio"] },
   serviceTranslation: { model: Service as unknown as Model<RecordValue>, translation: true, revalidate: ["/services"] },
   aboutSettingsTranslation: { model: AboutSettings as unknown as Model<RecordValue>, translation: true, revalidate: ["/about"] },
+  pageTranslation: { model: PageContent as unknown as Model<RecordValue>, translation: true, revalidate: ["/"] },
   teamMemberTranslation: { model: TeamMember as unknown as Model<RecordValue>, translation: true, revalidate: ["/team"] },
   testimonialTranslation: { model: Review as unknown as Model<RecordValue>, translation: true, revalidate: ["/reviews"] },
   processStepTranslation: { model: ProcessStep as unknown as Model<RecordValue>, translation: true, revalidate: ["/"] },

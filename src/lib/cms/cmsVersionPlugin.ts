@@ -88,6 +88,8 @@ export function cmsVersionPlugin(schema: Schema, options: VersionOptions) {
     const locals = (doc as { $locals?: PlainRecord }).$locals;
     const previous = locals?.cmsPrevious;
     if (previous) {
+      const editor = actorId(current);
+      if (editor) previous.lastUpdatedBy = editor;
       await recordDocumentVersions(options, previous as PlainRecord, "save", "Automatic snapshot before content update.");
       await recordAddedTranslations(options, current, previous as PlainRecord);
     } else {
